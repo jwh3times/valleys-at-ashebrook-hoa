@@ -189,7 +189,9 @@ ruleset; the App's client ID is the `RELEASE_APP_CLIENT_ID` variable and its key
 `Version` again, and Cloudflare Workers Builds skips it too, though its documentation mentions only
 build watch paths: the `Workers Builds` check run on the v2.11.40 stamp commit reported `skipped`,
 with no watch path configured. So a stamp commit deploys nothing. CodeQL's default setup ignores
-`[skip ci]` and still analyzes it, which gates nothing.
+`[skip ci]` and still analyzes it, which gates nothing. The marker works wherever it appears in a
+head commit's message, so one quoted in a branch's commit skips that PR's required checks too:
+[`merging.md`](./merging.md) says how to recognize that and recover.
 
 The Changelog Version workflow (`.github/workflows/changelog.yml`) runs on every PR, Dependabot's
 included, and **fails it when the branch adds, removes or renumbers a version section, adds entries

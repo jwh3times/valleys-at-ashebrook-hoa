@@ -25,6 +25,11 @@ How the pipeline, versioning and the changelog guard work is in
   stamp commit moves `main` again, and the ruleset requires branches to be up to date. Run
   `gh pr update-branch` after that merge's `Version` run finishes, or the branch needs a second
   update and a second `build`.
+- **Never write the skip marker in a commit message or a PR title.** GitHub skips every `push` and
+  `pull_request` workflow for a head commit whose message contains `[skip ci]` (or `[ci skip]`,
+  `[no ci]`, `[skip actions]`, `[actions skip]`) anywhere, the body included, and Workers Builds
+  skips it too. Write "the skip marker" instead. The merge commit carries the PR title, so a title
+  with the marker would skip `build` and `Version` on `main` and leave the merge untagged.
 
 ## Merging
 
@@ -66,6 +71,11 @@ extract CodeQL CLI`). One language's job is red, the rollup shows `skipping`, an
 - **CodeQL never started.** No `CodeQL` or `Analyze` runs, every other check green,
   `mergeStateStatus` `BLOCKED`, and `gh pr merge` says only that the base branch policy prohibits the
   merge (#565). Docs-only PRs are normally scanned, so it isn't a path filter. One empty commit.
+- **`build` and the Changelog check never started.** Both are missing on the head, not red, the PR
+  is `BLOCKED`, and the head commit's message (`git log -1 --format=%B <head>`) contains the skip
+  marker, often quoted while describing the stamp commit (#612). Rewriting the message would need a
+  force-push: push an empty commit with a clean message instead, and every check runs on the new
+  head.
 - **A Dependabot PR conflicts after an earlier merge.** If `gh pr update-branch` reports conflicts
   (usually the lockfile), comment `@dependabot rebase` and wait for a new head. Expect that head to
   go unscanned by CodeQL (`ci-and-release.md`).
