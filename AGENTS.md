@@ -242,7 +242,7 @@ category was measured against this tree and found dominated by rules that are wr
 measurements are recorded in the config file itself, and **re-measuring is the bar for enabling a
 category**. A few high-signal rules are opted in by name (`react/exhaustive-effect-dependencies`,
 `eslint/no-shadow`, `promise/always-return`), and a `correctness` rule can be turned off by name
-with a documented reason, either globally or scoped to one file via `overrides`.
+with a documented reason, either globally or scoped to files via `overrides`.
 
 `correctness` carries `react/set-state-in-effect`, which is a **shape check, not a timing
 analysis**: it flags any effect calling a component-scope function that transitively sets state,
