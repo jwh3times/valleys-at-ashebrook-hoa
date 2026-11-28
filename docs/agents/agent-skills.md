@@ -27,10 +27,17 @@ directly, for example
 
 `scripts/sync-agents.mjs`, `scripts/lint-agent-neutrality.mjs`, `scripts/sync-main.mjs`,
 `scripts/next-version.mjs`, `scripts/check-changelog.mjs`, `scripts/stamp-changelog.mjs`,
-`scripts/check-docs.mjs` and `scripts/check-skills.mjs`, each with
+`scripts/check-docs.mjs`, `scripts/check-skills.mjs` and `scripts/guard.mjs`, each with
 its `node:test` suite, are the one exception to TypeScript-only `scripts/`: they are shared
 **byte-for-byte** with other repositories, so they are plain `.mjs`, Prettier-ignored, outside the
 TypeScript programs and Vitest, and must never be edited here — change the canonical copy in
 `jwh3times/skills` and copy it to every repository. `npm run lint:agents` runs the second in CI: it
 rejects agent or skill wording one tool cannot follow and links that break once a skill is
 mirrored.
+
+Oxlint still lints them, but the first `overrides` entry in `.oxlintrc.jsonc` switches off the rules
+these copies trip (`eslint/no-shadow` and four others) for every one of them except
+`lint-agent-neutrality.mjs`, and for the scripts inside installed skills (`.agents/skills/**/*.mjs`,
+`.claude/skills/**/*.mjs`). A copy cannot be fixed here, and `jwh3times/skills` runs no oxlint, so
+a rule this repository enables would otherwise first fail on a sync PR (#640, #642). A fix for one
+of those rules goes upstream, like any other change to these files.
