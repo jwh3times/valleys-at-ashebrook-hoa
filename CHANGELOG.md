@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.74] - 2026-11-28
+
+### Fixed
+
+- `docs/agents/merging.md` now gives `gh pr merge <n> --merge`, the same command `land` runs,
+  without `--delete-branch` (#637). GitHub already deletes the remote branch on merge, and `gh`'s
+  local deletion also removed the directory of a linked worktree that had the PR branch checked out,
+  ignored files included. `end-session` still cleans up merged local branches and worktrees after
+  asking. No site behavior changes.
+
 ## [2.11.73] - 2026-11-28
 
 ### Changed
@@ -5624,7 +5634,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.73...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.74...HEAD
+[2.11.74]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.73...v2.11.74
 [2.11.73]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.72...v2.11.73
 [2.11.72]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.71...v2.11.72
 [2.11.71]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.70...v2.11.71
