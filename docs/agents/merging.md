@@ -28,7 +28,13 @@ How the pipeline, versioning and the changelog guard work is in
 
 ## Merging
 
-`gh pr merge <n> --merge --delete-branch`.
+`gh pr merge <n> --merge`, the same command `land` runs.
+
+Leave out `--delete-branch`. GitHub already deletes the remote branch on merge
+(`delete_branch_on_merge`), so the flag only adds a local deletion, and when a linked worktree has
+the PR branch checked out, `gh` removes that worktree's directory too, ignored files such as
+`.dev.vars`, `node_modules` and its `private/` clone included (#637). `end-session` deletes
+finished local branches and worktrees after listing them and asking.
 
 If it answers `502 Bad Gateway` and the retry says `Merge already in progress`, the merge may still
 never land: #581 stayed open for over two minutes. Wait briefly, then retry the merge rather than
