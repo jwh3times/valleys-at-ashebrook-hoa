@@ -90,7 +90,7 @@ install scripts to make an install pass: that is confirmation-gated (`AGENTS.md`
   `actions/create-github-app-token` (`client-id`, `private-key`, `permission-contents`) or of
   `actions/checkout` (`ref`, `fetch-depth`, `token`): read those inputs against the release notes.
 - `astro` and `@astrojs/*` share majors. `@astrojs/cloudflare` hard-peers on `astro` `^7.4.0` and
-  `wrangler` `^4.125.0`, and `@cloudflare/vite-plugin` on `wrangler` `^4.156.1`
+  `wrangler` `^4.125.0`, and `@cloudflare/vite-plugin` on `wrangler` `^4.164.0`
   (`package-lock.json`).
 - `better-auth` depends on `@better-auth/core` and `@better-auth/drizzle-adapter` at its own exact
   version, and `better-auth-cloudflare` 0.4.1 hard-peers on `better-auth` and

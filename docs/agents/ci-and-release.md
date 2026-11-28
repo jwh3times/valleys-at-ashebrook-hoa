@@ -10,7 +10,7 @@ workflow's `[skip ci]` stamp commit ([Changelog](#changelog)), in this order:
 
 ```
 types:worker (regenerate) → format:check → lint → shared scripts' node:test → sync:agents:check
-  → lint:agents → lint:coercions → lint:migrations → lint:fixtures → check → test → test:server
+  → check-skills → check-docs → lint:agents → lint:coercions → lint:migrations → lint:fixtures → check → test → test:server
   → build → deploy:check → worker-types drift verdict
 ```
 

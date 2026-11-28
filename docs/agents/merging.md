@@ -95,9 +95,11 @@ The fix needs no install. CI's failing step prints the full `git diff -- worker-
 3. Confirm `git hash-object worker-configuration.d.ts` equals the new blob hash in the diff's
    `index` line, then commit.
 
-The other route, `npm ci` then `npm run types:worker`, works too. Before naming a version in the
-commit, read the installed one (`node -p "require('./node_modules/wrangler/package.json').version"`):
-a grouped PR's title doesn't give it.
+The other route, `npm ci` then `npm run types:worker`, works too. Either way, name the commit for
+the **workerd** version, as the Playbook in [`dependabot.md`](./dependabot.md) does
+(`chore: regenerate worker types for workerd <version>`). Read it from the regenerated file's
+header line (`// Runtime types generated with workerd@<version> ...`), not from a grouped PR's
+title or the local `node_modules`, which on the no-install route is not the PR's install.
 
 ## Linter bumps
 
