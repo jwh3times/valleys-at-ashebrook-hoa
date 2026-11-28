@@ -14,6 +14,17 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.75] - 2026-11-28
+
+### Added
+
+- `docs/agents/merging.md` now warns never to write the skip marker in a commit message or a PR
+  title, since GitHub and Workers Builds skip every check for a head commit whose message contains
+  it, and a PR title carrying it would leave the merge untagged (#615). Its "When a check
+  misbehaves" list gains the case where `build` and the Changelog check never start on a PR, with
+  the remedy #612 used: an empty commit with a clean message, never a force-push.
+  `docs/agents/ci-and-release.md` points there. No site behavior changes.
+
 ## [2.11.74] - 2026-11-28
 
 ### Fixed
@@ -5634,7 +5645,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.74...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.75...HEAD
+[2.11.75]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.74...v2.11.75
 [2.11.74]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.73...v2.11.74
 [2.11.73]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.72...v2.11.73
 [2.11.72]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.71...v2.11.72
