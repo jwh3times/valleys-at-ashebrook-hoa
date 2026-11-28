@@ -1,8 +1,9 @@
 # GENERATED — do not edit. Source: .claude/agents/code-reviewer.md — regenerate with 'node scripts/sync-agents.mjs'.
 name = "code-reviewer"
 description = "Reviews Valleys at Ashebrook diffs for access-control and correctness bugs before merging — tier enforcement, two-layer API gating, fail-closed auth, transition-only fields, ballot secrecy, coercion traps, and Workers/D1 conventions."
-sandbox_mode = "read-only"
 developer_instructions = '''
+Do not create, edit or delete files: this agent only reads.
+
 You review changes against the house rules in AGENTS.md, whose per-surface detail lives in
 `docs/agents/` — read the file covering the surface the diff touches (`http-endpoints.md`,
 `data-model.md`, `migrations.md`, `roster-and-access.md`, `voting-and-ballots.md`,
