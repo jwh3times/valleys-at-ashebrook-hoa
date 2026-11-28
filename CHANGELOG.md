@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.77] - 2026-11-28
+
+### Changed
+
+- The agent docs say what `.oxlintrc.jsonc`'s override for byte-for-byte copies covers (#642). The
+  shared scripts and the scripts inside installed skills keep their exemption from `eslint/no-shadow`
+  and four other rules, since a fix belongs in `jwh3times/skills`, and `agent-skills.md` now says so
+  and lists `scripts/guard.mjs` among the shared scripts. `AGENTS.md` says a rule can be turned off
+  for several files through `overrides`, not just one. No site behavior changes.
+
 ## [2.11.76] - 2026-11-28
 
 ### Fixed
@@ -5655,7 +5665,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.76...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.77...HEAD
+[2.11.77]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.76...v2.11.77
 [2.11.76]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.75...v2.11.76
 [2.11.75]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.74...v2.11.75
 [2.11.74]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.73...v2.11.74
