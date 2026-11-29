@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site footer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<footer style="width: 100%; border-top: 1px solid {{f.line}}; background: {{f.surface}}; color: {{f.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55">
+<div style="max-width: 1240px; margin: 0 auto; padding: 56px 32px 24px; display: flex; flex-wrap: wrap; gap: 48px; box-sizing: border-box">
+<div style="flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 750; letter-spacing: -0.03em; line-height: 1">The Valleys<br>at Ashebrook</span>
+<p style="margin: 0; font-size: 14px; color: {{f.muted}}; max-width: 420px">{{note}}</p>
+</div>
+<sc-for list="{{cols}}" as="col" hint-placeholder-count="3">
+<nav aria-label="{{col.title}}" style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 2px; font-size: 15px">
+<p style="margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{f.muted}}">{{col.title}}</p>
+<sc-for list="{{col.links}}" as="l" hint-placeholder-count="3">
+<a href="{{l.href}}" style="padding: 7px 0; color: {{f.body}}; text-decoration: none">{{l.label}}</a>
+</sc-for>
+</nav>
+</sc-for>
+</div>
+<div style="max-width: 1240px; margin: 0 auto; padding: 16px 32px 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: {{f.muted}}; box-sizing: border-box">
+<span>Raleigh, North Carolina</span>
+<span>Kept by neighbors, for neighbors</span>
+</div>
+</footer>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"official":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const official = this.props.official ?? false;
+    const f = dark
+      ? { line: '#2A3D37', surface: '#12201C', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4' }
+      : { line: '#E3E5DE', surface: '#FFFFFF', ink: '#10201B', body: '#43534D', muted: '#59695F' };
+    return {
+      f,
+      note: official
+        ? 'The official website of the Valleys at Ashebrook Homeowners Association, Raleigh, North Carolina.'
+        : 'Not affiliated with, endorsed by, or operated by the Valleys at Ashebrook HOA or its board. An independent site built and maintained by a resident of the neighborhood.',
+      cols: [
+        { title: 'Neighborhood', links: [{ label: 'Announcements', href: 'Main.dc.html' }, { label: 'Calendar', href: 'Main.dc.html' }, { label: 'Documents', href: 'Documents.dc.html' }] },
+        { title: 'Governance', links: [{ label: 'Meetings', href: 'MeetingDetail.dc.html' }, { label: 'Resolutions', href: 'Documents.dc.html' }, { label: 'Elections', href: 'Elections.dc.html' }] },
+        { title: 'This site', links: [{ label: 'About', href: 'Privacy.dc.html' }, { label: 'Contact', href: 'SignIn.dc.html' }, { label: 'Privacy', href: 'Privacy.dc.html' }] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .25s ease,color .25s ease,border-color .25s ease}
+.lift{transition:transform .18s ease,box-shadow .18s ease}
+.lift:hover{transform:translateY(-2px)}
+.drawer{animation:slide .24s cubic-bezier(.2,.7,.3,1)}
+@keyframes slide{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+.pop{animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</helmet>
+<div class="t" style="position: relative; width: 100%; min-height: 100vh; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<h1 class="sr">Board admin</h1>
+
+<!-- Sidebar -->
+<nav aria-label="Admin sections" class="t" style="flex: 1 1 264px; max-width: 300px; min-width: 0; background: {{t.side}}; color: {{t.sideInk}}; padding: 20px 14px 24px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; text-decoration: none; padding: 4px 8px">
+<svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#2F6B53"></rect><circle cx="16" cy="18" r="8" fill="#FFFFFF" opacity="0.4"></circle><circle cx="24" cy="15" r="7" fill="#FFFFFF" opacity="0.6"></circle><circle cx="22" cy="23" r="7" fill="#FFFFFF"></circle><rect x="20.5" y="27" width="3" height="7" rx="1.5" fill="#FFFFFF"></rect><circle cx="29" cy="10" r="3.5" fill="#E8A33D"></circle></svg>
+<span style="display: flex; flex-direction: column; line-height: 1.1"><span class="disp" style="font-weight: 700; font-size: 16px">Ashebrook</span><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: {{t.sideMuted}}">Board admin</span></span>
+</a>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-if value="{{g.hasTitle}}" hint-placeholder-val="{{ true }}"><p style="margin: 0 0 4px; padding: 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.sideMuted}}">{{g.title}}</p></sc-if>
+<sc-for list="{{g.items}}" as="i" hint-placeholder-count="4">
+<button type="button" onClick="{{i.pick}}" aria-current="{{i.current}}" class="t" style="display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 10px; padding: 9px 10px; min-height: 40px; font-size: 14px; font-weight: {{i.weight}}; background: {{i.bg}}; color: {{i.fg}}; cursor: pointer">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.icon}}"></path></svg>
+<span style="flex: 1">{{i.label}}</span>
+<sc-if value="{{i.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 999px; background: #E8A33D; color: #3B2604">{{i.badge}}</span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+
+<!-- Main -->
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+<header class="t" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 28px; border-bottom: 1px solid {{t.line}}; background: {{t.surface}}">
+<label for="adm-jump" class="sr">Jump to a section or record</label>
+<div class="t" style="flex: 0 1 420px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; background: {{t.surface2}}">
+<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<input id="adm-jump" type="search" placeholder="Jump to a section or record" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 15px; background: transparent; color: {{t.ink}}">
+<span class="t" style="font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; border: 1px solid {{t.line}}; color: {{t.muted}}">/</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<a href="Main.dc.html" class="t" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 14px; border-radius: 10px; border: 1px solid {{t.line}}">View site</a>
+<button type="button" onClick="{{toggle}}" aria-label="{{themeLabel}}" class="t" style="width: 42px; height: 42px; border-radius: 999px; border: 1px solid {{t.line}}; background: {{t.surface}}; color: {{t.ink}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+<sc-if value="{{light}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if>
+</button>
+<span class="t disp" aria-label="Signed in as a board admin" style="width: 40px; height: 40px; border-radius: 99px; background: {{t.primarySoft}}; color: {{t.primary}}; display: flex; align-items: center; justify-content: center; font-weight: 700">BA</span>
+</div>
+</header>
+
+<main style="padding: 28px; display: flex; flex-direction: column; gap: 24px">
+
+<!-- Overview -->
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+<div class="pop" style="display: flex; flex-direction: column; gap: 24px">
+<div>
+<p class="t" style="margin: 0 0 4px; font-size: 14px; color: {{t.muted}}">Sunday, November 29</p>
+<h2 class="disp" style="margin: 0; font-size: 40px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">Overview</h2>
+</div>
+
+<section aria-label="Site switches" class="t" style="display: flex; flex-wrap: wrap; gap: 12px">
+<sc-for list="{{flags}}" as="f" hint-placeholder-count="2">
+<div class="t" style="flex: 1 1 280px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 16px; background: {{t.surface}}; border: 1px solid {{t.line}}">
+<span><span style="display: block; font-weight: 700">{{f.label}}</span><span class="t" style="display: block; font-size: 13px; color: {{t.muted}}">{{f.hint}}</span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{f.bg}}; color: {{f.fg}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{f.dot}}"></span>{{f.state}}</span>
+</div>
+</sc-for>
+</section>
+
+<section aria-labelledby="attn">
+<h3 id="attn" class="disp" style="margin: 0 0 12px; font-size: 22px; font-weight: 700">Needs attention</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<sc-for list="{{attention}}" as="a" hint-placeholder-count="4">
+<button type="button" onClick="{{a.go}}" class="lift t" style="text-align: left; border: 1px solid {{t.line}}; background: {{t.surface}}; color: {{t.ink}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px; cursor: pointer">
+<span style="display: flex; align-items: center; justify-content: space-between"><span class="t" style="width: 40px; height: 40px; border-radius: 12px; background: {{a.tileBg}}; color: {{a.tileFg}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.icon}}"></path></svg></span><span class="disp" style="font-size: 30px; font-weight: 750">{{a.count}}</span></span>
+<span style="font-weight: 700">{{a.label}}</span>
+<span class="t" style="font-size: 13px; color: {{t.muted}}">{{a.where}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+<section class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h3 class="disp" style="margin: 0; font-size: 20px; font-weight: 700">Quick actions</h3>
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+<button type="button" onClick="{{q.go}}" class="t" style="display: flex; align-items: center; gap: 12px; text-align: left; border: 0; border-radius: 12px; padding: 12px 14px; min-height: 48px; background: {{t.surface2}}; color: {{t.ink}}; font-weight: 600; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>{{q.label}}</button>
+</sc-for>
+</section>
+<section class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 4px">
+<h3 class="disp" style="margin: 0 0 8px; font-size: 20px; font-weight: 700">Coming up</h3>
+<sc-for list="{{upcoming}}" as="u" hint-placeholder-count="3">
+<div class="t" style="display: flex; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid {{u.line}}">
+<span class="t" style="flex: 0 0 48px; text-align: center; line-height: 1.05"><span class="t" style="display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: {{t.primary}}">{{u.m}}</span><span class="disp" style="display: block; font-size: 22px; font-weight: 700">{{u.d}}</span></span>
+<span><span style="display: block; font-weight: 600">{{u.title}}</span><span class="t" style="display: block; font-size: 13px; color: {{t.muted}}">{{u.meta}}</span></span>
+</div>
+</sc-for>
+</section>
+</div>
+</div>
+</sc-if>
+
+<!-- Announcements manager -->
+<sc-if value="{{isAnnouncements}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div><p class="t" style="margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">Content</p><h2 class="disp" style="margin: 0; font-size: 40px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">Announcements</h2></div>
+<button type="button" onClick="{{newItem}}" class="t" style="display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; min-height: 46px; padding: 0 20px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New announcement</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<label for="ann-filter" class="sr">Search announcements</label>
+<div class="t" style="flex: 0 1 340px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg><input id="ann-filter" type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Search titles" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 15px; background: transparent; color: {{t.ink}}"></div>
+<div role="group" aria-label="Visibility" class="t" style="display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: {{t.surface2}}">
+<sc-for list="{{vis}}" as="v" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" class="t" style="border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; background: {{v.bg}}; color: {{v.fg}}; cursor: pointer">{{v.label}}</button>
+</sc-for>
+</div>
+<span class="t" style="margin-left: auto; font-size: 14px; color: {{t.muted}}">{{countLabel}}</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+<div class="t" style="flex: 999 1 520px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 560px">
+<thead><tr class="t" style="text-align: left; background: {{t.surface2}}">
+<th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Title</th>
+<th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Date</th>
+<th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Visibility</th>
+<th scope="col" style="padding: 12px 18px"><span class="sr">Actions</span></th>
+</tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<tr class="t" style="border-top: 1px solid {{t.line}}; background: {{r.rowBg}}">
+<td style="padding: 12px 18px; font-weight: 600">{{r.title}}</td>
+<td class="t" style="padding: 12px 18px; color: {{t.muted}}; white-space: nowrap">{{r.date}}</td>
+<td style="padding: 12px 18px"><span style="font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{r.tierBg}}; color: {{r.tierFg}}">{{r.tier}}</span></td>
+<td style="padding: 6px 12px; text-align: right; white-space: nowrap">
+<button type="button" onClick="{{r.edit}}" aria-label="{{r.editLabel}}" class="t" style="height: 38px; border: 1px solid {{t.line}}; border-radius: 10px; padding: 0 14px; background: {{t.surface}}; color: {{t.ink}}; font-weight: 600; cursor: pointer">Edit</button>
+<button type="button" aria-label="{{r.deleteLabel}}" class="t" style="height: 38px; border: 0; border-radius: 10px; padding: 0 12px; background: transparent; color: {{t.dangerInk}}; font-weight: 600; cursor: pointer">Delete</button>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}"><p class="t" style="margin: 0; padding: 32px; text-align: center; color: {{t.muted}}">No announcements match.</p></sc-if>
+</div>
+
+<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+<form aria-label="{{formLabel}}" onSubmit="{{save}}" class="drawer t" style="flex: 1 1 340px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: {{t.shadowPop}}">
+<div style="display: flex; align-items: center; justify-content: space-between"><h3 class="disp" style="margin: 0; font-size: 20px; font-weight: 700">{{formTitle}}</h3><button type="button" onClick="{{closeEdit}}" aria-label="Close the editor" class="t" style="width: 38px; height: 38px; border: 0; border-radius: 10px; background: {{t.surface2}}; color: {{t.ink}}; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-title" style="font-weight: 600; font-size: 14px">Title</label><input id="announcement-title" type="text" value="{{draftTitle}}" class="t" style="font: inherit; height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-date" style="font-weight: 600; font-size: 14px">Date</label><input id="announcement-date" type="date" value="2026-11-29" class="t" style="font: inherit; height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-body" style="font-weight: 600; font-size: 14px">Message</label><textarea id="announcement-body" rows="6" class="t" style="font: inherit; padding: 12px 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; resize: vertical">[Message text]</textarea></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-visibility" style="font-weight: 600; font-size: 14px">Visibility</label><select id="announcement-visibility" class="t" style="font: inherit; height: 46px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"><option>Public</option><option>Homeowners</option><option>Board</option></select></div>
+<div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px"><button type="button" onClick="{{closeEdit}}" class="t" style="border: 1px solid {{t.line}}; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">Cancel</button><button type="submit" class="t" style="border: 0; border-radius: 999px; min-height: 44px; padding: 0 20px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Save</button></div>
+</form>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- Any other section -->
+<sc-if value="{{isOther}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; gap: 16px">
+<div><p class="t" style="margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">{{otherGroup}}</p><h2 class="disp" style="margin: 0; font-size: 40px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">{{otherLabel}}</h2></div>
+<div class="t" style="padding: 28px; border-radius: 20px; border: 1.5px dashed {{t.lineStrong}}; color: {{t.body}}; display: flex; flex-direction: column; gap: 8px; max-width: 760px">
+<strong style="color: {{t.ink}}">Same panel, new frame</strong>
+<span>This panel keeps every field, check and behaviour it has today. It takes the Announcements layout: a page title with one primary action, a toolbar of search and filters, the data table, and an editor that opens beside the table. Panels with a queue (Tenants, Review) put the queue above the table as cards.</span>
+</div>
+</div>
+</sc-if>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, section: 'overview', q: '', vis: 'All', editing: null };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const t = dark
+      ? { bg: '#0B1513', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', lineStrong: '#3C5249', primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', accent: '#F2B65A', accentSoft: '#3A2C14', accentInk: '#F6D39A', info: '#AFC3E6', infoSoft: '#1E2A3E', dangerInk: '#F6B5AE', dangerSoft: '#3B1D1A', side: '#07100E', sideInk: '#D6E2DC', sideMuted: '#8FA39A', sideActive: '#173A2F', sideActiveInk: '#FFFFFF', shadowPop: '0 20px 50px rgba(0,0,0,.45)', rowSel: '#173A2F' }
+      : { bg: '#F4F3EE', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', lineStrong: '#C9CFC6', primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', accent: '#E8A33D', accentSoft: '#FBEBD2', accentInk: '#7A4A08', info: '#2B4C8C', infoSoft: '#E6ECF7', dangerInk: '#8C1D17', dangerSoft: '#FBE7E4', side: '#10201B', sideInk: '#D6E2DC', sideMuted: '#9FB2A9', sideActive: '#1F5A45', sideActiveInk: '#FFFFFF', shadowPop: '0 20px 50px rgba(16,32,27,.14)', rowSel: '#E1EEE7' };
+    const I = {
+      overview: 'M3 12 12 4l9 8M5 10v10h14V10', doc: 'M14 3H6v18h12V7zM14 3v4h4', mega: 'M4 10v4h3l6 4V6L7 10z', cal: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', check: 'M6 3h9l3 3v15H6zM9 13l2 2 4-4',
+      vote: 'M5 11h14v10H5zM9 11V7l3-3 3 3v4', key: 'M15 7a4 4 0 1 1-3 6.7L5 21H3v-2l7.3-7.3A4 4 0 0 1 15 7z', people: 'M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', flag: 'M5 21V4h11l-2 4 2 4H5',
+      shield: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z', home: 'M3 11 12 4l9 7v9H3z', money: 'M3 6h18v13H3zM3 10h18', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', card: 'M3 6h18v13H3zM3 10h18M7 15h4',
+      chat: 'M4 5h16v11H8l-4 4z', chart: 'M4 20V10M10 20V4M16 20v-7', copy: 'M8 8h12v12H8zM4 16V4h12', gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L6 7.5 4 7 3 10l2 1v2l-2 1 1 3 2-.5 1.5 1.5-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3-2-1z'
+    };
+    const defs = [
+      { title: '', items: [['overview', 'Overview', I.overview]] },
+      { title: 'Content', items: [['announcements', 'Announcements', I.mega], ['documents', 'Documents', I.doc], ['meetings', 'Meetings', I.cal], ['resolutions', 'Resolutions', I.check]] },
+      { title: 'Governance', items: [['elections', 'Elections', I.vote], ['proxies', 'Proxies', I.key], ['board-service', 'Board', I.people], ['review', 'Review', I.flag, '[n]']] },
+      { title: 'People and access', items: [['party-roster', 'Roster', I.list], ['tenants', 'Tenants', I.people, '[n]'], ['access', 'Access', I.shield], ['board', 'Board access', I.shield]] },
+      { title: 'Lots and money', items: [['lot-records', 'Lot records', I.home], ['compliance', 'Compliance', I.flag], ['dues', 'Dues', I.money], ['dues-ledger', 'Dues ledger', I.list], ['payments', 'Payments', I.card, '[n]']] },
+      { title: 'Tools', items: [['assistant', 'Assistant', I.chat], ['reports', 'Reports', I.chart], ['duplicates', 'Duplicates', I.copy]] },
+      { title: 'Settings', items: [['site', 'Site Settings', I.gear]] }
+    ];
+    let activeLabel = 'Overview', activeGroup = '';
+    const groups = defs.map((g) => ({
+      title: g.title, hasTitle: g.title !== '',
+      items: g.items.map(([key, label, icon, badge]) => {
+        const on = S.section === key;
+        if (on) { activeLabel = label; activeGroup = g.title; }
+        return { label, icon, badge: badge || '', hasBadge: !!badge, current: on ? 'page' : 'false', weight: on ? 700 : 500, bg: on ? t.sideActive : 'transparent', fg: on ? t.sideActiveInk : t.sideInk, pick: () => this.setState({ section: key, editing: null }) };
+      })
+    }));
+    const go = (key) => () => this.setState({ section: key, editing: null });
+    const allRows = [
+      { id: 1, title: 'Pool closure', date: 'Nov 18, 2026', tier: 'Public' },
+      { id: 2, title: 'Updated architectural request form', date: 'Nov 12, 2026', tier: 'Public' },
+      { id: 3, title: 'Draft budget open for comment', date: 'Nov 3, 2026', tier: 'Homeowners' },
+      { id: 4, title: 'Fall cleanup of the common areas', date: 'Oct 27, 2026', tier: 'Public' },
+      { id: 5, title: 'Executive session schedule', date: 'Oct 21, 2026', tier: 'Board' }
+    ];
+    const q = S.q.trim().toLowerCase();
+    const list = allRows.filter((r) => (S.vis === 'All' || r.tier === S.vis) && (!q || r.title.toLowerCase().includes(q)));
+    const rows = list.map((r) => ({
+      ...r,
+      tierBg: r.tier === 'Public' ? t.primarySoft : r.tier === 'Homeowners' ? t.accentSoft : t.infoSoft,
+      tierFg: r.tier === 'Public' ? t.primary : r.tier === 'Homeowners' ? t.accentInk : t.info,
+      rowBg: S.editing === r.id ? t.rowSel : 'transparent',
+      editLabel: 'Edit announcement: ' + r.title, deleteLabel: 'Delete announcement: ' + r.title,
+      edit: () => this.setState({ editing: r.id })
+    }));
+    const vis = ['All', 'Public', 'Homeowners', 'Board'].map((label) => {
+      const on = S.vis === label;
+      return { label, on, bg: on ? t.surface : 'transparent', fg: on ? t.ink : t.muted, pick: () => this.setState({ vis: label }) };
+    });
+    const editingRow = allRows.find((r) => r.id === S.editing);
+    const live = false, official = false;
+    const flag = (label, hint, on) => ({ label, hint, state: on ? 'On' : 'Off', bg: on ? t.primarySoft : t.surface2, fg: on ? t.primary : t.body, dot: on ? t.primary : t.muted });
+    const attention = [
+      { label: 'Tenancy requests waiting', where: 'Tenants', count: '[n]', icon: I.people, key: 'tenants', warm: true },
+      { label: 'Open review flags', where: 'Review', count: '[n]', icon: I.flag, key: 'review', warm: true },
+      { label: 'Payments to apply', where: 'Payments', count: '[n]', icon: I.card, key: 'payments' },
+      { label: 'Possible duplicate documents', where: 'Duplicates', count: '[n]', icon: I.copy, key: 'duplicates' }
+    ].map((a) => ({ ...a, tileBg: a.warm ? t.accentSoft : t.primarySoft, tileFg: a.warm ? t.accentInk : t.primary, go: go(a.key) }));
+    return {
+      t, dark, light: !dark, groups,
+      themeLabel: dark ? 'Switch to day' : 'Switch to dusk',
+      toggle: () => this.setState({ dark: !dark }),
+      isOverview: S.section === 'overview', isAnnouncements: S.section === 'announcements',
+      isOther: S.section !== 'overview' && S.section !== 'announcements',
+      otherLabel: activeLabel, otherGroup: activeGroup,
+      flags: [flag('Official mode', 'HOA branding, dues and proxies', official), flag('Live voting', 'Opening and casting ballots online', live)],
+      attention,
+      quick: [
+        { label: 'New announcement', go: () => this.setState({ section: 'announcements', editing: 'new' }) },
+        { label: 'Upload a document', go: go('documents') },
+        { label: 'Schedule a meeting', go: go('meetings') },
+        { label: 'Record a resolution', go: go('resolutions') }
+      ],
+      upcoming: [
+        { m: 'DEC', d: '9', title: 'Board meeting', meta: 'Agenda not posted yet', line: 'transparent' },
+        { m: 'DEC', d: '14', title: 'Architectural committee', meta: 'Agenda posted', line: t.line },
+        { m: 'JAN', d: '1', title: 'Annual assessment due', meta: 'Dues', line: t.line }
+      ],
+      q: S.q, onQ: (e) => this.setState({ q: e.target.value }),
+      vis, rows, noRows: rows.length === 0,
+      countLabel: rows.length === 1 ? '1 announcement' : rows.length + ' announcements',
+      editing: S.editing !== null,
+      formTitle: S.editing === 'new' ? 'New announcement' : 'Edit announcement',
+      formLabel: S.editing === 'new' ? 'New announcement' : 'Edit announcement: ' + (editingRow ? editingRow.title : ''),
+      draftTitle: editingRow ? editingRow.title : '',
+      newItem: () => this.setState({ editing: 'new' }),
+      closeEdit: () => this.setState({ editing: null }),
+      save: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ editing: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Member dashboard template: lot records</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+.pop{animation:pop .2s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="t" style="width: 100%; min-height: 100vh; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55">
+<dc-import name="SiteHeader" dark="{{dark}}" active="None" signed-in="{{ true }}" on-toggle="{{toggle}}" hint-size="100%,76px"></dc-import>
+
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px 32px 96px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+
+<nav aria-label="Your account" style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<p class="t" style="margin: 0 0 8px; padding: 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">Your account</p>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<a href="#" aria-current="{{n.current}}" class="t" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; min-height: 44px; border-radius: 12px; text-decoration: none; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg>{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 720px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div>
+<p class="t" style="margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: {{t.primary}}">Homeowners</p>
+<h1 class="disp" style="margin: 0; font-size: 52px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Lot records</h1>
+</div>
+<span class="t" style="font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.surface2}}; color: {{t.muted}}">Sample figures</span>
+</div>
+
+<div role="tablist" aria-label="Your lots" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{lotTabs}}" as="l" hint-placeholder-count="2">
+<button type="button" role="tab" aria-selected="{{l.on}}" onClick="{{l.pick}}" class="t" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 1.5px solid {{l.border}}; background: {{l.bg}}; color: {{t.ink}}; border-radius: 16px; padding: 12px 18px; min-height: 60px; cursor: pointer"><span style="font-weight: 700">{{l.name}}</span><span class="t" style="font-size: 13px; color: {{t.muted}}">{{l.how}}</span></button>
+</sc-for>
+</div>
+
+<div class="pop" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+<section aria-label="Balance" class="t" style="background: {{bal.bg}}; color: {{bal.fg}}; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: .85">Dues balance</span>
+<span class="disp num" style="font-size: 56px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">{{lot.balance}}</span>
+<span style="font-size: 15px; opacity: .9">{{lot.balanceNote}}</span>
+</section>
+<section aria-label="Pay online" class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 class="disp" style="margin: 0; font-size: 20px; font-weight: 700">Pay online</h2>
+<label for="pay-amt" style="font-size: 15px; font-weight: 600">Amount</label>
+<div class="t" style="display: flex; align-items: center; height: 52px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; padding: 0 14px; gap: 6px"><span class="t" style="color: {{t.muted}}; font-weight: 600">$</span><input id="pay-amt" inputmode="decimal" value="{{lot.payDefault}}" class="num" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 17px; background: transparent; color: {{t.ink}}"></div>
+<button type="button" class="t" style="border: 0; border-radius: 999px; min-height: 50px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Continue to payment</button>
+<span class="t" style="font-size: 13px; color: {{t.muted}}">Or see Dues for other ways to pay.</span>
+</section>
+</div>
+
+<sc-if value="{{lot.inflight}}" hint-placeholder-val="{{ false }}">
+<div role="status" class="t" style="display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 16px; background: {{t.infoSoft}}; color: {{t.info}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 20px; margin-top: 2px"><path d="M12 6v6l4 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"></path></svg>
+<span><strong style="display: block">A payment is already on its way.</strong><span style="font-size: 14px">You don’t need to pay again for it. <a href="#" style="font-weight: 600">$[amount], started Nov 20 · Processing</a></span></span>
+</div>
+</sc-if>
+
+<section class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 24px; padding: 8px 0">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding: 18px 24px 10px">
+<h2 class="disp" style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Account history</h2>
+<span class="t" style="font-size: 14px; color: {{t.muted}}">Read on Nov 29, 2026</span>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 620px">
+<thead><tr class="t" style="text-align: left; color: {{t.muted}}">
+<th scope="col" style="padding: 10px 24px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Date</th>
+<th scope="col" style="padding: 10px 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Description</th>
+<th scope="col" style="padding: 10px 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: right">Amount</th>
+<th scope="col" style="padding: 10px 24px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: right">Balance</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{lot.lines}}" as="r" hint-placeholder-count="4">
+<tr class="t" style="border-top: 1px solid {{t.line}}">
+<td class="t num" style="padding: 14px 24px; color: {{t.muted}}; white-space: nowrap">{{r.date}}</td>
+<td style="padding: 14px 12px"><span style="display: block; font-weight: 600">{{r.desc}}</span><span class="t" style="display: block; font-size: 13px; color: {{t.muted}}">{{r.kind}}</span></td>
+<td class="num" style="padding: 14px 12px; text-align: right; font-weight: 600; color: {{r.amtColor}}">{{r.amt}}</td>
+<td class="t num" style="padding: 14px 24px; text-align: right; color: {{t.body}}">{{r.run}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+<section class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 class="disp" style="margin: 0; font-size: 20px; font-weight: 700">Online payments</h2>
+<sc-for list="{{lot.payments}}" as="p" hint-placeholder-count="2">
+<a href="#" class="t" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: {{t.surface2}}; text-decoration: none">
+<span><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 9px; background: {{p.dot}}"></span>{{p.status}}</span><span class="t" style="display: block; font-size: 13px; color: {{t.muted}}">{{p.meta}}</span></span>
+<span class="num" style="font-weight: 700">{{p.amt}}</span>
+</a>
+</sc-for>
+<sc-if value="{{lot.noPayments}}" hint-placeholder-val="{{ false }}"><p class="t" style="margin: 0; color: {{t.muted}}">No online payments yet.</p></sc-if>
+</section>
+<section class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 class="disp" style="margin: 0; font-size: 20px; font-weight: 700">Compliance records</h2>
+<div class="t" style="display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 14px; border: 1.5px dashed {{t.line}}">
+<svg width="36" height="36" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="28" fill="{{t.primarySoft}}"></circle><path d="M18 29l7 7 14-15" fill="none" stroke="{{t.primary}}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span class="t" style="color: {{t.body}}">There is nothing recorded for this lot.</span>
+</div>
+</section>
+</div>
+</main>
+</div>
+<dc-import name="SiteFooter" dark="{{dark}}" hint-size="100%,320px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, lot: 0 };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const t = dark
+      ? { bg: '#0B1513', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', lineStrong: '#3C5249', primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', accent: '#F2B65A', accentSoft: '#3A2C14', accentInk: '#F6D39A', info: '#AFC3E6', infoSoft: '#1E2A3E', danger: '#F2948B', credit: '#7CCBA4' }
+      : { bg: '#F6F4EE', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', lineStrong: '#C9CFC6', primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', accent: '#E8A33D', accentSoft: '#FBEBD2', accentInk: '#7A4A08', info: '#2B4C8C', infoSoft: '#E6ECF7', danger: '#B3261E', credit: '#1F5A45' };
+    const navDefs = [
+      ['Account', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'],
+      ['Lot records', 'M3 11 12 4l9 7v9H3zM9 20v-6h6v6'],
+      ['Proxies', 'M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z'],
+      ['Tenants', 'M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 21v-2a4 4 0 0 0-3-3.9'],
+      ['Dues', 'M3 6h18v13H3zM3 10h18M7 15h4']
+    ];
+    const nav = navDefs.map(([label, icon]) => {
+      const on = label === 'Lot records';
+      return { label, icon, current: on ? 'page' : 'false', weight: on ? 700 : 500, bg: on ? t.primarySoft : 'transparent', fg: on ? t.primary : t.body };
+    });
+    const lots = [
+      {
+        name: 'Lot 12 · [Street address]', how: 'You own this lot',
+        owed: true, balance: '$[balance]', balanceNote: 'Due by Jan 1 · includes the [year] annual assessment', payDefault: '[amount]', inflight: true,
+        lines: [
+          { date: '—', desc: 'Balance brought forward', kind: 'Everything before you held this lot', amt: '', run: '$0.00' },
+          { date: 'Jan 1', desc: 'Annual assessment', kind: 'Charge', amt: '$[amount]', run: '$[balance]', charge: true },
+          { date: 'Feb 14', desc: 'Payment, check', kind: 'Recorded by the board', amt: '−$[amount]', run: '$0.00' },
+          { date: 'Nov 1', desc: '[Year] annual assessment', kind: 'Charge', amt: '$[amount]', run: '$[balance]', charge: true }
+        ],
+        payments: [{ status: 'Processing', meta: 'Started Nov 20 · Reference [ref]', amt: '$[amount]', live: true }]
+      },
+      {
+        name: 'Lot 31 · [Street address]', how: 'You co-own this lot',
+        owed: false, balance: '$0.00', balanceNote: 'Nothing is owed on this lot.', payDefault: '0.00', inflight: false,
+        lines: [
+          { date: 'Jan 1', desc: 'Annual assessment', kind: 'Charge', amt: '$[amount]', run: '$[amount]', charge: true },
+          { date: 'Jan 9', desc: 'Online payment', kind: 'Card · Reference [ref]', amt: '−$[amount]', run: '$0.00' }
+        ],
+        payments: [{ status: 'Paid', meta: 'Started Jan 9 · Reference [ref]', amt: '$[amount]', live: false }]
+      }
+    ];
+    const cur = lots[S.lot];
+    const lotTabs = lots.map((l, i) => {
+      const on = S.lot === i;
+      return { name: l.name, how: l.how, on, border: on ? t.primary : t.line, bg: on ? t.primarySoft : t.surface, pick: () => this.setState({ lot: i }) };
+    });
+    const lot = {
+      ...cur,
+      lines: cur.lines.map((r) => ({ ...r, amtColor: r.charge ? t.ink : t.credit })),
+      payments: cur.payments.map((p) => ({ ...p, dot: p.live ? t.accent : t.primary })),
+      noPayments: cur.payments.length === 0
+    };
+    const bal = cur.owed ? { bg: t.accentSoft, fg: t.accentInk } : { bg: t.primarySoft, fg: t.primary };
+    return { t, dark, nav, lotTabs, lot, bal, toggle: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

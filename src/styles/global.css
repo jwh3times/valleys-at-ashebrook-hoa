@@ -2,7 +2,8 @@
    Valleys at Ashebrook HOA — design system
    A "surveyor's plat" identity: navy on a white canvas floating over grey,
    Space Grotesk display + Hanken Grotesk body, a diamond-in-diamond mark,
-   and rotated-square plat lines. See design/ for the source mockup.
+   and rotated-square plat lines. Its source mockup is retired (git history
+   before #661); design/ now holds the redesign that replaces this identity.
    ========================================================================= */
 
 :root {

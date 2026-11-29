@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Elections record</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+.bar{transition:width .5s cubic-bezier(.2,.7,.3,1)}
+.pop{animation:pop .2s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+button{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="t" style="width: 100%; min-height: 100vh; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55">
+<dc-import name="SiteHeader" dark="{{dark}}" active="Governance" signed-in="{{signedIn}}" on-toggle="{{toggle}}" hint-size="100%,76px"></dc-import>
+
+<section class="t" style="border-bottom: 1px solid {{t.line}}; background: {{t.ground}}">
+<div style="max-width: 1240px; margin: 0 auto; padding: 44px 32px 48px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+<nav aria-label="Breadcrumb" class="t" style="font-size: 14px; color: {{t.muted}}"><a href="Main.dc.html" style="font-weight: 600; color: {{t.ink}}">Governance</a> <span aria-hidden="true">/</span> Elections</nav>
+<h1 class="disp" style="margin: 0; font-size: 64px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Elections</h1>
+<p class="t" style="margin: 0; font-size: 18px; color: {{t.body}}">Board elections recorded by the residents association, newest first: candidates, results and turnout. Never how any individual lot voted.</p>
+</div>
+<div class="t" style="flex: 0 1 380px; display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; border-radius: 18px; background: {{t.surface}}; border: 1px solid {{t.line}}">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.primary}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 28px"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"></path><path d="M9 12l2 2 4-4"></path></svg>
+<span style="font-size: 14px"><strong style="display: block; font-size: 15px">What this record shows</strong><span class="t" style="color: {{t.body}}">Online ballot choices are stored apart from who cast them. This page shows candidates, results and turnout, never how any individual lot voted.</span></span>
+</div>
+</div>
+</section>
+
+<div style="max-width: 1240px; margin: 0 auto; padding: 32px 32px 96px; display: flex; flex-direction: column; gap: 20px">
+
+<a href="Vote.dc.html" class="t" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border-radius: 20px; background: {{t.accentSoft}}; color: {{t.accentInk}}; text-decoration: none">
+<span style="display: flex; align-items: center; gap: 14px"><span style="width: 10px; height: 10px; border-radius: 9px; background: {{t.accent}}; box-shadow: 0 0 0 6px {{t.accentRing}}"></span><span><strong style="display: block; font-size: 17px">Voting is open: 2027 board election</strong><span style="font-size: 14px">Closes Dec 15 · Proposed callout, shown only while an election you can vote in is open</span></span></span>
+<span style="font-weight: 700">Go to your ballot →</span>
+</a>
+
+<sc-for list="{{elections}}" as="e" hint-placeholder-count="2">
+<article class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 26px; overflow: hidden">
+<div style="padding: 28px 28px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px">
+<div>
+<h2 class="disp" style="margin: 0; font-size: 32px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.05">{{e.title}}</h2>
+<p class="t" style="margin: 6px 0 0; color: {{t.muted}}">{{e.meta}}</p>
+</div>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: {{e.statusBg}}; color: {{e.statusFg}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{e.statusDot}}"></span>{{e.status}}</span>
+</div>
+
+<ul style="list-style: none; margin: 0; padding: 12px 28px 8px; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{e.candidates}}" as="c" hint-placeholder-count="3">
+<li class="t" style="padding: 14px 0; border-top: 1px solid {{c.line}}; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="font-weight: 700; font-size: 17px">{{c.name}}</span>
+<sc-if value="{{c.won}}" hint-placeholder-val="{{ false }}"><span class="t" style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{t.primarySoft}}; color: {{t.primary}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"></path></svg>Elected</span></sc-if>
+<sc-if value="{{c.withdrawn}}" hint-placeholder-val="{{ false }}"><span class="t" style="font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{t.surface2}}; color: {{t.muted}}">Withdrawn</span></sc-if>
+<span class="num t" style="margin-left: auto; font-weight: 600; color: {{t.body}}">{{c.votesLabel}}</span>
+</div>
+<sc-if value="{{c.hasVotes}}" hint-placeholder-val="{{ true }}">
+<div class="t" style="height: 10px; border-radius: 99px; background: {{t.surface2}}; overflow: hidden" aria-hidden="true"><div class="bar" style="height: 100%; width: {{c.pct}}; border-radius: 99px; background: {{c.barColor}}"></div></div>
+</sc-if>
+<sc-if value="{{c.hasStatement}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{c.toggle}}" aria-expanded="{{c.open}}" class="t" style="align-self: flex-start; border: 0; background: transparent; padding: 6px 0; color: {{t.primary}}; font-weight: 600; cursor: pointer">{{c.toggleLabel}}</button>
+<sc-if value="{{c.open}}" hint-placeholder-val="{{ false }}"><p class="pop t" style="margin: 0; padding: 14px 16px; border-radius: 14px; background: {{t.surface2}}; color: {{t.body}}">[Candidate statement, written by the candidate and shown as entered.]</p></sc-if>
+</sc-if>
+</li>
+</sc-for>
+</ul>
+
+<div class="t" style="margin: 8px 28px 24px; padding: 18px 20px; border-radius: 18px; background: {{t.surface2}}; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="t" style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: {{t.muted}}">Lots that voted</span><span class="disp num" style="font-size: 26px; font-weight: 700">{{e.lots}}</span><div class="t" style="height: 8px; border-radius: 99px; background: {{t.line}}" aria-hidden="true"><div style="height: 100%; width: {{e.lotsPct}}; border-radius: 99px; background: {{t.primary}}"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="t" style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: {{t.muted}}">Vote weight cast</span><span class="disp num" style="font-size: 26px; font-weight: 700">{{e.weight}}</span><div class="t" style="height: 8px; border-radius: 99px; background: {{t.line}}" aria-hidden="true"><div style="height: 100%; width: {{e.weightPct}}; border-radius: 99px; background: {{t.primary}}"></div></div></div>
+</div>
+
+<sc-if value="{{signedIn}}" hint-placeholder-val="{{ false }}">
+<div class="t" style="margin: 0 28px 28px; padding: 16px 20px; border-radius: 16px; border: 1.5px solid {{e.receiptBorder}}; display: flex; gap: 14px; align-items: flex-start">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{e.receiptIcon}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 22px; margin-top: 1px"><path d="{{e.receiptPath}}"></path></svg>
+<span><strong style="display: block">Your lot’s ballot</strong><span class="t" style="color: {{t.body}}">{{e.receipt}}</span></span>
+</div>
+</sc-if>
+</article>
+</sc-for>
+</div>
+<dc-import name="SiteFooter" dark="{{dark}}" hint-size="100%,320px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"signedIn":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, open: {} };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const signedIn = this.props.signedIn ?? true;
+    const t = dark
+      ? { bg: '#0B1513', ground: '#0F1B18', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', primary: '#7CCBA4', primarySoft: '#173A2F', accent: '#F2B65A', accentSoft: '#3A2C14', accentInk: '#F6D39A', accentRing: 'rgba(242,182,90,.18)', bar: '#3C5249', dangerInk: '#F6B5AE' }
+      : { bg: '#F6F4EE', ground: '#EEF1EB', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', primary: '#1F5A45', primarySoft: '#E1EEE7', accent: '#E8A33D', accentSoft: '#FBEBD2', accentInk: '#7A4A08', accentRing: 'rgba(232,163,61,.22)', bar: '#B8C4BC', dangerInk: '#8C1D17' };
+    const defs = [
+      { id: 'e26', title: '2026 board election', meta: 'Held Dec 10, 2025 · 2 seats · Conducted online', status: 'Certified',
+        candidates: [{ name: 'Candidate A', votes: 52, won: true, st: true }, { name: 'Candidate B', votes: 47, won: true, st: true }, { name: 'Candidate C', votes: 31, st: true }, { name: 'Candidate D', votes: null, withdrawn: true }],
+        lots: '[n] of [N] lots', lotsPct: '62%', weight: '[w] of [W]', weightPct: '62%', receiptKind: 'ok', receipt: 'Your ballot for Lot 12 · [Street address] is recorded as returned.' },
+      { id: 'e25', title: '2025 board election', meta: 'Held Dec 12, 2024 · 1 seat · Paper ballots', status: 'Closed',
+        candidates: [{ name: 'Candidate E', votes: null, won: true }, { name: 'Candidate F', votes: null }],
+        lots: '[n] of [N] lots', lotsPct: '48%', weight: '[w] of [W]', weightPct: '48%', receiptKind: 'missing', receipt: 'No ballot is recorded for Lot 12 · [Street address]. If you returned one, contact the board.' }
+    ];
+    const elections = defs.map((e) => {
+      const max = Math.max(1, ...e.candidates.map((c) => c.votes || 0));
+      const certified = e.status === 'Certified';
+      const ok = e.receiptKind === 'ok';
+      return {
+        ...e,
+        statusBg: certified ? t.primarySoft : t.surface2, statusFg: certified ? t.primary : t.body, statusDot: certified ? t.primary : t.ink,
+        receiptBorder: ok ? t.primary : t.line, receiptIcon: ok ? t.primary : t.muted,
+        receiptPath: ok ? 'M5 12l4 4 10-10' : 'M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+        candidates: e.candidates.map((c, i) => {
+          const key = e.id + i;
+          const open = !!S.open[key];
+          const hasVotes = c.votes !== null && c.votes !== undefined;
+          return {
+            name: c.name, won: !!c.won, withdrawn: !!c.withdrawn, hasVotes,
+            votesLabel: hasVotes ? c.votes + ' votes' : 'Not recorded',
+            pct: hasVotes ? Math.round((c.votes / max) * 100) + '%' : '0%',
+            barColor: c.won ? t.primary : t.bar,
+            hasStatement: !!c.st, open, toggleLabel: open ? 'Hide statement' : 'Read statement',
+            toggle: () => this.setState({ open: { ...S.open, [key]: !open } }),
+            line: i === 0 ? 'transparent' : t.line
+          };
+        })
+      };
+    });
+    return { t, dark, signedIn, elections, toggle: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

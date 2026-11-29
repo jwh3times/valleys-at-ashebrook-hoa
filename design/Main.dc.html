@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ashebrook home page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .35s ease,color .35s ease,border-color .35s ease,fill .35s ease}
+.lift{transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s ease,background-color .35s ease,border-color .35s ease}
+.lift:hover{transform:translateY(-4px)}
+.lift .arr{transition:transform .22s ease}
+.lift:hover .arr{transform:translateX(4px)}
+.nl{opacity:.78;text-decoration:none;transition:opacity .15s}
+.nl:hover{opacity:1}
+.pop{animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.rise{animation:rise .7s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+.bento{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));grid-auto-flow:dense;gap:16px}
+.big{grid-column:span 2;grid-row:span 2}
+@media (max-width:700px){.big{grid-column:auto;grid-row:auto}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="t" style="width: 100%; min-height: 100vh; background: {{p.ground}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55">
+
+<!-- Header -->
+<header class="t" style="position: sticky; top: 0; z-index: 20; background: {{t.nav}}; backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid {{t.line}}">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 32px; min-height: 76px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<a href="#" style="display: flex; align-items: center; gap: 12px; text-decoration: none">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#1F5A45"></rect><circle cx="16" cy="18" r="8" fill="#FFFFFF" opacity="0.4"></circle><circle cx="24" cy="15" r="7" fill="#FFFFFF" opacity="0.6"></circle><circle cx="22" cy="23" r="7" fill="#FFFFFF"></circle><rect x="20.5" y="27" width="3" height="7" rx="1.5" fill="#FFFFFF"></rect><circle class="t" cx="29" cy="10" r="3.5" fill="{{p.mark}}"></circle></svg>
+<span style="display: flex; flex-direction: column; line-height: 1.1">
+<span class="disp" style="font-weight: 700; font-size: 18px; letter-spacing: -0.02em">The Valleys at Ashebrook</span>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: {{t.primary}}">{{brandTag}}</span>
+</span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 15px; font-weight: 500">
+<a class="nl" href="#" style="padding: 12px 14px">Announcements</a>
+<a class="nl" href="#" style="padding: 12px 14px">Calendar</a>
+<a class="nl" href="Documents.dc.html" style="padding: 12px 14px">Documents</a>
+<div style="position: relative">
+<button type="button" class="nl" onClick="{{toggleMenu}}" aria-expanded="{{menu}}" style="color: inherit; background: transparent; border: 0; padding: 12px 14px; cursor: pointer; display: flex; align-items: center; gap: 6px">Governance<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="transition: transform .2s; transform: {{menuRot}}"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+<sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+<div class="pop t" style="position: absolute; top: 56px; left: -16px; width: 340px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; box-shadow: {{t.shadowPop}}; padding: 8px; display: flex; flex-direction: column">
+<sc-for list="{{gov}}" as="g" hint-placeholder-count="3">
+<a href="#" style="display: flex; gap: 14px; align-items: flex-start; padding: 14px; border-radius: 12px; text-decoration: none">
+<span style="flex: 0 0 40px; height: 40px; border-radius: 10px; background: {{t.primarySoft}}; color: {{t.primary}}; display: flex; align-items: center; justify-content: center; font-weight: 700" class="disp">{{g.initial}}</span>
+<span><span style="display: block; font-weight: 600">{{g.title}}</span><span style="display: block; font-size: 14px; color: {{t.muted}}">{{g.desc}}</span></span>
+</a>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<a class="nl" href="#" style="padding: 12px 14px">Contact</a>
+</nav>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" class="t" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid {{t.line}}; background: {{t.surface}}; color: {{t.ink}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+<sc-if value="{{light}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if>
+</button>
+<a href="#" style="font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 14px">Sign in</a>
+<a href="#" class="t" style="font-size: 15px; font-weight: 600; text-decoration: none; color: {{t.onPrimary}}; background: {{t.primary}}; padding: 12px 20px; border-radius: 999px">Create account</a>
+</div>
+</div>
+</header>
+
+<!-- Hero: City of Oaks through the seasons -->
+<section class="t" style="position: relative; overflow: hidden; background: {{p.ground}}">
+<sc-if value="{{illustrated}}" hint-placeholder-val="{{ true }}">
+<svg aria-hidden="true" viewBox="0 0 1440 900" style="position: absolute; top: 0; left: 50%; margin-left: -720px; width: 1440px; height: 900px">
+<path class="t" d="M560 980 C800 720 1000 640 1180 560 S1420 330 1580 250" fill="none" stroke="{{p.street}}" stroke-width="130" stroke-linecap="round"></path>
+<path d="M560 980 C800 720 1000 640 1180 560 S1420 330 1580 250" fill="none" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="18 16"></path>
+<g class="t" fill="{{p.shade}}" opacity="{{p.shadeOp}}">
+<circle cx="1010" cy="640" r="60"></circle><circle cx="1120" cy="600" r="44"></circle><circle cx="1210" cy="540" r="70"></circle><circle cx="860" cy="780" r="50"></circle>
+</g>
+<g class="t" fill="#F2C46B" opacity="{{p.sunOp}}">
+<circle cx="1060" cy="610" r="12"></circle><circle cx="1150" cy="575" r="8"></circle><circle cx="960" cy="690" r="10"></circle><circle cx="1250" cy="470" r="9"></circle><circle cx="900" cy="760" r="8"></circle><circle cx="1180" cy="660" r="9"></circle>
+</g>
+<sc-if value="{{isFall}}" hint-placeholder-val="{{ false }}">
+<g>
+<g transform="translate(1000 600) rotate(40) scale(1.5)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#B5542A"></path></g>
+<g transform="translate(1070 650) rotate(110) scale(1.3)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#E3A857"></path></g>
+<g transform="translate(1150 610) rotate(-20) scale(1.6)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#8E3B1E"></path></g>
+<g transform="translate(1210 560) rotate(160) scale(1.4)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#D2803A"></path></g>
+<g transform="translate(930 700) rotate(70) scale(1.2)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#E3A857"></path></g>
+<g transform="translate(1290 500) rotate(15) scale(1.5)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#B5542A"></path></g>
+<g transform="translate(1110 710) rotate(-60) scale(1.2)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#7C6A2E"></path></g>
+<g transform="translate(860 760) rotate(-30) scale(1.3)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#D2803A"></path></g>
+<g transform="translate(800 330) rotate(-50) scale(1)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#B5542A" opacity="0.85"></path></g>
+</g>
+</sc-if>
+<sc-if value="{{isWinter}}" hint-placeholder-val="{{ false }}">
+<g class="t" fill="none" stroke="{{p.branch}}" stroke-linecap="round" stroke-width="5">
+<path d="M990 170 Q1034 169 1064 163 T1139 157 M1064 163 L1113 134 M1064 163 L1117 183 M1139 157 L1162 142 M1139 157 L1171 166"></path>
+<path d="M990 170 Q1017 205 1026 234 T1063 299 M1026 234 L1085 263 M1026 234 L1024 301 M1063 299 L1090 313 M1063 299 L1066 327"></path>
+<path d="M990 170 Q991 221 978 255 T967 340 M978 255 L1008 316 M978 255 L944 295 M967 340 L979 381 M967 340 L947 370"></path>
+<path d="M990 170 Q948 193 916 201 T843 233 M916 201 L884 257 M916 201 L856 190 M843 233 L823 260 M843 233 L813 227"></path>
+<path d="M990 170 Q940 158 911 136 T833 102 M911 136 L860 144 M911 136 L878 79 M833 102 L791 103 M833 102 L809 70"></path>
+<path d="M990 170 Q988 118 968 86 T947 2 M968 86 L919 38 M968 86 L994 22 M947 2 L921 -22 M947 2 L956 -39"></path>
+<path d="M990 170 Q1002 123 1024 97 T1058 25 M1024 97 L1022 48 M1024 97 L1066 64 M1058 25 L1054 -4 M1058 25 L1087 1"></path>
+<path d="M1330 410 Q1383 430 1424 427 T1519 445 M1424 427 L1490 405 M1424 427 L1480 492 M1519 445 L1557 437 M1519 445 L1555 470"></path>
+<path d="M1330 410 Q1369 442 1380 479 T1430 548 M1380 479 L1436 502 M1380 479 L1376 548 M1430 548 L1469 566 M1430 548 L1443 593"></path>
+<path d="M1330 410 Q1301 460 1295 501 T1261 592 M1295 501 L1307 570 M1295 501 L1246 535 M1261 592 L1262 630 M1261 592 L1235 617"></path>
+<path d="M1330 410 Q1298 449 1265 463 T1201 516 M1265 463 L1248 511 M1265 463 L1212 468 M1201 516 L1185 549 M1201 516 L1159 530"></path>
+<path d="M1330 410 Q1288 376 1260 352 T1191 295 M1260 352 L1205 340 M1260 352 L1233 282 M1191 295 L1145 279 M1191 295 L1178 263"></path>
+<path d="M1330 410 Q1320 362 1313 330 T1297 250 M1313 330 L1259 286 M1313 330 L1330 275 M1297 250 L1271 223 M1297 250 L1309 218"></path>
+<path d="M1330 410 Q1370 368 1379 327 T1428 244 M1379 327 L1369 247 M1379 327 L1438 302 M1428 244 L1431 209 M1428 244 L1459 219"></path>
+<path d="M1410 10 Q1423 39 1433 58 T1457 107 M1433 58 L1475 77 M1433 58 L1433 98 M1457 107 L1473 120 M1457 107 L1455 135"></path>
+<path d="M1410 10 Q1394 37 1388 58 T1367 106 M1388 58 L1394 91 M1388 58 L1357 74 M1367 106 L1367 130 M1367 106 L1343 120"></path>
+<path d="M1410 10 Q1382 29 1364 42 T1318 74 M1364 42 L1348 75 M1364 42 L1330 41 M1318 74 L1308 92 M1318 74 L1291 79"></path>
+</g>
+<g class="t" fill="{{p.berry}}">
+<circle cx="1113" cy="134" r="5"></circle><circle cx="1121" cy="128" r="4"></circle><circle cx="1108" cy="125" r="4"></circle>
+<circle cx="1025" cy="301" r="5"></circle><circle cx="1033" cy="307" r="4"></circle>
+<circle cx="884" cy="258" r="5"></circle><circle cx="876" cy="264" r="4"></circle><circle cx="891" cy="266" r="4"></circle>
+<circle cx="919" cy="38" r="5"></circle><circle cx="927" cy="31" r="4"></circle>
+<circle cx="1491" cy="406" r="5"></circle><circle cx="1498" cy="399" r="4"></circle>
+<circle cx="1205" cy="340" r="5"></circle><circle cx="1197" cy="334" r="4"></circle><circle cx="1210" cy="331" r="4"></circle>
+<circle cx="1246" cy="535" r="5"></circle><circle cx="1240" cy="543" r="4"></circle>
+</g>
+</sc-if>
+<g class="t" opacity="{{p.canopyOp}}">
+<circle class="t" cx="980" cy="160" r="150" fill="{{p.c1}}"></circle>
+<circle class="t" cx="880" cy="230" r="110" fill="{{p.c2}}"></circle>
+<circle class="t" cx="1090" cy="90" r="120" fill="{{p.c0}}"></circle>
+<circle class="t" cx="1060" cy="260" r="100" fill="{{p.c2}}"></circle>
+<circle class="t" cx="930" cy="100" r="90" fill="{{p.c3}}"></circle>
+<circle class="t" cx="900" cy="170" r="40" fill="{{p.c4}}" opacity="0.6"></circle>
+<circle class="t" cx="1010" cy="60" r="30" fill="{{p.c4}}" opacity="0.5"></circle>
+<circle class="t" cx="1340" cy="430" r="170" fill="{{p.c0}}"></circle>
+<circle class="t" cx="1220" cy="510" r="110" fill="{{p.c1}}"></circle>
+<circle class="t" cx="1430" cy="320" r="130" fill="{{p.c1}}"></circle>
+<circle class="t" cx="1300" cy="300" r="100" fill="{{p.c2}}"></circle>
+<circle class="t" cx="1250" cy="400" r="60" fill="{{p.c3}}"></circle>
+<circle class="t" cx="1390" cy="500" r="70" fill="{{p.c2}}"></circle>
+<circle class="t" cx="1280" cy="350" r="34" fill="{{p.c4}}" opacity="0.55"></circle>
+<circle class="t" cx="1420" cy="0" r="110" fill="{{p.c2}}"></circle>
+<circle class="t" cx="1330" cy="30" r="70" fill="{{p.c3}}"></circle>
+</g>
+<sc-if value="{{dark}}" hint-placeholder-val="{{ false }}">
+<g fill="#F2C46B">
+<circle cx="905" cy="700" r="78" opacity="0.07"></circle><circle cx="905" cy="700" r="40" opacity="0.10"></circle><circle cx="905" cy="700" r="5" opacity="0.9"></circle>
+<circle cx="1185" cy="560" r="78" opacity="0.07"></circle><circle cx="1185" cy="560" r="40" opacity="0.10"></circle><circle cx="1185" cy="560" r="5" opacity="0.9"></circle>
+<circle cx="1395" cy="372" r="78" opacity="0.07"></circle><circle cx="1395" cy="372" r="40" opacity="0.10"></circle><circle cx="1395" cy="372" r="5" opacity="0.9"></circle>
+</g>
+</sc-if>
+<sc-if value="{{fireflies}}" hint-placeholder-val="{{ false }}">
+<g fill="#F6E27A">
+<circle cx="820" cy="540" r="7" opacity="0.18"></circle><circle cx="820" cy="540" r="2"></circle>
+<circle cx="1000" cy="610" r="7" opacity="0.18"></circle><circle cx="1000" cy="610" r="2.4"></circle>
+<circle cx="1110" cy="420" r="7" opacity="0.18"></circle><circle cx="1110" cy="420" r="2"></circle>
+<circle cx="1180" cy="660" r="7" opacity="0.18"></circle><circle cx="1180" cy="660" r="2.2"></circle>
+<circle cx="1260" cy="620" r="7" opacity="0.18"></circle><circle cx="1260" cy="620" r="2"></circle>
+<circle cx="1050" cy="330" r="7" opacity="0.18"></circle><circle cx="1050" cy="330" r="2"></circle>
+</g>
+</sc-if>
+<sc-if value="{{isSpring}}" hint-placeholder-val="{{ false }}">
+<g>
+<g transform="translate(900 120) rotate(10) scale(1.2)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(980 200) rotate(35) scale(1.4)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1060 110) rotate(-15) scale(1.1)"><g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(860 250) rotate(50) scale(1.2)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1260 360) rotate(5) scale(1.3)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1350 300) rotate(40) scale(1.1)"><g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1420 390) rotate(-25) scale(1.4)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1310 470) rotate(15) scale(1.2)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1220 520) rotate(60) scale(1)"><g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8" opacity="0.9">
+<path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="translate(1040 640) rotate(130)"></path>
+<path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="translate(1160 600) rotate(-70)"></path>
+<path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="translate(900 740) rotate(200)"></path>
+</g>
+</g>
+</sc-if>
+</svg>
+</sc-if>
+<sc-if value="{{isPhoto}}" hint-placeholder-val="{{ false }}">
+<div role="img" aria-label="Placeholder for a photo of the entrance sign" style="position: absolute; top: 48px; left: 50%; margin-left: 60px; width: 600px; height: 600px; border-radius: 32px; overflow: hidden; background-color: #59665F; background-image: repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 2px,transparent 2px 22px); display: flex; align-items: center; justify-content: center; box-shadow: {{t.shadowPop}}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 32px; border: 2px dashed rgba(255,255,255,.42); border-radius: 20px; color: #FFFFFF; text-align: center; max-width: 380px">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><circle cx="12" cy="13" r="4"></circle><path d="M8 6l2-3h4l2 3"></path></svg>
+<span class="disp" style="font-size: 22px; font-weight: 700">[Photo of the entrance sign]</span>
+<span style="font-size: 15px; color: #E5ECE8">Soft morning or evening light, sign centered, landscaping in frame.</span>
+</div>
+<span style="position: absolute; left: 20px; bottom: 20px; font-size: 13px; font-weight: 600; color: #FFFFFF; background: rgba(16,32,27,.6); padding: 8px 14px; border-radius: 999px">Photo by [neighbor’s name]</span>
+</div>
+</sc-if>
+
+<div style="position: relative; max-width: 1240px; margin: 0 auto; padding: 100px 32px 220px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px">
+<div class="rise" style="flex: 0 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<p class="t" style="margin: 0; display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: {{p.eyebrow}}">
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="t" d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="{{p.eyebrow}}"></path><path class="t" d="M12 8 V23" stroke="{{p.eyebrow}}" stroke-width="1.6" stroke-linecap="round"></path></svg>
+{{p.label}}</p>
+<h1 class="disp" style="margin: 0; font-weight: 750; font-size: 84px; line-height: 0.96; letter-spacing: -0.05em; max-width: 620px">Home, in the City of Oaks.</h1>
+<p class="t" style="margin: 0; font-size: 20px; color: {{t.body}}; max-width: 540px">{{heroLede}}</p>
+
+<div style="position: relative; max-width: 600px">
+<form role="search" onSubmit="{{noSubmit}}" class="t" style="margin: 6px 0 0; display: flex; align-items: center; gap: 8px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; padding: 8px 8px 8px 20px; box-shadow: {{t.shadowPop}}">
+<label for="hero-search" class="sr">Search the site</label>
+<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<input id="hero-search" type="search" autocomplete="off" value="{{q}}" onChange="{{onQ}}" placeholder="Try “fence”, “budget” or “minutes”" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 17px; color: {{t.ink}}; background: transparent; height: 48px">
+<button type="submit" class="t" style="font-weight: 600; font-size: 16px; color: {{t.onPrimary}}; background: {{t.primary}}; border: 0; border-radius: 12px; padding: 0 22px; height: 48px; cursor: pointer">Search</button>
+</form>
+<sc-if value="{{showResults}}" hint-placeholder-val="{{ false }}">
+<div class="pop t" role="listbox" aria-label="Suggestions" style="position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 10; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; box-shadow: {{t.shadowPop}}; padding: 8px">
+<sc-for list="{{results}}" as="r" hint-placeholder-count="3">
+<a href="{{r.href}}" role="option" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; text-decoration: none">
+<span style="font-weight: 600">{{r.title}}</span>
+<span style="flex: 0 0 auto; font-size: 12px; font-weight: 600; color: {{t.primary}}; background: {{t.primarySoft}}; padding: 3px 10px; border-radius: 999px">{{r.kind}}</span>
+</a>
+</sc-for>
+<sc-if value="{{noResults}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 14px; color: {{t.muted}}">Nothing matches “{{q}}”. Try a broader word, or <a href="Documents.dc.html" style="color: {{t.primary}}; font-weight: 600">browse all documents</a>.</p>
+</sc-if>
+</div>
+</sc-if>
+</div>
+<p class="t" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: {{t.body}}">Popular:
+<sc-for list="{{popular}}" as="pp" hint-placeholder-count="3">
+<button type="button" onClick="{{pp.pick}}" class="t" style="font-size: 14px; font-weight: 500; color: {{t.ink}}; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 999px; padding: 8px 14px; cursor: pointer">{{pp.label}}</button>
+</sc-for>
+</p>
+<a href="#" class="t" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; padding: 10px 16px 10px 10px; border-radius: 999px; background: {{t.surface}}; border: 1px solid {{t.line}}; font-size: 15px; box-shadow: {{t.shadow}}"><span style="font-size: 12px; font-weight: 700; color: #3B2604; background: #E8A33D; padding: 3px 10px; border-radius: 999px">Dec 9 · in 10 days</span>Board meeting · 7:00 PM on Google Meet</a>
+</div>
+
+</div>
+</section>
+
+<!-- Quick actions -->
+<section aria-label="Quick links" style="max-width: 1240px; margin: -110px auto 0; padding: 0 32px; position: relative">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px">
+<sc-for list="{{actions}}" as="a" hint-placeholder-count="4">
+<a class="lift" href="{{a.href}}" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; padding: 24px; text-decoration: none; display: flex; flex-direction: column; gap: 18px; box-shadow: {{t.shadow}}">
+<span style="display: flex; align-items: center; justify-content: space-between">
+<span style="width: 52px; height: 52px; border-radius: 16px; background: {{a.tileBg}}; color: {{a.tileFg}}; display: flex; align-items: center; justify-content: center">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.icon}}"></path></svg>
+</span>
+<svg class="arr" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+</span>
+<span><span class="disp" style="display: block; font-size: 21px; font-weight: 650; letter-spacing: -0.02em">{{a.title}}</span><span style="display: block; font-size: 15px; color: {{t.body}}; margin-top: 2px">{{a.desc}}</span></span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<!-- Announcements + calendar -->
+<section style="max-width: 1240px; margin: 0 auto; padding: 104px 32px 0; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<div style="flex: 999 1 600px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px">
+<div>
+<p style="margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.primary}}">What’s new</p>
+<h2 class="disp" style="margin: 0; font-size: 42px; font-weight: 750; letter-spacing: -0.035em; line-height: 1">Announcements</h2>
+</div>
+<a href="#" style="font-size: 15px; font-weight: 600; color: {{t.primary}}; text-decoration: none; padding: 12px 0">View all</a>
+</div>
+<div role="group" aria-label="Filter announcements" class="t" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 999px; background: {{t.surface2}}; margin-bottom: 18px">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{tb.on}}" onClick="{{tb.pick}}" class="t" style="border: 0; cursor: pointer; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 999px; background: {{tb.bg}}; color: {{tb.fg}}; box-shadow: {{tb.shadow}}">{{tb.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{news}}" as="n" hint-placeholder-count="3">
+<a class="lift pop" href="#" style="display: flex; gap: 22px; padding: 22px 24px; border-radius: 20px; background: {{t.surface}}; border: 1px solid {{t.line}}; text-decoration: none">
+<div class="t" style="flex: 0 0 64px; height: 68px; border-radius: 14px; background: {{t.surface2}}; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1">
+<span class="disp" style="font-size: 26px; font-weight: 750">{{n.d}}</span>
+<span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.08em">{{n.m}}</span>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 700; color: {{n.chipFg}}; background: {{n.chipBg}}; padding: 3px 10px; border-radius: 999px">{{n.cat}}</span>
+<span class="disp" style="font-size: 21px; font-weight: 650; line-height: 1.2; letter-spacing: -0.02em">{{n.title}}</span>
+<span style="font-size: 15px; color: {{t.body}}">{{n.body}}</span>
+</div>
+</a>
+</sc-for>
+<sc-if value="{{noNews}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 32px; text-align: center; border: 1.5px dashed {{t.line}}; border-radius: 20px; color: {{t.muted}}">No announcements in this category yet.</p>
+</sc-if>
+</div>
+</div>
+
+<!-- Calendar widget -->
+<div style="flex: 1 1 340px; min-width: 0">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px">
+<div>
+<p style="margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.primary}}">On the calendar</p>
+<h2 class="disp" style="margin: 0; font-size: 42px; font-weight: 750; letter-spacing: -0.035em; line-height: 1">Upcoming</h2>
+</div>
+</div>
+<div class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 24px; padding: 22px; box-shadow: {{t.shadow}}">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px">
+<button type="button" onClick="{{prevMonth}}" disabled="{{atStart}}" aria-label="Previous month" class="t" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{t.line}}; background: transparent; color: {{t.ink}}; cursor: pointer; opacity: {{prevOpacity}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+<p class="disp" aria-live="polite" style="margin: 0; font-size: 19px; font-weight: 650">{{monthLabel}}</p>
+<button type="button" onClick="{{nextMonth}}" disabled="{{atEnd}}" aria-label="Next month" class="t" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{t.line}}; background: transparent; color: {{t.ink}}; cursor: pointer; opacity: {{nextOpacity}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center">
+<sc-for list="{{weekdays}}" as="w" hint-placeholder-count="7">
+<span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; padding: 6px 0">{{w.l}}</span>
+</sc-for>
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
+<sc-if value="{{c.isDay}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.sel}}" class="t" style="position: relative; height: 44px; border-radius: 12px; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: {{c.weight}}; cursor: pointer">{{c.label}}<sc-if value="{{c.dot}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 50%; bottom: 6px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 9px; background: {{c.dotColor}}"></span></sc-if></button>
+</sc-if>
+<sc-if value="{{c.blank}}" hint-placeholder-val="{{ false }}"><span></span></sc-if>
+</sc-for>
+</div>
+<div class="t" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 10px" aria-live="polite">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">{{selLabel}}</p>
+<sc-for list="{{selEvents}}" as="e" hint-placeholder-count="1">
+<div class="pop t" style="display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 14px; background: {{t.primarySoft}}">
+<span style="flex: 0 0 4px; align-self: stretch; border-radius: 4px; background: {{t.primary}}"></span>
+<span style="flex: 1"><span style="display: block; font-weight: 600">{{e.title}}</span><span style="display: block; font-size: 14px; color: {{t.body}}">{{e.time}}</span></span>
+<a href="#" style="font-size: 14px; font-weight: 600; color: {{t.primary}}; padding: 10px 4px">Details</a>
+</div>
+</sc-for>
+<sc-if value="{{noEvents}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 15px; color: {{t.muted}}">Nothing scheduled. Days with a dot have events.</p>
+</sc-if>
+</div>
+</div>
+<a href="#" class="t" style="margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border: 1.5px dashed {{t.dash}}; border-radius: 16px; text-decoration: none; font-size: 15px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Subscribe in Google, Apple or Outlook</a>
+</div>
+</section>
+
+<!-- Resources bento -->
+<section style="max-width: 1240px; margin: 0 auto; padding: 112px 32px 0">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px">
+<div style="max-width: 640px">
+<p style="margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.primary}}">Resident resources</p>
+<h2 class="disp" style="margin: 0; font-size: 52px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">Find what you need</h2>
+</div>
+<a href="Documents.dc.html" class="t" style="font-size: 15px; font-weight: 600; color: {{t.ink}}; border: 1px solid {{t.line}}; background: {{t.surface}}; text-decoration: none; padding: 14px 20px; border-radius: 999px">Browse the library</a>
+</div>
+<div class="bento">
+<a class="lift big" href="Documents.dc.html" style="position: relative; overflow: hidden; background: {{t.primary}}; color: {{t.onPrimary}}; border-radius: 26px; padding: 36px; text-decoration: none; display: flex; flex-direction: column; gap: 12px; min-height: 360px">
+<svg aria-hidden="true" viewBox="0 0 600 300" preserveAspectRatio="none" style="position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 55%">
+<path d="M0 120 C120 80 220 70 330 110 C440 150 520 90 600 80 V300 H0Z" fill="{{t.onPrimary}}" opacity="0.08"></path>
+<path d="M0 180 C140 150 260 160 380 185 C480 205 540 170 600 165 V300 H0Z" fill="{{t.onPrimary}}" opacity="0.10"></path>
+<path d="M0 240 C160 220 320 235 460 245 C530 250 570 240 600 238 V300 H0Z" fill="{{t.onPrimary}}" opacity="0.14"></path>
+</svg>
+<span style="position: relative; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: .85">Start here</span>
+<span class="disp" style="position: relative; font-size: 40px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.02; max-width: 420px">Governing documents</span>
+<span style="position: relative; font-size: 17px; opacity: .88; max-width: 400px">The declaration, bylaws, articles and every recorded amendment — the rules everything else follows.</span>
+<span style="position: relative; margin-top: auto; display: inline-flex; align-items: center; gap: 8px; font-weight: 600">Open the governing documents<svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</a>
+<sc-for list="{{resources}}" as="r" hint-placeholder-count="4">
+<a class="lift" href="Documents.dc.html" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; padding: 26px; text-decoration: none; display: flex; flex-direction: column; gap: 8px; min-height: 172px">
+<span style="width: 44px; height: 44px; border-radius: 12px; background: {{t.surface2}}; color: {{t.primary}}; display: flex; align-items: center; justify-content: center; margin-bottom: 6px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+<span class="disp" style="font-size: 20px; font-weight: 650; letter-spacing: -0.02em">{{r.title}}</span>
+<span style="font-size: 15px; color: {{t.body}}">{{r.desc}}</span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<!-- FAQ + governance -->
+<section style="max-width: 1240px; margin: 0 auto; padding: 112px 32px 0; display: flex; flex-wrap: wrap; gap: 48px">
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.primary}}">Common questions</p>
+<h2 class="disp" style="margin: 0; font-size: 52px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">New here, or just looking for something?</h2>
+<p style="margin: 0; font-size: 17px; color: {{t.body}}">The answers neighbors look for most. Still stuck? <a href="#" style="color: {{t.primary}}; font-weight: 600">Send a question</a>.</p>
+<div style="margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{gov}}" as="g" hint-placeholder-count="3">
+<a class="lift" href="#" style="background: {{t.surface2}}; border-radius: 18px; padding: 18px 16px; text-decoration: none; display: flex; flex-direction: column; gap: 4px">
+<span class="disp" style="font-size: 17px; font-weight: 650">{{g.title}}</span>
+<span style="font-size: 13px; color: {{t.muted}}">{{g.short}}</span>
+</a>
+</sc-for>
+</div>
+</div>
+<div class="t" style="flex: 1.3 1 520px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 26px; padding: 8px 28px">
+<sc-for list="{{faqs}}" as="f" hint-placeholder-count="5">
+<div class="t" style="border-bottom: 1px solid {{f.line}}">
+<h3 style="margin: 0">
+<button type="button" onClick="{{f.toggle}}" aria-expanded="{{f.open}}" style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; background: transparent; border: 0; color: {{t.ink}}; padding: 22px 0; cursor: pointer; font-size: 18px; font-weight: 600">{{f.q}}<span class="t" style="flex: 0 0 36px; height: 36px; border-radius: 999px; background: {{f.iconBg}}; color: {{f.iconFg}}; display: flex; align-items: center; justify-content: center; transition: transform .25s, background-color .2s; transform: {{f.rot}}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></span></button>
+</h3>
+<sc-if value="{{f.open}}" hint-placeholder-val="{{ false }}">
+<p class="pop" style="margin: -6px 0 0; padding: 0 52px 22px 0; font-size: 16px; color: {{t.body}}">{{f.a}}</p>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+
+<!-- Homeowner CTA -->
+<section style="max-width: 1240px; margin: 0 auto; padding: 112px 32px 0">
+<div style="position: relative; overflow: hidden; background: {{t.cta}}; color: #FFFFFF; border-radius: 32px; padding: 64px 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px">
+<svg aria-hidden="true" viewBox="0 0 1200 400" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<circle cx="1020" cy="110" r="54" fill="#E8A33D" opacity="0.9"></circle>
+<path d="M0 250 C200 210 360 200 560 240 C760 280 900 190 1200 200 V400 H0Z" fill="#FFFFFF" opacity="0.06"></path>
+<path d="M0 310 C240 280 440 300 640 315 C840 330 1000 280 1200 290 V400 H0Z" fill="#FFFFFF" opacity="0.08"></path>
+<path d="M0 360 C300 345 600 365 900 358 C1050 354 1150 358 1200 356 V400 H0Z" fill="#FFFFFF" opacity="0.10"></path>
+</svg>
+<div style="position: relative; flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #F2C46B">For homeowners</p>
+<h2 class="disp" style="margin: 0; font-size: 48px; font-weight: 750; letter-spacing: -0.04em; line-height: 1.02; max-width: 620px">Own a home here? There’s more once you sign in.</h2>
+<ul style="margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 16px; color: #E3EEE8">
+<li style="display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m4 9 3 3 7-7" fill="none" stroke="#F2C46B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Members-only documents</li>
+<li style="display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m4 9 3 3 7-7" fill="none" stroke="#F2C46B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Your lot’s records and payments</li>
+<li style="display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m4 9 3 3 7-7" fill="none" stroke="#F2C46B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Proxies and ballots</li>
+</ul>
+</div>
+<div style="position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 260px">
+<a href="#" style="text-align: center; font-size: 17px; font-weight: 600; color: #10201B; background: #FFFFFF; text-decoration: none; padding: 17px 28px; border-radius: 999px">Create an account</a>
+<a href="#" style="text-align: center; font-size: 17px; font-weight: 600; color: #FFFFFF; border: 1px solid rgba(255,255,255,.4); text-decoration: none; padding: 16px 28px; border-radius: 999px">Sign in</a>
+<p style="margin: 0; font-size: 13px; color: #CFE0D6; max-width: 280px; text-align: center">We check you against the roster with a one-time code sent to the phone or email on file.</p>
+</div>
+</div>
+</section>
+
+<!-- Footer -->
+<footer class="t" style="margin-top: 112px; border-top: 1px solid {{t.line}}; background: {{t.surface}}">
+<div style="max-width: 1240px; margin: 0 auto; padding: 64px 32px 32px; display: flex; flex-wrap: wrap; gap: 48px">
+<div style="flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<span class="disp" style="font-size: 30px; font-weight: 750; letter-spacing: -0.03em; line-height: 1">The Valleys<br>at Ashebrook</span>
+<p style="margin: 0; font-size: 14px; color: {{t.muted}}; max-width: 420px">{{footerNote}}</p>
+</div>
+<sc-for list="{{footerCols}}" as="col" hint-placeholder-count="3">
+<nav aria-label="{{col.title}}" style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+<p style="margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">{{col.title}}</p>
+<sc-for list="{{col.links}}" as="l" hint-placeholder-count="3">
+<a class="nl" href="#" style="padding: 6px 0">{{l.label}}</a>
+</sc-for>
+</nav>
+</sc-for>
+</div>
+<div style="max-width: 1240px; margin: 0 auto; padding: 20px 32px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: {{t.muted}}">
+<span>Raleigh, North Carolina</span>
+<span>Made by neighbors, for neighbors</span>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"official":{"editor":"boolean","default":false,"section":"Mode"},"dark":{"editor":"boolean","default":false,"section":"Mode"},"season":{"editor":"enum","options":["auto","spring","summer","fall","winter","photo"],"default":"auto","section":"Mode"},"$preview":{"width":1440,"height":4200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, menu: false, q: '', tab: 'All', month: 1, sel: '2026-11-9', faq: 0 };
+  }
+  theme(dark) {
+    if (dark) return {
+      bg: '#0B1513', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#24382F', dash: '#3A5148',
+      primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', accent: '#F2B65A', accentSoft: '#3A2C14', accentInk: '#F6D39A',
+      nav: 'rgba(11,21,19,0.78)', sky: '#132338', heroBody: '#C3CFDA', glass: 'rgba(18,32,28,0.62)', glassLine: 'rgba(237,243,239,0.14)',
+      sun: '#F4E6C2', h1: '#22405C', h2: '#1A3450', h3: '#142942', h4: '#0F1E2A', cta: '#173A2F',
+      shadow: '0 1px 2px rgba(0,0,0,.3), 0 14px 34px rgba(0,0,0,.28)', shadowPop: '0 22px 50px rgba(0,0,0,.45)'
+    };
+    return {
+      bg: '#F6F4EE', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', dash: '#C3CCC4',
+      primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', accent: '#E8A33D', accentSoft: '#FBEBD2', accentInk: '#7A4A08',
+      nav: 'rgba(246,244,238,0.82)', sky: '#DCEAE2', heroBody: '#33443E', glass: 'rgba(255,255,255,0.66)', glassLine: 'rgba(16,32,27,0.10)',
+      sun: '#F2C46B', h1: '#B9D6C4', h2: '#8EBEA2', h3: '#5E9A7E', h4: '#2F6B53', cta: '#1F5A45',
+      shadow: '0 1px 2px rgba(16,32,27,.04), 0 14px 34px rgba(16,32,27,.07)', shadowPop: '0 22px 50px rgba(16,32,27,.16)'
+    };
+  }
+  byDate(d) {
+    const m = d.getMonth();
+    if (m >= 2 && m <= 4) return 'spring';
+    if (m >= 5 && m <= 7) return 'summer';
+    if (m >= 8 && m <= 10) return 'fall';
+    return 'winter';
+  }
+  art(season, dark) {
+    const D = {
+      spring: { label: 'Dogwood season in the City of Oaks', ground: '#0F1817', street: '#1A2625', eyebrow: '#E8A9C0', mark: '#E8A9C0', shade: '#000000', shadeOp: 0.18, sunOp: 0, canopyOp: 1, c0: '#1E3A30', c1: '#28493B', c2: '#335A47', c3: '#41705A', c4: '#5E8C73' },
+      summer: { label: 'Summer nights in the City of Oaks', ground: '#0B1513', street: '#16221E', eyebrow: '#7CCBA4', mark: '#F2B65A', shade: '#000000', shadeOp: 0.2, sunOp: 0, canopyOp: 1, c0: '#0F2C22', c1: '#163A2D', c2: '#1F4A39', c3: '#2C5E49', c4: '#3F7A60' },
+      fall: { label: 'Fall evenings in the City of Oaks', ground: '#14100C', street: '#221B15', eyebrow: '#F0B27A', mark: '#F0B27A', shade: '#000000', shadeOp: 0.2, sunOp: 0, canopyOp: 1, c0: '#4A2414', c1: '#64321A', c2: '#7E4420', c3: '#9A5A28', c4: '#B87A3C' },
+      winter: { label: 'Winter in the City of Oaks', ground: '#0D1317', street: '#1A2227', eyebrow: '#F29A90', mark: '#D6453B', shade: '#000000', shadeOp: 0, sunOp: 0, canopyOp: 0, c0: '#1A2227', c1: '#1A2227', c2: '#1A2227', c3: '#1A2227', c4: '#1A2227' },
+      photo: { label: 'Raleigh, North Carolina', ground: '#0B1513', street: '#16221E', eyebrow: '#7CCBA4', mark: '#F2B65A', shade: '#000000', shadeOp: 0, sunOp: 0, canopyOp: 0, c0: '#000', c1: '#000', c2: '#000', c3: '#000', c4: '#000' }
+    };
+    const L = {
+      spring: { label: 'Dogwood season in the City of Oaks', ground: '#F6F4EE', street: '#E7E2D6', eyebrow: '#8A3B5C', mark: '#F2C9D6', shade: '#4F8A63', shadeOp: 0.08, sunOp: 0.3, canopyOp: 1, c0: '#4F8A63', c1: '#6FA67C', c2: '#8CBF94', c3: '#B3D6AE', c4: '#DDEBC9' },
+      summer: { label: 'Summer in the City of Oaks', ground: '#F1EDE3', street: '#E2DCCD', eyebrow: '#1F5A45', mark: '#E8A33D', shade: '#1F5A45', shadeOp: 0.1, sunOp: 0.5, canopyOp: 1, c0: '#1F5A45', c1: '#2F6B53', c2: '#3F7D62', c3: '#5E9A7E', c4: '#8EBEA2' },
+      fall: { label: 'Fall in the City of Oaks', ground: '#F5EEE3', street: '#E6DCCB', eyebrow: '#9A4A1C', mark: '#D2803A', shade: '#8E3B1E', shadeOp: 0.08, sunOp: 0.35, canopyOp: 1, c0: '#8E3B1E', c1: '#B5542A', c2: '#D2803A', c3: '#E3A857', c4: '#F0CB86' },
+      winter: { label: 'Winter in the City of Oaks', ground: '#EEF1F2', street: '#E2E6E7', eyebrow: '#7E211B', mark: '#B3261E', shade: '#5E534B', shadeOp: 0.05, sunOp: 0, canopyOp: 0, c0: '#C9D2D4', c1: '#C9D2D4', c2: '#C9D2D4', c3: '#C9D2D4', c4: '#C9D2D4' },
+      photo: { label: 'Raleigh, North Carolina', ground: '#F6F4EE', street: '#E2DCCD', eyebrow: '#1F5A45', mark: '#E8A33D', shade: '#1F5A45', shadeOp: 0, sunOp: 0, canopyOp: 0, c0: '#000', c1: '#000', c2: '#000', c3: '#000', c4: '#000' }
+    };
+    const p = (dark ? D : L)[season];
+    return { ...p, branch: dark ? '#7B8287' : '#5E534B', berry: dark ? '#D6453B' : '#B3261E' };
+  }
+  renderVals() {
+    const official = this.props.official ?? false;
+    const dark = this.state.dark === null ? (this.props.dark ?? false) : this.state.dark;
+    const t = this.theme(dark);
+    const S = this.state;
+    const seasonProp = this.props.season ?? 'auto';
+    const season = seasonProp === 'auto' ? this.byDate(new Date(2026, 10, 29)) : seasonProp;
+
+    const index = [
+      { title: 'Architectural review request form', kind: 'Form', href: 'Documents.dc.html', k: 'fence shed paint exterior architectural' },
+      { title: 'Architectural guidelines', kind: 'Policy', href: 'Documents.dc.html', k: 'fence height color shed rules' },
+      { title: 'Declaration of covenants', kind: 'Governing', href: 'Documents.dc.html', k: 'covenants restrictions rules' },
+      { title: 'Bylaws', kind: 'Governing', href: 'Documents.dc.html', k: 'board election quorum' },
+      { title: 'Draft 2027 operating budget', kind: 'Budget', href: 'Documents.dc.html', k: 'budget dues money' },
+      { title: 'Board meeting minutes — November 2026', kind: 'Minutes', href: 'Documents.dc.html', k: 'minutes meeting board' },
+      { title: 'Board meeting minutes — October 2026', kind: 'Minutes', href: 'Documents.dc.html', k: 'minutes meeting board' },
+      { title: 'Board meeting · Dec 9', kind: 'Event', href: '#', k: 'meeting board calendar' },
+      { title: 'Recorded plat map', kind: 'Map', href: 'Documents.dc.html', k: 'map lot plat deed' }
+    ];
+    const q = S.q.trim().toLowerCase();
+    const results = q ? index.filter((i) => (i.title + ' ' + i.kind + ' ' + i.k).toLowerCase().includes(q)).slice(0, 6) : [];
+    const popular = ['Fence', 'Budget', 'Minutes'].map((label) => ({ label, pick: () => this.setState({ q: label }) }));
+
+    const actions = [
+      official ? { title: 'Pay dues', desc: 'Amounts, due dates and ways to pay', icon: 'M3 6h18v13H3zM3 10h18M7 15h4', href: '#', warm: true } : { title: 'Announcements', desc: 'The latest from around the neighborhood', icon: 'M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6', href: '#', warm: true },
+      { title: 'Find a document', desc: 'Covenants, policies, forms, minutes', icon: 'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6', href: 'Documents.dc.html' },
+      { title: 'Community calendar', desc: 'Meetings and events, with Meet links', icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', href: '#' },
+      { title: official ? 'Contact the board' : 'Contact', desc: official ? 'Questions go straight to the board' : 'Reach the resident who runs this site', icon: 'M3 5h18v14H3zM3 7l9 6 9-6', href: '#' }
+    ].map((a) => ({ ...a, tileBg: a.warm ? t.accentSoft : t.primarySoft, tileFg: a.warm ? t.accentInk : t.primary }));
+
+    const allNews = [
+      { cat: 'Meetings', d: '18', m: 'Nov', title: 'November board meeting minutes are posted', body: 'Minutes from the November 11 meeting are in the library, with the treasurer’s report.' },
+      { cat: 'Forms', d: '12', m: 'Nov', title: 'Updated architectural request form', body: 'Planning a fence, shed or exterior change? The new form gets your request to the committee complete.' },
+      { cat: 'Homeowners', d: '3', m: 'Nov', title: 'Draft budget open for comment', body: 'Signed-in homeowners can read the draft and send questions before the board votes.' },
+      { cat: 'Community', d: '27', m: 'Oct', title: 'Fall cleanup of the common areas', body: 'Crews will be along the entrance and common-area paths over two mornings.' },
+      { cat: 'Meetings', d: '20', m: 'Oct', title: 'October board meeting minutes are posted', body: 'Approved at the November meeting and now in the document library.' }
+    ];
+    const tabNames = ['All', 'Meetings', 'Forms', 'Homeowners', 'Community'];
+    const tabs = tabNames.map((label) => {
+      const on = S.tab === label;
+      return { label, on, bg: on ? t.surface : 'transparent', fg: on ? t.ink : t.muted, shadow: on ? '0 1px 3px rgba(0,0,0,.12)' : 'none', pick: () => this.setState({ tab: label }) };
+    });
+    const news = allNews.filter((n) => S.tab === 'All' || n.cat === S.tab).slice(0, 3).map((n) => ({
+      ...n,
+      chipBg: n.cat === 'Homeowners' ? t.accentSoft : t.primarySoft,
+      chipFg: n.cat === 'Homeowners' ? t.accentInk : t.primary
+    }));
+
+    const months = [{ y: 2026, m: 10 }, { y: 2026, m: 11 }, { y: 2027, m: 0 }];
+    const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const events = {
+      '2026-10-11': [{ title: 'Board meeting', time: '7:00 PM · Google Meet' }],
+      '2026-11-9': [{ title: 'Board meeting', time: '7:00 PM · Google Meet' }],
+      '2026-11-14': [{ title: 'Architectural committee', time: '6:30 PM · Google Meet' }],
+      '2027-0-13': [{ title: 'Board meeting', time: '7:00 PM · Google Meet' }]
+    };
+    const cur = months[S.month];
+    const first = new Date(cur.y, cur.m, 1).getDay();
+    const days = new Date(cur.y, cur.m + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < first; i++) cells.push({ isDay: false, blank: true });
+    for (let d = 1; d <= days; d++) {
+      const key = cur.y + '-' + cur.m + '-' + d;
+      const sel = S.sel === key;
+      const isToday = key === '2026-10-29';
+      const has = !!events[key];
+      cells.push({
+        isDay: true, blank: false, label: String(d), sel, dot: has && !sel,
+        dotColor: t.accent,
+        bg: sel ? t.primary : (has ? t.primarySoft : 'transparent'),
+        fg: sel ? t.onPrimary : t.ink,
+        weight: has || sel ? 700 : 500,
+        border: isToday && !sel ? '1.5px solid ' + t.accent : '1.5px solid transparent',
+        aria: names[cur.m] + ' ' + d + (has ? ', ' + events[key][0].title : '') + (isToday ? ', today' : ''),
+        pick: () => this.setState({ sel: key })
+      });
+    }
+    const selParts = S.sel ? S.sel.split('-').map(Number) : null;
+    const selInMonth = selParts && selParts[0] === cur.y && selParts[1] === cur.m;
+    const selEvents = selInMonth ? (events[S.sel] || []) : [];
+    const firstEventKey = (idx) => {
+      const mm = months[idx];
+      const k = Object.keys(events).find((e) => e.startsWith(mm.y + '-' + mm.m + '-'));
+      return k || null;
+    };
+
+    const faqDefs = [
+      { q: 'How do I get a homeowner account?', a: 'Choose Create account and enter your address. We match you against the roster and send a one-time code to the phone or email already on file, so only the owner of record can sign up.' },
+      { q: 'Where are the covenants and neighborhood rules?', a: 'In the document library under Governing documents (the declaration, bylaws and amendments) and Policies (architectural guidelines and other rules).' },
+      { q: 'I want to build a fence or paint my house. What do I do?', a: 'Download the architectural review request form, attach your plans, and submit it before you start work. The how-to guide in the library walks through each step.' },
+      { q: 'How can I join a board meeting?', a: 'Every meeting is on the community calendar. Open the event for the agenda and its Google Meet link, or subscribe so meetings appear in your own calendar.' },
+      { q: 'Can I vote online?', a: 'When the board opens an election or motion for online voting, signed-in homeowners see their ballot on the Elections page.' }
+    ];
+    const faqs = faqDefs.map((f, i) => {
+      const open = S.faq === i;
+      return { ...f, open, line: i === faqDefs.length - 1 ? 'transparent' : t.line, rot: open ? 'rotate(45deg)' : 'none', iconBg: open ? t.primary : t.surface2, iconFg: open ? t.onPrimary : t.ink, toggle: () => this.setState({ faq: open ? -1 : i }) };
+    });
+
+    return {
+      t, dark, light: !dark, official,
+      p: this.art(season, dark),
+      illustrated: season !== 'photo', isPhoto: season === 'photo',
+      isSpring: season === 'spring', isFall: season === 'fall', isWinter: season === 'winter',
+      fireflies: dark && season === 'summer',
+      themeLabel: dark ? 'Switch to light theme' : 'Switch to dark theme',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      brandTag: official ? 'Homeowners Association' : 'Residents',
+      heroLede: official
+        ? 'News from the board, the community calendar, governing documents and dues for every homeowner in The Valleys at Ashebrook.'
+        : 'Announcements, the community calendar and neighborhood documents, gathered by residents for residents of The Valleys at Ashebrook.',
+      menu: S.menu, menuRot: S.menu ? 'rotate(180deg)' : 'none',
+      toggleMenu: () => this.setState({ menu: !S.menu }),
+      gov: [
+        { initial: 'M', title: 'Meetings', desc: 'Agendas before, minutes and recordings after', short: 'Agendas & minutes' },
+        { initial: 'R', title: 'Resolutions', desc: 'Every decision the board has adopted', short: 'Adopted decisions' },
+        { initial: 'E', title: 'Elections', desc: 'Candidates, results and your ballot', short: 'Candidates & results' }
+      ],
+      q: S.q, onQ: (e) => this.setState({ q: e.target.value }),
+      noSubmit: (e) => { if (e && e.preventDefault) e.preventDefault(); },
+      showResults: q.length > 0, results, noResults: q.length > 0 && results.length === 0, popular,
+      actions, tabs, news, noNews: news.length === 0,
+      weekdays: ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((l) => ({ l })),
+      cells, monthLabel: names[cur.m] + ' ' + cur.y,
+      atStart: S.month === 0, atEnd: S.month === months.length - 1,
+      prevOpacity: S.month === 0 ? 0.35 : 1, nextOpacity: S.month === months.length - 1 ? 0.35 : 1,
+      prevMonth: () => { const n = Math.max(0, S.month - 1); this.setState({ month: n, sel: firstEventKey(n) }); },
+      nextMonth: () => { const n = Math.min(months.length - 1, S.month + 1); this.setState({ month: n, sel: firstEventKey(n) }); },
+      selLabel: selInMonth ? names[selParts[1]] + ' ' + selParts[2] : 'Pick a day',
+      selEvents, noEvents: selEvents.length === 0,
+      resources: [
+        { title: 'Policies & rules', desc: 'Architectural guidelines, parking, pets and yards', icon: 'M6 3h9l3 3v15H6zM9 12h6M9 16h6' },
+        { title: 'Forms & how-to', desc: 'Requests, FAQs and step-by-step guides', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' },
+        { title: 'Budgets & financials', desc: 'Budgets, financial reports and insurance', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+        { title: 'Maps & deeds', desc: 'Plat maps, common areas and recorded deeds', icon: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14' }
+      ],
+      faqs,
+      footerNote: official
+        ? 'The official website of the Valleys at Ashebrook Homeowners Association, Raleigh, North Carolina.'
+        : 'Not affiliated with, endorsed by, or operated by the Valleys at Ashebrook HOA or its board. An independent site built and maintained by a resident of the neighborhood.',
+      footerCols: [
+        { title: 'Neighborhood', links: [{ label: 'Announcements' }, { label: 'Calendar' }, { label: 'Documents' }] },
+        { title: 'Governance', links: [{ label: 'Meetings' }, { label: 'Resolutions' }, { label: 'Elections' }] },
+        { title: 'This site', links: [{ label: 'About' }, { label: 'Contact' }, { label: 'Privacy' }] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
