@@ -80,7 +80,7 @@ Settings the shared `docs-updater`, `end-session` and `open-pr` skills read (ins
 - `docs/adr/*.md` — durable decisions, written deliberately, not synced. `frozen`: report a change
   that contradicts an ADR instead of editing it.
 - `docs/plans/`, `docs/specs/` — dated historical records. `frozen`.
-- `design/` — a reference-only mockup. `frozen`.
+- `design/` — the exported redesign canvas, reference only, replaced by re-export. `frozen`.
 - `.agents/skills/*/**` — skills, mirrored to `.claude/skills/`: the `mattpocock/skills` set and the
   skills from `jwh3times/skills` that the `shared-skills` block in `AGENTS.md` installs, all locked
   in `skills-lock.json`. `frozen`. **When:** a skill is added, removed or replaced: `AGENTS.md`'s

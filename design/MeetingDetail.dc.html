@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meeting detail template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+button{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+.row{transition:background-color .15s}
+.row:hover{background:rgba(127,127,127,.06)}
+</style>
+</helmet>
+<div class="t" style="width: 100%; min-height: 100vh; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55">
+<dc-import name="SiteHeader" dark="{{dark}}" active="Governance" on-toggle="{{toggle}}" hint-size="100%,76px"></dc-import>
+
+<!-- Inner page header -->
+<section class="t" style="border-bottom: 1px solid {{t.line}}; background: {{t.ground}}">
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px 32px 44px; display: flex; flex-direction: column; gap: 16px">
+<nav aria-label="Breadcrumb" class="t" style="font-size: 14px; color: {{t.muted}}"><a href="#" style="font-weight: 600; color: {{t.ink}}">Governance</a> <span aria-hidden="true">/</span> <a href="#" style="font-weight: 600; color: {{t.ink}}">Meetings</a> <span aria-hidden="true">/</span> November 11, 2026</nav>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 760px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span class="t" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.surface2}}; color: {{t.body}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{t.ink}}"></span>Held</span>
+<span class="t" style="font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.primarySoft}}; color: {{t.primary}}">Public</span>
+</div>
+<h1 class="disp" style="margin: 0; font-size: 60px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Board meeting</h1>
+<p class="t" style="margin: 0; font-size: 18px; color: {{t.body}}">Wednesday, November 11, 2026 · 7:00 PM · Google Meet</p>
+</div>
+<div style="display: flex; gap: 10px">
+<a href="#" class="t" style="font-size: 15px; font-weight: 600; text-decoration: none; padding: 13px 20px; border-radius: 999px; border: 1px solid {{t.line}}; background: {{t.surface}}">Previous meeting</a>
+<a href="#" class="t" style="font-size: 15px; font-weight: 600; text-decoration: none; padding: 13px 20px; border-radius: 999px; color: {{t.onPrimary}}; background: {{t.primary}}">Next: Dec 9</a>
+</div>
+</div>
+</div>
+</section>
+
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px 32px 96px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+
+<div role="tablist" aria-label="Meeting record" class="t" style="display: flex; gap: 4px; border-bottom: 1px solid {{t.line}}">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3">
+<button type="button" role="tab" aria-selected="{{tb.on}}" onClick="{{tb.pick}}" class="t" style="border: 0; background: transparent; padding: 14px 18px; min-height: 48px; font-size: 16px; font-weight: 600; color: {{tb.fg}}; box-shadow: {{tb.line}}; cursor: pointer">{{tb.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{showSummary}}" hint-placeholder-val="{{ true }}">
+<section class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+<h2 class="disp" style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Summary</h2>
+<p class="t" style="margin: 0; font-size: 17px; color: {{t.body}}">[Short summary written by the board: what was discussed and decided, in two or three sentences.]</p>
+<h3 class="disp" style="margin: 10px 0 0; font-size: 19px; font-weight: 650">Agenda</h3>
+<ol class="t" style="margin: 0; padding-left: 22px; color: {{t.body}}; display: flex; flex-direction: column; gap: 6px">
+<li>Call to order and quorum</li><li>Approval of October minutes</li><li>Treasurer’s report</li><li>Architectural committee update</li><li>Homeowner comments</li><li>Adjournment</li>
+</ol>
+</section>
+</sc-if>
+
+<sc-if value="{{showDocs}}" hint-placeholder-val="{{ false }}">
+<section class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; padding: 8px">
+<sc-for list="{{docs}}" as="d" hint-placeholder-count="3">
+<a href="#" class="row" style="display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 16px; text-decoration: none">
+<span class="t" style="flex: 0 0 44px; height: 52px; border-radius: 10px; background: {{t.dangerSoft}}; color: {{t.dangerInk}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800">PDF</span>
+<span style="flex: 1; min-width: 0"><span class="disp" style="display: block; font-size: 18px; font-weight: 650">{{d.title}}</span><span class="t" style="display: block; font-size: 14px; color: {{t.muted}}">{{d.meta}}</span></span>
+<span class="t" style="font-size: 14px; font-weight: 600; color: {{t.primary}}">Open</span>
+</a>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{showMotions}}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{motions}}" as="m" hint-placeholder-count="2">
+<article class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h3 class="disp" style="margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.015em">{{m.title}}</h3>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{m.bg}}; color: {{m.fg}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{m.dot}}"></span>{{m.outcome}}</span>
+</div>
+<p class="t" style="margin: 0; color: {{t.body}}">{{m.body}}</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<div class="t" style="padding: 12px 14px; border-radius: 12px; background: {{t.surface2}}"><span class="t" style="display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">For</span><span class="disp" style="font-size: 24px; font-weight: 700">{{m.yes}}</span></div>
+<div class="t" style="padding: 12px 14px; border-radius: 12px; background: {{t.surface2}}"><span class="t" style="display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Against</span><span class="disp" style="font-size: 24px; font-weight: 700">{{m.no}}</span></div>
+<div class="t" style="padding: 12px 14px; border-radius: 12px; background: {{t.surface2}}"><span class="t" style="display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Abstain</span><span class="disp" style="font-size: 24px; font-weight: 700">{{m.abstain}}</span></div>
+</div>
+</article>
+</sc-for>
+</section>
+</sc-if>
+</main>
+
+<aside aria-label="Meeting details" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 class="disp" style="margin: 0; font-size: 20px; font-weight: 700">Details</h2>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; font-size: 15px">
+<dt class="t" style="color: {{t.muted}}">Date</dt><dd style="margin: 0; font-weight: 600">Wed, Nov 11, 2026</dd>
+<dt class="t" style="color: {{t.muted}}">Time</dt><dd style="margin: 0; font-weight: 600">7:00–8:15 PM</dd>
+<dt class="t" style="color: {{t.muted}}">Where</dt><dd style="margin: 0; font-weight: 600">Google Meet</dd>
+<dt class="t" style="color: {{t.muted}}">Type</dt><dd style="margin: 0; font-weight: 600">Board meeting</dd>
+<dt class="t" style="color: {{t.muted}}">Minutes</dt><dd style="margin: 0; font-weight: 600">Approved Dec 9</dd>
+</dl>
+</div>
+<div class="t" style="background: {{t.primarySoft}}; color: {{t.primary}}; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-weight: 700">Template notes</p>
+<p style="margin: 0; font-size: 14px">The detail template: header with status and tier, tabs for the record, a details card. Payment detail uses the same frame with a receipt in place of the tabs.</p>
+</div>
+</aside>
+</div>
+<dc-import name="SiteFooter" dark="{{dark}}" hint-size="100%,320px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, tab: 0 };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const t = dark
+      ? { bg: '#0B1513', ground: '#0F1B18', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', accentSoft: '#3A2C14', accentInk: '#F6D39A', dangerSoft: '#3B1D1A', dangerInk: '#F6B5AE', danger: '#F2948B' }
+      : { bg: '#F6F4EE', ground: '#EEF1EB', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', accentSoft: '#FBEBD2', accentInk: '#7A4A08', dangerSoft: '#FBE7E4', dangerInk: '#8C1D17', danger: '#B3261E' };
+    const tabs = ['Summary', 'Documents', 'Motions'].map((label, i) => {
+      const on = S.tab === i;
+      return { label, on, fg: on ? t.ink : t.muted, line: on ? 'inset 0 -2px 0 ' + t.primary : 'none', pick: () => this.setState({ tab: i }) };
+    });
+    const motions = [
+      { title: 'Approve the October minutes', outcome: 'Adopted', body: 'Moved and seconded by board members. Minutes approved as circulated.', yes: '[n]', no: '[n]', abstain: '[n]', ok: true },
+      { title: 'Adopt the updated architectural request form', outcome: 'Adopted', body: 'Replaces the previous form for all requests submitted after December 1.', yes: '[n]', no: '[n]', abstain: '[n]', ok: true }
+    ].map((m) => ({ ...m, bg: m.ok ? t.primarySoft : t.dangerSoft, fg: m.ok ? t.primary : t.dangerInk, dot: m.ok ? t.primary : t.danger }));
+    return {
+      t, dark, tabs, motions,
+      showSummary: S.tab === 0, showDocs: S.tab === 1, showMotions: S.tab === 2,
+      docs: [
+        { title: 'Agenda', meta: 'Posted Nov 4, 2026' },
+        { title: 'Minutes', meta: 'Approved Dec 9, 2026' },
+        { title: 'Treasurer’s report', meta: 'Attached to the minutes' }
+      ],
+      toggle: () => this.setState({ dark: !dark })
+    };
+  }
+}
+</script>
+</body>
+</html>

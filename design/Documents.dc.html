@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ashebrook document library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .3s ease,color .3s ease,border-color .3s ease,fill .3s ease}
+.nl{opacity:.78;text-decoration:none}.nl:hover{opacity:1}
+.row{transition:background-color .15s ease,transform .15s ease}
+.row:hover{transform:translateX(2px)}
+.pop{animation:pop .2s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="t" style="width: 100%; min-height: 100vh; background: {{p.ground}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55">
+
+<header class="t" style="position: sticky; top: 0; z-index: 20; background: {{t.nav}}; backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid {{t.line}}">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 32px; min-height: 76px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; text-decoration: none">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#1F5A45"></rect><circle cx="16" cy="18" r="8" fill="#FFFFFF" opacity="0.4"></circle><circle cx="24" cy="15" r="7" fill="#FFFFFF" opacity="0.6"></circle><circle cx="22" cy="23" r="7" fill="#FFFFFF"></circle><rect x="20.5" y="27" width="3" height="7" rx="1.5" fill="#FFFFFF"></rect><circle class="t" cx="29" cy="10" r="3.5" fill="{{p.mark}}"></circle></svg>
+<span style="display: flex; flex-direction: column; line-height: 1.1">
+<span class="disp" style="font-weight: 700; font-size: 18px; letter-spacing: -0.02em">The Valleys at Ashebrook</span>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: {{t.primary}}">Residents</span>
+</span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 15px; font-weight: 500">
+<a class="nl" href="Main.dc.html" style="padding: 12px 14px">Announcements</a>
+<a class="nl" href="Main.dc.html" style="padding: 12px 14px">Calendar</a>
+<a href="#" aria-current="page" style="padding: 12px 14px; font-weight: 600; text-decoration: none; box-shadow: inset 0 -2px 0 {{t.primary}}">Documents</a>
+<a class="nl" href="Main.dc.html" style="padding: 12px 14px">Governance</a>
+<a class="nl" href="Main.dc.html" style="padding: 12px 14px">Contact</a>
+</nav>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" class="t" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid {{t.line}}; background: {{t.surface}}; color: {{t.ink}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+<sc-if value="{{light}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if>
+</button>
+<sc-if value="{{signedOut}}" hint-placeholder-val="{{ true }}">
+<a href="#" style="font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 14px">Sign in</a>
+<a href="#" class="t" style="font-size: 15px; font-weight: 600; text-decoration: none; color: {{t.onPrimary}}; background: {{t.primary}}; padding: 12px 20px; border-radius: 999px">Create account</a>
+</sc-if>
+<sc-if value="{{signedIn}}" hint-placeholder-val="{{ false }}">
+<a href="#" aria-label="Your account" class="t" style="display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 4px 14px 4px 4px; border: 1px solid {{t.line}}; border-radius: 999px; background: {{t.surface}}"><span class="disp" style="width: 36px; height: 36px; border-radius: 99px; background: {{t.primarySoft}}; color: {{t.primary}}; display: flex; align-items: center; justify-content: center; font-weight: 700">H</span><span style="font-size: 15px; font-weight: 600">My account</span></a>
+</sc-if>
+</div>
+</div>
+</header>
+
+<section class="t" style="position: relative; overflow: hidden; background: {{p.ground}}; border-bottom: 1px solid {{t.line}}">
+<svg aria-hidden="true" viewBox="0 0 1440 360" preserveAspectRatio="xMaxYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<path class="t" d="M560 420 C860 320 1080 270 1300 200 S1480 110 1560 80" fill="none" stroke="{{p.street}}" stroke-width="96" stroke-linecap="round"></path>
+<path d="M560 420 C860 320 1080 270 1300 200 S1480 110 1560 80" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="14 12"></path>
+<g class="t" fill="#F2C46B" opacity="{{p.sunOp}}"><circle cx="1000" cy="300" r="8"></circle><circle cx="1120" cy="265" r="6"></circle><circle cx="900" cy="330" r="7"></circle></g>
+<sc-if value="{{isFall}}" hint-placeholder-val="{{ false }}">
+<g>
+<g transform="translate(980 296) rotate(30) scale(1.2)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#B5542A"></path></g>
+<g transform="translate(1080 266) rotate(110) scale(1.1)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#E3A857"></path></g>
+<g transform="translate(1180 236) rotate(-20) scale(1.3)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#8E3B1E"></path></g>
+<g transform="translate(900 332) rotate(70) scale(1)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#D2803A"></path></g>
+</g>
+</sc-if>
+<sc-if value="{{isWinter}}" hint-placeholder-val="{{ false }}">
+<g class="t" fill="none" stroke="{{p.branch}}" stroke-linecap="round" stroke-width="4.5">
+<path d="M1180 70 L1290 95 M1235 82 L1260 55 M1180 70 L1215 180 M1197 125 L1235 140 M1180 70 L1080 140 M1130 105 L1110 160 M1180 70 L1060 55 M1120 62 L1100 30 M1180 70 L1150 -20 M1180 70 L1250 -15"></path>
+<path d="M1360 200 L1470 230 M1415 215 L1440 185 M1360 200 L1390 320 M1375 260 L1410 275 M1360 200 L1250 260 M1305 230 L1290 285 M1360 200 L1260 160 M1310 180 L1290 140 M1360 200 L1340 90 M1360 200 L1440 110"></path>
+</g>
+<g class="t" fill="{{p.berry}}"><circle cx="1260" cy="55" r="5"></circle><circle cx="1267" cy="50" r="4"></circle><circle cx="1235" cy="140" r="5"></circle><circle cx="1110" cy="160" r="5"></circle><circle cx="1104" cy="166" r="4"></circle><circle cx="1100" cy="30" r="5"></circle><circle cx="1440" cy="185" r="5"></circle><circle cx="1410" cy="275" r="5"></circle><circle cx="1290" cy="285" r="5"></circle><circle cx="1296" cy="280" r="4"></circle><circle cx="1290" cy="140" r="5"></circle></g>
+</sc-if>
+<g class="t" opacity="{{p.canopyOp}}">
+<circle class="t" cx="1180" cy="70" r="120" fill="{{p.c1}}"></circle>
+<circle class="t" cx="1090" cy="120" r="80" fill="{{p.c2}}"></circle>
+<circle class="t" cx="1270" cy="20" r="90" fill="{{p.c0}}"></circle>
+<circle class="t" cx="1130" cy="10" r="60" fill="{{p.c3}}"></circle>
+<circle class="t" cx="1150" cy="90" r="30" fill="{{p.c4}}" opacity="0.6"></circle>
+<circle class="t" cx="1360" cy="200" r="130" fill="{{p.c0}}"></circle>
+<circle class="t" cx="1250" cy="250" r="80" fill="{{p.c1}}"></circle>
+<circle class="t" cx="1450" cy="120" r="100" fill="{{p.c2}}"></circle>
+<circle class="t" cx="1320" cy="130" r="46" fill="{{p.c3}}"></circle>
+<circle class="t" cx="1300" cy="190" r="28" fill="{{p.c4}}" opacity="0.55"></circle>
+<circle class="t" cx="980" cy="370" r="70" fill="{{p.c1}}"></circle>
+<circle class="t" cx="1050" cy="390" r="50" fill="{{p.c0}}"></circle>
+</g>
+<sc-if value="{{dark}}" hint-placeholder-val="{{ false }}">
+<g fill="#F2C46B"><circle cx="930" cy="326" r="60" opacity="0.07"></circle><circle cx="930" cy="326" r="30" opacity="0.1"></circle><circle cx="930" cy="326" r="4" opacity="0.9"></circle><circle cx="1205" cy="234" r="60" opacity="0.07"></circle><circle cx="1205" cy="234" r="30" opacity="0.1"></circle><circle cx="1205" cy="234" r="4" opacity="0.9"></circle></g>
+</sc-if>
+<sc-if value="{{fireflies}}" hint-placeholder-val="{{ false }}">
+<g fill="#F6E27A"><circle cx="1010" cy="220" r="6" opacity="0.2"></circle><circle cx="1010" cy="220" r="2"></circle><circle cx="1110" cy="320" r="6" opacity="0.2"></circle><circle cx="1110" cy="320" r="2"></circle><circle cx="890" cy="260" r="6" opacity="0.2"></circle><circle cx="890" cy="260" r="2"></circle><circle cx="1240" cy="330" r="6" opacity="0.2"></circle><circle cx="1240" cy="330" r="2"></circle></g>
+</sc-if>
+<sc-if value="{{isSpring}}" hint-placeholder-val="{{ false }}">
+<g>
+<g transform="translate(1150 50) rotate(10)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1235 105) rotate(40) scale(1.1)"><g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1310 175) rotate(-15) scale(1.2)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1420 140) rotate(25)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1095 130) rotate(-35) scale(0.9)"><g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+</g>
+</sc-if>
+</svg>
+<div style="position: relative; max-width: 1240px; margin: 0 auto; padding: 48px 32px 96px; display: flex; flex-direction: column; gap: 16px">
+<nav aria-label="Breadcrumb" style="font-size: 14px; color: {{t.heroBody}}"><a href="Main.dc.html" style="font-weight: 600">Home</a> <span aria-hidden="true">/</span> Documents</nav>
+<h1 class="disp" style="margin: 0; font-size: 64px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Document library</h1>
+<p style="margin: 0; font-size: 18px; color: {{t.heroBody}}; max-width: 620px">Governing documents, policies, forms, financials and meeting records, searchable in one place.</p>
+<form role="search" onSubmit="{{noSubmit}}" class="t" style="margin: 8px 0 0; max-width: 660px; display: flex; align-items: center; gap: 10px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; padding: 6px 8px 6px 20px; box-shadow: {{t.shadowPop}}">
+<label for="doc-search" class="sr">Search documents</label>
+<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<input id="doc-search" type="search" autocomplete="off" value="{{q}}" onChange="{{onQ}}" placeholder="Search by title or topic, like “fence” or “insurance”" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 17px; color: {{t.ink}}; background: transparent; height: 52px">
+<sc-if value="{{hasQ}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{clearQ}}" aria-label="Clear search" class="t" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: {{t.surface2}}; color: {{t.ink}}; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+</sc-if>
+</form>
+</div>
+</section>
+
+<div style="max-width: 1240px; margin: 0 auto; padding: 24px 32px 112px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+
+<aside aria-label="Categories" style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div>
+<p style="margin: 0 0 6px; padding: 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">{{g.title}}</p>
+<sc-for list="{{g.items}}" as="c" hint-placeholder-count="4">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" class="t" style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border: 0; cursor: pointer; padding: 10px 12px; min-height: 44px; border-radius: 12px; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: {{c.weight}}">{{c.label}}<span style="font-size: 12px; font-weight: 600; min-width: 24px; text-align: center; padding: 1px 8px; border-radius: 999px; background: {{c.countBg}}; color: {{c.countFg}}">{{c.count}}</span></button>
+</sc-for>
+</div>
+</sc-for>
+</aside>
+
+<main style="flex: 999 1 540px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<p aria-live="polite" style="margin: 0; font-size: 15px; color: {{t.body}}"><strong class="disp" style="font-size: 22px; color: {{t.ink}}; letter-spacing: -0.02em">{{countLabel}}</strong> in {{catLabel}}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<div role="group" aria-label="Who can see it" class="t" style="display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: {{t.surface2}}">
+<sc-for list="{{tiers}}" as="x" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{x.on}}" onClick="{{x.pick}}" class="t" style="border: 0; cursor: pointer; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 999px; background: {{x.bg}}; color: {{x.fg}}">{{x.label}}</button>
+</sc-for>
+</div>
+<div role="group" aria-label="Sort" class="t" style="display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: {{t.surface2}}">
+<sc-for list="{{sorts}}" as="x" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{x.on}}" onClick="{{x.pick}}" class="t" style="border: 0; cursor: pointer; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 999px; background: {{x.bg}}; color: {{x.fg}}">{{x.label}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; padding: 6px; box-shadow: {{t.shadow}}">
+<sc-for list="{{docs}}" as="d" hint-placeholder-count="6">
+<button type="button" onClick="{{d.pick}}" aria-pressed="{{d.sel}}" class="row t" style="width: 100%; display: flex; align-items: center; gap: 16px; text-align: left; border: 0; cursor: pointer; padding: 16px 18px; border-radius: 16px; background: {{d.bg}}; color: {{t.ink}}">
+<span class="t" style="flex: 0 0 46px; height: 54px; border-radius: 10px; background: {{d.badgeBg}}; color: {{d.badgeFg}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; letter-spacing: 0.04em">
+<sc-if value="{{d.locked}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></sc-if>
+<sc-if value="{{d.open}}" hint-placeholder-val="{{ true }}">{{d.type}}</sc-if>
+</span>
+<span style="flex: 1; min-width: 0">
+<span class="disp" style="display: block; font-size: 18px; font-weight: 650; line-height: 1.25; letter-spacing: -0.015em">{{d.title}}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size: 14px; color: {{t.muted}}">{{d.cat}}<span aria-hidden="true">·</span>{{d.date}}<sc-if value="{{d.member}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: {{t.accentSoft}}; color: {{t.accentInk}}">Homeowners</span></sc-if></span>
+</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+</button>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="padding: 56px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="28" fill="{{t.surface2}}"></circle><path d="M12 38 C18 30 24 28 30 32 C36 36 40 30 44 27 V40 H12Z" fill="{{t.primarySoft}}"></path><circle cx="38" cy="18" r="4" fill="{{t.accent}}"></circle></svg>
+<p class="disp" style="margin: 0; font-size: 22px; font-weight: 650">No documents match</p>
+<p style="margin: 0; color: {{t.muted}}; max-width: 360px">Try a different word, or clear the filters to see the whole library.</p>
+<button type="button" onClick="{{clearAll}}" class="t" style="margin-top: 4px; border: 0; cursor: pointer; font-size: 15px; font-weight: 600; padding: 12px 20px; border-radius: 999px; background: {{t.primary}}; color: {{t.onPrimary}}">Clear filters</button>
+</div>
+</sc-if>
+</div>
+</main>
+
+<aside aria-label="Document preview" aria-live="polite" class="t" style="flex: 1 1 300px; min-width: 0; position: sticky; top: 100px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; overflow: hidden; box-shadow: {{t.shadow}}">
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+<div class="pop">
+<div class="t" style="position: relative; height: 150px; background: {{t.primarySoft}}; overflow: hidden">
+<svg aria-hidden="true" viewBox="0 0 320 150" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M0 90 C60 70 110 66 170 84 C230 102 270 74 320 70 V150 H0Z" fill="{{t.primary}}" opacity="0.18"></path><path d="M0 120 C70 104 130 110 200 120 C250 127 290 116 320 114 V150 H0Z" fill="{{t.primary}}" opacity="0.28"></path></svg>
+<div class="t" style="position: absolute; left: 24px; bottom: -22px; width: 76px; height: 96px; border-radius: 10px; background: {{t.surface}}; box-shadow: {{t.shadowPop}}; display: flex; flex-direction: column; gap: 6px; padding: 14px 12px; box-sizing: border-box">
+<span style="height: 5px; width: 70%; border-radius: 3px; background: {{t.line}}"></span><span style="height: 5px; width: 90%; border-radius: 3px; background: {{t.line}}"></span><span style="height: 5px; width: 80%; border-radius: 3px; background: {{t.line}}"></span><span style="height: 5px; width: 60%; border-radius: 3px; background: {{t.line}}"></span>
+<span style="margin-top: auto; align-self: flex-start; font-size: 10px; font-weight: 800; color: {{s.badgeFg}}; background: {{s.badgeBg}}; padding: 1px 6px; border-radius: 4px">{{s.type}}</span>
+</div>
+</div>
+<div style="padding: 40px 24px 24px; display: flex; flex-direction: column; gap: 14px">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 700; color: {{t.primary}}; background: {{t.primarySoft}}; padding: 3px 10px; border-radius: 999px">{{s.cat}}</span>
+<h2 class="disp" style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1">{{s.title}}</h2>
+<p style="margin: 0; font-size: 15px; color: {{t.body}}">{{s.desc}}</p>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px">
+<dt style="color: {{t.muted}}">Date</dt><dd style="margin: 0; font-weight: 600">{{s.date}}</dd>
+<dt style="color: {{t.muted}}">Format</dt><dd style="margin: 0; font-weight: 600">{{s.typeLong}}</dd>
+<dt style="color: {{t.muted}}">Visible to</dt><dd style="margin: 0; font-weight: 600">{{s.audience}}</dd>
+</dl>
+<sc-if value="{{s.locked}}" hint-placeholder-val="{{ false }}">
+<div class="t" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: {{t.accentSoft}}; color: {{t.accentInk}}">
+<p style="margin: 0; font-size: 14px; font-weight: 600">This one is for homeowners. Sign in to open it.</p>
+<a href="#" class="t" style="text-align: center; font-size: 15px; font-weight: 600; text-decoration: none; color: {{t.onPrimary}}; background: {{t.primary}}; padding: 13px; border-radius: 12px">Sign in</a>
+</div>
+</sc-if>
+<sc-if value="{{s.open}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 10px">
+<a href="#" class="t" style="flex: 1; text-align: center; font-size: 15px; font-weight: 600; text-decoration: none; color: {{t.onPrimary}}; background: {{t.primary}}; padding: 13px; border-radius: 12px">Open</a>
+<a href="#" class="t" style="flex: 1; text-align: center; font-size: 15px; font-weight: 600; text-decoration: none; border: 1px solid {{t.line}}; padding: 12px; border-radius: 12px">Download</a>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{noSel}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 40px 24px; text-align: center; color: {{t.muted}}">Pick a document to preview it here.</div>
+</sc-if>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"signedIn":{"editor":"boolean","default":false,"section":"Viewer"},"dark":{"editor":"boolean","default":false,"section":"Mode"},"season":{"editor":"enum","options":["auto","spring","summer","fall","winter"],"default":"auto","section":"Mode"},"$preview":{"width":1440,"height":1720}}'>
+class Component extends DCLogic {
+  byDate(d) {
+    const m = d.getMonth();
+    if (m >= 2 && m <= 4) return 'spring';
+    if (m >= 5 && m <= 7) return 'summer';
+    if (m >= 8 && m <= 10) return 'fall';
+    return 'winter';
+  }
+  art(season, dark) {
+    const D = {
+      spring: { ground: '#0F1817', street: '#1A2625', mark: '#E8A9C0', sunOp: 0, canopyOp: 1, c0: '#1E3A30', c1: '#28493B', c2: '#335A47', c3: '#41705A', c4: '#5E8C73' },
+      summer: { ground: '#0B1513', street: '#16221E', mark: '#F2B65A', sunOp: 0, canopyOp: 1, c0: '#0F2C22', c1: '#163A2D', c2: '#1F4A39', c3: '#2C5E49', c4: '#3F7A60' },
+      fall: { ground: '#14100C', street: '#221B15', mark: '#F0B27A', sunOp: 0, canopyOp: 1, c0: '#4A2414', c1: '#64321A', c2: '#7E4420', c3: '#9A5A28', c4: '#B87A3C' },
+      winter: { ground: '#0D1317', street: '#1A2227', mark: '#D6453B', sunOp: 0, canopyOp: 0, c0: '#1A2227', c1: '#1A2227', c2: '#1A2227', c3: '#1A2227', c4: '#1A2227' }
+    };
+    const L = {
+      spring: { ground: '#F6F4EE', street: '#E7E2D6', mark: '#F2C9D6', sunOp: 0.3, canopyOp: 1, c0: '#4F8A63', c1: '#6FA67C', c2: '#8CBF94', c3: '#B3D6AE', c4: '#DDEBC9' },
+      summer: { ground: '#F1EDE3', street: '#E2DCCD', mark: '#E8A33D', sunOp: 0.5, canopyOp: 1, c0: '#1F5A45', c1: '#2F6B53', c2: '#3F7D62', c3: '#5E9A7E', c4: '#8EBEA2' },
+      fall: { ground: '#F5EEE3', street: '#E6DCCB', mark: '#D2803A', sunOp: 0.35, canopyOp: 1, c0: '#8E3B1E', c1: '#B5542A', c2: '#D2803A', c3: '#E3A857', c4: '#F0CB86' },
+      winter: { ground: '#EEF1F2', street: '#E2E6E7', mark: '#B3261E', sunOp: 0, canopyOp: 0, c0: '#C9D2D4', c1: '#C9D2D4', c2: '#C9D2D4', c3: '#C9D2D4', c4: '#C9D2D4' }
+    };
+    const p = (dark ? D : L)[season];
+    return { ...p, branch: dark ? '#7B8287' : '#5E534B', berry: dark ? '#D6453B' : '#B3261E' };
+  }
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, q: '', cat: 'All', tier: 'All', sort: 'new', sel: 'ccr' };
+  }
+  theme(dark) {
+    if (dark) return {
+      bg: '#0B1513', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#24382F',
+      primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', accent: '#F2B65A', accentSoft: '#3A2C14', accentInk: '#F6D39A',
+      nav: 'rgba(11,21,19,0.78)', sky: '#132338', heroBody: '#C3CFDA', sun: '#F4E6C2', h1: '#22405C', h2: '#1A3450', h3: '#142942',
+      pdfBg: '#3B1D1A', pdfFg: '#F3B2A8', mapBg: '#16303F', mapFg: '#9CCDE0', docBg: '#1E2A3E', docFg: '#AFC3E6', selBg: '#173A2F',
+      shadow: '0 1px 2px rgba(0,0,0,.3), 0 14px 34px rgba(0,0,0,.28)', shadowPop: '0 22px 50px rgba(0,0,0,.45)'
+    };
+    return {
+      bg: '#F6F4EE', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE',
+      primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', accent: '#E8A33D', accentSoft: '#FBEBD2', accentInk: '#7A4A08',
+      nav: 'rgba(246,244,238,0.82)', sky: '#DCEAE2', heroBody: '#33443E', sun: '#F2C46B', h1: '#B9D6C4', h2: '#8EBEA2', h3: '#5E9A7E',
+      pdfBg: '#FBE7E4', pdfFg: '#9B2C20', mapBg: '#E2EEF3', mapFg: '#1F5F7A', docBg: '#E6ECF7', docFg: '#2B4C8C', selBg: '#E1EEE7',
+      shadow: '0 1px 2px rgba(16,32,27,.04), 0 14px 34px rgba(16,32,27,.07)', shadowPop: '0 22px 50px rgba(16,32,27,.16)'
+    };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const signedIn = this.props.signedIn ?? false;
+    const t = this.theme(dark);
+    const all = [
+      { id: 'min11', title: 'Board meeting minutes — November 2026', cat: 'Meetings', type: 'PDF', sort: 20261118, date: 'Nov 18, 2026', member: false, k: 'minutes board', desc: 'Approved minutes from the November 11 board meeting, with the treasurer’s report attached.' },
+      { id: 'arform', title: 'Architectural review request form', cat: 'Forms', type: 'PDF', sort: 20261112, date: 'Nov 12, 2026', member: false, k: 'fence shed paint exterior', desc: 'Submit before any fence, shed, paint or other exterior change. Attach your plans and a site sketch.' },
+      { id: 'budget27', title: 'Draft 2027 operating budget', cat: 'Budgets', type: 'XLS', sort: 20261103, date: 'Nov 3, 2026', member: true, k: 'budget dues money', desc: 'The board’s proposed budget for next year, open for homeowner questions before the vote.' },
+      { id: 'min10', title: 'Board meeting minutes — October 2026', cat: 'Meetings', type: 'PDF', sort: 20261020, date: 'Oct 20, 2026', member: false, k: 'minutes board', desc: 'Approved minutes from the October board meeting.' },
+      { id: 'q3', title: 'Third-quarter 2026 financial report', cat: 'Financial reports', type: 'PDF', sort: 20261015, date: 'Oct 15, 2026', member: true, k: 'finance money report', desc: 'Income, expenses and reserve balances for July through September.' },
+      { id: 'howto', title: 'How to submit an architectural request', cat: 'FAQs & how-to', type: 'DOC', sort: 20260910, date: 'Sep 10, 2026', member: false, k: 'fence guide steps', desc: 'A step-by-step guide to the review process, from the form to the committee’s answer.' },
+      { id: 'guide', title: 'Architectural guidelines', cat: 'Policies', type: 'PDF', sort: 20260601, date: 'Jun 1, 2026', member: false, k: 'fence height color shed rules', desc: 'What needs approval, and the standards for fences, colors, sheds and landscaping.' },
+      { id: 'ins', title: 'Master insurance certificate', cat: 'Insurance', type: 'PDF', sort: 20260401, date: 'Apr 1, 2026', member: true, k: 'insurance policy coverage', desc: 'The association’s current certificate of insurance for the common areas.' },
+      { id: 'land', title: 'Landscaping services contract', cat: 'Contracts', type: 'PDF', sort: 20260215, date: 'Feb 15, 2026', member: true, k: 'landscape mowing vendor', desc: 'The current agreement for common-area mowing and landscaping.' },
+      { id: 'ccr', title: 'Declaration of covenants, conditions and restrictions', cat: 'Governing documents', type: 'PDF', sort: 20000101, date: 'Recorded', member: false, k: 'covenants rules ccr', desc: 'The recorded declaration that sets the neighborhood’s rules, the association’s powers and owners’ obligations.' },
+      { id: 'bylaws', title: 'Bylaws', cat: 'Governing documents', type: 'PDF', sort: 20000102, date: 'Recorded', member: false, k: 'board election quorum', desc: 'How the association runs: the board, officers, meetings, quorum and elections.' },
+      { id: 'plat', title: 'Recorded plat map', cat: 'Maps & deeds', type: 'MAP', sort: 20000103, date: 'Recorded', member: false, k: 'map lot plat deed', desc: 'The recorded plat showing lots, streets and common areas.' }
+    ];
+    const badge = (type) => type === 'PDF' ? [t.pdfBg, t.pdfFg] : type === 'MAP' ? [t.mapBg, t.mapFg] : [t.docBg, t.docFg];
+    const q = S.q.trim().toLowerCase();
+    const matchesQ = (d) => !q || (d.title + ' ' + d.cat + ' ' + d.k).toLowerCase().includes(q);
+    const matchesTier = (d) => S.tier === 'All' || (S.tier === 'Homeowners' ? d.member : !d.member);
+    const base = all.filter((d) => matchesQ(d) && matchesTier(d));
+    let list = base.filter((d) => S.cat === 'All' || d.cat === S.cat);
+    list = list.slice().sort((a, b) => S.sort === 'az' ? a.title.localeCompare(b.title) : b.sort - a.sort);
+
+    const groupDefs = [
+      { title: 'Rules & governance', items: ['All', 'Governing documents', 'Policies', 'Forms', 'FAQs & how-to'] },
+      { title: 'Money', items: ['Budgets', 'Financial reports', 'Insurance', 'Contracts'] },
+      { title: 'Records', items: ['Meetings', 'Maps & deeds'] }
+    ];
+    const groups = groupDefs.map((g) => ({
+      title: g.title,
+      items: g.items.map((c) => {
+        const on = S.cat === c;
+        const count = c === 'All' ? base.length : base.filter((d) => d.cat === c).length;
+        return {
+          label: c === 'All' ? 'All documents' : c, count, on,
+          bg: on ? t.primarySoft : 'transparent', fg: on ? t.primary : t.body, weight: on ? 700 : 500,
+          countBg: on ? t.primary : t.surface2, countFg: on ? t.onPrimary : t.muted,
+          pick: () => this.setState({ cat: c })
+        };
+      })
+    }));
+    const seg = (opts, key) => opts.map(([val, label]) => {
+      const on = S[key] === val;
+      return { label, on, bg: on ? t.surface : 'transparent', fg: on ? t.ink : t.muted, pick: () => this.setState({ [key]: val }) };
+    });
+
+    const docs = list.map((d) => {
+      const [bb, bf] = badge(d.type);
+      const locked = d.member && !signedIn;
+      const sel = S.sel === d.id;
+      return { ...d, locked, open: !locked, sel, bg: sel ? t.selBg : 'transparent', badgeBg: locked ? t.accentSoft : bb, badgeFg: locked ? t.accentInk : bf, pick: () => this.setState({ sel: d.id }) };
+    });
+    const selDoc = all.find((d) => d.id === S.sel) || null;
+    let s = null;
+    if (selDoc) {
+      const [bb, bf] = badge(selDoc.type);
+      const locked = selDoc.member && !signedIn;
+      s = { ...selDoc, locked, open: !locked, badgeBg: bb, badgeFg: bf,
+        typeLong: selDoc.type === 'XLS' ? 'Spreadsheet' : selDoc.type === 'DOC' ? 'Document' : selDoc.type === 'MAP' ? 'Map (PDF)' : 'PDF',
+        audience: selDoc.member ? 'Homeowners' : 'Everyone' };
+    }
+    const n = list.length;
+    const seasonProp = this.props.season ?? 'auto';
+    const season = seasonProp === 'auto' ? this.byDate(new Date(2026, 10, 29)) : seasonProp;
+    return {
+      t, dark, light: !dark, signedIn, signedOut: !signedIn,
+      p: this.art(season, dark),
+      isSpring: season === 'spring', isFall: season === 'fall', isWinter: season === 'winter',
+      fireflies: dark && season === 'summer',
+      themeLabel: dark ? 'Switch to light theme' : 'Switch to dark theme',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      q: S.q, hasQ: S.q.length > 0,
+      onQ: (e) => this.setState({ q: e.target.value }),
+      clearQ: () => this.setState({ q: '' }),
+      clearAll: () => this.setState({ q: '', cat: 'All', tier: 'All' }),
+      noSubmit: (e) => { if (e && e.preventDefault) e.preventDefault(); },
+      groups,
+      tiers: seg([['All', 'All'], ['Public', 'Public'], ['Homeowners', 'Homeowners']], 'tier'),
+      sorts: seg([['new', 'Newest'], ['az', 'A–Z']], 'sort'),
+      docs, empty: n === 0,
+      countLabel: n === 1 ? '1 document' : n + ' documents',
+      catLabel: S.cat === 'All' ? 'the whole library' : S.cat,
+      s: s || {}, hasSel: !!s, noSel: !s
+    };
+  }
+}
+</script>
+</body>
+</html>

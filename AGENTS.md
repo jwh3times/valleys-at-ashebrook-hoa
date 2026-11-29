@@ -28,8 +28,9 @@ layouts in `src/layouts/`, client helpers in `src/lib/`, and **server-only logic
 `src/server/`** — never import it into a client-side module. Tests live in `test/`, public assets
 in `public/`, automation in `scripts/`, documentation in `docs/`.
 
-`design/Ashebrook HOA.dc.html` is a static design mockup kept as visual reference only; it is not
-built or imported and should not be edited. **Backlog items are GitHub issues, not file entries** —
+`design/` holds the redesign canvas exported from Claude Design (one `.dc.html` per artboard plus
+`canvas.json`), kept as visual reference only: it is not built or imported, and it is replaced by a
+re-export rather than edited by hand ([`design/README.md`](./design/README.md)). **Backlog items are GitHub issues, not file entries** —
 `ROADMAP.md` explains the trackers and the Gate vocabulary but holds no status lines, and
 [`docs/agents/issue-tracker.md`](./docs/agents/issue-tracker.md) carries the public/private routing
 rule ([ADR 0023](./docs/adr/0023-two-trackers-routed-by-body.md) records why it routes on the body

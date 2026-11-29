@@ -62,7 +62,8 @@ file with the configuration change.
   are applied by a maintainer.
 - **The roster is personal data** — never commit real owner names, emails, or phone numbers
   (fixtures/tests use fake data).
-- **`design/Ashebrook HOA.dc.html` is reference-only** — the original design mockup. Don't edit it.
+- **`design/` is reference-only** — the redesign canvas, exported. Don't edit it by hand; see
+  [`design/README.md`](./design/README.md).
 - The full architecture and conventions live in [CLAUDE.md](./CLAUDE.md).
 
 ## Security issues

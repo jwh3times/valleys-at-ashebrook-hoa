@@ -27,3 +27,5 @@ scripts/guard.mjs
 scripts/guard.test.mjs
 # Installed; reinstalling must reproduce them byte for byte, and check-skills.mjs fails otherwise.
 .agents/skills/
+# Exported from the design canvas; a re-export replaces it byte for byte (design/README.md).
+design/

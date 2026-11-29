@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Long text template: privacy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+button{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+.prose p{margin:0 0 16px}
+</style>
+</helmet>
+<div class="t" style="width: 100%; min-height: 100vh; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55">
+<dc-import name="SiteHeader" dark="{{dark}}" active="None" on-toggle="{{toggle}}" hint-size="100%,76px"></dc-import>
+
+<section class="t" style="border-bottom: 1px solid {{t.line}}; background: {{t.ground}}">
+<div style="max-width: 1240px; margin: 0 auto; padding: 48px 32px 52px; display: flex; flex-direction: column; gap: 14px">
+<nav aria-label="Breadcrumb" class="t" style="font-size: 14px; color: {{t.muted}}"><a href="Main.dc.html" style="font-weight: 600; color: {{t.ink}}">Home</a> <span aria-hidden="true">/</span> Privacy</nav>
+<h1 class="disp" style="margin: 0; font-size: 64px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Privacy policy</h1>
+<p class="t" style="margin: 0; font-size: 18px; color: {{t.body}}; max-width: 680px">What this site collects, why, who else receives it and how long it is kept. Effective 7 November 2026.</p>
+</div>
+</section>
+
+<div style="max-width: 1240px; margin: 0 auto; padding: 48px 32px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
+<nav aria-label="On this page" style="flex: 1 1 240px; min-width: 0; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 2px">
+<p class="t" style="margin: 0 0 8px; padding: 0 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">On this page</p>
+<sc-for list="{{toc}}" as="s" hint-placeholder-count="11">
+<a href="{{s.href}}" onClick="{{s.pick}}" aria-current="{{s.current}}" class="t" style="display: block; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: {{s.weight}}; color: {{s.fg}}; background: {{s.bg}}; box-shadow: {{s.bar}}">{{s.label}}</a>
+</sc-for>
+</nav>
+
+<article class="prose" style="flex: 999 1 640px; min-width: 0; max-width: 720px; font-size: 18px; line-height: 1.7">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="5">
+<section id="{{s.id}}" style="margin-bottom: 40px">
+<h2 class="disp" style="margin: 0 0 14px; font-size: 32px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.1">{{s.title}}</h2>
+<sc-for list="{{s.blocks}}" as="b" hint-placeholder-count="2">
+<sc-if value="{{b.isSub}}" hint-placeholder-val="{{ false }}"><h3 class="disp" style="margin: 24px 0 8px; font-size: 21px; font-weight: 650; letter-spacing: -0.015em">{{b.text}}</h3></sc-if>
+<sc-if value="{{b.isPara}}" hint-placeholder-val="{{ true }}"><p class="t" style="color: {{t.body}}">{{b.text}}</p></sc-if>
+<sc-if value="{{b.isNote}}" hint-placeholder-val="{{ false }}"><p class="t" style="padding: 16px 18px; border-radius: 14px; background: {{t.surface2}}; color: {{t.muted}}; font-size: 15px">{{b.text}}</p></sc-if>
+</sc-for>
+</section>
+</sc-for>
+</article>
+</div>
+<dc-import name="SiteFooter" dark="{{dark}}" hint-size="100%,320px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, active: 'who' };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const t = dark
+      ? { bg: '#0B1513', ground: '#0F1B18', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', primary: '#7CCBA4', primarySoft: '#173A2F' }
+      : { bg: '#F6F4EE', ground: '#EEF1EB', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', primary: '#1F5A45', primarySoft: '#E1EEE7' };
+    const P = (text) => ({ text, isPara: true, isSub: false, isNote: false });
+    const H = (text) => ({ text, isPara: false, isSub: true, isNote: false });
+    const N = (text) => ({ text, isPara: false, isSub: false, isNote: true });
+    const rest = N('[Section text carries over unchanged from src/pages/privacy.astro. The template sets the type, spacing and table of contents only.]');
+    const defs = [
+      { id: 'who', title: 'Who runs this site', blocks: [P('The Valleys at Ashebrook Residents (ashebrookresidents.com) is an independent site run by a resident of The Valleys at Ashebrook. It is not operated by the HOA or its management company. In this policy, “we” means the resident who maintains this site.')] },
+      { id: 'collect', title: 'What we collect and why', blocks: [
+        H('When you browse'),
+        P('You can read the public pages without an account. Like any website, our host, Cloudflare, receives your IP address and browser details with each request. Cloudflare uses them to deliver the page, protect the site from abuse, and keep short-term operational logs. Pages load fonts from Google Fonts, so Google also receives your IP address. The calendar page embeds a Google Calendar.'),
+        H('Your account'),
+        P('To create an account we ask for your name, email address, and a password. We store the password only as a one-way hash, never the password itself. We email you a link to confirm your address, and another if you ask to reset your password. While you are signed in, we keep your session along with the IP address and browser it came from, for up to 7 days after your last visit.'),
+        H('Signing in with Google'),
+        P('If you choose to sign in with Google, we ask Google only for your basic profile and email address. We never request access to your Google Drive, contacts, or any other Google data.'),
+        rest
+      ] },
+      { id: 'cookies', title: 'Cookies', blocks: [rest] },
+      { id: 'share', title: 'How we share information', blocks: [rest] },
+      { id: 'google', title: 'Google user data', blocks: [rest] },
+      { id: 'keep', title: 'How long we keep information', blocks: [rest] },
+      { id: 'choices', title: 'Your choices', blocks: [rest] },
+      { id: 'security', title: 'Security', blocks: [rest] },
+      { id: 'children', title: 'Children', blocks: [rest] },
+      { id: 'changes', title: 'Changes to this policy', blocks: [rest] },
+      { id: 'contact', title: 'Contact', blocks: [rest] }
+    ];
+    const toc = defs.map((d) => {
+      const on = S.active === d.id;
+      return { label: d.title, href: '#' + d.id, current: on ? 'location' : 'false', weight: on ? 700 : 500, fg: on ? t.primary : t.body, bg: on ? t.primarySoft : 'transparent', bar: on ? 'inset 3px 0 0 ' + t.primary : 'none', pick: () => this.setState({ active: d.id }) };
+    });
+    return { t, dark, toc, sections: defs, toggle: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

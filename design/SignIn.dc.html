@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Form template: sign in and verify</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+.pop{animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+</style>
+</helmet>
+<div class="t" style="width: 100%; min-height: 100vh; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55">
+<dc-import name="SiteHeader" dark="{{dark}}" active="None" on-toggle="{{toggle}}" hint-size="100%,76px"></dc-import>
+
+<div style="max-width: 1240px; margin: 0 auto; padding: 56px 32px 96px; display: flex; flex-wrap: wrap; gap: 40px; align-items: stretch">
+
+<main style="flex: 1 1 520px; min-width: 0; max-width: 560px">
+<div class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 28px; padding: 36px; box-shadow: {{t.shadow}}; display: flex; flex-direction: column; gap: 22px">
+<div role="tablist" aria-label="Account" class="t" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: {{t.surface2}}">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+<button type="button" role="tab" aria-selected="{{m.on}}" onClick="{{m.pick}}" class="t" style="flex: 1; border: 0; border-radius: 999px; min-height: 44px; font-size: 15px; font-weight: 600; background: {{m.bg}}; color: {{m.fg}}; box-shadow: {{m.shadow}}; cursor: pointer">{{m.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isSignIn}}" hint-placeholder-val="{{ true }}">
+<form class="pop" onSubmit="{{noSubmit}}" style="display: flex; flex-direction: column; gap: 18px">
+<div><h1 class="disp" style="margin: 0; font-size: 36px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05">Welcome back</h1><p class="t" style="margin: 6px 0 0; color: {{t.body}}">Sign in to see homeowner documents, your lot’s records and open ballots.</p></div>
+<button type="button" class="t" style="display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid {{t.line}}; border-radius: 999px; min-height: 52px; font-size: 16px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 12h8" stroke="currentColor" stroke-width="2"></path></svg>Continue with Google</button>
+<div class="t" style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: {{t.muted}}"><span class="t" style="flex: 1; height: 1px; background: {{t.line}}"></span>or<span class="t" style="flex: 1; height: 1px; background: {{t.line}}"></span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="si-email" style="font-weight: 600">Email</label><input id="si-email" type="email" autocomplete="email" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 16px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none"></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: baseline"><label for="si-pass" style="font-weight: 600">Password</label><a href="#" class="t" style="font-size: 14px; font-weight: 600; color: {{t.primary}}">Forgot password?</a></div><input id="si-pass" type="password" autocomplete="current-password" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 16px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none"></div>
+<button type="submit" class="t" style="border: 0; border-radius: 999px; min-height: 52px; font-size: 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Sign in</button>
+</form>
+</sc-if>
+
+<sc-if value="{{isCreate}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; gap: 20px">
+<ol aria-label="Steps" style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+<li aria-current="{{s.current}}" style="display: flex; flex-direction: column; gap: 6px"><span class="t" style="height: 5px; border-radius: 9px; background: {{s.bar}}"></span><span class="t" style="font-size: 12px; font-weight: 700; color: {{s.fg}}">{{s.label}}</span></li>
+</sc-for>
+</ol>
+
+<sc-if value="{{step0}}" hint-placeholder-val="{{ true }}">
+<form class="pop" onSubmit="{{next}}" style="display: flex; flex-direction: column; gap: 16px">
+<div><h1 class="disp" style="margin: 0; font-size: 34px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05">Create your account</h1><p class="t" style="margin: 6px 0 0; color: {{t.body}}">Anyone can make one. Homeowner features unlock when you verify your property next.</p></div>
+<button type="button" class="t" style="display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid {{t.line}}; border-radius: 999px; min-height: 52px; font-size: 16px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 12h8" stroke="currentColor" stroke-width="2"></path></svg>Continue with Google</button>
+<div class="t" style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: {{t.muted}}"><span class="t" style="flex: 1; height: 1px; background: {{t.line}}"></span>or<span class="t" style="flex: 1; height: 1px; background: {{t.line}}"></span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="cr-name" style="font-weight: 600">Name</label><input id="cr-name" type="text" autocomplete="name" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 16px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none"></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="cr-email" style="font-weight: 600">Email</label><input id="cr-email" type="email" autocomplete="email" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 16px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none"></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="cr-pass" style="font-weight: 600">Password</label><input id="cr-pass" type="password" autocomplete="new-password" aria-describedby="cr-pass-hint" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 16px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none"><span id="cr-pass-hint" class="t" style="font-size: 13px; color: {{t.muted}}">At least 10 characters.</span></div>
+<button type="submit" class="t" style="border: 0; border-radius: 999px; min-height: 52px; font-size: 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Create account</button>
+</form>
+</sc-if>
+
+<sc-if value="{{step1}}" hint-placeholder-val="{{ false }}">
+<form class="pop" onSubmit="{{next}}" style="display: flex; flex-direction: column; gap: 18px">
+<div><h1 class="disp" style="margin: 0; font-size: 34px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05">Verify your property</h1><p class="t" style="margin: 6px 0 0; color: {{t.body}}">We compare your address and name with the association’s owner records, then send a code to the phone or email already on file.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="vp-addr" style="font-weight: 600">Property address</label><input id="vp-addr" type="text" autocomplete="street-address" placeholder="[House number and street]" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 16px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none"></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="vp-name" style="font-weight: 600">Name as it appears on the deed</label><input id="vp-name" type="text" autocomplete="name" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 16px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none"></div>
+<p style="margin: 4px 0 0; font-weight: 600">Send the code by</p>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<legend class="sr" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Send the code to</legend>
+<sc-for list="{{channels}}" as="c" hint-placeholder-count="2">
+<label class="t" style="display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 18px; border-radius: 16px; border: 1.5px solid {{c.border}}; background: {{c.bg}}; cursor: pointer">
+<input type="radio" name="cr-ch" checked="{{c.on}}" onChange="{{c.pick}}" style="width: 20px; height: 20px; accent-color: {{t.primary}}">
+<span><span style="display: block; font-weight: 600">{{c.label}}</span><span class="t" style="display: block; font-size: 14px; color: {{t.muted}}">{{c.value}}</span></span>
+</label>
+</sc-for>
+</fieldset>
+<div class="t" style="display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px; border-radius: 14px; border: 1.5px dashed {{t.lineStrong}}; color: {{t.muted}}; font-size: 14px">[Cloudflare Turnstile check]</div>
+<div style="display: flex; gap: 10px"><button type="button" onClick="{{back}}" class="t" style="flex: 0 0 auto; border: 1px solid {{t.line}}; border-radius: 999px; min-height: 52px; padding: 0 22px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">Back</button><button type="submit" class="t" style="flex: 1; border: 0; border-radius: 999px; min-height: 52px; font-size: 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Send code</button></div>
+</form>
+</sc-if>
+
+<sc-if value="{{step2}}" hint-placeholder-val="{{ false }}">
+<form class="pop" onSubmit="{{next}}" style="display: flex; flex-direction: column; gap: 18px">
+<div><h1 class="disp" style="margin: 0; font-size: 34px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05">Enter the 6-digit code</h1><p class="t" style="margin: 6px 0 0; color: {{t.body}}">Sent to {{sentTo}}. It expires in 10 minutes.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="cr-code" style="font-weight: 600">Code</label><input id="cr-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" class="t disp" style="font-size: 30px; letter-spacing: 0.5em; text-align: center; height: 68px; padding: 0 16px; border-radius: 16px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none"></div>
+<a href="#" class="t" style="font-size: 14px; font-weight: 600; color: {{t.primary}}">Send a new code</a>
+<div style="display: flex; gap: 10px"><button type="button" onClick="{{back}}" class="t" style="flex: 0 0 auto; border: 1px solid {{t.line}}; border-radius: 999px; min-height: 52px; padding: 0 22px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">Back</button><button type="submit" class="t" style="flex: 1; border: 0; border-radius: 999px; min-height: 52px; font-size: 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Verify</button></div>
+</form>
+</sc-if>
+
+<sc-if value="{{step3}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; gap: 18px">
+<div class="t" role="status" style="display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: {{t.primarySoft}}; color: {{t.primary}}; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"></path></svg>Property verified</div>
+<div><h1 class="disp" style="margin: 0; font-size: 34px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05">You’re all set</h1><p class="t" style="margin: 6px 0 0; color: {{t.body}}">Homeowner documents, your lot’s records and any open ballots are now in your account.</p></div>
+<a href="LotRecords.dc.html" class="t" style="text-align: center; text-decoration: none; border-radius: 999px; padding: 15px; font-size: 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}">Go to my lot records</a>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</main>
+
+<aside aria-label="About accounts" class="t" style="flex: 1 1 420px; min-width: 0; position: relative; overflow: hidden; border-radius: 28px; background: {{t.art}}; padding: 40px; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; min-height: 520px">
+<svg aria-hidden="true" viewBox="0 0 600 360" style="position: absolute; right: -60px; top: -40px; width: 600px; height: 360px">
+<circle cx="380" cy="120" r="130" fill="{{t.c1}}"></circle><circle cx="270" cy="170" r="90" fill="{{t.c2}}"></circle><circle cx="480" cy="40" r="110" fill="{{t.c0}}"></circle><circle cx="330" cy="40" r="70" fill="{{t.c3}}"></circle><circle cx="520" cy="230" r="90" fill="{{t.c2}}"></circle><circle cx="300" cy="100" r="30" fill="{{t.c4}}" opacity="0.6"></circle>
+</svg>
+<h2 class="disp" style="position: relative; margin: 0; font-size: 36px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05; color: {{t.artInk}}">Why we check you against the roster</h2>
+<ul style="position: relative; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; color: {{t.artBody}}">
+<li style="display: flex; gap: 10px"><span aria-hidden="true">—</span>Homeowner pages hold budgets, lot records and ballots, so homeowner access follows the association’s owner records, not the account alone.</li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true">—</span>The code goes only to contact details the association already has. We never ask you to type them in.</li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true">—</span>Renting? Your owner can invite you from their account.</li>
+</ul>
+</aside>
+</div>
+<dc-import name="SiteFooter" dark="{{dark}}" hint-size="100%,320px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, mode: 'create', step: 0, channel: 'phone' };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const t = dark
+      ? { bg: '#0B1513', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', lineStrong: '#3C5249', primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', shadow: '0 20px 50px rgba(0,0,0,.4)', art: '#14100C', artInk: '#F6EBDD', artBody: '#D9C9B6', c0: '#4A2414', c1: '#64321A', c2: '#7E4420', c3: '#9A5A28', c4: '#B87A3C' }
+      : { bg: '#F6F4EE', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', lineStrong: '#C9CFC6', primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', shadow: '0 20px 50px rgba(16,32,27,.08)', art: '#F5EEE3', artInk: '#10201B', artBody: '#43534D', c0: '#8E3B1E', c1: '#B5542A', c2: '#D2803A', c3: '#E3A857', c4: '#F0CB86' };
+    const modes = [['signin', 'Sign in'], ['create', 'Create account']].map(([k, label]) => {
+      const on = S.mode === k;
+      return { label, on, bg: on ? t.surface : 'transparent', fg: on ? t.ink : t.muted, shadow: on ? '0 1px 3px rgba(0,0,0,.12)' : 'none', pick: () => this.setState({ mode: k, step: 0 }) };
+    });
+    const stepNames = ['Account', 'Your property', 'Code', 'Done'];
+    const steps = stepNames.map((label, i) => ({ label, current: i === S.step ? 'step' : 'false', bar: i <= S.step ? t.primary : t.line, fg: i <= S.step ? t.ink : t.muted }));
+    const chans = [['phone', 'Text message', 'Phone ending in ••55'], ['email', 'Email', 'j•••@example.com']];
+    const channels = chans.map(([k, label, value]) => {
+      const on = S.channel === k;
+      return { label, value, on, border: on ? t.primary : t.line, bg: on ? t.primarySoft : t.surface, pick: () => this.setState({ channel: k }) };
+    });
+    const stop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    return {
+      t, dark, modes, steps, channels,
+      isSignIn: S.mode === 'signin', isCreate: S.mode === 'create',
+      step0: S.step === 0, step1: S.step === 1, step2: S.step === 2, step3: S.step === 3,
+      sentTo: S.channel === 'phone' ? 'the phone ending in ••55' : 'j•••@example.com',
+      next: (e) => { stop(e); this.setState({ step: Math.min(3, S.step + 1) }); },
+      back: () => this.setState({ step: Math.max(0, S.step - 1) }),
+      noSubmit: stop,
+      toggle: () => this.setState({ dark: !dark })
+    };
+  }
+}
+</script>
+</body>
+</html>

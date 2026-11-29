@@ -52,7 +52,7 @@ const ALLOW_MARKER = 'fixture-ok';
 
 /** Never scanned. A prefix ends in `/`; anything else is an exact path. */
 const SKIP_PATHS = [
-  'design/', // static mockup kept as visual reference only; never edited
+  'design/', // exported design canvas, reference only; its SVG path coordinates read as phone numbers
   'package-lock.json', // integrity hashes and registry URLs, no prose
 ];
 

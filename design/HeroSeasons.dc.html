@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hero: City of Oaks through the seasons</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.f{transition:fill .6s ease,opacity .6s ease,background-color .6s ease,color .6s ease,stroke .6s ease}
+.in{animation:in .6s ease-out both}
+@keyframes in{from{opacity:0}to{opacity:1}}
+.hatch{background-color:#59665F;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 2px,transparent 2px 22px)}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="f" style="width: 1440px; height: 820px; overflow: hidden; background: {{p.ground}}; color: {{u.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55">
+
+<header class="f" style="position: relative; z-index: 2; height: 76px; background: {{p.ground}}; border-bottom: 1px solid {{p.line}}">
+<div style="max-width: 1240px; height: 76px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; justify-content: space-between">
+<a href="#" style="display: flex; align-items: center; gap: 12px; text-decoration: none">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#1F5A45"></rect><circle cx="16" cy="18" r="8" fill="#FFFFFF" opacity="0.4"></circle><circle cx="24" cy="15" r="7" fill="#FFFFFF" opacity="0.6"></circle><circle cx="22" cy="23" r="7" fill="#FFFFFF"></circle><rect x="20.5" y="27" width="3" height="7" rx="1.5" fill="#FFFFFF"></rect><circle class="f" cx="29" cy="10" r="3.5" fill="{{p.mark}}"></circle></svg>
+<span style="display: flex; flex-direction: column; line-height: 1.1"><span class="disp" style="font-weight: 700; font-size: 18px; letter-spacing: -0.02em">The Valleys at Ashebrook</span><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: {{u.primary}}">Residents</span></span>
+</a>
+<nav aria-label="Main" class="f" style="display: flex; gap: 2px; font-size: 15px; font-weight: 500; color: {{u.body}}"><a href="#" style="padding: 12px 14px; text-decoration: none">Announcements</a><a href="#" style="padding: 12px 14px; text-decoration: none">Calendar</a><a href="#" style="padding: 12px 14px; text-decoration: none">Documents</a><a href="#" style="padding: 12px 14px; text-decoration: none">Governance</a><a href="#" style="padding: 12px 14px; text-decoration: none">Contact</a></nav>
+<div style="display: flex; gap: 8px; align-items: center">
+<button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" class="f" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid {{u.line}}; background: {{u.surface}}; color: {{u.ink}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+<sc-if value="{{light}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if>
+</button>
+<a href="#" style="font-size: 15px; font-weight: 600; padding: 12px 14px; text-decoration: none">Sign in</a><a href="#" class="f" style="font-size: 15px; font-weight: 600; color: {{u.onPrimary}}; background: {{u.primary}}; padding: 12px 20px; border-radius: 999px; text-decoration: none">Create account</a></div>
+</div>
+</header>
+
+<section style="position: relative; height: 744px; overflow: hidden">
+<sc-if value="{{illustrated}}" hint-placeholder-val="{{ true }}">
+<svg aria-hidden="true" viewBox="0 0 1440 744" style="position: absolute; inset: 0; width: 1440px; height: 744px">
+<path class="f" d="M560 900 C800 700 1000 640 1180 560 S1420 330 1580 250" fill="none" stroke="{{p.street}}" stroke-width="130" stroke-linecap="round"></path>
+<path d="M560 900 C800 700 1000 640 1180 560 S1420 330 1580 250" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2" stroke-dasharray="18 16"></path>
+<g class="f" fill="{{p.shade}}" opacity="{{p.shadeOp}}">
+<circle cx="1010" cy="640" r="60"></circle><circle cx="1120" cy="600" r="44"></circle><circle cx="1210" cy="540" r="70"></circle><circle cx="860" cy="760" r="50"></circle><circle cx="700" cy="520" r="70"></circle><circle cx="770" cy="420" r="40"></circle>
+</g>
+<g class="f" fill="#F2C46B" opacity="{{p.sunOp}}">
+<circle cx="1060" cy="610" r="12"></circle><circle cx="1150" cy="575" r="8"></circle><circle cx="960" cy="690" r="10"></circle><circle cx="1250" cy="470" r="9"></circle><circle cx="740" cy="470" r="11"></circle><circle cx="820" cy="560" r="7"></circle><circle cx="1180" cy="660" r="9"></circle>
+</g>
+
+<sc-if value="{{isFall}}" hint-placeholder-val="{{ false }}">
+<g class="in">
+<g transform="translate(1000 600) rotate(40) scale(1.5)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#B5542A"></path></g>
+<g transform="translate(1070 650) rotate(110) scale(1.3)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#E3A857"></path></g>
+<g transform="translate(1150 610) rotate(-20) scale(1.6)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#8E3B1E"></path></g>
+<g transform="translate(1210 560) rotate(160) scale(1.4)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#D2803A"></path></g>
+<g transform="translate(930 690) rotate(70) scale(1.2)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#E3A857"></path></g>
+<g transform="translate(1290 500) rotate(15) scale(1.5)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#B5542A"></path></g>
+<g transform="translate(1110 700) rotate(-60) scale(1.2)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#7C6A2E"></path></g>
+<g transform="translate(760 560) rotate(-30) scale(1.3)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#D2803A"></path></g>
+<g transform="translate(745 420) rotate(25) scale(1.1)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#E3A857" opacity="0.9"></path></g>
+<g transform="translate(790 300) rotate(-50) scale(1)"><path d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="#B5542A" opacity="0.85"></path></g>
+</g>
+</sc-if>
+
+<sc-if value="{{isWinter}}" hint-placeholder-val="{{ false }}">
+<g class="in f" fill="none" stroke="{{p.branch}}" stroke-linecap="round" stroke-width="5">
+<path d="M990 170 Q1034 169 1064 163 T1139 157 M1064 163 L1113 134 M1064 163 L1117 183 M1139 157 L1162 142 M1139 157 L1171 166"></path>
+<path d="M990 170 Q1017 205 1026 234 T1063 299 M1026 234 L1085 263 M1026 234 L1024 301 M1063 299 L1090 313 M1063 299 L1066 327"></path>
+<path d="M990 170 Q991 221 978 255 T967 340 M978 255 L1008 316 M978 255 L944 295 M967 340 L979 381 M967 340 L947 370"></path>
+<path d="M990 170 Q948 193 916 201 T843 233 M916 201 L884 257 M916 201 L856 190 M843 233 L823 260 M843 233 L813 227"></path>
+<path d="M990 170 Q940 158 911 136 T833 102 M911 136 L860 144 M911 136 L878 79 M833 102 L791 103 M833 102 L809 70"></path>
+<path d="M990 170 Q988 118 968 86 T947 2 M968 86 L919 38 M968 86 L994 22 M947 2 L921 -22 M947 2 L956 -39"></path>
+<path d="M990 170 Q1002 123 1024 97 T1058 25 M1024 97 L1022 48 M1024 97 L1066 64 M1058 25 L1054 -4 M1058 25 L1087 1"></path>
+<path d="M1330 410 Q1383 430 1424 427 T1519 445 M1424 427 L1490 405 M1424 427 L1480 492 M1519 445 L1557 437 M1519 445 L1555 470"></path>
+<path d="M1330 410 Q1369 442 1380 479 T1430 548 M1380 479 L1436 502 M1380 479 L1376 548 M1430 548 L1469 566 M1430 548 L1443 593"></path>
+<path d="M1330 410 Q1301 460 1295 501 T1261 592 M1295 501 L1307 570 M1295 501 L1246 535 M1261 592 L1262 630 M1261 592 L1235 617"></path>
+<path d="M1330 410 Q1298 449 1265 463 T1201 516 M1265 463 L1248 511 M1265 463 L1212 468 M1201 516 L1185 549 M1201 516 L1159 530"></path>
+<path d="M1330 410 Q1288 376 1260 352 T1191 295 M1260 352 L1205 340 M1260 352 L1233 282 M1191 295 L1145 279 M1191 295 L1178 263"></path>
+<path d="M1330 410 Q1320 362 1313 330 T1297 250 M1313 330 L1259 286 M1313 330 L1330 275 M1297 250 L1271 223 M1297 250 L1309 218"></path>
+<path d="M1330 410 Q1370 368 1379 327 T1428 244 M1379 327 L1369 247 M1379 327 L1438 302 M1428 244 L1431 209 M1428 244 L1459 219"></path>
+<path d="M860 730 Q898 734 923 722 T987 714 M923 722 L968 687 M923 722 L962 747 M987 714 L1009 702 M987 714 L1017 723"></path>
+<path d="M860 730 Q829 713 812 696 T764 663 M812 696 L773 693 M812 696 L793 659 M764 663 L739 663 M764 663 L751 639"></path>
+<path d="M860 730 Q866 694 858 669 T856 608 M858 669 L832 631 M858 669 L876 628 M856 608 L845 579 M856 608 L866 582"></path>
+<path d="M860 730 Q884 701 904 685 T948 641 M904 685 L914 638 M904 685 L949 670 M948 641 L959 611 M948 641 L976 632"></path>
+<path d="M1410 10 Q1423 39 1433 58 T1457 107 M1433 58 L1475 77 M1433 58 L1433 98 M1457 107 L1473 120 M1457 107 L1455 135"></path>
+<path d="M1410 10 Q1394 37 1388 58 T1367 106 M1388 58 L1394 91 M1388 58 L1357 74 M1367 106 L1367 130 M1367 106 L1343 120"></path>
+<path d="M1410 10 Q1382 29 1364 42 T1318 74 M1364 42 L1348 75 M1364 42 L1330 41 M1318 74 L1308 92 M1318 74 L1291 79"></path>
+</g>
+<g class="in f" fill="{{p.berry}}">
+<circle cx="1113" cy="134" r="5"></circle><circle cx="1121" cy="128" r="4"></circle><circle cx="1108" cy="125" r="4"></circle>
+<circle cx="1025" cy="301" r="5"></circle><circle cx="1033" cy="307" r="4"></circle>
+<circle cx="884" cy="258" r="5"></circle><circle cx="876" cy="264" r="4"></circle><circle cx="891" cy="266" r="4"></circle>
+<circle cx="919" cy="38" r="5"></circle><circle cx="927" cy="31" r="4"></circle>
+<circle cx="1491" cy="406" r="5"></circle><circle cx="1498" cy="399" r="4"></circle>
+<circle cx="1205" cy="340" r="5"></circle><circle cx="1197" cy="334" r="4"></circle><circle cx="1210" cy="331" r="4"></circle>
+<circle cx="1246" cy="535" r="5"></circle><circle cx="1240" cy="543" r="4"></circle>
+<circle cx="968" cy="687" r="5"></circle><circle cx="976" cy="681" r="4"></circle>
+</g>
+</sc-if>
+
+<g opacity="{{p.canopyOp}}" class="f">
+<circle class="f" cx="980" cy="160" r="150" fill="{{p.c1}}"></circle>
+<circle class="f" cx="880" cy="230" r="110" fill="{{p.c2}}"></circle>
+<circle class="f" cx="1090" cy="90" r="120" fill="{{p.c0}}"></circle>
+<circle class="f" cx="1060" cy="260" r="100" fill="{{p.c2}}"></circle>
+<circle class="f" cx="930" cy="100" r="90" fill="{{p.c3}}"></circle>
+<circle class="f" cx="900" cy="170" r="40" fill="{{p.c4}}" opacity="0.6"></circle>
+<circle class="f" cx="1010" cy="60" r="30" fill="{{p.c4}}" opacity="0.5"></circle>
+<circle class="f" cx="1340" cy="430" r="170" fill="{{p.c0}}"></circle>
+<circle class="f" cx="1220" cy="510" r="110" fill="{{p.c1}}"></circle>
+<circle class="f" cx="1430" cy="320" r="130" fill="{{p.c1}}"></circle>
+<circle class="f" cx="1300" cy="300" r="100" fill="{{p.c2}}"></circle>
+<circle class="f" cx="1250" cy="400" r="60" fill="{{p.c3}}"></circle>
+<circle class="f" cx="1390" cy="500" r="70" fill="{{p.c2}}"></circle>
+<circle class="f" cx="1280" cy="350" r="34" fill="{{p.c4}}" opacity="0.55"></circle>
+<circle class="f" cx="860" cy="740" r="120" fill="{{p.c1}}"></circle>
+<circle class="f" cx="960" cy="790" r="100" fill="{{p.c0}}"></circle>
+<circle class="f" cx="770" cy="690" r="80" fill="{{p.c2}}"></circle>
+<circle class="f" cx="820" cy="660" r="32" fill="{{p.c4}}" opacity="0.5"></circle>
+<circle class="f" cx="1420" cy="0" r="110" fill="{{p.c2}}"></circle>
+<circle class="f" cx="1330" cy="30" r="70" fill="{{p.c3}}"></circle>
+</g>
+
+<sc-if value="{{dark}}" hint-placeholder-val="{{ false }}">
+<g class="in" fill="#F2C46B">
+<circle cx="905" cy="690" r="78" opacity="0.07"></circle><circle cx="905" cy="690" r="40" opacity="0.10"></circle><circle cx="905" cy="690" r="5" opacity="0.9"></circle>
+<circle cx="1185" cy="560" r="78" opacity="0.07"></circle><circle cx="1185" cy="560" r="40" opacity="0.10"></circle><circle cx="1185" cy="560" r="5" opacity="0.9"></circle>
+<circle cx="1395" cy="372" r="78" opacity="0.07"></circle><circle cx="1395" cy="372" r="40" opacity="0.10"></circle><circle cx="1395" cy="372" r="5" opacity="0.9"></circle>
+</g>
+</sc-if>
+<sc-if value="{{fireflies}}" hint-placeholder-val="{{ false }}">
+<g class="in" fill="#F6E27A">
+<circle cx="760" cy="430" r="7" opacity="0.18"></circle><circle cx="760" cy="430" r="2.4"></circle>
+<circle cx="820" cy="540" r="7" opacity="0.18"></circle><circle cx="820" cy="540" r="2"></circle>
+<circle cx="1000" cy="610" r="7" opacity="0.18"></circle><circle cx="1000" cy="610" r="2.4"></circle>
+<circle cx="1110" cy="420" r="7" opacity="0.18"></circle><circle cx="1110" cy="420" r="2"></circle>
+<circle cx="1180" cy="660" r="7" opacity="0.18"></circle><circle cx="1180" cy="660" r="2.2"></circle>
+<circle cx="1260" cy="600" r="7" opacity="0.18"></circle><circle cx="1260" cy="600" r="2"></circle>
+<circle cx="740" cy="620" r="7" opacity="0.18"></circle><circle cx="740" cy="620" r="2.2"></circle>
+<circle cx="1050" cy="330" r="7" opacity="0.18"></circle><circle cx="1050" cy="330" r="2"></circle>
+</g>
+</sc-if>
+
+<sc-if value="{{isSpring}}" hint-placeholder-val="{{ false }}">
+<g class="in">
+<g transform="translate(900 120) rotate(10) scale(1.2)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(980 200) rotate(35) scale(1.4)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1060 110) rotate(-15) scale(1.1)"><g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1090 250) rotate(20) scale(1)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(860 250) rotate(50) scale(1.2)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1260 360) rotate(5) scale(1.3)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1350 300) rotate(40) scale(1.1)"><g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1420 390) rotate(-25) scale(1.4)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1310 470) rotate(15) scale(1.2)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1220 520) rotate(60) scale(1)"><g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(1400 510) rotate(30) scale(1.1)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(820 690) rotate(-10) scale(1.2)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g transform="translate(920 735) rotate(25) scale(1.3)"><g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8"><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(90)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(180)"></path><path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="rotate(270)"></path></g><circle r="4" fill="#A9B85A"></circle></g>
+<g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8" opacity="0.9">
+<path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="translate(760 450) rotate(40)"></path>
+<path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="translate(1040 640) rotate(130)"></path>
+<path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="translate(1160 600) rotate(-70)"></path>
+<path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z" transform="translate(790 560) rotate(200)"></path>
+</g>
+</g>
+</sc-if>
+</svg>
+</sc-if>
+
+<sc-if value="{{isPhoto}}" hint-placeholder-val="{{ false }}">
+<div class="hatch in" role="img" aria-label="Placeholder for a photo of the entrance sign" style="position: absolute; left: 780px; top: 48px; width: 612px; height: 620px; border-radius: 32px; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 24px 60px rgba(16,32,27,.18)">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 32px; border: 2px dashed rgba(255,255,255,.42); border-radius: 20px; color: #FFFFFF; text-align: center; max-width: 380px">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><circle cx="12" cy="13" r="4"></circle><path d="M8 6l2-3h4l2 3"></path></svg>
+<span class="disp" style="font-size: 22px; font-weight: 700">[Photo of the entrance sign]</span>
+<span style="font-size: 15px; color: #E5ECE8">Shot in soft morning or evening light, sign centered, landscaping in frame. At least 1600 px on the short side.</span>
+</div>
+<span style="position: absolute; left: 20px; bottom: 20px; font-size: 13px; font-weight: 600; color: #FFFFFF; background: rgba(16,32,27,.6); padding: 8px 14px; border-radius: 999px">Photo by [neighbor’s name]</span>
+</div>
+</sc-if>
+
+<div style="position: relative; max-width: 1240px; margin: 0 auto; padding: 100px 32px 0; box-sizing: border-box">
+<div style="width: 600px; display: flex; flex-direction: column; gap: 22px">
+<p class="f" style="margin: 0; display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: {{p.eyebrow}}">
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z" fill="{{p.eyebrow}}"></path><path class="f" d="M12 8 V23" stroke="{{p.eyebrow}}" stroke-width="1.6" stroke-linecap="round"></path></svg>
+{{p.label}}</p>
+<h1 class="disp" style="margin: 0; font-weight: 750; font-size: 84px; line-height: 0.96; letter-spacing: -0.05em">Home, in the City of Oaks.</h1>
+<p class="f" style="margin: 0; font-size: 19px; color: {{u.body}}; max-width: 520px">Everything that keeps The Valleys at Ashebrook running, from the next board meeting to the covenants, in one place.</p>
+<form role="search" class="f" style="margin: 6px 0 0; display: flex; align-items: center; gap: 8px; background: {{u.surface}}; border: 1px solid {{u.line}}; border-radius: 16px; padding: 6px 6px 6px 18px; max-width: 560px; box-shadow: {{u.shadow}}">
+<label for="season-search" class="sr">Search the site</label>
+<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="#59695F" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="#59695F" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<input id="season-search" type="search" placeholder="Search documents, minutes, announcements" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 16px; color: {{u.ink}}; background: transparent; height: 48px">
+<button type="submit" class="f" style="font-weight: 600; font-size: 16px; color: {{u.onPrimary}}; background: {{u.primary}}; border: 0; border-radius: 11px; padding: 0 22px; height: 48px; cursor: pointer">Search</button>
+</form>
+<a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; padding: 10px 16px 10px 10px; border-radius: 999px; background: {{u.surface}}; border: 1px solid {{u.line}}; font-size: 15px" class="f"><span style="font-size: 12px; font-weight: 700; color: #3B2604; background: #E8A33D; padding: 3px 10px; border-radius: 999px">Dec 9</span>Board meeting · 7:00 PM on Google Meet</a>
+</div>
+</div>
+
+<div role="group" aria-label="Preview the hero by season (design control, not on the live site)" style="position: absolute; left: 132px; bottom: 32px; display: flex; align-items: center; gap: 10px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: {{u.muted}}">Preview</span>
+<div class="f" style="display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: {{u.glass}}; border: 1px solid {{u.line}}">
+<sc-for list="{{seasons}}" as="s" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{s.on}}" onClick="{{s.pick}}" class="f" style="border: 0; cursor: pointer; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 999px; background: {{s.bg}}; color: {{s.fg}}; display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 99px; background: {{s.dot}}"></span>{{s.label}}</button>
+</sc-for>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"season":{"editor":"enum","options":["auto","spring","summer","fall","winter","photo"],"default":"auto","section":"Hero"},"dark":{"editor":"boolean","default":false,"section":"Hero"},"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { season: null, dark: null };
+  }
+  palettes(dark) {
+    if (dark) return {
+      spring: { label: 'Dogwood season in the City of Oaks', ground: '#0F1817', line: '#22342F', street: '#1A2625', eyebrow: '#E8A9C0', mark: '#E8A9C0', shade: '#000000', shadeOp: 0.18, sunOp: 0, canopyOp: 1, c0: '#1E3A30', c1: '#28493B', c2: '#335A47', c3: '#41705A', c4: '#5E8C73', branch: '#7B8287', berry: '#D6453B', dot: '#E8A9C0' },
+      summer: { label: 'Summer nights in the City of Oaks', ground: '#0B1513', line: '#22342F', street: '#16221E', eyebrow: '#7CCBA4', mark: '#F2B65A', shade: '#000000', shadeOp: 0.2, sunOp: 0, canopyOp: 1, c0: '#0F2C22', c1: '#163A2D', c2: '#1F4A39', c3: '#2C5E49', c4: '#3F7A60', branch: '#7B8287', berry: '#D6453B', dot: '#7CCBA4' },
+      fall: { label: 'Fall evenings in the City of Oaks', ground: '#14100C', line: '#2E261E', street: '#221B15', eyebrow: '#F0B27A', mark: '#F0B27A', shade: '#000000', shadeOp: 0.2, sunOp: 0, canopyOp: 1, c0: '#4A2414', c1: '#64321A', c2: '#7E4420', c3: '#9A5A28', c4: '#B87A3C', branch: '#7B8287', berry: '#D6453B', dot: '#F0B27A' },
+      winter: { label: 'Winter in the City of Oaks', ground: '#0D1317', line: '#243039', street: '#1A2227', eyebrow: '#F29A90', mark: '#D6453B', shade: '#000000', shadeOp: 0, sunOp: 0, canopyOp: 0, c0: '#1A2227', c1: '#1A2227', c2: '#1A2227', c3: '#1A2227', c4: '#1A2227', branch: '#7B8287', berry: '#D6453B', dot: '#F29A90' },
+      photo: { label: 'Raleigh, North Carolina', ground: '#0B1513', line: '#22342F', street: '#16221E', eyebrow: '#7CCBA4', mark: '#F2B65A', shade: '#000000', shadeOp: 0, sunOp: 0, canopyOp: 0, c0: '#000', c1: '#000', c2: '#000', c3: '#000', c4: '#000', branch: '#7B8287', berry: '#D6453B', dot: '#9AABA4' }
+    };
+    return {
+      spring: { label: 'Dogwood season in the City of Oaks', ground: '#F6F4EE', line: '#E6E3DA', street: '#E7E2D6', eyebrow: '#8A3B5C', mark: '#F2C9D6', shade: '#4F8A63', shadeOp: 0.08, sunOp: 0.3, canopyOp: 1, c0: '#4F8A63', c1: '#6FA67C', c2: '#8CBF94', c3: '#B3D6AE', c4: '#DDEBC9', branch: '#5E534B', berry: '#B3261E', dot: '#E8B4C6' },
+      summer: { label: 'Summer in the City of Oaks', ground: '#F1EDE3', line: '#E3DED2', street: '#E2DCCD', eyebrow: '#1F5A45', mark: '#E8A33D', shade: '#1F5A45', shadeOp: 0.1, sunOp: 0.5, canopyOp: 1, c0: '#1F5A45', c1: '#2F6B53', c2: '#3F7D62', c3: '#5E9A7E', c4: '#8EBEA2', branch: '#5E534B', berry: '#B3261E', dot: '#2F6B53' },
+      fall: { label: 'Fall in the City of Oaks', ground: '#F5EEE3', line: '#E8DFD1', street: '#E6DCCB', eyebrow: '#9A4A1C', mark: '#D2803A', shade: '#8E3B1E', shadeOp: 0.08, sunOp: 0.35, canopyOp: 1, c0: '#8E3B1E', c1: '#B5542A', c2: '#D2803A', c3: '#E3A857', c4: '#F0CB86', branch: '#5E534B', berry: '#B3261E', dot: '#D2803A' },
+      winter: { label: 'Winter in the City of Oaks', ground: '#EEF1F2', line: '#DDE3E5', street: '#E2E6E7', eyebrow: '#7E211B', mark: '#B3261E', shade: '#5E534B', shadeOp: 0.05, sunOp: 0, canopyOp: 0, c0: '#C9D2D4', c1: '#C9D2D4', c2: '#C9D2D4', c3: '#C9D2D4', c4: '#C9D2D4', branch: '#5E534B', berry: '#B3261E', dot: '#B3261E' },
+      photo: { label: 'Raleigh, North Carolina', ground: '#F6F4EE', line: '#E3E5DE', street: '#E2DCCD', eyebrow: '#1F5A45', mark: '#E8A33D', shade: '#1F5A45', shadeOp: 0, sunOp: 0, canopyOp: 0, c0: '#000', c1: '#000', c2: '#000', c3: '#000', c4: '#000', branch: '#5E534B', berry: '#B3261E', dot: '#59665F' }
+    };
+  }
+  ui(dark) {
+    return dark
+      ? { ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', surface: '#12201C', primary: '#7CCBA4', onPrimary: '#0B1513', glass: 'rgba(18,32,28,0.82)', shadow: '0 18px 40px rgba(0,0,0,.45)', onBg: '#EDF3EF', onFg: '#0B1513', offFg: '#B9C8C1' }
+      : { ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', surface: '#FFFFFF', primary: '#1F5A45', onPrimary: '#FFFFFF', glass: 'rgba(255,255,255,0.85)', shadow: '0 18px 40px rgba(16,32,27,.10)', onBg: '#10201B', onFg: '#FFFFFF', offFg: '#33443E' };
+  }
+  byDate(d) {
+    const m = d.getMonth();
+    if (m >= 2 && m <= 4) return 'spring';
+    if (m >= 5 && m <= 7) return 'summer';
+    if (m >= 8 && m <= 10) return 'fall';
+    return 'winter';
+  }
+  renderVals() {
+    const prop = this.props.season ?? 'auto';
+    const auto = this.byDate(new Date(2026, 10, 29));
+    const season = this.state.season || (prop === 'auto' ? auto : prop);
+    const dark = this.state.dark === null ? (this.props.dark ?? false) : this.state.dark;
+    const P = this.palettes(dark);
+    const u = this.ui(dark);
+    const p = P[season];
+    const names = [['spring', 'Spring'], ['summer', 'Summer'], ['fall', 'Fall'], ['winter', 'Winter'], ['photo', 'Photo']];
+    const seasons = names.map(([key, label]) => {
+      const on = season === key;
+      return { label, on, dot: P[key].dot, bg: on ? u.onBg : 'transparent', fg: on ? u.onFg : u.offFg, pick: () => this.setState({ season: key }) };
+    });
+    return {
+      p, u, seasons, dark, light: !dark,
+      fireflies: dark && season === 'summer',
+      themeLabel: dark ? 'Switch to day' : 'Switch to dusk',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      illustrated: season !== 'photo',
+      isPhoto: season === 'photo',
+      isSpring: season === 'spring',
+      isFall: season === 'fall',
+      isWinter: season === 'winter'
+    };
+  }
+}
+</script>
+</body>
+</html>
