@@ -14,6 +14,21 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.80] - 2026-11-28
+
+### Added
+
+- Saving the site to an iPhone or Android home screen shows the diamond mark instead of a
+  screenshot or a blank tile, through a 180px `apple-touch-icon.png` and a web manifest with 192px
+  and 512px icons. The manifest names the site "The Valleys at Ashebrook", which holds in both
+  resident and official mode. Browsers that ask for `/favicon.ico` get a 16, 32 and 48px icon.
+
+### Changed
+
+- The browser tab icon is the site's navy diamond mark, the one beside the name in the header,
+  instead of the green house left from the first scaffold. In a dark browser theme it gains a light
+  outline so it stays visible on a dark tab bar.
+
 ## [2.11.79] - 2026-11-28
 
 ### Changed
@@ -5677,7 +5692,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.79...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.80...HEAD
+[2.11.80]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.79...v2.11.80
 [2.11.79]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.78...v2.11.79
 [2.11.78]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.77...v2.11.78
 [2.11.77]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.76...v2.11.77
