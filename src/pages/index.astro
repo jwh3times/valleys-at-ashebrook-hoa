@@ -5,6 +5,22 @@ import { NEIGHBORHOOD } from '../lib/site';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 import { env } from 'cloudflare:workers';
 import { fetchAnnouncementsFor } from '../server/content/reads';
+// PROTOTYPE (#665): ?variant=A|B|C|D swaps the Upcoming block for a calendar-grid variant.
+import '../components/prototype-665/proto.css';
+import Switcher from '../components/prototype-665/Switcher.astro';
+import CalendarLinks from '../components/prototype-665/CalendarLinks.astro';
+import CalendarRadios from '../components/prototype-665/CalendarRadios.astro';
+import CalendarIsland from '../components/prototype-665/CalendarIsland.tsx';
+import { sampleEvents } from '../components/prototype-665/model';
+const CAL_VARIANTS = [
+  { key: 'A', name: 'Links only' },
+  { key: 'B', name: 'Native radios' },
+  { key: 'C', name: 'Links + script' },
+  { key: 'D', name: 'React island' },
+];
+const calVariant = import.meta.env.DEV ? Astro.url.searchParams.get('variant') : null;
+const calToday = new Date();
+const calEvents = sampleEvents(calToday);
 
 // Astro.locals.site is set by middleware on every real request; fall back to
 // the default so this page is renderable via the Astro Container API too.
@@ -70,7 +86,23 @@ const description = official
       />
     </div>
 
-    <div class="upcoming">
+    {calVariant === 'A' && <CalendarLinks today={calToday} events={calEvents} enhance={false} />}
+    {calVariant === 'B' && <CalendarRadios today={calToday} events={calEvents} />}
+    {calVariant === 'C' && <CalendarLinks today={calToday} events={calEvents} enhance={true} />}
+    {
+      calVariant === 'D' && (
+        <CalendarIsland
+          client:visible
+          today={[calToday.getFullYear(), calToday.getMonth(), calToday.getDate()]}
+          events={calEvents}
+          month={Astro.url.searchParams.get('month')}
+          day={Astro.url.searchParams.get('day')}
+          base={Astro.url.pathname + Astro.url.search}
+          renderedAt={new Date().toISOString().slice(11, 23)}
+        />
+      )
+    }
+    <div class="upcoming" hidden={!!calVariant}>
       <h2>Upcoming</h2>
       <div class="cal-note">
         <div class="cal-note__title">Meetings &amp; events</div>
@@ -105,4 +137,5 @@ const description = official
       )}
     </a>
   </div>
+  {calVariant && <Switcher variants={CAL_VARIANTS} current={calVariant} />}
 </BaseLayout>

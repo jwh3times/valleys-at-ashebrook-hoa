@@ -1,0 +1,84 @@
+---
+// PROTOTYPE (#665). Calendar variant B, "Native radios":
+//   month paging is a server link (?month=…, full round trip, no JavaScript);
+//   day selection is a radio group, with every event day's agenda already in the HTML and shown
+//   by CSS :has(:checked). No JavaScript at all, and no round trip to pick a day — but the
+//   chosen day is not in the URL, and arrow keys move day by day (radio order), not by week.
+import { buildMonth, hrefWith, WEEKDAYS, type CalEvent } from './model';
+interface Props {
+  today: Date;
+  events: Record<string, CalEvent[]>;
+}
+const { today, events } = Astro.props;
+const url = Astro.url;
+const mo = buildMonth(today, events, url.searchParams.get('month'), null);
+const days = mo.weeks.flat().filter((c) => c !== null);
+const panelRule = days
+  .map((c) => `.cal-radios:has(#d-${c.key}:checked) [data-panel="${c.key}"]{display:flex}`)
+  .join('\n');
+const renderedAt = new Date().toISOString().slice(11, 23);
+---
+
+<div class="p665 cal-radios" id="cal">
+  <style is:inline set:html={panelRule}></style>
+  <p class="eyebrow665">On the calendar</p>
+  <h2 class="h665">Upcoming</h2>
+  <div class="card">
+    <div class="cal-head">
+      <a class="cal-nav" href={mo.prev ? hrefWith(url, { month: mo.prev }, '#cal') : undefined} aria-disabled={mo.prev ? undefined : 'true'} aria-label="Previous month">‹</a>
+      <p id="calb-label">{mo.label}</p>
+      <a class="cal-nav" href={mo.next ? hrefWith(url, { month: mo.next }, '#cal') : undefined} aria-disabled={mo.next ? undefined : 'true'} aria-label="Next month">›</a>
+    </div>
+    <div role="radiogroup" aria-labelledby="calb-label">
+      <table class="cal" role="presentation">
+        <thead>
+          <tr>{WEEKDAYS.map((w) => <th><abbr title={w}>{w[0]}</abbr></th>)}</tr>
+        </thead>
+        <tbody>
+          {
+            mo.weeks.map((wk) => (
+              <tr>
+                {wk.map((c) =>
+                  c ? (
+                    <td>
+                      <input type="radio" name="p665-day" id={`d-${c.key}`} value={c.key} checked={c.selected} />
+                      <label class:list={['day', { has: c.events.length, today: c.today }]} for={`d-${c.key}`}>
+                        <span aria-hidden="true">{c.day}</span>
+                        <span class="sr">{c.label}</span>
+                      </label>
+                    </td>
+                  ) : (
+                    <td />
+                  ),
+                )}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    {
+      days.map((c) => (
+        <div class="agenda" data-panel={c.key} style="flex-direction:column">
+          <h3>{c.label.split(',')[0]}</h3>
+          {c.events.length ? (
+            c.events.map((e) => (
+              <div class="ev">
+                <span>
+                  {e.title}
+                  <small>{e.time}</small>
+                </span>
+                <a href="/calendar">Details</a>
+              </div>
+            ))
+          ) : (
+            <p class="none">Nothing scheduled. Days with a dot have events.</p>
+          )}
+        </div>
+      ))
+    }
+  </div>
+  <div class="state">
+    <b>server rendered</b> {renderedAt} · month={mo.key} · day selection lives in the radio, not the URL ({days.length} agenda panels in the HTML)
+  </div>
+</div>

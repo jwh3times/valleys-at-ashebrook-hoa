@@ -4,6 +4,13 @@ import DocumentsList from '../components/react/DocumentsList.tsx';
 import { NEIGHBORHOOD } from '../lib/site';
 import { env } from 'cloudflare:workers';
 import { fetchDocumentsFor } from '../server/content/reads';
+// PROTOTYPE (#665): ?variant=A|B|C|D swaps the list for a library variant (filters, sort, preview).
+import '../components/prototype-665/proto.css';
+import Switcher from '../components/prototype-665/Switcher.astro';
+import LibraryLinks from '../components/prototype-665/LibraryLinks.astro';
+import LibraryDetails from '../components/prototype-665/LibraryDetails.astro';
+import LibraryIsland from '../components/prototype-665/LibraryIsland.tsx';
+import { readLibState, SAMPLE_DOCS } from '../components/prototype-665/model';
 
 // Read tier-filtered documents server-side (SEO / first paint / no-JS). The
 // D1 `updatedAt` comes back as a Date; the JSON API path serialized it to an
@@ -14,6 +21,19 @@ const docs = (
   ...d,
   updatedAt: d.updatedAt.toISOString(),
 }));
+
+const LIB_VARIANTS = [
+  { key: 'A', name: 'Query params' },
+  { key: 'B', name: 'Native details' },
+  { key: 'C', name: 'Params + script' },
+  { key: 'D', name: 'React island' },
+];
+const libVariant = import.meta.env.DEV ? Astro.url.searchParams.get('variant') : null;
+const sample = docs.length === 0;
+const libDocs = sample ? SAMPLE_DOCS : docs;
+// The tier filter only means something to a caller who can see more than public documents.
+// With sample docs it is always shown, so the control can be judged locally.
+const showTier = sample || (Astro.locals.authContext?.contentTier ?? 'visitor') !== 'visitor';
 ---
 
 <BaseLayout
@@ -28,6 +48,23 @@ const docs = (
       download the PDF.
     </p>
 
-    <DocumentsList docs={docs} />
+    {libVariant === 'A' && <LibraryLinks docs={libDocs} showTier={showTier} enhance={false} sample={sample} />}
+    {libVariant === 'B' && <LibraryDetails docs={libDocs} showTier={showTier} sample={sample} />}
+    {libVariant === 'C' && <LibraryLinks docs={libDocs} showTier={showTier} enhance={true} sample={sample} />}
+    {
+      libVariant === 'D' && (
+        <LibraryIsland
+          client:load
+          docs={libDocs}
+          initial={readLibState(Astro.url)}
+          path={Astro.url.pathname}
+          showTier={showTier}
+          sample={sample}
+          renderedAt={new Date().toISOString().slice(11, 23)}
+        />
+      )
+    }
+    {!libVariant && <DocumentsList docs={docs} />}
   </div>
+  {libVariant && <Switcher variants={LIB_VARIANTS} current={libVariant} />}
 </BaseLayout>

@@ -1,0 +1,45 @@
+---
+// PROTOTYPE (#665): throwaway variant switcher. Plain links, so it works with JavaScript off too.
+interface Props {
+  variants: { key: string; name: string }[];
+  current: string;
+}
+const { variants, current } = Astro.props;
+const i = Math.max(0, variants.findIndex((v) => v.key === current));
+const at = (n: number) => variants[(n + variants.length) % variants.length];
+// Changing variant drops the other state params so each variant starts clean.
+const href = (key: string) => `${Astro.url.pathname}?variant=${key}`;
+const show = import.meta.env.DEV;
+---
+
+{
+  show && (
+    <nav class="p665-switch" aria-label="Prototype variants">
+      <a href={href(at(i - 1).key)} data-p665-prev aria-label="Previous variant">←</a>
+      <span>
+        <b>{variants[i].key}</b> {variants[i].name}
+        <em data-p665-js>· JS off</em>
+      </span>
+      <a href={href(at(i + 1).key)} data-p665-next aria-label="Next variant">→</a>
+    </nav>
+  )
+}
+
+<style is:global>
+  .p665-switch { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 999px; background: #ff3d7f; color: #fff; font: 600 14px/1 system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .p665-switch a { color: #fff; text-decoration: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(0,0,0,.25); }
+  .p665-switch em { font-style: normal; opacity: .85; }
+</style>
+
+<script>
+  const js = document.querySelector('[data-p665-js]');
+  if (js) js.textContent = '· JS on';
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const sel = e.key === 'ArrowLeft' ? '[data-p665-prev]' : e.key === 'ArrowRight' ? '[data-p665-next]' : null;
+    const a = sel && document.querySelector<HTMLAnchorElement>(sel);
+    if (a) location.href = a.href;
+  });
+</script>

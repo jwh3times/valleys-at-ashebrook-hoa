@@ -1,0 +1,235 @@
+---
+// PROTOTYPE (#665). Library variants A and C share this markup on purpose.
+//   A, "Query params": search is a GET form; category, tier and sort are links; each row is a link
+//     to ?doc=<id>#row-<id>. The server renders the filtered list and the preview. Wide screens show
+//     the preview in the sticky side pane; narrow screens show it expanded under the chosen row,
+//     so the #row-<id> fragment lands on it either way. No JavaScript.
+//   C, "Params + script": the same markup, and a page <script> that filters, sorts and previews
+//     in place from data-* attributes already in the HTML, with history.replaceState keeping the
+//     URL equal to what the server would render. With JS off it is exactly A.
+import { DOCUMENT_CATEGORIES } from '../../lib/types';
+import { filterDocs, fmtDate, hrefWith, readLibState, type LibDoc } from './model';
+interface Props {
+  docs: LibDoc[];
+  showTier: boolean;
+  enhance: boolean;
+  sample: boolean;
+}
+const { docs, showTier, enhance, sample } = Astro.props;
+const url = Astro.url;
+const s = readLibState(url);
+const { list, counts } = filterDocs(docs, s);
+const sel = docs.find((d) => d.id === s.doc) ?? null;
+const cats = ['', ...DOCUMENT_CATEGORIES.filter((c) => docs.some((d) => d.category === c))];
+const vis = (v: string) => (v === 'public' ? 'Everyone' : v === 'homeowner' ? 'Homeowners' : 'Board');
+const renderedAt = new Date().toISOString().slice(11, 23);
+const rowHref = (id: string) => hrefWith(url, { doc: id }, `#row-${id}`);
+// C renders every tier-visible row and hides the filtered-out ones, so its script can widen a
+// filter in place; A renders only the matches. Both look the same with JS off.
+const rows = enhance ? [...list, ...docs.filter((d) => !list.includes(d))] : list;
+---
+
+<div class="p665 lib" data-p665-lib={enhance ? 'enhance' : undefined}>
+  <form class="search665" role="search" method="get" action={url.pathname}>
+    <label for="lib-q" class="sr">Search documents</label>
+    <input id="lib-q" type="search" name="q" value={s.q} placeholder="Search by title or topic" autocomplete="off" />
+    <input type="hidden" name="variant" value={url.searchParams.get('variant') ?? ''} />
+    {s.cat && <input type="hidden" name="cat" value={s.cat} />}
+    {s.tier && <input type="hidden" name="tier" value={s.tier} />}
+    {s.sort !== 'new' && <input type="hidden" name="sort" value={s.sort} />}
+    <button class="btn665" type="submit" data-p665-submit>Search</button>
+  </form>
+
+  <nav class="cats" aria-label="Categories">
+    {
+      cats.map((c) => (
+        <a href={hrefWith(url, { cat: c || null, doc: null })} aria-current={s.cat === c ? 'true' : undefined} data-cat={c}>
+          {c || 'All documents'}
+          <span class="n" data-count={c}>{counts[c] ?? 0}</span>
+        </a>
+      ))
+    }
+  </nav>
+
+  <main style="min-width:0">
+    <div class="toolbar">
+      <p aria-live="polite" style="margin:0" data-p665-count>
+        <strong>{list.length === 1 ? '1 document' : `${list.length} documents`}</strong> in {s.cat || 'the whole library'}
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        {
+          showTier && (
+            <nav class="seg" aria-label="Who can see it">
+              {(
+                [['', 'All'], ['public', 'Public'], ['homeowner', 'Homeowners']] as const
+              ).map(([v, l]) => (
+                <a href={hrefWith(url, { tier: v || null, doc: null })} aria-current={s.tier === v ? 'true' : undefined} data-tier={v}>
+                  {l}
+                </a>
+              ))}
+            </nav>
+          )
+        }
+        <nav class="seg" aria-label="Sort">
+          {
+            (
+              [['new', 'Newest'], ['az', 'A–Z']] as const
+            ).map(([v, l]) => (
+              <a href={hrefWith(url, { sort: v === 'new' ? null : v })} aria-current={s.sort === v ? 'true' : undefined} data-sort={v}>
+                {l}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </div>
+    <ul class="rows" data-p665-rows>
+      {
+        rows.map((d) => (
+          <li hidden={!list.includes(d)} id={`row-${d.id}`} style="scroll-margin-top:100px" data-title={d.title} data-cat={d.category} data-vis={d.visibility} data-date={d.updatedAt} data-id={d.id}>
+            <a class="row" href={rowHref(d.id)} aria-current={sel?.id === d.id ? 'true' : undefined}>
+              <span class="badge" aria-hidden="true">PDF</span>
+              <span style="flex:1;min-width:0">
+                <strong>{d.title}</strong>
+                <small>
+                  {d.category} · {fmtDate(d.updatedAt)}
+                  {d.visibility !== 'public' && <span class="chip">{vis(d.visibility)}</span>}
+                </small>
+              </span>
+            </a>
+            {
+              sel?.id === d.id && (
+                <div class="inline-preview">
+                  <a class="btn665" href={`/api/files/${d.id}`}>Open</a>
+                </div>
+              )
+            }
+          </li>
+        ))
+      }
+    </ul>
+    <div class="empty" hidden={list.length > 0} data-p665-empty>
+      <p><strong>No documents match</strong></p>
+      <a class="btn665" href={hrefWith(url, { q: null, cat: null, tier: null, doc: null })}>Clear filters</a>
+    </div>
+  </main>
+
+  <aside class="card pane" id="preview" aria-label="Document preview" aria-live="polite" data-p665-pane>
+    {
+      sel ? (
+        <>
+          <span class="chip" style="margin:0" data-f="category">{sel.category}</span>
+          <h2 data-f="title">{sel.title}</h2>
+          <dl>
+            <dt>Updated</dt>
+            <dd data-f="date">{fmtDate(sel.updatedAt)}</dd>
+            <dt>Format</dt>
+            <dd>PDF</dd>
+            <dt>Visible to</dt>
+            <dd data-f="vis">{vis(sel.visibility)}</dd>
+          </dl>
+          <div class="acts">
+            <a class="btn665" data-f="open" href={`/api/files/${sel.id}`}>Open</a>
+            <a class="btn665 ghost" data-f="dl" href={`/api/files/${sel.id}`} download>Download</a>
+          </div>
+        </>
+      ) : (
+        <p class="none" data-f="none">Pick a document to see its details.</p>
+      )
+    }
+  </aside>
+
+  <div class="state" style="grid-column:1/-1" data-p665-state>
+    <b>server rendered</b> {renderedAt} · q="{s.q}" cat="{s.cat}" tier="{s.tier}" sort={s.sort} doc={s.doc ?? '—'} · {list.length}/{docs.length} rows{sample ? ' · SAMPLE DOCS (local D1 has none)' : ''}
+  </div>
+</div>
+
+<script>
+  // Variant C only: filter, sort and preview in place. The server rendering stays the source of truth:
+  // the URL this writes is one the server renders identically on reload.
+  const root = document.querySelector<HTMLElement>('[data-p665-lib="enhance"]');
+  if (root) {
+    const vis = (v: string) => (v === 'public' ? 'Everyone' : v === 'homeowner' ? 'Homeowners' : 'Board');
+    const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const log = (m: string) => root.querySelector('[data-p665-state]')?.append(`\n${new Date().toISOString().slice(11, 23)} ${m}`);
+    const url = new URL(location.href);
+    const st = {
+      q: url.searchParams.get('q') ?? '',
+      cat: url.searchParams.get('cat') ?? '',
+      tier: url.searchParams.get('tier') ?? '',
+      sort: url.searchParams.get('sort') ?? 'new',
+      doc: url.searchParams.get('doc'),
+    };
+    const rowsEl = root.querySelector<HTMLElement>('[data-p665-rows]')!;
+    // Every tier-visible row is in the HTML only when the page was rendered unfiltered. A filtered
+    // server render dropped rows, so in-place widening needs a refetch: that is a finding, logged.
+    const all = [...rowsEl.querySelectorAll<HTMLLIElement>('li[data-id]')];
+    const sync = () => {
+      const u = new URL(location.href);
+      for (const [k, v] of Object.entries(st)) {
+        if (!v || (k === 'sort' && v === 'new')) u.searchParams.delete(k);
+        else u.searchParams.set(k, v);
+      }
+      history.replaceState(null, '', u.pathname + u.search);
+    };
+    const apply = () => {
+      const q = st.q.trim().toLowerCase();
+      const base = all.filter((li) => (!q || (li.dataset.title + ' ' + li.dataset.cat).toLowerCase().includes(q)) && (!st.tier || li.dataset.vis === st.tier));
+      const shown = base.filter((li) => !st.cat || li.dataset.cat === st.cat);
+      shown.sort((a, b) => (st.sort === 'az' ? a.dataset.title!.localeCompare(b.dataset.title!) : b.dataset.date!.localeCompare(a.dataset.date!)));
+      for (const li of all) li.hidden = !shown.includes(li);
+      for (const li of shown) rowsEl.append(li);
+      root.querySelectorAll<HTMLElement>('[data-count]').forEach((n) => {
+        const c = n.dataset.count!;
+        n.textContent = String(c ? base.filter((li) => li.dataset.cat === c).length : base.length);
+      });
+      root.querySelector('[data-p665-count]')!.innerHTML = `<strong>${shown.length === 1 ? '1 document' : shown.length + ' documents'}</strong> in ${st.cat || 'the whole library'}`;
+      (root.querySelector('[data-p665-empty]') as HTMLElement).hidden = shown.length > 0;
+      root.querySelectorAll<HTMLElement>('a[data-cat]').forEach((a) => (a.dataset.cat === st.cat ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+      root.querySelectorAll<HTMLElement>('a[data-tier]').forEach((a) => (a.dataset.tier === st.tier ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+      root.querySelectorAll<HTMLElement>('a[data-sort]').forEach((a) => (a.dataset.sort === st.sort ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+      sync();
+      return shown.length;
+    };
+    const preview = (id: string) => {
+      const li = all.find((l) => l.dataset.id === id);
+      if (!li) return;
+      st.doc = id;
+      const pane = root.querySelector<HTMLElement>('[data-p665-pane]')!;
+      pane.innerHTML = `<span class="chip" style="margin:0"></span><h2></h2><dl><dt>Updated</dt><dd></dd><dt>Format</dt><dd>PDF</dd><dt>Visible to</dt><dd></dd></dl><div class="acts"><a class="btn665">Open</a><a class="btn665 ghost" download>Download</a></div>`;
+      const [chip, h2] = [pane.querySelector('.chip')!, pane.querySelector('h2')!];
+      chip.textContent = li.dataset.cat!;
+      h2.textContent = li.dataset.title!;
+      const dds = pane.querySelectorAll('dd');
+      dds[0].textContent = fmt(li.dataset.date!);
+      dds[2].textContent = vis(li.dataset.vis!);
+      pane.querySelectorAll('a').forEach((a) => (a.href = `/api/files/${id}`));
+      all.forEach((l) => { const r = l.querySelector('a.row')!; if (l === li) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current'); });
+      sync();
+      log(`JS preview ${id} (no request)`);
+    };
+    root.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (a.dataset.cat !== undefined) { st.cat = a.dataset.cat; st.doc = null; }
+      else if (a.dataset.tier !== undefined) { st.tier = a.dataset.tier; st.doc = null; }
+      else if (a.dataset.sort !== undefined) st.sort = a.dataset.sort;
+      else if (a.classList.contains('row')) { e.preventDefault(); preview(a.closest('li')!.dataset.id!); return; }
+      else return;
+      e.preventDefault();
+      log(`JS filter cat="${st.cat}" tier="${st.tier}" sort=${st.sort} → ${apply()} rows (no request)`);
+    });
+    const q = root.querySelector<HTMLInputElement>('#lib-q')!;
+    q.addEventListener('input', () => {
+      st.q = q.value;
+      log(`JS live search "${st.q}" → ${apply()} rows`);
+    });
+    root.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      st.q = q.value;
+      apply();
+    });
+    root.querySelector<HTMLElement>('[data-p665-submit]')!.hidden = true; // live search replaces the button
+    log(`JS on: ${all.length} rows in the HTML (${all.filter((l) => l.hidden).length} hidden by the server's filter) to filter in place`);
+  }
+</script>

@@ -1,0 +1,127 @@
+---
+// PROTOTYPE (#665). Calendar variants A and C share this markup on purpose.
+//   A, "Links only": paging and day selection are <a href="?month=…&day=…#cal"> links. Every click
+//     is a full round trip; the server renders the grid and the chosen day's events. No JavaScript.
+//   C, "Links + script": the same links, and a page <script> (bundled by Astro, so CSP 'self' plus
+//     the middleware nonce) that intercepts them, fetches the same URL, and swaps only #cal.
+//     With JS off it is exactly A.
+import { buildMonth, hrefWith, WEEKDAYS, type CalEvent } from './model';
+interface Props {
+  today: Date;
+  events: Record<string, CalEvent[]>;
+  enhance: boolean;
+}
+const { today, events, enhance } = Astro.props;
+const url = Astro.url;
+const mo = buildMonth(today, events, url.searchParams.get('month'), url.searchParams.get('day'));
+const renderedAt = new Date().toISOString().slice(11, 23);
+---
+
+<div class="p665" id="cal" data-p665-cal={enhance ? 'enhance' : undefined}>
+  <p class="eyebrow665">On the calendar</p>
+  <h2 class="h665">Upcoming</h2>
+  <div class="card">
+    <div class="cal-head">
+      <a
+        class="cal-nav"
+        href={mo.prev ? hrefWith(url, { month: mo.prev, day: null }, '#cal') : undefined}
+        aria-disabled={mo.prev ? undefined : 'true'}
+        aria-label="Previous month">‹</a
+      >
+      <p id="cal-label" tabindex="-1">{mo.label}</p>
+      <a
+        class="cal-nav"
+        href={mo.next ? hrefWith(url, { month: mo.next, day: null }, '#cal') : undefined}
+        aria-disabled={mo.next ? undefined : 'true'}
+        aria-label="Next month">›</a
+      >
+    </div>
+    <table class="cal" aria-labelledby="cal-label">
+      <thead>
+        <tr>{WEEKDAYS.map((w) => <th scope="col"><abbr title={w}>{w[0]}</abbr></th>)}</tr>
+      </thead>
+      <tbody>
+        {
+          mo.weeks.map((wk) => (
+            <tr>
+              {wk.map((c) =>
+                c ? (
+                  <td>
+                    <a
+                      class:list={['day', { has: c.events.length, today: c.today }]}
+                      href={hrefWith(url, { month: mo.key, day: c.key }, '#cal')}
+                      aria-label={c.label}
+                      aria-current={c.selected ? 'true' : undefined}
+                    >
+                      {c.day}
+                    </a>
+                  </td>
+                ) : (
+                  <td />
+                ),
+              )}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+    <div class="agenda" aria-live="polite">
+      <h3>{mo.selectedLabel}</h3>
+      {
+        mo.selectedEvents.length ? (
+          mo.selectedEvents.map((e) => (
+            <div class="ev">
+              <span>
+                {e.title}
+                <small>{e.time}</small>
+              </span>
+              <a href="/calendar">Details</a>
+            </div>
+          ))
+        ) : (
+          <p class="none">Nothing scheduled. Days with a dot have events.</p>
+        )
+      }
+    </div>
+  </div>
+  <div class="state" data-p665-state>
+    <b>server rendered</b> {renderedAt} · month={mo.key} · day={mo.selected ?? '—'}
+  </div>
+</div>
+
+<script>
+  // Variant C only. Progressive enhancement over variant A's links.
+  const root = () => document.querySelector<HTMLElement>('[data-p665-cal="enhance"]');
+  const log = (msg: string) => {
+    const s = root()?.querySelector('[data-p665-state]');
+    if (s) s.append(`\n${new Date().toISOString().slice(11, 23)} ${msg}`);
+  };
+  async function swap(href: string, push: boolean) {
+    const t0 = performance.now();
+    const res = await fetch(href, { headers: { Accept: 'text/html' } });
+    if (!res.ok) return void (location.href = href); // any failure falls back to a real navigation
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const next = doc.querySelector('[data-p665-cal="enhance"]');
+    const cur = root();
+    if (!next || !cur) return void (location.href = href);
+    const focusKey = (document.activeElement as HTMLElement | null)?.getAttribute('aria-label');
+    cur.replaceWith(next);
+    if (push) history.pushState({ p665: true }, '', href);
+    // Keep focus where the user was: same control if it still exists, else the month label.
+    const again =
+      [...next.querySelectorAll<HTMLElement>('a[aria-label]')].find((a) => a.getAttribute('aria-label') === focusKey) ??
+      next.querySelector<HTMLElement>('#cal-label');
+    again?.focus({ preventScroll: true });
+    log(`JS swap ${href.split('?')[1]?.split('#')[0]} in ${Math.round(performance.now() - t0)}ms`);
+  }
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-p665-cal="enhance"] a[href]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.getAttribute('href') === '/calendar') return;
+    e.preventDefault();
+    void swap(a.href, true);
+  });
+  window.addEventListener('popstate', () => {
+    if (root()) void swap(location.href, false);
+  });
+  if (root()) log('JS on: links will swap #cal in place');
+</script>

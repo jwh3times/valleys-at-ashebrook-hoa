@@ -1,0 +1,104 @@
+---
+// PROTOTYPE (#665). Library variant B, "Native <details>": no side pane at all. Each row is an
+// exclusive <details name="p665-doc"> whose body is the preview, so opening one closes the last,
+// with no JavaScript and no round trip. Filters are the same GET form and links as variant A.
+// Trade-offs to judge: the open row is not in the URL, the two-column layout is gone on desktop,
+// and every row's preview is in the HTML (fine at a few hundred rows of metadata).
+import { DOCUMENT_CATEGORIES } from '../../lib/types';
+import { filterDocs, fmtDate, hrefWith, readLibState, type LibDoc } from './model';
+interface Props {
+  docs: LibDoc[];
+  showTier: boolean;
+  sample: boolean;
+}
+const { docs, showTier, sample } = Astro.props;
+const url = Astro.url;
+const s = readLibState(url);
+const { list, counts } = filterDocs(docs, s);
+const cats = ['', ...DOCUMENT_CATEGORIES.filter((c) => docs.some((d) => d.category === c))];
+const vis = (v: string) => (v === 'public' ? 'Everyone' : v === 'homeowner' ? 'Homeowners' : 'Board');
+const renderedAt = new Date().toISOString().slice(11, 23);
+---
+
+<div class="p665 lib nopane">
+  <form class="search665" role="search" method="get" action={url.pathname}>
+    <label for="libb-q" class="sr">Search documents</label>
+    <input id="libb-q" type="search" name="q" value={s.q} placeholder="Search by title or topic" autocomplete="off" />
+    <input type="hidden" name="variant" value="B" />
+    {s.cat && <input type="hidden" name="cat" value={s.cat} />}
+    {s.tier && <input type="hidden" name="tier" value={s.tier} />}
+    {s.sort !== 'new' && <input type="hidden" name="sort" value={s.sort} />}
+    <button class="btn665" type="submit">Search</button>
+  </form>
+
+  <nav class="cats" aria-label="Categories">
+    {
+      cats.map((c) => (
+        <a href={hrefWith(url, { cat: c || null })} aria-current={s.cat === c ? 'true' : undefined}>
+          {c || 'All documents'}
+          <span class="n">{counts[c] ?? 0}</span>
+        </a>
+      ))
+    }
+  </nav>
+
+  <main style="min-width:0">
+    <div class="toolbar">
+      <p aria-live="polite" style="margin:0">
+        <strong>{list.length === 1 ? '1 document' : `${list.length} documents`}</strong> in {s.cat || 'the whole library'}
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        {
+          showTier && (
+            <nav class="seg" aria-label="Who can see it">
+              {([['', 'All'], ['public', 'Public'], ['homeowner', 'Homeowners']] as const).map(([v, l]) => (
+                <a href={hrefWith(url, { tier: v || null })} aria-current={s.tier === v ? 'true' : undefined}>{l}</a>
+              ))}
+            </nav>
+          )
+        }
+        <nav class="seg" aria-label="Sort">
+          {([['new', 'Newest'], ['az', 'A–Z']] as const).map(([v, l]) => (
+            <a href={hrefWith(url, { sort: v === 'new' ? null : v })} aria-current={s.sort === v ? 'true' : undefined}>{l}</a>
+          ))}
+        </nav>
+      </div>
+    </div>
+    <div class="rows">
+      {
+        list.map((d) => (
+          <details class="rowd" name="p665-doc" open={s.doc === d.id}>
+            <summary class="row">
+              <span class="badge" aria-hidden="true">PDF</span>
+              <span style="flex:1;min-width:0">
+                <strong>{d.title}</strong>
+                <small>
+                  {d.category} · {fmtDate(d.updatedAt)}
+                  {d.visibility !== 'public' && <span class="chip">{vis(d.visibility)}</span>}
+                </small>
+              </span>
+            </summary>
+            <div class="inline">
+              <small>Updated {fmtDate(d.updatedAt)} · PDF · Visible to {vis(d.visibility)}</small>
+              <div style="display:flex;gap:10px">
+                <a class="btn665" href={`/api/files/${d.id}`}>Open</a>
+                <a class="btn665 ghost" href={`/api/files/${d.id}`} download>Download</a>
+              </div>
+            </div>
+          </details>
+        ))
+      }
+      {
+        list.length === 0 && (
+          <div class="empty">
+            <p><strong>No documents match</strong></p>
+            <a class="btn665" href={hrefWith(url, { q: null, cat: null, tier: null })}>Clear filters</a>
+          </div>
+        )
+      }
+    </div>
+  </main>
+  <div class="state" style="grid-column:1/-1">
+    <b>server rendered</b> {renderedAt} · q="{s.q}" cat="{s.cat}" tier="{s.tier}" sort={s.sort} · open row lives in the &lt;details&gt;, not the URL · {list.length}/{docs.length} rows{sample ? ' · SAMPLE DOCS (local D1 has none)' : ''}
+  </div>
+</div>
