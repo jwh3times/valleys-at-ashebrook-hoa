@@ -30,12 +30,14 @@ in `public/`, automation in `scripts/`, documentation in `docs/`.
 
 `design/` holds the redesign canvas exported from Claude Design (one `.dc.html` per artboard plus
 `canvas.json`), kept as visual reference only: it is not built or imported, and it is replaced by a
-re-export rather than edited by hand ([`design/README.md`](./design/README.md)). **Backlog items are GitHub issues, not file entries** —
-`ROADMAP.md` explains the trackers and the Gate vocabulary but holds no status lines, and
+re-export rather than edited by hand ([`design/README.md`](./design/README.md)).
+
+**Backlog items are GitHub issues, not file entries** — `ROADMAP.md` explains the trackers and the
+Gate vocabulary but holds no status lines, and
 [`docs/agents/issue-tracker.md`](./docs/agents/issue-tracker.md) carries the public/private routing
 rule ([ADR 0023](./docs/adr/0023-two-trackers-routed-by-body.md) records why it routes on the body
-rather than the topic). Durable architecture decisions live in `docs/adr/`; the association's domain vocabulary in
-`CONTEXT.md`.
+rather than the topic). Durable architecture decisions live in `docs/adr/`; the association's
+domain vocabulary in `CONTEXT.md`.
 
 ## Development flow
 
@@ -232,7 +234,9 @@ exchange starting with 0 or 1) and RFC 2606 reserved names (`example.com`/`.net`
 anything under `.test`, `.example`, `.invalid`, `.localhost`). `npm run lint:fixtures`
 (`scripts/check-fixture-values.ts`) fails CI on anything else, apart from a short allowlist of
 published contact addresses and infrastructure hosts; a deliberate case needs a trailing
-`fixture-ok` comment with a reason.
+`fixture-ok` comment with a reason. It skips `package-lock.json` and `design/`, whose SVG path
+coordinates read as phone numbers, so a design re-export is checked by hand
+([`design/README.md`](./design/README.md)).
 It catches the shape of a phone number or an email address, not a name or a street address —
 invent those too, and never copy a fixture from real data.
 
