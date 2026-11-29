@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.81] - 2026-11-29
+
+### Changed
+
+- The design reference in `design/` is now the planned redesign ("City of Oaks through the
+  seasons"), exported from its Claude Design canvas: one `.dc.html` per artboard, the canvas index
+  `canvas.json`, and a `design/README.md` on reading and re-exporting it. It replaces the original
+  mockup, which remains in git history. Nothing in `design/` is built or served, so the site itself
+  does not change. Prettier now skips `design/` so a re-export stays byte-identical to the canvas.
+
 ## [2.11.80] - 2026-11-28
 
 ### Added
@@ -5692,7 +5702,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.80...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.81...HEAD
+[2.11.81]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.80...v2.11.81
 [2.11.80]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.79...v2.11.80
 [2.11.79]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.78...v2.11.79
 [2.11.78]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.77...v2.11.78
