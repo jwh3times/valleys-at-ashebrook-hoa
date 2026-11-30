@@ -280,6 +280,24 @@ _Avoid_: News item, post, bulletin
 The one subject an Announcement is filed under: Meetings, Forms, Community or General. It is a fixed list, changed only deliberately. It says what an announcement is about, never who may read it; that is the Announcement's tier. Planned for the redesign; not built yet.
 _Avoid_: Tag, topic, "Homeowners" as a category
 
+## Meetings
+
+**Meeting**:
+A gathering of the Board or of the Association Members, held on one Association Day and shown to one tier. It is Upcoming through the end of that day, Held from the next day until its minutes are approved, and then has approved minutes. Minutes are approved by a motion at a later meeting, so a Meeting is usually Held for weeks. The site showing Upcoming and Held Meetings is planned for the redesign; today it shows a Meeting only once its minutes are approved.
+_Avoid_: Draft meeting (for an Upcoming or Held one), event
+
+**Meeting Notice**:
+What anyone at a Meeting's tier may know about it, whether it is Upcoming, Held or has approved minutes: when and where it happens, which body meets and what kind of meeting it is, its agenda, and its Meeting Attachments other than the minutes. Planned for the redesign; not built yet.
+_Avoid_: Announcement, Calendar Entry, scheduled existence
+
+**Meeting Record**:
+What becomes visible at a Meeting's tier only once its minutes are approved: the summary, the motions and their votes, attendance, and the minutes file.
+_Avoid_: Minutes (for the whole record), meeting page
+
+**Meeting Attachment**:
+A library document attached to a Meeting in one role: Agenda, Minutes, Treasurer's report or Supporting. It keeps its own tier, so a caller who may not read the document never sees it on the Meeting, and a Meeting has at most one Minutes attachment. Planned for the redesign; today a Meeting links to a single minutes file.
+_Avoid_: Meeting document, linked file
+
 ## Finding things
 
 **Site Search**:
