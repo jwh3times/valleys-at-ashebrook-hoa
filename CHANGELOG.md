@@ -14,6 +14,17 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.83] - 2026-11-29
+
+### Changed
+
+- The glossary in `CONTEXT.md` gains three calendar terms for the redesign: the Association
+  Calendar (the association's public Google Calendar), the Community Calendar (what the site will
+  show: that calendar merged with the site's own scheduled meetings and elections, each limited to
+  the tiers that may see it) and a Calendar Entry (one item on it, named so it is not confused with
+  the glossary's existing change-record "Events"). Site Search's definition now includes Calendar
+  Entry titles. The Community Calendar is planned, not built, and the site itself does not change.
+
 ## [2.11.82] - 2026-11-29
 
 ### Changed
@@ -5712,7 +5723,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.82...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.83...HEAD
+[2.11.83]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.82...v2.11.83
 [2.11.82]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.81...v2.11.82
 [2.11.81]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.80...v2.11.81
 [2.11.80]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.79...v2.11.80
