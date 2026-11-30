@@ -14,6 +14,21 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.86] - 2026-11-30
+
+### Changed
+
+- The glossary in `CONTEXT.md` gains a Meetings section for the redesign:
+  - **Meeting:** Upcoming through its date, then Held until its minutes are approved.
+  - **Meeting Notice:** when and where, the kind of meeting, the agenda and attachments other than
+    the minutes.
+  - **Meeting Record:** the summary, motions, attendance and minutes file, visible only after
+    approval.
+  - **Meeting Attachment:** a library document in a fixed role that keeps its own tier.
+- New ADR 0031 amends ADR 0014: a meeting's notice is to show at its tier before its minutes are
+  approved, while its record still waits for approval. The behaviour is planned, not built, and
+  the site itself does not change.
+
 ## [2.11.85] - 2026-11-30
 
 ### Changed
@@ -5743,7 +5758,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.85...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.86...HEAD
+[2.11.86]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.85...v2.11.86
 [2.11.85]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.84...v2.11.85
 [2.11.84]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.83...v2.11.84
 [2.11.83]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.82...v2.11.83
