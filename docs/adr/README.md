@@ -19,7 +19,7 @@ include resident data, private runbooks, or exploit-level security analysis.
 - [ADR 0011: Claude-Sourced Agent Assets, Generated Mirror for Codex](./0011-claude-sourced-agent-assets-mirrored-for-codex.md) — superseded by ADR 0021
 - [ADR 0012: Board Record Modeled as Structured Rows, Separate from Auth Users](./0012-board-record-as-structured-rows.md) — identity model partially superseded by ADR 0022
 - [ADR 0013: The Admin API Is Gated in Middleware, Not Only Per Route](./0013-admin-api-gated-in-middleware.md)
-- [ADR 0014: Meeting Approval Is a Status Gate, Not a Visibility Tier](./0014-meeting-record-status-gate.md)
+- [ADR 0014: Meeting Approval Is a Status Gate, Not a Visibility Tier](./0014-meeting-record-status-gate.md) — amended by ADR 0031
 - [ADR 0015: Vote Weight Is Always Present and Always Summed](./0015-weighted-member-voting.md)
 - [ADR 0016: A Resolution Is a Durable Record with an Enforced Supersession Chain](./0016-resolutions-supersession-chain.md)
 - [ADR 0017: Elections Are Secret by Construction, and What That Does and Does Not Mean](./0017-elections-secret-by-construction.md)
@@ -36,3 +36,4 @@ include resident data, private runbooks, or exploit-level security analysis.
 - [ADR 0028: Tenant Access Is a Tenancy Beside Lot Authority, Seeing Only Documents Marked for Tenants](./0028-tenant-access.md)
 - [ADR 0029: The Workflow Skills Install from a Shared Repository](./0029-workflow-skills-install-from-a-shared-repository.md)
 - [ADR 0030: Each Merge's Changelog Section Is Stamped When It Is Tagged, Not When It Ships](./0030-stamp-changelog-on-tag.md)
+- [ADR 0031: A Meeting's Notice Shows Before Its Minutes Are Approved; Its Record Still Waits](./0031-meeting-notice-before-approval.md)
