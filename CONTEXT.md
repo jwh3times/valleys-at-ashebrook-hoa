@@ -273,7 +273,7 @@ _Avoid_: Sync, linked document, Drive mirror
 ## Announcements
 
 **Announcement**:
-A dated notice a board admin posts to the site for one tier to read, optionally pinned above the rest. It belongs to exactly one Announcement Category.
+A dated notice a board admin posts to the site for one tier to read, optionally pinned above the rest. Once Announcement Categories are built, each Announcement belongs to exactly one.
 _Avoid_: News item, post, bulletin
 
 **Announcement Category**:
