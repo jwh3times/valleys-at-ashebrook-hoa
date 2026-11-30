@@ -289,9 +289,9 @@ The association's public Google Calendar, where the Board writes upcoming meetin
 _Avoid_: Google calendar (unqualified), the calendar, the feed
 
 **Community Calendar**:
-The schedule the site shows: the Association Calendar together with the site's own scheduled meetings and elections, each of those shown only to callers whose tier may see it. A meeting or election the Board has tied to its Association Calendar entry appears once.
+The schedule the site shows: the Association Calendar together with the site's own scheduled meetings and elections, each of those shown only to callers whose tier may see it. A meeting or election the Board has tied to its Association Calendar entry appears once. Planned for the redesign; today's calendar page shows only the Association Calendar.
 _Avoid_: Calendar (unqualified), events page, Google Calendar
 
 **Calendar Entry**:
-One dated item on the Community Calendar: an Association Calendar entry, a scheduled meeting or election, or both tied together. It says only when and where something happens, never a meeting's content.
+One dated item on the Community Calendar: an Association Calendar entry, a scheduled meeting or election, or both tied together. It says only when and where something happens, never a meeting's content. Planned for the redesign, with the Community Calendar.
 _Avoid_: Event, appointment
