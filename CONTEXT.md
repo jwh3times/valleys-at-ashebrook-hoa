@@ -270,6 +270,16 @@ _Avoid_: Google sign-in, linked account, Drive login
 A one-time snapshot of a picked Drive file taken into the document library as an ordinary document, attributed to the Account that imported it. It is never refreshed from Drive; a newer version of the file is a new Drive Import.
 _Avoid_: Sync, linked document, Drive mirror
 
+## Announcements
+
+**Announcement**:
+A dated notice a board admin posts to the site for one tier to read, optionally pinned above the rest. It belongs to exactly one Announcement Category.
+_Avoid_: News item, post, bulletin
+
+**Announcement Category**:
+The one subject an Announcement is filed under: Meetings, Forms, Community or General. It is a fixed list, changed only deliberately. It says what an announcement is about, never who may read it; that is the Announcement's tier. Planned for the redesign; not built yet.
+_Avoid_: Tag, topic, "Homeowners" as a category
+
 ## Finding things
 
 **Site Search**:
