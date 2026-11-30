@@ -269,3 +269,17 @@ _Avoid_: Google sign-in, linked account, Drive login
 **Drive Import**:
 A one-time snapshot of a picked Drive file taken into the document library as an ordinary document, attributed to the Account that imported it. It is never refreshed from Drive; a newer version of the file is a new Drive Import.
 _Avoid_: Sync, linked document, Drive mirror
+
+## Finding things
+
+**Site Search**:
+A keyword search across the site's records (documents, announcements, meetings, resolutions and elections) by their titles and the text the site itself shows for them. It returns only what the searcher's tier may already read, and never searches inside document files. Planned for the redesign; not built yet.
+_Avoid_: Search (unqualified), AI search, full-text search
+
+**Library Filter**:
+Narrowing the public document library's list by words, category or tier. It covers documents only and leaves the rest of the site alone. Planned for the redesign; the board's own document list in the admin panel has a separate filter that is not this.
+_Avoid_: Search, document search
+
+**Assistant**:
+The Board's AI helper in the admin panel, which answers questions in prose from the association's documents. It is not Site Search and is not offered to homeowners or visitors.
+_Avoid_: Search, AI search, chatbot
