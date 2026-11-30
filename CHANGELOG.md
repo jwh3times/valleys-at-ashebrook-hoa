@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.82] - 2026-11-29
+
+### Changed
+
+- The glossary in `CONTEXT.md` gains a "Finding things" section that keeps three kinds of
+  "search" apart: Site Search (the redesign's planned keyword search across the site's records,
+  limited to what the searcher's tier may read), the Library Filter (the redesign's planned
+  narrowing of the public document list) and the Assistant (the board's AI helper in admin). Both
+  planned features are marked as not built yet, and the site itself does not change.
+
 ## [2.11.81] - 2026-11-29
 
 ### Changed
@@ -5702,7 +5712,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.81...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.82...HEAD
+[2.11.82]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.81...v2.11.82
 [2.11.81]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.80...v2.11.81
 [2.11.80]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.79...v2.11.80
 [2.11.79]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.78...v2.11.79
