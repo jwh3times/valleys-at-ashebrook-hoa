@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.85] - 2026-11-30
+
+### Changed
+
+- The glossary in `CONTEXT.md` gains an FAQ Entry term for the redesign: a question and short
+  public answer a board admin publishes on the home page, shown only while the site's settings make
+  its answer true. Every visitor sees the same entries, a version of an answer for each setting is
+  its own entry, and it is neither a document nor covered by Site Search. FAQ Entries are planned,
+  not built, and the site itself does not change.
+
 ## [2.11.84] - 2026-11-30
 
 ### Changed
@@ -5733,7 +5743,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.84...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.85...HEAD
+[2.11.85]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.84...v2.11.85
 [2.11.84]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.83...v2.11.84
 [2.11.83]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.82...v2.11.83
 [2.11.82]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.81...v2.11.82
