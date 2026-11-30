@@ -273,7 +273,7 @@ _Avoid_: Sync, linked document, Drive mirror
 ## Finding things
 
 **Site Search**:
-A keyword search across the site's records (documents, announcements, meetings, resolutions and elections) by their titles and the text the site itself shows for them. It returns only what the searcher's tier may already read, and never searches inside document files. Planned for the redesign; not built yet.
+A keyword search across the site's records (documents, announcements, meetings, resolutions and elections), and the titles of Calendar Entries, by their titles and the text the site itself shows for them. It returns only what the searcher's tier may already read, and never searches inside document files. Planned for the redesign; not built yet.
 _Avoid_: Search (unqualified), AI search, full-text search
 
 **Library Filter**:
@@ -283,3 +283,15 @@ _Avoid_: Search, document search
 **Assistant**:
 The Board's AI helper in the admin panel, which answers questions in prose from the association's documents. It is not Site Search and is not offered to homeowners or visitors.
 _Avoid_: Search, AI search, chatbot
+
+**Association Calendar**:
+The association's public Google Calendar, where the Board writes upcoming meetings and neighborhood happenings along with their online meeting links. Anyone may read or subscribe to it.
+_Avoid_: Google calendar (unqualified), the calendar, the feed
+
+**Community Calendar**:
+The schedule the site shows: the Association Calendar together with the site's own scheduled meetings and elections, each of those shown only to callers whose tier may see it. A meeting or election the Board has tied to its Association Calendar entry appears once.
+_Avoid_: Calendar (unqualified), events page, Google Calendar
+
+**Calendar Entry**:
+One dated item on the Community Calendar: an Association Calendar entry, a scheduled meeting or election, or both tied together. It says only when and where something happens, never a meeting's content.
+_Avoid_: Event, appointment
