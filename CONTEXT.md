@@ -294,6 +294,10 @@ _Avoid_: Search, document search
 The Board's AI helper in the admin panel, which answers questions in prose from the association's documents. It is not Site Search and is not offered to homeowners or visitors.
 _Avoid_: Search, AI search, chatbot
 
+**FAQ Entry**:
+A question and short public answer a board admin publishes on the home page, shown only while the site's settings make its answer true. Every visitor sees the same entries; where the true answer differs between settings, each version is its own FAQ Entry. It is not a document, and Site Search does not cover it. Planned for the redesign; not built yet.
+_Avoid_: FAQ document, help article, "FAQs & How-To" (that is a document category)
+
 **Association Calendar**:
 The association's public Google Calendar, where the Board writes upcoming meetings and neighborhood happenings along with their online meeting links. Anyone may read or subscribe to it.
 _Avoid_: Google calendar (unqualified), the calendar, the feed
