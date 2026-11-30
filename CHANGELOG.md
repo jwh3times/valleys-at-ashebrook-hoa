@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.84] - 2026-11-30
+
+### Changed
+
+- The glossary in `CONTEXT.md` gains an Announcements section with two terms for the redesign: an
+  Announcement (a dated notice a board admin posts for one tier to read, optionally pinned) and an
+  Announcement Category (the one subject it is filed under: Meetings, Forms, Community or General).
+  A category names what an announcement is about, never who may read it, which stays its tier.
+  Announcement Categories are planned, not built, and the site itself does not change.
+
 ## [2.11.83] - 2026-11-29
 
 ### Changed
@@ -5723,7 +5733,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.83...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.84...HEAD
+[2.11.84]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.83...v2.11.84
 [2.11.83]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.82...v2.11.83
 [2.11.82]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.81...v2.11.82
 [2.11.81]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.80...v2.11.81
