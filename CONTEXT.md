@@ -258,6 +258,14 @@ _Avoid_: Receipt number, transaction id, session id, confirmation number
 A homeowner-tier document the Board has marked for Tenants to see, such as the architectural rules or amenity policy. Only a homeowner-tier document can carry the mark, and the rest of the homeowner tier stays hidden from Tenants.
 _Avoid_: Resident tier, tenant tier, public document
 
+**Document Description**:
+A short plain-text note a board admin may write about a document, saying what it is and when a reader would want it. It is optional, and a document without one simply shows none. Planned for the redesign; not built yet.
+_Avoid_: Summary, abstract, notes
+
+**Document Date**:
+The date a document itself carries: the meeting day on minutes, the day a policy took effect, the day the declaration was recorded. It is optional and set by a board admin, and it is not the day the file was added to the library, which the site records on its own. Where a document has no Document Date, the library falls back to the day it was added. Planned for the redesign; not built yet.
+_Avoid_: Upload date, updated date, effective date (Effective Day is a roster term)
+
 **Association Google Account**:
 The Google account that belongs to the association rather than to any person. It holds the association's working files and is the only account a Drive Connection may reach. No one uses it as a personal login, and it never signs in to the site.
 _Avoid_: Board Gmail, shared login, a Board Member's Google account
@@ -280,6 +288,24 @@ _Avoid_: News item, post, bulletin
 The one subject an Announcement is filed under: Meetings, Forms, Community or General. It is a fixed list, changed only deliberately. It says what an announcement is about, never who may read it; that is the Announcement's tier. Planned for the redesign; not built yet.
 _Avoid_: Tag, topic, "Homeowners" as a category
 
+## Meetings
+
+**Meeting**:
+A gathering of the Board or of the Association Members, held on one Association Day and shown to one tier. It is Upcoming through the end of that day, Held from the next day until its minutes are approved, and then has approved minutes. Minutes are approved by a motion at a later meeting, so a Meeting is usually Held for weeks. The site showing Upcoming and Held Meetings is planned for the redesign; today it shows a Meeting only once its minutes are approved.
+_Avoid_: Draft meeting (for an Upcoming or Held one), event
+
+**Meeting Notice**:
+What anyone at a Meeting's tier may know about it, whether it is Upcoming, Held or has approved minutes: when and where it happens, which body meets and what kind of meeting it is, its agenda, and its Meeting Attachments other than the minutes. Planned for the redesign; not built yet.
+_Avoid_: Announcement, Calendar Entry, scheduled existence
+
+**Meeting Record**:
+What becomes visible at a Meeting's tier only once its minutes are approved: the summary, the motions and their votes, attendance, and the minutes file.
+_Avoid_: Minutes (for the whole record), meeting page
+
+**Meeting Attachment**:
+A library document attached to a Meeting in one role: Agenda, Minutes, Treasurer's report or Supporting. It keeps its own tier, so a caller who may not read the document never sees it on the Meeting, and a Meeting has at most one Minutes attachment. Planned for the redesign; today a Meeting links to a single minutes file.
+_Avoid_: Meeting document, linked file
+
 ## Finding things
 
 **Site Search**:
@@ -287,7 +313,7 @@ A keyword search across the site's records (documents, announcements, meetings, 
 _Avoid_: Search (unqualified), AI search, full-text search
 
 **Library Filter**:
-Narrowing the public document library's list by words, category or tier. It covers documents only and leaves the rest of the site alone. Planned for the redesign; the board's own document list in the admin panel has a separate filter that is not this.
+Narrowing the public document library's list by words or category. It never narrows by tier, because the list already holds only what the reader may open. It covers documents only and leaves the rest of the site alone. Planned for the redesign; the board's own document list in the admin panel has a separate filter that is not this.
 _Avoid_: Search, document search
 
 **Assistant**:
