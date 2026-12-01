@@ -258,6 +258,14 @@ _Avoid_: Receipt number, transaction id, session id, confirmation number
 A homeowner-tier document the Board has marked for Tenants to see, such as the architectural rules or amenity policy. Only a homeowner-tier document can carry the mark, and the rest of the homeowner tier stays hidden from Tenants.
 _Avoid_: Resident tier, tenant tier, public document
 
+**Document Description**:
+A short plain-text note a board admin may write about a document, saying what it is and when a reader would want it. It is optional, and a document without one simply shows none. Planned for the redesign; not built yet.
+_Avoid_: Summary, abstract, notes
+
+**Document Date**:
+The date a document itself carries: the meeting day on minutes, the day a policy took effect, the day the declaration was recorded. It is optional and set by a board admin, and it is not the day the file was added to the library, which the site records on its own. Where a document has no Document Date, the library falls back to the day it was added. Planned for the redesign; not built yet.
+_Avoid_: Upload date, updated date, effective date (Effective Day is a roster term)
+
 **Association Google Account**:
 The Google account that belongs to the association rather than to any person. It holds the association's working files and is the only account a Drive Connection may reach. No one uses it as a personal login, and it never signs in to the site.
 _Avoid_: Board Gmail, shared login, a Board Member's Google account
@@ -305,7 +313,7 @@ A keyword search across the site's records (documents, announcements, meetings, 
 _Avoid_: Search (unqualified), AI search, full-text search
 
 **Library Filter**:
-Narrowing the public document library's list by words, category or tier. It covers documents only and leaves the rest of the site alone. Planned for the redesign; the board's own document list in the admin panel has a separate filter that is not this.
+Narrowing the public document library's list by words or category. It never narrows by tier, because the list already holds only what the reader may open. It covers documents only and leaves the rest of the site alone. Planned for the redesign; the board's own document list in the admin panel has a separate filter that is not this.
 _Avoid_: Search, document search
 
 **Assistant**:
