@@ -1,6 +1,7 @@
 # ADR 0014: Meeting Approval Is a Status Gate, Not a Visibility Tier
 
-**Status:** Accepted
+**Status:** Accepted; amended by [ADR 0031](./0031-meeting-notice-before-approval.md) (the Meeting
+Notice shows before approval; the status gate now holds back only the Meeting Record)
 **Date:** 2026-08-01
 
 ## Context
