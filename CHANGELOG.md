@@ -14,6 +14,19 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.90] - 2026-12-01
+
+### Changed
+
+- The glossary in `CONTEXT.md` gains announcement drafts for the redesign:
+  - An **Announcement** is a Draft until it has a Publish Day, Scheduled while that day is still to
+    come, and Published from that day on. Only a Published Announcement is read outside the admin
+    panel, even by a board admin.
+  - **Publish Day:** the day an Announcement goes up for its tier to read, either the day a board
+    admin publishes it or a later day they schedule it for. It is the date the Announcement shows
+    and is ordered by.
+- Drafts and scheduling are planned, not built, and the site itself does not change.
+
 ## [2.11.89] - 2026-12-01
 
 ### Changed
@@ -5782,7 +5795,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.89...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.90...HEAD
+[2.11.90]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.89...v2.11.90
 [2.11.89]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.88...v2.11.89
 [2.11.88]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.87...v2.11.88
 [2.11.87]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.86...v2.11.87
