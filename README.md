@@ -62,10 +62,10 @@ public, homeowner, and board.
 | Concern            | Choice                                                                                                                                                              | Cost        |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | Framework          | [Astro](https://astro.build) (SSR) + React                                                                                                                          | Free        |
-| Hosting / runtime  | [Cloudflare Workers](https://workers.cloudflare.com)                                                                                                                | Free tier   |
-| Database           | [Cloudflare D1](https://developers.cloudflare.com/d1/) (SQLite, Drizzle ORM)                                                                                        | Free tier   |
+| Hosting / runtime  | [Cloudflare Workers](https://workers.cloudflare.com) (Workers Paid plan)                                                                                            | $5/month    |
+| Database           | [Cloudflare D1](https://developers.cloudflare.com/d1/) (SQLite, Drizzle ORM)                                                                                        | Included    |
 | File storage       | [Cloudflare R2](https://developers.cloudflare.com/r2/)                                                                                                              | Free tier   |
-| Sessions           | [Cloudflare KV](https://developers.cloudflare.com/kv/)                                                                                                              | Free tier   |
+| Sessions           | [Cloudflare KV](https://developers.cloudflare.com/kv/)                                                                                                              | Included    |
 | Auth               | [Better Auth](https://www.better-auth.com) (email/password, optional Google)                                                                                        | Free        |
 | Verification email | [Resend](https://resend.com)                                                                                                                                        | Free tier   |
 | Verification SMS   | [Twilio](https://twilio.com)                                                                                                                                        | ~1¢/text    |
@@ -74,9 +74,10 @@ public, homeowner, and board.
 | Contact email      | [Web3Forms](https://web3forms.com) → Gmail                                                                                                                          | Free        |
 | AI doc assistant   | [Cloudflare AI Search](https://developers.cloudflare.com/ai-search/) (retrieval) + [Anthropic Claude](https://www.anthropic.com) (generation), optional, board-only | Pay-per-use |
 
-The whole site runs on free tiers with **no recurring cost** (Twilio SMS is ~1¢ per
-text; the optional AI document assistant is pay-per-use against the Anthropic API; a
-custom domain is optional, ~$10–15/yr).
+The site's one recurring cost is the Cloudflare **Workers Paid plan at $5 a month**, which
+also covers D1 and KV at this site's volume; everything else runs on free tiers (Twilio SMS
+is ~1¢ per text; the optional AI document assistant is pay-per-use against the Anthropic
+API; a custom domain is optional, ~$10–15/yr).
 
 ## Getting started
 
