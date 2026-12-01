@@ -264,7 +264,7 @@ _Avoid_: Summary, abstract, notes
 
 **Document Date**:
 The date a document itself carries: the meeting day on minutes, the day a policy took effect, the day the declaration was recorded. It is optional and set by a board admin, and it is not the day the file was added to the library, which the site records on its own. Where a document has no Document Date, the library falls back to the day it was added. Planned for the redesign; not built yet.
-_Avoid_: Upload date, updated date, effective date (Effective Date is a roster term)
+_Avoid_: Upload date, updated date, effective date (Effective Day is a roster term)
 
 **Association Google Account**:
 The Google account that belongs to the association rather than to any person. It holds the association's working files and is the only account a Drive Connection may reach. No one uses it as a personal login, and it never signs in to the site.
