@@ -32,6 +32,8 @@ _Avoid_: Person, Account
 A Person or Organization that holds or has held an Ownership. Owner identity remains durable after its Ownerships end and is never deactivated.
 _Avoid_: Homeowner, resident, account
 
+Public-facing copy is the exception: there "homeowner" names the audience and the content tier it unlocks ("Homeowner documents"), and "lot" names one specific property ("Lot 12"). The domain terms above stay in admin screens and docs.
+
 **Duplicate Owner Consolidation**:
 An explicit, audited correction used only when two Owner records represent the same Person or Organization. One Owner survives, the duplicate remains historically traceable to it, and their Ownerships, Contact Methods, Board Terms or Representations, Person Link, and history are preserved; distinct co-owners are never consolidated, and conflicting Person Links must first be resolved by a System Administrator without combining Accounts.
 _Avoid_: Owner merge, owner deletion, automatic deduplication
@@ -267,7 +269,7 @@ The date a document itself carries: the meeting day on minutes, the day a policy
 _Avoid_: Upload date, updated date, effective date (Effective Day is a roster term)
 
 **Association Google Account**:
-The Google account that belongs to the association rather than to any person. It holds the association's working files and is the only account a Drive Connection may reach. No one uses it as a personal login, and it never signs in to the site.
+The Google account held for the association rather than by any one person: the residents' account while the site is resident-run, and the association's own account once the Board adopts the site. It holds the association's working files and the Association Calendar, and is the only account a Drive Connection may reach. No one uses it as a personal login, and it never signs in to the site.
 _Avoid_: Board Gmail, shared login, a Board Member's Google account
 
 **Drive Connection**:
@@ -329,7 +331,7 @@ A question and short public answer a board admin publishes on the home page, sho
 _Avoid_: FAQ document, help article, "FAQs & How-To" (that is a document category)
 
 **Association Calendar**:
-The association's public Google Calendar, where the Board writes upcoming meetings and neighborhood happenings along with their online meeting links. Anyone may read or subscribe to it.
+The public Google Calendar in the Association Google Account, where the people the Board names post public meetings and neighborhood happenings, with their places and online meeting links, from their own Google accounts. Anyone may read or subscribe to it, so nothing goes on it that a visitor may not know.
 _Avoid_: Google calendar (unqualified), the calendar, the feed
 
 **Community Calendar**:
