@@ -14,6 +14,19 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.96] - 2026-12-02
+
+### Fixed
+
+- **The Workers test suite passes again on a machine whose `.dev.vars` holds a Stripe sandbox
+  (#659).** Two tests that run the daily scheduled jobs failed there with
+  `scheduled job failed: payments-reconcile`, because payment reconciliation read the keys
+  `.dev.vars` supplies and tried to reach the provider. Both files now clear those keys before each
+  test, as the #560 fix did, and start with sandbox keys set so CI, which has no `.dev.vars`,
+  catches a test that forgets. The contract-migration test, which also runs the scheduled jobs, now
+  clears them too instead of relying on its seeded write freeze to skip reconciliation. No change to
+  the site itself.
+
 ## [2.11.95] - 2026-12-01
 
 ### Changed
@@ -5835,7 +5848,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.95...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.96...HEAD
+[2.11.96]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.95...v2.11.96
 [2.11.95]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.94...v2.11.95
 [2.11.94]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.93...v2.11.94
 [2.11.93]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.92...v2.11.93
