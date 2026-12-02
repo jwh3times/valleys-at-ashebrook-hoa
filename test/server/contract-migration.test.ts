@@ -1,8 +1,13 @@
 import { env, applyD1Migrations } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
 import { runScheduledJobs } from '../../src/server/scheduled';
+import { unconfigurePayments } from './payments-fixtures';
 
 beforeAll(async () => {
+  // A bootstrapped `.dev.vars` may hold a payment sandbox. The seeded write
+  // freeze would skip reconciliation anyway, but the file must not depend on
+  // that to keep the bare pool `env` from reaching a provider (#659).
+  unconfigurePayments();
   const migrations = env.MIGRATIONS!;
   await applyD1Migrations(
     env.DATABASE,
