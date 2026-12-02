@@ -49,18 +49,18 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@astrojs/cloudflare": "^14.4.9",
     "@astrojs/react": "^7.1.9",
-    "@better-auth/core": "^1.7.28",
-    "@better-auth/drizzle-adapter": "^1.7.28",
+    "@better-auth/core": "^1.7.29",
+    "@better-auth/drizzle-adapter": "^1.7.29",
     "astro": "^7.4.13",
-    "better-auth": "^1.7.28",
+    "better-auth": "^1.7.29",
     "better-auth-cloudflare": "^0.4.1",
     "drizzle-orm": "^0.45.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.0",
-    "@cloudflare/workers-types": "^5.20261128.1",
+    "@cloudflare/vitest-plugin": "^1.10.1",
+    "@cloudflare/workers-types": "^5.20261129.1",
     "@napi-rs/canvas": "^1.2.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -78,7 +78,7 @@
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.169.0",
+    "wrangler": "^4.169.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "overrides": {
