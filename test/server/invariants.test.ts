@@ -11,12 +11,17 @@ import {
 } from '../../src/server/db/invariants';
 import { runScheduledJobs } from '../../src/server/scheduled';
 import { resetRoster, seedRoster, type TenancySpec } from './dual-fixtures';
+import { configurePayments, unconfigurePayments } from './payments-fixtures';
 
 beforeAll(async () => {
   await applyD1Migrations(env.DATABASE, env.MIGRATIONS!);
+  // Start as a machine whose bootstrapped `.dev.vars` holds a payment sandbox,
+  // so a test that trusts the bare pool `env` fails in CI too (#659).
+  configurePayments();
 });
 
 beforeEach(async () => {
+  unconfigurePayments();
   await getDb(env).delete(parties);
 });
 
