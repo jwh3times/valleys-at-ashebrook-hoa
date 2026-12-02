@@ -14,6 +14,53 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.94] - 2026-12-01
+
+### Changed
+
+- chore(deps-dev): bump the `npm-minor-and-patch` group with 3 updates (#697)
+
+## [2.11.93] - 2026-12-01
+
+### Changed
+
+- The glossary in `CONTEXT.md` records three decisions from the redesign. Public-facing copy says
+  "homeowner" for the audience and its content tier and "lot" for one property, while the domain
+  terms stay in admin screens and docs. The **Association Google Account** is the residents'
+  account while the site is resident-run and the association's own account once the Board adopts
+  the site, and it holds the Association Calendar. The **Association Calendar** is posted to by the
+  people the Board names, from their own Google accounts, and holds nothing a visitor may not know.
+  The site itself does not change.
+
+## [2.11.92] - 2026-12-01
+
+### Changed
+
+- The glossary's **Document Date** in `CONTEXT.md` now says a date is as exact as the document
+  allows: a day, a month (a bank statement) or only a year (a tax return). It is still planned, not
+  built, and the site itself does not change.
+
+## [2.11.91] - 2026-12-01
+
+### Changed
+
+- The README's tech-stack table and cost note now say the site runs on Cloudflare's Workers Paid
+  plan at $5 a month, which also covers D1 and KV, instead of claiming free tiers with no recurring
+  cost.
+
+## [2.11.90] - 2026-12-01
+
+### Changed
+
+- The glossary in `CONTEXT.md` gains announcement drafts for the redesign:
+  - An **Announcement** is a Draft until it has a Publish Day, Scheduled while that day is still to
+    come, and Published from that day on. Only a Published Announcement is read outside the admin
+    panel, even by a board admin.
+  - **Publish Day:** the day an Announcement goes up for its tier to read, either the day a board
+    admin publishes it or a later day they schedule it for. It is the date the Announcement shows
+    and is ordered by.
+- Drafts and scheduling are planned, not built, and the site itself does not change.
+
 ## [2.11.89] - 2026-12-01
 
 ### Changed
@@ -5782,7 +5829,12 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.89...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.94...HEAD
+[2.11.94]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.93...v2.11.94
+[2.11.93]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.92...v2.11.93
+[2.11.92]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.91...v2.11.92
+[2.11.91]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.90...v2.11.91
+[2.11.90]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.89...v2.11.90
 [2.11.89]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.88...v2.11.89
 [2.11.88]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.87...v2.11.88
 [2.11.87]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.86...v2.11.87

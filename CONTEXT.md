@@ -32,6 +32,8 @@ _Avoid_: Person, Account
 A Person or Organization that holds or has held an Ownership. Owner identity remains durable after its Ownerships end and is never deactivated.
 _Avoid_: Homeowner, resident, account
 
+Public-facing copy is the exception: there "homeowner" names the audience and the content tier it unlocks ("Homeowner documents"), and "lot" names one specific property ("Lot 12"). The domain terms above stay in admin screens and docs.
+
 **Duplicate Owner Consolidation**:
 An explicit, audited correction used only when two Owner records represent the same Person or Organization. One Owner survives, the duplicate remains historically traceable to it, and their Ownerships, Contact Methods, Board Terms or Representations, Person Link, and history are preserved; distinct co-owners are never consolidated, and conflicting Person Links must first be resolved by a System Administrator without combining Accounts.
 _Avoid_: Owner merge, owner deletion, automatic deduplication
@@ -263,11 +265,11 @@ A short plain-text note a board admin may write about a document, saying what it
 _Avoid_: Summary, abstract, notes
 
 **Document Date**:
-The date a document itself carries: the meeting day on minutes, the day a policy took effect, the day the declaration was recorded. It is optional and set by a board admin, and it is not the day the file was added to the library, which the site records on its own. Where a document has no Document Date, the library falls back to the day it was added. Planned for the redesign; not built yet.
+The date a document itself carries: the meeting day on minutes, the day a policy took effect, the day the declaration was recorded. It is as exact as the document allows: a day, a month (a bank statement) or only a year (a tax return). It is optional and set by a board admin, and it is not the day the file was added to the library, which the site records on its own. Where a document has no Document Date, the library falls back to the day it was added. Planned for the redesign; not built yet.
 _Avoid_: Upload date, updated date, effective date (Effective Day is a roster term)
 
 **Association Google Account**:
-The Google account that belongs to the association rather than to any person. It holds the association's working files and is the only account a Drive Connection may reach. No one uses it as a personal login, and it never signs in to the site.
+The Google account held for the association rather than by any one person: the residents' account while the site is resident-run, and the association's own account once the Board adopts the site. It holds the association's working files and the Association Calendar, and is the only account a Drive Connection may reach. No one uses it as a personal login, and it never signs in to the site.
 _Avoid_: Board Gmail, shared login, a Board Member's Google account
 
 **Drive Connection**:
@@ -281,8 +283,12 @@ _Avoid_: Sync, linked document, Drive mirror
 ## Announcements
 
 **Announcement**:
-A dated notice a board admin posts to the site for one tier to read, optionally pinned above the rest. Once Announcement Categories are built, each Announcement belongs to exactly one.
-_Avoid_: News item, post, bulletin
+A dated notice a board admin posts to the site for one tier to read, optionally pinned above the rest. Once Announcement Categories are built, each Announcement belongs to exactly one. Once drafts are built, an Announcement is a **Draft** until it has a Publish Day, **Scheduled** while that day is still to come, and **Published** from that day on; only a Published Announcement is read anywhere outside the admin panel, even by a board admin.
+_Avoid_: News item, post, bulletin; unpublished, pending, live or hidden (for a Draft or Scheduled one: hidden means out of the reader's tier)
+
+**Publish Day**:
+The day an Announcement goes up for its tier to read: the day a board admin publishes it, or a later day they schedule it for. It is the date the Announcement shows and is ordered by. Planned for the redesign; not built yet.
+_Avoid_: Post date, display date
 
 **Announcement Category**:
 The one subject an Announcement is filed under: Meetings, Forms, Community or General. It is a fixed list, changed only deliberately. It says what an announcement is about, never who may read it; that is the Announcement's tier. Planned for the redesign; not built yet.
@@ -325,7 +331,7 @@ A question and short public answer a board admin publishes on the home page, sho
 _Avoid_: FAQ document, help article, "FAQs & How-To" (that is a document category)
 
 **Association Calendar**:
-The association's public Google Calendar, where the Board writes upcoming meetings and neighborhood happenings along with their online meeting links. Anyone may read or subscribe to it.
+The public Google Calendar in the Association Google Account, where the people the Board names post public meetings and neighborhood happenings, with their places and online meeting links, from their own Google accounts. Anyone may read or subscribe to it, so nothing goes on it that a visitor may not know.
 _Avoid_: Google calendar (unqualified), the calendar, the feed
 
 **Community Calendar**:
