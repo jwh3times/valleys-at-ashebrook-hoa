@@ -1033,8 +1033,7 @@ export async function saveElection(
   data: ElectionInput,
   id?: string,
 ): Promise<void> {
-  const { source, ...patchData } = data;
-  void source;
+  const { source: _source, ...patchData } = data;
   await adminRequest(
     '/api/admin/elections',
     id ? 'PATCH' : 'POST',
