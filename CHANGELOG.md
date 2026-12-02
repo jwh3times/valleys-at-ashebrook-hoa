@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.97] - 2026-12-02
+
+### Changed
+
+- `docs/agents/verification.md` now says that a passing test prints no console output: Vitest 5's
+  default reporter shows logs only from failing tests (`silent: 'passed-only'`), so a missing log
+  line from a green test is not evidence its code path didn't run, and `--silent=false` shows it.
+  This replaces the claim that `console.log` never shows in the Workers pool. Found while
+  diagnosing #659. No change to the site itself.
+
 ## [2.11.96] - 2026-12-02
 
 ### Fixed
@@ -5848,7 +5858,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.96...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.97...HEAD
+[2.11.97]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.96...v2.11.97
 [2.11.96]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.95...v2.11.96
 [2.11.95]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.94...v2.11.95
 [2.11.94]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.93...v2.11.94
