@@ -14,6 +14,15 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.99] - 2026-12-02
+
+### Changed
+
+- `docs/agents/merging.md` now sets the shared `land` skill's `Deploys` setting to the
+  `Workers Builds: valleys-at-ashebrook-hoa` check, so landing a PR waits for the Cloudflare Workers
+  Builds deploy of the merge commit and reports its outcome, read-only. Before, `land` took the
+  default `none` and did not watch the deploy. No change to the site itself.
+
 ## [2.11.98] - 2026-12-02
 
 ### Changed
@@ -5864,7 +5873,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.98...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.99...HEAD
+[2.11.99]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.98...v2.11.99
 [2.11.98]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.97...v2.11.98
 [2.11.97]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.96...v2.11.97
 [2.11.96]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.95...v2.11.96
