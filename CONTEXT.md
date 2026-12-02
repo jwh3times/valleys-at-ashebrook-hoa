@@ -265,7 +265,7 @@ A short plain-text note a board admin may write about a document, saying what it
 _Avoid_: Summary, abstract, notes
 
 **Document Date**:
-The date a document itself carries: the meeting day on minutes, the day a policy took effect, the day the declaration was recorded. It is optional and set by a board admin, and it is not the day the file was added to the library, which the site records on its own. Where a document has no Document Date, the library falls back to the day it was added. Planned for the redesign; not built yet.
+The date a document itself carries: the meeting day on minutes, the day a policy took effect, the day the declaration was recorded. It is as exact as the document allows: a day, a month (a bank statement) or only a year (a tax return). It is optional and set by a board admin, and it is not the day the file was added to the library, which the site records on its own. Where a document has no Document Date, the library falls back to the day it was added. Planned for the redesign; not built yet.
 _Avoid_: Upload date, updated date, effective date (Effective Day is a roster term)
 
 **Association Google Account**:
