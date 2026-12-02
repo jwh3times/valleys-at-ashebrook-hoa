@@ -5,6 +5,7 @@ import { callerContext } from './caller-context';
 import { getDb } from '../../src/server/db/client';
 import { reports } from '../../src/server/db/schema';
 import { runScheduledJobs } from '../../src/server/scheduled';
+import { configurePayments, unconfigurePayments } from './payments-fixtures';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const boardLocals = {
@@ -13,9 +14,13 @@ const boardLocals = {
 
 beforeAll(async () => {
   await applyD1Migrations(env.DATABASE, env.MIGRATIONS!);
+  // Start as a machine whose bootstrapped `.dev.vars` holds a payment sandbox,
+  // so a test that trusts the bare pool `env` fails in CI too (#659).
+  configurePayments();
 });
 
 beforeEach(async () => {
+  unconfigurePayments();
   await getDb(env).delete(reports);
 });
 
