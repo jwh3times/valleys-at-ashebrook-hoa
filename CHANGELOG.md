@@ -14,6 +14,18 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.93] - 2026-12-01
+
+### Changed
+
+- The glossary in `CONTEXT.md` records three decisions from the redesign. Public-facing copy says
+  "homeowner" for the audience and its content tier and "lot" for one property, while the domain
+  terms stay in admin screens and docs. The **Association Google Account** is the residents'
+  account while the site is resident-run and the association's own account once the Board adopts
+  the site, and it holds the Association Calendar. The **Association Calendar** is posted to by the
+  people the Board names, from their own Google accounts, and holds nothing a visitor may not know.
+  The site itself does not change.
+
 ## [2.11.92] - 2026-12-01
 
 ### Changed
@@ -5811,7 +5823,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.92...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.93...HEAD
+[2.11.93]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.92...v2.11.93
 [2.11.92]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.91...v2.11.92
 [2.11.91]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.90...v2.11.91
 [2.11.90]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.89...v2.11.90
