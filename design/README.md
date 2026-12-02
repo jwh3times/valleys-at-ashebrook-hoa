@@ -15,22 +15,32 @@ names and figures are sample content or `[placeholders]`.
   notes. The `mapping` note assigns every file in `src/pages/` to a page template.
 - Each artboard is one `.dc.html` file:
 
-| File                    | Artboard                                             |
-| ----------------------- | ---------------------------------------------------- |
-| `Main.dc.html`          | Home, desktop                                        |
-| `Mobile.dc.html`        | Home, phone                                          |
-| `Documents.dc.html`     | Documents library                                    |
-| `HeroSeasons.dc.html`   | Hero: City of Oaks through the seasons               |
-| `Components.dc.html`    | Component sheet: tokens, type, controls, day and dusk |
-| `SiteHeader.dc.html`    | Shared site header                                   |
-| `SiteFooter.dc.html`    | Shared site footer                                   |
-| `MeetingDetail.dc.html` | Template: detail (meeting)                           |
-| `SignIn.dc.html`        | Template: form (sign in and verify)                  |
-| `LotRecords.dc.html`    | Template: member dashboard (lot records)             |
-| `Privacy.dc.html`       | Template: long text (privacy)                        |
-| `Elections.dc.html`     | Elections                                            |
-| `Vote.dc.html`          | Vote: open ballots                                   |
-| `Admin.dc.html`         | Board admin                                          |
+| File                      | Artboard                                              |
+| ------------------------- | ----------------------------------------------------- |
+| `Main.dc.html`            | Home, desktop                                         |
+| `Mobile.dc.html`          | Home, phone                                           |
+| `Documents.dc.html`       | Documents library                                     |
+| `HeroSeasons.dc.html`     | Hero: City of Oaks through the seasons                |
+| `Components.dc.html`      | Component sheet: tokens, type, controls, day and dusk |
+| `SiteHeader.dc.html`      | Shared site header                                    |
+| `SiteFooter.dc.html`      | Shared site footer                                    |
+| `MeetingDetail.dc.html`   | Template: detail (meeting)                            |
+| `SignIn.dc.html`          | Template: form (sign in and verify)                   |
+| `LotRecords.dc.html`      | Template: member dashboard (lot records)              |
+| `Privacy.dc.html`         | Template: long text (privacy)                         |
+| `Elections.dc.html`       | Elections                                             |
+| `Vote.dc.html`            | Vote: open ballots                                    |
+| `Admin.dc.html`           | Board admin: Overview and Announcements               |
+| `AdminTenants.dc.html`    | Board admin: Tenancy Requests (card queue)            |
+| `AdminRoster.dc.html`     | Board admin: Roster and ownership transfer            |
+| `AdminAssistant.dc.html`  | Board admin: Document Assistant                       |
+| `PhoneDocuments.dc.html`  | Phone: Documents library                              |
+| `PhoneLotRecords.dc.html` | Phone: Lot records                                    |
+| `PhoneAdmin.dc.html`      | Phone: Admin shell                                    |
+
+The three `Admin*.dc.html` artboards after `Admin.dc.html` hold no drawing of their own: each one
+shows a section of `Admin.dc.html` (its `section` value), which is where their markup lives. The
+canvas's `phoneNote` says how the views without a phone artboard reflow.
 
 ## Reading it
 

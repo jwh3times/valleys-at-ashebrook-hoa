@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lot records on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+</style>
+</helmet>
+<div class="t" style="position: relative; width: 390px; height: 2100px; overflow: hidden; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.5">
+
+<header class="t" style="height: 64px; padding: 0 8px 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid {{t.line}}">
+<a href="Mobile.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none">
+<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#1F5A45"></rect><circle cx="16" cy="18" r="8" fill="#FFFFFF" opacity="0.4"></circle><circle cx="24" cy="15" r="7" fill="#FFFFFF" opacity="0.6"></circle><circle cx="22" cy="23" r="7" fill="#FFFFFF"></circle><rect x="20.5" y="27" width="3" height="7" rx="1.5" fill="#FFFFFF"></rect><circle cx="29" cy="10" r="3.5" fill="#D2803A"></circle></svg>
+<span class="disp" style="font-weight: 700; font-size: 16px; letter-spacing: -0.02em">The Valleys at Ashebrook</span>
+</a>
+<span style="display: flex; gap: 2px">
+<button type="button" onClick="{{toggle}}" aria-label="{{themeLabel}}" style="width: 48px; height: 48px; border: 0; background: transparent; color: {{t.ink}}; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></button>
+<button type="button" aria-label="Open menu" style="width: 48px; height: 48px; border: 0; background: transparent; color: {{t.ink}}; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M10 17h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+</span>
+</header>
+
+<div style="padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 14px">
+<nav aria-label="Your account" style="display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<a href="#" aria-current="{{n.current}}" class="t" style="flex: 0 0 auto; padding: 10px 14px; min-height: 44px; box-sizing: border-box; border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 600; background: {{n.bg}}; color: {{n.fg}}; border: 1px solid {{n.border}}">{{n.label}}</a>
+</sc-for>
+</nav>
+<div><p class="t" style="margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: {{t.primary}}">Homeowners</p><h1 class="disp" style="margin: 0; font-size: 38px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Lot records</h1></div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pl-lot" style="font-size: 14px; font-weight: 600">Lot</label>
+<select id="pl-lot" onChange="{{pickLot}}" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 12px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}">
+<option value="0" selected="{{lot0}}">Lot 12 · [Street address]</option>
+<option value="1" selected="{{lot1}}">Lot 31 · [Street address]</option>
+</select>
+<span class="t" style="font-size: 13px; color: {{t.muted}}">{{lot.how}} · tabs become a select on a phone</span>
+</div>
+
+<section aria-label="Balance" class="t" style="background: {{bal.bg}}; color: {{bal.fg}}; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: .85">Dues balance</span>
+<span class="disp num" style="font-size: 44px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">{{lot.balance}}</span>
+<span style="font-size: 14px">{{lot.note}}</span>
+</section>
+
+<sc-if value="{{lot.owed}}" hint-placeholder-val="{{ true }}">
+<a href="#" class="t" style="text-align: center; text-decoration: none; border-radius: 999px; padding: 15px; font-size: 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}">Pay online</a>
+</sc-if>
+
+<section aria-labelledby="hist-h" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="hist-h" class="disp" style="margin: 0; font-size: 22px; font-weight: 700">Account history</h2><span class="t" style="font-size: 13px; color: {{t.muted}}">Read on Nov 29</span></div>
+<p class="t" style="margin: 0; font-size: 13px; color: {{t.muted}}">The desktop table’s rows, stacked: the description is the row’s title, and Date, Amount and Balance become label–value pairs.</p>
+<ul role="list" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{lot.lines}}" as="r" hint-placeholder-count="4">
+<li class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><span style="font-weight: 700">{{r.desc}}</span><span class="num" style="font-weight: 700; color: {{r.amtColor}}">{{r.amt}}</span></div>
+<dl class="t" style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; color: {{t.muted}}">
+<dt>Date</dt><dd class="num" style="margin: 0; text-align: right">{{r.date}}</dd>
+<dt>Kind</dt><dd style="margin: 0; text-align: right">{{r.kind}}</dd>
+<dt>Balance</dt><dd class="num" style="margin: 0; text-align: right; color: {{t.body}}">{{r.run}}</dd>
+</dl>
+</li>
+</sc-for>
+</ul>
+</section>
+
+<section aria-labelledby="pay-h" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="pay-h" class="disp" style="margin: 0; font-size: 22px; font-weight: 700">Online payments</h2>
+<sc-for list="{{lot.payments}}" as="p" hint-placeholder-count="1">
+<a href="#" class="t" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; background: {{t.surface}}; border: 1px solid {{t.line}}; text-decoration: none"><span><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 9px; background: {{p.dot}}"></span>{{p.status}}</span><span class="t" style="display: block; font-size: 13px; color: {{t.muted}}">{{p.meta}}</span></span><span class="num" style="font-weight: 700">{{p.amt}}</span></a>
+</sc-for>
+</section>
+
+<section aria-labelledby="cmp-h" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="cmp-h" class="disp" style="margin: 0; font-size: 22px; font-weight: 700">Compliance records</h2>
+<p class="t" style="margin: 0; padding: 16px; border-radius: 16px; border: 1.5px dashed {{t.line}}; color: {{t.body}}">There is nothing recorded for this lot.</p>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":2100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, lot: 0 };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const t = dark
+      ? { bg: '#0B1513', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', lineStrong: '#3C5249', primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', accent: '#F2B65A', accentSoft: '#3A2C14', accentInk: '#F6D39A', credit: '#7CCBA4' }
+      : { bg: '#F6F4EE', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', lineStrong: '#C9CFC6', primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', accent: '#E8A33D', accentSoft: '#FBEBD2', accentInk: '#7A4A08', credit: '#1F5A45' };
+    const nav = ['Account', 'Lot records', 'Proxies', 'Tenants', 'Dues'].map((label) => {
+      const on = label === 'Lot records';
+      return { label, current: on ? 'page' : 'false', bg: on ? t.primarySoft : t.surface, fg: on ? t.primary : t.body, border: on ? t.primary : t.line };
+    });
+    const lots = [
+      { how: 'You own this lot', owed: true, balance: '$[balance]', note: 'Due by Jan 1 · includes the [year] annual assessment',
+        lines: [
+          { date: '—', desc: 'Balance brought forward', kind: 'Before you held this lot', amt: '', run: '$0.00' },
+          { date: 'Jan 1', desc: 'Annual assessment', kind: 'Charge', amt: '$[amount]', run: '$[balance]', charge: true },
+          { date: 'Feb 14', desc: 'Payment, check', kind: 'Recorded by the board', amt: '−$[amount]', run: '$0.00' },
+          { date: 'Nov 1', desc: '[Year] annual assessment', kind: 'Charge', amt: '$[amount]', run: '$[balance]', charge: true }
+        ],
+        payments: [{ status: 'Processing', meta: 'Started Nov 20 · Reference [ref]', amt: '$[amount]', live: true }] },
+      { how: 'You co-own this lot', owed: false, balance: '$0.00', note: 'Nothing is owed on this lot.',
+        lines: [
+          { date: 'Jan 1', desc: 'Annual assessment', kind: 'Charge', amt: '$[amount]', run: '$[amount]', charge: true },
+          { date: 'Jan 9', desc: 'Online payment', kind: 'Card · Reference [ref]', amt: '−$[amount]', run: '$0.00' }
+        ],
+        payments: [{ status: 'Paid', meta: 'Started Jan 9 · Reference [ref]', amt: '$[amount]', live: false }] }
+    ];
+    const cur = lots[S.lot];
+    const lot = { ...cur, lines: cur.lines.map((r) => ({ ...r, amtColor: r.charge ? t.ink : t.credit })), payments: cur.payments.map((p) => ({ ...p, dot: p.live ? t.accent : t.primary })) };
+    return {
+      t, nav, lot, lot0: S.lot === 0, lot1: S.lot === 1,
+      bal: cur.owed ? { bg: t.accentSoft, fg: t.accentInk } : { bg: t.primarySoft, fg: t.primary },
+      pickLot: (e) => this.setState({ lot: Number(e.target.value) === 1 ? 1 : 0 }),
+      themeLabel: dark ? 'Switch to day' : 'Switch to dusk', toggle: () => this.setState({ dark: !dark })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -40,7 +40,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div style="display: flex; flex-direction: column; gap: 2px">
 <sc-if value="{{g.hasTitle}}" hint-placeholder-val="{{ true }}"><p style="margin: 0 0 4px; padding: 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.sideMuted}}">{{g.title}}</p></sc-if>
 <sc-for list="{{g.items}}" as="i" hint-placeholder-count="4">
-<button type="button" onClick="{{i.pick}}" aria-current="{{i.current}}" class="t" style="display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 10px; padding: 9px 10px; min-height: 40px; font-size: 14px; font-weight: {{i.weight}}; background: {{i.bg}}; color: {{i.fg}}; cursor: pointer">
+<button type="button" onClick="{{i.pick}}" aria-current="{{i.current}}" aria-label="{{i.aria}}" class="t" style="display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 10px; padding: 9px 10px; min-height: 40px; font-size: 14px; font-weight: {{i.weight}}; background: {{i.bg}}; color: {{i.fg}}; cursor: pointer">
 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.icon}}"></path></svg>
 <span style="flex: 1">{{i.label}}</span>
 <sc-if value="{{i.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 999px; background: #E8A33D; color: #3B2604">{{i.badge}}</span></sc-if>
@@ -57,7 +57,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="t" style="flex: 0 1 420px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; background: {{t.surface2}}">
 <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg>
 <input id="adm-jump" type="search" placeholder="Jump to a section or record" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 15px; background: transparent; color: {{t.ink}}">
-<span class="t" style="font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; border: 1px solid {{t.line}}; color: {{t.muted}}">/</span>
 </div>
 <div style="display: flex; align-items: center; gap: 8px">
 <a href="Main.dc.html" class="t" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 14px; border-radius: 10px; border: 1px solid {{t.line}}">View site</a>
@@ -81,10 +80,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 <section aria-label="Site switches" class="t" style="display: flex; flex-wrap: wrap; gap: 12px">
 <sc-for list="{{flags}}" as="f" hint-placeholder-count="2">
-<div class="t" style="flex: 1 1 280px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 16px; background: {{t.surface}}; border: 1px solid {{t.line}}">
+<button type="button" onClick="{{goSite}}" aria-label="{{f.aria}}" class="t lift" style="flex: 1 1 280px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 16px; background: {{t.surface}}; border: 1px solid {{t.line}}; color: {{t.ink}}; text-align: left; cursor: pointer">
 <span><span style="display: block; font-weight: 700">{{f.label}}</span><span class="t" style="display: block; font-size: 13px; color: {{t.muted}}">{{f.hint}}</span></span>
 <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{f.bg}}; color: {{f.fg}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{f.dot}}"></span>{{f.state}}</span>
-</div>
+</button>
 </sc-for>
 </section>
 
@@ -131,7 +130,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
 <label for="ann-filter" class="sr">Search announcements</label>
 <div class="t" style="flex: 0 1 340px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg><input id="ann-filter" type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Search titles" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 15px; background: transparent; color: {{t.ink}}"></div>
-<div role="group" aria-label="Visibility" class="t" style="display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: {{t.surface2}}">
+<div role="group" aria-label="Visible to" class="t" style="display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: {{t.surface2}}">
 <sc-for list="{{vis}}" as="v" hint-placeholder-count="4">
 <button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" class="t" style="border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; background: {{v.bg}}; color: {{v.fg}}; cursor: pointer">{{v.label}}</button>
 </sc-for>
@@ -141,19 +140,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
 <div class="t" style="flex: 999 1 520px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; overflow-x: auto">
-<table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 560px">
+<table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 780px">
 <thead><tr class="t" style="text-align: left; background: {{t.surface2}}">
 <th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Title</th>
-<th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Date</th>
-<th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Visibility</th>
+<th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Status</th>
+<th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Category</th>
+<th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Visible to</th>
+<th scope="col" style="padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Publish Day</th>
 <th scope="col" style="padding: 12px 18px"><span class="sr">Actions</span></th>
 </tr></thead>
 <tbody>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
 <tr class="t" style="border-top: 1px solid {{t.line}}; background: {{r.rowBg}}">
 <td style="padding: 12px 18px; font-weight: 600">{{r.title}}</td>
-<td class="t" style="padding: 12px 18px; color: {{t.muted}}; white-space: nowrap">{{r.date}}</td>
-<td style="padding: 12px 18px"><span style="font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{r.tierBg}}; color: {{r.tierFg}}">{{r.tier}}</span></td>
+<td style="padding: 12px 18px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{r.stBg}}; color: {{r.stFg}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{r.stDot}}"></span>{{r.statusLabel}}</span></td>
+<td class="t" style="padding: 12px 18px; color: {{t.body}}">{{r.catLabel}}</td>
+<td style="padding: 12px 18px"><span style="font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{r.tierBg}}; color: {{r.tierFg}}">{{r.tierLabel}}</span></td>
+<td class="t" style="padding: 12px 18px; color: {{t.muted}}; white-space: nowrap">{{r.dayLabel}}</td>
 <td style="padding: 6px 12px; text-align: right; white-space: nowrap">
 <button type="button" onClick="{{r.edit}}" aria-label="{{r.editLabel}}" class="t" style="height: 38px; border: 1px solid {{t.line}}; border-radius: 10px; padding: 0 14px; background: {{t.surface}}; color: {{t.ink}}; font-weight: 600; cursor: pointer">Edit</button>
 <button type="button" aria-label="{{r.deleteLabel}}" class="t" style="height: 38px; border: 0; border-radius: 10px; padding: 0 12px; background: transparent; color: {{t.dangerInk}}; font-weight: 600; cursor: pointer">Delete</button>
@@ -168,14 +171,232 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
 <form aria-label="{{formLabel}}" onSubmit="{{save}}" class="drawer t" style="flex: 1 1 340px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: {{t.shadowPop}}">
 <div style="display: flex; align-items: center; justify-content: space-between"><h3 class="disp" style="margin: 0; font-size: 20px; font-weight: 700">{{formTitle}}</h3><button type="button" onClick="{{closeEdit}}" aria-label="Close the editor" class="t" style="width: 38px; height: 38px; border: 0; border-radius: 10px; background: {{t.surface2}}; color: {{t.ink}}; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button></div>
-<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-title" style="font-weight: 600; font-size: 14px">Title</label><input id="announcement-title" type="text" value="{{draftTitle}}" class="t" style="font: inherit; height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"></div>
-<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-date" style="font-weight: 600; font-size: 14px">Date</label><input id="announcement-date" type="date" value="2026-11-29" class="t" style="font: inherit; height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"></div>
-<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-body" style="font-weight: 600; font-size: 14px">Message</label><textarea id="announcement-body" rows="6" class="t" style="font: inherit; padding: 12px 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; resize: vertical">[Message text]</textarea></div>
-<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-visibility" style="font-weight: 600; font-size: 14px">Visibility</label><select id="announcement-visibility" class="t" style="font: inherit; height: 46px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"><option>Public</option><option>Homeowners</option><option>Board</option></select></div>
-<div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px"><button type="button" onClick="{{closeEdit}}" class="t" style="border: 1px solid {{t.line}}; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">Cancel</button><button type="submit" class="t" style="border: 0; border-radius: 999px; min-height: 44px; padding: 0 20px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Save</button></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{ed.stBg}}; color: {{ed.stFg}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{ed.stDot}}"></span>{{ed.statusLabel}}</span><span class="t" style="font-size: 13px; color: {{t.muted}}">{{ed.dayNote}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-title" style="font-weight: 600; font-size: 14px">Title <span class="t" style="font-weight: 500; color: {{t.muted}}">(required, even for a draft)</span></label><input id="announcement-title" type="text" required="" value="{{ed.title}}" class="t" style="font: inherit; height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="announcement-body" style="font-weight: 600; font-size: 14px">Message</label><textarea id="announcement-body" rows="5" class="t" style="font: inherit; padding: 12px 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; resize: vertical">[Message text]</textarea></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="announcement-category" style="font-weight: 600; font-size: 14px">Category</label><select id="announcement-category" class="t" style="font: inherit; height: 46px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"><option value="">Choose a category</option><option selected="{{ed.catMeetings}}">Meetings</option><option>Forms</option><option>Community</option><option>General</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="announcement-visibility" style="font-weight: 600; font-size: 14px">Visible to</label><select id="announcement-visibility" class="t" style="font: inherit; height: 46px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"><option value="">Choose who can see it</option><option>Everyone</option><option>Homeowners</option><option>Board</option></select></div>
+</div>
+<p class="t" style="margin: 0; font-size: 13px; color: {{t.muted}}">A draft may leave the message, category and visibility blank. Publishing or scheduling needs all of them.</p>
+
+<sc-if value="{{picking}}" hint-placeholder-val="{{ false }}">
+<div class="pop t" style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: {{t.surface2}}">
+<label for="announcement-day" style="font-weight: 600; font-size: 14px">Publish on</label>
+<input id="announcement-day" type="date" min="2026-11-30" value="2026-12-05" aria-describedby="announcement-day-hint" class="t" style="font: inherit; height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}">
+<span id="announcement-day-hint" class="t" style="font-size: 13px; color: {{t.muted}}">A day after today. It goes up at midnight that day.</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" onClick="{{cancelPick}}" class="t" style="border: 1px solid {{t.line}}; border-radius: 999px; min-height: 40px; padding: 0 16px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">Cancel</button><button type="button" onClick="{{doSchedule}}" class="t" style="border: 0; border-radius: 999px; min-height: 40px; padding: 0 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Schedule</button></div>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 4px">
+<sc-for list="{{ed.actions}}" as="b" hint-placeholder-count="3">
+<button type="button" onClick="{{b.go}}" class="t" style="border: {{b.border}}; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 600; background: {{b.bg}}; color: {{b.fg}}; cursor: pointer">{{b.label}}</button>
+</sc-for>
+</div>
 </form>
 </sc-if>
 </div>
+</div>
+</sc-if>
+
+<!-- Tenants: the card-queue pattern (Review, Compliance and Reports follow it) -->
+<sc-if value="{{isTenants}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; gap: 20px; max-width: 1000px">
+<div>
+<p class="t" style="margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">People and access</p>
+<h2 class="disp" style="margin: 0; font-size: 40px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">Tenants</h2>
+<p class="t" style="margin: 10px 0 0; color: {{t.body}}; max-width: 760px">A tenancy lets a tenant read the documents marked Tenant-Visible, until its end day or until the owner’s ownership ends. Ending or voiding one takes effect at once, whether or not tenant access is switched on.</p>
+</div>
+<sc-if value="{{tenantMsg}}" hint-placeholder-val="{{ false }}">
+<div role="status" class="pop t" style="display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: {{t.primarySoft}}; color: {{t.primary}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"></path></svg>{{tenantMsgText}}</div>
+</sc-if>
+<sc-if value="{{approvalClosed}}" hint-placeholder-val="{{ false }}">
+<div role="status" class="t" style="padding: 14px 16px; border-radius: 14px; background: {{t.infoSoft}}; color: {{t.info}}; font-weight: 600">Tenant access is switched off, so requests can be refused but not approved.</div>
+</sc-if>
+
+<section aria-labelledby="rq-h" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 10px"><h3 id="rq-h" class="disp" style="margin: 0; font-size: 24px; font-weight: 700">Requests waiting</h3><span class="t" style="font-size: 14px; color: {{t.muted}}">{{requestCount}}</span></div>
+<sc-for list="{{requests}}" as="rq" hint-placeholder-count="3">
+<article class="t" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 18px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-left: 4px solid {{rq.edge}}">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<h4 style="margin: 0; font-size: 17px; font-weight: 700">{{rq.title}}</h4>
+<p class="t" style="margin: 0; font-size: 14px; color: {{t.muted}}">{{rq.detail}}</p>
+<sc-if value="{{rq.basisEnded}}" hint-placeholder-val="{{ false }}"><p class="t" style="margin: 4px 0 0; font-size: 14px; font-weight: 600; color: {{t.accentInk}}">The owner’s ownership has ended, so this request can only be refused.</p></sc-if>
+</div>
+<div style="display: flex; gap: 8px">
+<sc-if value="{{rq.canApprove}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{rq.approve}}" aria-label="{{rq.approveLabel}}" class="t" style="border: 0; border-radius: 999px; min-height: 44px; padding: 0 20px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Approve</button></sc-if>
+<button type="button" onClick="{{rq.refuse}}" aria-label="{{rq.refuseLabel}}" class="t" style="border: 1.5px solid {{t.dangerInk}}; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 600; background: transparent; color: {{t.dangerInk}}; cursor: pointer">Refuse</button>
+</div>
+</article>
+</sc-for>
+<sc-if value="{{noRequests}}" hint-placeholder-val="{{ false }}"><p class="t" style="margin: 0; padding: 24px; text-align: center; border: 1.5px dashed {{t.line}}; border-radius: 18px; color: {{t.muted}}">No requests waiting.</p></sc-if>
+</section>
+
+<section aria-labelledby="tn-h" style="display: flex; flex-direction: column; gap: 12px">
+<h3 id="tn-h" class="disp" style="margin: 0; font-size: 24px; font-weight: 700">Tenancies</h3>
+<div class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; overflow: hidden">
+<sc-for list="{{tenancies}}" as="tn" hint-placeholder-count="3">
+<div class="t" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border-top: 1px solid {{tn.line}}">
+<div style="flex: 1 1 360px; min-width: 0"><span style="display: block; font-weight: 700">{{tn.title}}</span><span style="display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; color: {{tn.fg}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{tn.dot}}"></span>{{tn.status}}</span></div>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{tn.actions}}" as="a" hint-placeholder-count="2">
+<button type="button" aria-label="{{a.aria}}" class="t" style="height: 40px; border: 1px solid {{a.border}}; border-radius: 10px; padding: 0 14px; background: {{t.surface}}; color: {{a.fg}}; font-weight: 600; cursor: pointer">{{a.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+</sc-if>
+
+<!-- Roster: lot → Owners → Contact Methods -->
+<sc-if value="{{isRoster}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div style="max-width: 760px"><p class="t" style="margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">People and access</p><h2 class="disp" style="margin: 0; font-size: 40px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">Roster</h2>
+<p class="t" style="margin: 10px 0 0; color: {{t.body}}">The durable roster: lots, parties, ownerships, representations and contact methods. Every change here is recorded in the audit ledger, and corrections are recorded rather than erasing what was there.</p></div>
+<div style="display: flex; gap: 8px"><button type="button" class="t" style="border: 1px solid {{t.line}}; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">Export roster</button><button type="button" class="t" style="border: 0; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Add a lot</button></div>
+</div>
+<div role="tablist" aria-label="Roster views" class="t" style="display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid {{t.line}}">
+<sc-for list="{{rosterTabs}}" as="rt" hint-placeholder-count="4">
+<button type="button" role="tab" aria-selected="{{rt.on}}" onClick="{{rt.pick}}" class="t" style="border: 0; background: transparent; padding: 12px 16px; min-height: 44px; font-size: 15px; font-weight: 600; color: {{rt.fg}}; box-shadow: {{rt.line}}; cursor: pointer">{{rt.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{rosterByLot}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+<div style="flex: 1 1 300px; max-width: 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<label for="lot-find" class="sr">Find a lot by address or plat number</label>
+<div class="t" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg><input id="lot-find" type="search" placeholder="Address or plat number" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 15px; background: transparent; color: {{t.ink}}"></div>
+<div class="t" style="padding: 12px 14px; border-radius: 14px; background: {{t.accentSoft}}; color: {{t.accentInk}}; font-size: 14px"><strong style="display: block">Ownerless lots (1)</strong>These lots are not retired and have no current ownership recorded.</div>
+<div class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 16px; padding: 6px">
+<sc-for list="{{lots}}" as="l" hint-placeholder-count="5">
+<button type="button" onClick="{{l.pick}}" aria-current="{{l.current}}" class="t" style="width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; border: 0; border-radius: 12px; padding: 12px 14px; background: {{l.bg}}; color: {{t.ink}}; cursor: pointer"><span style="font-weight: 700">{{l.label}}</span><span class="t" style="font-size: 13px; color: {{l.subFg}}">{{l.sub}}</span></button>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; padding: 20px 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div><h3 class="disp" style="margin: 0; font-size: 24px; font-weight: 700">{{lot.label}}</h3><p class="t" style="margin: 4px 0 0; font-size: 14px; color: {{t.muted}}">{{lot.sub}}</p></div>
+<div style="display: flex; gap: 8px"><button type="button" class="t" style="height: 40px; border: 1px solid {{t.line}}; border-radius: 10px; padding: 0 14px; background: {{t.surface}}; color: {{t.ink}}; font-weight: 600; cursor: pointer">Edit</button><button type="button" onClick="{{openTransfer}}" class="t" style="height: 40px; border: 0; border-radius: 10px; padding: 0 14px; background: {{t.primary}}; color: {{t.onPrimary}}; font-weight: 600; cursor: pointer">Transfer ownership</button></div>
+</div>
+
+<sc-if value="{{transferOpen}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="tr-h" class="pop t" style="background: {{t.surface}}; border: 1.5px solid {{t.primary}}; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<h3 id="tr-h" class="disp" style="margin: 0; font-size: 22px; font-weight: 700">Transfer ownership: {{lot.label}}</h3>
+<sc-if value="{{transferForm}}" hint-placeholder-val="{{ true }}">
+<p class="t" style="margin: 0; color: {{t.body}}">Select the owners leaving and arriving. Other co-owners keep their existing Ownerships.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px"><legend style="font-weight: 700; margin-bottom: 6px">Departing owners</legend>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 40px"><input type="checkbox" checked="" style="width: 18px; height: 18px; accent-color: {{t.primary}}">[Owner A]</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 40px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: {{t.primary}}">[Owner B]</label>
+</fieldset>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px"><legend style="font-weight: 700; margin-bottom: 6px">Incoming owners</legend>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 40px"><input type="checkbox" checked="" style="width: 18px; height: 18px; accent-color: {{t.primary}}">[Person C]</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 40px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: {{t.primary}}">[Person D]</label>
+<span class="t" style="font-size: 13px; color: {{t.muted}}">Create a new Person or Organization in the roster first if needed.</span>
+</fieldset>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="tr-day" style="font-weight: 700">Effective date</label><input id="tr-day" type="date" value="2026-11-29" max="2026-11-29" aria-describedby="tr-day-hint" class="t" style="font: inherit; height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"><span id="tr-day-hint" class="t" style="font-size: 13px; color: {{t.muted}}">Departing owners end on this date; incoming owners start on this date.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="tr-ev" style="font-weight: 700">Evidence (optional)</label><select id="tr-ev" class="t" style="font: inherit; height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"><option>— none —</option><option>Operator observation</option><option selected="">Document</option><option>External reference</option><option>Meeting</option><option>Election</option><option>Request</option></select><label for="tr-ref" style="font-weight: 600; font-size: 14px; margin-top: 4px">Document ID</label><input id="tr-ref" type="text" value="[document id]" class="t" style="font: inherit; height: 40px; padding: 0 12px; border-radius: 10px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"></div>
+</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" onClick="{{closeTransfer}}" class="t" style="border: 1px solid {{t.line}}; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">Cancel transfer</button><button type="button" onClick="{{reviewTransfer}}" class="t" style="border: 0; border-radius: 999px; min-height: 44px; padding: 0 20px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Review transfer</button></div>
+</sc-if>
+<sc-if value="{{transferReview}}" hint-placeholder-val="{{ false }}">
+<h4 style="margin: 0; font-size: 17px">Review transfer</h4>
+<p style="margin: 0"><strong>[Street address]</strong> — effective Nov 29, 2026</p>
+<dl class="t" style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 15px; color: {{t.body}}">
+<dt style="font-weight: 700; color: {{t.ink}}">Departing</dt><dd style="margin: 0">[Owner A]</dd>
+<dt style="font-weight: 700; color: {{t.ink}}">Incoming</dt><dd style="margin: 0">[Person C]</dd>
+<dt style="font-weight: 700; color: {{t.ink}}">Unchanged co-owners</dt><dd style="margin: 0">[Owner B]</dd>
+<dt style="font-weight: 700; color: {{t.ink}}">Lot Authority ends for</dt><dd style="margin: 0">[Owner A]</dd>
+<dt style="font-weight: 700; color: {{t.ink}}">Lot Authority starts for</dt><dd style="margin: 0">[Person C]</dd>
+</dl>
+<div class="t" style="padding: 14px 16px; border-radius: 14px; background: {{t.accentSoft}}; color: {{t.accentInk}}; font-size: 14px; display: flex; flex-direction: column; gap: 6px">
+<span>[Owner A]: Tenancy ends on Nov 29, 2026 (was scheduled to end Jun 30, 2027).</span>
+<span>1 open member-motion vote will be reset. Up to 1 Review Flag may be opened for affected records.</span>
+</div>
+<p class="t" style="margin: 0; font-size: 14px; color: {{t.muted}}">Closed voting outcomes, conducted ballots, and frozen voting weights stay unchanged. Person Links and System Administration Access stay unchanged. Incoming owners receive no automatic Board Access.</p>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" onClick="{{backTransfer}}" class="t" style="border: 1px solid {{t.line}}; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">Back</button><button type="button" onClick="{{confirmTransfer}}" class="t" style="border: 0; border-radius: 999px; min-height: 44px; padding: 0 20px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Confirm ownership transfer</button></div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{transferDone}}" hint-placeholder-val="{{ false }}"><div role="status" class="pop t" style="padding: 14px 16px; border-radius: 14px; background: {{t.primarySoft}}; color: {{t.primary}}; font-weight: 600">Ownership transfer recorded.</div></sc-if>
+
+<h4 style="margin: 6px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">Owners</h4>
+<sc-for list="{{owners}}" as="o" hint-placeholder-count="2">
+<article class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; overflow: hidden">
+<div class="t" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px; background: {{t.surface2}}">
+<div style="display: flex; align-items: center; gap: 12px"><span class="t disp" aria-hidden="true" style="width: 40px; height: 40px; border-radius: 99px; background: {{t.primarySoft}}; color: {{t.primary}}; display: flex; align-items: center; justify-content: center; font-weight: 700">{{o.initial}}</span><span><span style="display: block; font-weight: 700">{{o.name}}</span><span class="t" style="display: block; font-size: 13px; color: {{t.muted}}">{{o.since}}</span></span></div>
+<div style="display: flex; gap: 6px"><button type="button" aria-label="{{o.endLabel}}" class="t" style="height: 38px; border: 1px solid {{t.line}}; border-radius: 10px; padding: 0 12px; background: {{t.surface}}; color: {{t.ink}}; font-weight: 600; cursor: pointer">End</button><button type="button" aria-label="{{o.voidLabel}}" class="t" style="height: 38px; border: 0; border-radius: 10px; padding: 0 12px; background: transparent; color: {{t.dangerInk}}; font-weight: 600; cursor: pointer">Void</button></div>
+</div>
+<div style="padding: 8px 20px 14px">
+<p class="t" style="margin: 8px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: {{t.muted}}">Contact methods</p>
+<sc-for list="{{o.contacts}}" as="c" hint-placeholder-count="2">
+<div class="t" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid {{c.line}}">
+<span class="t" style="flex: 0 0 auto; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{t.infoSoft}}; color: {{t.info}}">{{c.channel}}</span>
+<span style="flex: 1 1 200px; min-width: 0"><span style="font-weight: 600">{{c.value}}</span><sc-if value="{{c.preferred}}" hint-placeholder-val="{{ false }}"> <span class="t" style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: {{t.primarySoft}}; color: {{t.primary}}">Preferred</span></sc-if><span class="t" style="display: block; font-size: 13px; color: {{t.muted}}">{{c.since}}</span></span>
+<span style="display: flex; gap: 4px">
+<sc-if value="{{c.notPreferred}}" hint-placeholder-val="{{ false }}"><button type="button" class="t" style="height: 36px; border: 1px solid {{t.line}}; border-radius: 10px; padding: 0 12px; background: {{t.surface}}; color: {{t.ink}}; font-size: 14px; font-weight: 600; cursor: pointer">Set preferred</button></sc-if>
+<button type="button" class="t" style="height: 36px; border: 1px solid {{t.line}}; border-radius: 10px; padding: 0 12px; background: {{t.surface}}; color: {{t.ink}}; font-size: 14px; font-weight: 600; cursor: pointer">End</button>
+<button type="button" class="t" style="height: 36px; border: 0; border-radius: 10px; padding: 0 10px; background: transparent; color: {{t.dangerInk}}; font-size: 14px; font-weight: 600; cursor: pointer">Void</button>
+</span>
+</div>
+</sc-for>
+<button type="button" class="t" style="margin-top: 6px; border: 1.5px dashed {{t.lineStrong}}; border-radius: 12px; min-height: 40px; padding: 0 14px; background: transparent; color: {{t.primary}}; font-weight: 600; cursor: pointer">Add a contact method</button>
+</div>
+</article>
+</sc-for>
+<sc-if value="{{noOwners}}" hint-placeholder-val="{{ false }}"><p class="t" style="margin: 0; padding: 22px; text-align: center; border: 1.5px dashed {{t.line}}; border-radius: 18px; color: {{t.muted}}">No current ownership is recorded for this lot.</p></sc-if>
+<p class="t" style="margin: 0; font-size: 13px; color: {{t.muted}}">The ledger records that a contact changed and on which channel — never the value itself.</p>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{rosterOther}}" hint-placeholder-val="{{ false }}">
+<div class="t" style="padding: 24px; border-radius: 18px; border: 1.5px dashed {{t.lineStrong}}; color: {{t.body}}; max-width: 760px">{{rosterOtherNote}}</div>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- Document Assistant -->
+<sc-if value="{{isAssistant}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="display: flex; flex-direction: column; gap: 16px; max-width: 900px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div><p class="t" style="margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}">Board tools</p><h2 class="disp" style="margin: 0; font-size: 40px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">Document Assistant</h2></div>
+<button type="button" onClick="{{newChat}}" class="t" style="border: 1px solid {{t.line}}; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">New conversation</button>
+</div>
+<p class="t" style="margin: 0; padding: 14px 16px; border-radius: 14px; background: {{t.infoSoft}}; color: {{t.info}}; font-size: 14px">AI-generated from your documents and general knowledge — the answer labels which parts come from the documents. Verify important details before acting: general knowledge is not specific to this HOA, scanned or spreadsheet content may be incomplete, and answers can be wrong. Resident names and contact details are pseudonymized before the question is sent to the AI provider.</p>
+<div role="log" aria-label="Conversation" aria-live="polite" class="t" style="display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; background: {{t.surface}}; border: 1px solid {{t.line}}; min-height: 420px">
+<sc-for list="{{chat}}" as="m" hint-placeholder-count="4">
+<sc-if value="{{m.isUser}}" hint-placeholder-val="{{ true }}">
+<div style="align-self: flex-end; max-width: 72%; padding: 12px 16px; border-radius: 18px 18px 4px 18px; background: {{t.primary}}; color: {{t.onPrimary}}; white-space: pre-line">{{m.text}}</div>
+</sc-if>
+<sc-if value="{{m.isBot}}" hint-placeholder-val="{{ false }}">
+<div class="t" style="align-self: flex-start; max-width: 82%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px 18px 18px 4px; background: {{t.surface2}}; color: {{t.ink}}">
+<sc-if value="{{m.noDocs}}" hint-placeholder-val="{{ false }}"><span class="t" style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{t.accentSoft}}; color: {{t.accentInk}}">No matching documents found — this answer is general knowledge only.</span></sc-if>
+<sc-for list="{{m.parts}}" as="pt" hint-placeholder-count="2">
+<div><span class="t" style="display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{pt.fg}}">{{pt.label}}</span><span style="white-space: pre-line">{{pt.text}}</span></div>
+</sc-for>
+<sc-if value="{{m.hasSources}}" hint-placeholder-val="{{ false }}">
+<div class="t" style="padding-top: 10px; border-top: 1px solid {{t.line}}"><span class="t" style="display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}; margin-bottom: 6px">Sources</span>
+<ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px">
+<sc-for list="{{m.sources}}" as="s" hint-placeholder-count="2"><li><a href="Documents.dc.html" target="_blank" class="t" style="font-weight: 600; color: {{t.primary}}">{{s.title}}</a><span class="t" style="color: {{t.muted}}"> · {{s.cat}}</span></li></sc-for>
+</ol></div>
+</sc-if>
+</div>
+</sc-if>
+</sc-for>
+</div>
+<form onSubmit="{{send}}" class="t" style="display: flex; align-items: flex-end; gap: 10px; padding: 10px; border-radius: 18px; background: {{t.surface}}; border: 1.5px solid {{t.lineStrong}}">
+<label for="asst-q" class="sr">Your question</label>
+<textarea id="asst-q" rows="2" value="{{draft}}" onChange="{{onDraft}}" disabled="{{busy}}" placeholder="Ask a question about the documents…" style="flex: 1; min-width: 0; border: 0; outline: none; resize: none; font: inherit; font-size: 16px; background: transparent; color: {{t.ink}}; padding: 8px"></textarea>
+<button type="submit" disabled="{{busy}}" class="t" style="border: 0; border-radius: 12px; min-height: 44px; padding: 0 22px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">{{sendLabel}}</button>
+</form>
 </div>
 </sc-if>
 
@@ -191,13 +412,163 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </sc-if>
 </main>
 </div>
+
+<!-- Tenancy decision dialogs (QueueDialog): Escape cancels, focus stays inside -->
+<sc-if value="{{dlgOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 40; background: rgba(8,16,14,.5); display: flex; align-items: flex-start; justify-content: center; padding-top: 140px">
+<div role="dialog" aria-modal="true" aria-labelledby="dlg-h" class="pop t" style="width: 520px; max-width: calc(100% - 32px); background: {{t.surface}}; color: {{t.ink}}; border-radius: 22px; padding: 26px; box-shadow: 0 30px 80px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 14px">
+<h3 id="dlg-h" class="disp" style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">{{dlgTitle}}</h3>
+<p class="t" style="margin: 0; color: {{t.body}}">{{dlgBody}}</p>
+<sc-if value="{{dlgNew}}" hint-placeholder-val="{{ true }}">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+<legend style="font-weight: 700; margin-bottom: 6px">Who is the tenant?</legend>
+<sc-for list="{{whoOptions}}" as="w" hint-placeholder-count="2">
+<label class="t" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{w.border}}; background: {{w.bg}}; cursor: pointer"><input type="radio" name="who" checked="{{w.on}}" onChange="{{w.pick}}" style="width: 18px; height: 18px; accent-color: {{t.primary}}"><span>{{w.label}}</span></label>
+</sc-for>
+</fieldset>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="who-q" style="font-weight: 600; font-size: 14px">Search the roster by name or contact</label><input id="who-q" type="search" value="{{whoQ}}" onChange="{{onWhoQ}}" class="t" style="font: inherit; height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}"><sc-if value="{{whoNoMatch}}" hint-placeholder-val="{{ false }}"><span class="t" style="font-size: 13px; color: {{t.muted}}">No one else on the roster matches.</span></sc-if></div>
+</sc-if>
+<sc-if value="{{dlgRefuse}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="refuse-r" style="font-weight: 600; font-size: 14px">Reason (the owner sees this)</label><textarea id="refuse-r" rows="4" maxlength="500" value="{{refuseReason}}" onChange="{{onRefuseReason}}" aria-describedby="refuse-c" class="t" style="font: inherit; padding: 10px 12px; border-radius: 12px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; resize: vertical"></textarea><span id="refuse-c" class="t" style="font-size: 13px; color: {{t.muted}}; text-align: right">{{refuseCount}} / 500</span></div>
+</sc-if>
+<div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px">
+<button type="button" onClick="{{dlgCancel}}" class="t" style="border: 1px solid {{t.line}}; border-radius: 999px; min-height: 44px; padding: 0 20px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer">Cancel</button>
+<button type="button" onClick="{{dlgConfirm}}" disabled="{{dlgDisabled}}" class="t" style="border: 0; border-radius: 999px; min-height: 44px; padding: 0 22px; font-weight: 600; background: {{dlgBg}}; color: {{dlgFg}}; cursor: pointer">{{dlgConfirmLabel}}</button>
+</div>
+</div>
+</div>
+</sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"section":{"editor":"enum","options":["overview","announcements","tenants","party-roster","assistant"],"default":"overview"},"tenantAccess":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1100}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { dark: null, section: 'overview', q: '', vis: 'All', editing: null };
+    this.state = {
+      dark: null, section: props.section ?? 'overview', q: '', vis: 'All', editing: null,
+      dlg: null, who: 'new', whoQ: '', refuseReason: '', handled: {}, tenantMsg: '',
+      rosterTab: 'lots', lotSel: 12, transfer: null, transferDone: false,
+      chat: null, draft: '', busy: false
+    };
+  }
+  panels(S, t) {
+    // ---- Tenants: Tenancy Requests queue + decision dialogs ----
+    const approvalOpen = this.props.tenantAccess ?? true;
+    const reqs = [
+      { id: 'r1', lot: 'Lot 12 · [Street address]', tenant: '[Tenant name]', kind: 'New tenant', by: '[Owner name]', contact: '[tenant contact]', until: 'Jun 30, 2027', basisEnded: false },
+      { id: 'r2', lot: 'Lot 31 · [Street address]', tenant: '[Tenant name]', kind: 'Renewal', by: '[Owner name]', contact: '', until: 'Dec 31, 2027', basisEnded: false },
+      { id: 'r3', lot: 'Lot 7 · [Street address]', tenant: '[Tenant name]', kind: 'New tenant', by: '[Owner name]', contact: '[tenant contact]', until: 'Mar 31, 2027', basisEnded: true }
+    ].filter((r) => !S.handled[r.id]);
+    const requests = reqs.map((r) => {
+      const title = r.lot + ' — ' + r.tenant;
+      return {
+        title, basisEnded: r.basisEnded, canApprove: approvalOpen && !r.basisEnded,
+        detail: [r.kind + ', asked by ' + r.by].concat(r.contact ? [r.contact] : []).concat(['until ' + r.until]).join(' · '),
+        edge: r.basisEnded ? t.accent : t.primary,
+        approveLabel: 'Approve request: ' + title, refuseLabel: 'Refuse request: ' + title,
+        approve: () => this.setState({ dlg: { type: 'approve', id: r.id }, who: 'new', whoQ: '' }),
+        refuse: () => this.setState({ dlg: { type: 'refuse', id: r.id }, refuseReason: '' })
+      };
+    });
+    const tnDefs = [
+      { title: 'Lot 18 · [Street address] — [Tenant name]', status: 'Current, Jan 1, 2026 to Dec 31, 2026', kind: 'current' },
+      { title: 'Lot 22 · [Street address] — [Tenant name]', status: 'Starts Jan 1, 2027, ends Jun 30, 2027', kind: 'upcoming' },
+      { title: 'Lot 9 · [Street address] — [Tenant name]', status: 'Ended Oct 1, 2026: ended by the owner', kind: 'ended' },
+      { title: 'Lot 3 · [Street address] — [Tenant name]', status: 'Voided (recorded in error)', kind: 'voided' }
+    ];
+    const tenancies = tnDefs.map((x, i) => {
+      const live = x.kind === 'current' || x.kind === 'upcoming';
+      const acts = [];
+      if (live && approvalOpen) acts.push({ label: 'Re-invite', aria: 'Re-invite: ' + x.title, fg: t.ink, border: t.line });
+      if (live) acts.push({ label: 'End', aria: 'End tenancy: ' + x.title, fg: t.ink, border: t.line });
+      if (x.kind !== 'voided') acts.push({ label: 'Void', aria: 'Void tenancy: ' + x.title, fg: t.dangerInk, border: 'transparent' });
+      return { ...x, actions: acts, line: i === 0 ? 'transparent' : t.line, fg: live ? t.primary : t.muted, dot: live ? t.primary : t.muted };
+    });
+    const dReq = S.dlg ? [
+      { id: 'r1', lot: 'Lot 12 · [Street address]', tenant: '[Tenant name]', until: 'Jun 30, 2027', kind: 'new' },
+      { id: 'r2', lot: 'Lot 31 · [Street address]', tenant: '[Tenant name]', until: 'Dec 31, 2027', kind: 'renewal' },
+      { id: 'r3', lot: 'Lot 7 · [Street address]', tenant: '[Tenant name]', until: 'Mar 31, 2027', kind: 'new' }
+    ].find((r) => r.id === S.dlg.id) : null;
+    const isApprove = !!(S.dlg && S.dlg.type === 'approve');
+    const reason = S.refuseReason || '';
+    const whoDefs = [['new', 'Record [Tenant name] as a new person'], ['p1', '[Person name] — already holds this contact'], ['p2', '[Person name] — same name']];
+    const whoQ = (S.whoQ || '').trim();
+    const finish = (msg) => this.setState({ dlg: null, handled: { ...S.handled, [S.dlg.id]: true }, tenantMsg: msg });
+
+    // ---- Roster: lot → Owners → Contact Methods ----
+    const lotDefs = [
+      { n: 7, label: '[Street address] - Lot 7', sub: 'Vote weight 1 · Active', owners: [{ name: '[Owner name]', since: 'Owner since Aug 3, 2015', contacts: [{ channel: 'Email', value: '[email on file]', preferred: true, since: 'Since Aug 3, 2015' }] }] },
+      { n: 12, label: '[Street address] - Lot 12', sub: 'Vote weight 1 · Active', owners: [
+        { name: '[Owner A]', since: 'Owner since Mar 1, 2019', contacts: [{ channel: 'Email', value: '[email on file]', preferred: true, since: 'Since Mar 1, 2019' }, { channel: 'Text message', value: '[phone on file]', preferred: true, since: 'Since Jun 9, 2022' }, { channel: 'Email', value: '[second email on file]', preferred: false, since: 'Since Jan 4, 2024' }] },
+        { name: '[Owner B]', since: 'Owner since Mar 1, 2019', contacts: [{ channel: 'Text message', value: '[phone on file]', preferred: true, since: 'Since Mar 1, 2019' }] }
+      ] },
+      { n: 18, label: '[Street address] - Lot 18', sub: 'Vote weight 1 · Active', owners: [{ name: '[Organization name]', since: 'Owner since Feb 2, 2021 · represented by [Person name]', contacts: [] }] },
+      { n: 24, label: '[Street address] - Lot 24 — ownerless', sub: 'Vote weight 1 · Active', owners: [], warn: true },
+      { n: 40, label: '[Street address] - Lot 40', sub: 'Retired Jul 1, 2023 (recorded Jul 3, 2023)', owners: [], retired: true }
+    ];
+    const curLot = lotDefs.find((l) => l.n === S.lotSel) || lotDefs[1];
+    const lots = lotDefs.map((l) => ({ label: l.label, sub: l.sub, current: l.n === curLot.n ? 'true' : 'false', bg: l.n === curLot.n ? t.primarySoft : 'transparent', subFg: l.warn ? t.accentInk : t.muted, pick: () => this.setState({ lotSel: l.n, transfer: null, transferDone: false }) }));
+    const owners = curLot.owners.map((o) => ({
+      ...o, initial: o.name.replace(/[^A-Za-z]/g, '').charAt(0) || '?',
+      endLabel: 'End ownership: ' + o.name, voidLabel: 'Void ownership: ' + o.name,
+      contacts: o.contacts.map((c, i) => ({ ...c, notPreferred: !c.preferred, line: i === 0 ? 'transparent' : t.line }))
+    }));
+    const rosterTabs = [['lots', 'By lot'], ['parties', 'Parties'], ['reps', 'Representations']].map(([k, label]) => {
+      const on = S.rosterTab === k;
+      return { label, on, fg: on ? t.ink : t.muted, line: on ? 'inset 0 -2px 0 ' + t.primary : 'none', pick: () => this.setState({ rosterTab: k }) };
+    });
+
+    // ---- Assistant ----
+    const chat = S.chat || [
+      { role: 'user', text: 'What do our documents say about fence height?' },
+      { role: 'bot', parts: [{ label: 'From the documents', text: '[What the architectural guidelines and the declaration say, each point tied to a source below.]' }, { label: 'General knowledge', text: '[Anything not from the documents, labelled so the reader can tell the difference.]' }], sources: [{ title: 'Architectural guidelines', cat: 'Policies' }, { title: 'Declaration of covenants, conditions and restrictions', cat: 'Governing Documents' }] },
+      { role: 'user', text: 'Who mows the common areas?' },
+      { role: 'bot', noDocs: true, parts: [{ label: 'General knowledge', text: '[A general answer, with nothing taken from the documents.]' }], sources: [] }
+    ];
+    const chatView = chat.map((m) => ({
+      isUser: m.role === 'user', isBot: m.role === 'bot', text: m.text || '', noDocs: !!m.noDocs,
+      parts: (m.parts || []).map((p) => ({ ...p, fg: p.label === 'From the documents' ? t.primary : t.accentInk })),
+      sources: m.sources || [], hasSources: !!(m.sources && m.sources.length)
+    }));
+
+    return {
+      isTenants: S.section === 'tenants', isRoster: S.section === 'party-roster', isAssistant: S.section === 'assistant',
+      approvalClosed: !approvalOpen, requests, noRequests: requests.length === 0,
+      requestCount: requests.length === 1 ? '1 request' : requests.length + ' requests',
+      tenancies, tenantMsg: !!S.tenantMsg, tenantMsgText: S.tenantMsg,
+      dlgOpen: !!dReq, dlgApprove: isApprove, dlgNew: isApprove && !!dReq && dReq.kind === 'new', dlgRefuse: !!(S.dlg && S.dlg.type === 'refuse'),
+      dlgTitle: isApprove ? 'Approve tenancy' : 'Refuse request',
+      dlgBody: dReq ? (isApprove ? dReq.tenant + ' at ' + dReq.lot + ', until ' + dReq.until + '.' : dReq.tenant + ' at ' + dReq.lot + '. The tenant’s name and contact are cleared from the request.') : '',
+      dlgConfirmLabel: isApprove ? 'Approve' : 'Refuse',
+      dlgDisabled: !isApprove && reason.trim() === '',
+      dlgBg: isApprove ? t.primary : (reason.trim() === '' ? t.surface2 : t.dangerInk), dlgFg: isApprove ? t.onPrimary : (reason.trim() === '' ? t.muted : t.surface),
+      dlgCancel: () => this.setState({ dlg: null }),
+      dlgConfirm: () => { if (isApprove) finish('Tenancy approved. The invitation is on its way to the tenant.'); else if (reason.trim() !== '') finish('Request refused.'); },
+      whoOptions: (dReq && dReq.kind === 'new' ? whoDefs : []).map(([k, label]) => { const on = S.who === k; return { label, on, border: on ? t.primary : t.line, bg: on ? t.primarySoft : t.surface, pick: () => this.setState({ who: k }) }; }),
+      whoQ: S.whoQ || '', onWhoQ: (e) => this.setState({ whoQ: e.target.value }), whoNoMatch: whoQ.length >= 2,
+      refuseReason: reason, refuseCount: reason.length, onRefuseReason: (e) => this.setState({ refuseReason: e.target.value }),
+      rosterTabs, rosterByLot: S.rosterTab === 'lots', rosterOther: S.rosterTab !== 'lots',
+      rosterOtherNote: S.rosterTab === 'parties'
+        ? 'Parties keep their flat list: People and Organizations, with Add a person, Add an organization, Consolidate duplicates and Correct a name. It takes the Announcements layout.'
+        : 'Representations keep their flat list: the representative, the organization, the scope (every lot the organization owns, or named lots) and the dates, with End, Correct scope and Void.',
+      lots, lot: { label: curLot.label, sub: curLot.sub }, owners, noOwners: owners.length === 0,
+      transferOpen: !!S.transfer, transferForm: S.transfer === 'form', transferReview: S.transfer === 'review', transferDone: !!S.transferDone,
+      openTransfer: () => this.setState({ transfer: 'form', transferDone: false }),
+      closeTransfer: () => this.setState({ transfer: null }),
+      reviewTransfer: () => this.setState({ transfer: 'review' }),
+      backTransfer: () => this.setState({ transfer: 'form' }),
+      confirmTransfer: () => this.setState({ transfer: null, transferDone: true }),
+      chat: chatView, draft: S.draft || '', busy: !!S.busy, sendLabel: S.busy ? 'Thinking…' : 'Send',
+      onDraft: (e) => this.setState({ draft: e.target.value }),
+      newChat: () => this.setState({ chat: [], draft: '' }),
+      send: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const q = (S.draft || '').trim();
+        if (!q || S.busy) return;
+        this.setState({ chat: chat.concat([{ role: 'user', text: q }, { role: 'bot', parts: [{ label: 'From the documents', text: '…' }], sources: [] }]), draft: '', busy: true });
+        setTimeout(() => this.setState({ busy: false }), 1200);
+      }
+    };
   }
   renderVals() {
     const S = this.state;
@@ -214,9 +585,9 @@ class Component extends DCLogic {
     const defs = [
       { title: '', items: [['overview', 'Overview', I.overview]] },
       { title: 'Content', items: [['announcements', 'Announcements', I.mega], ['documents', 'Documents', I.doc], ['meetings', 'Meetings', I.cal], ['resolutions', 'Resolutions', I.check]] },
-      { title: 'Governance', items: [['elections', 'Elections', I.vote], ['proxies', 'Proxies', I.key], ['board-service', 'Board', I.people], ['review', 'Review', I.flag, '[n]']] },
-      { title: 'People and access', items: [['party-roster', 'Roster', I.list], ['tenants', 'Tenants', I.people, '[n]'], ['access', 'Access', I.shield], ['board', 'Board access', I.shield]] },
-      { title: 'Lots and money', items: [['lot-records', 'Lot records', I.home], ['compliance', 'Compliance', I.flag], ['dues', 'Dues', I.money], ['dues-ledger', 'Dues ledger', I.list], ['payments', 'Payments', I.card, '[n]']] },
+      { title: 'Governance', items: [['elections', 'Elections', I.vote], ['proxies', 'Proxies', I.key], ['board-service', 'Board service', I.people], ['review', 'Review', I.flag, '1']] },
+      { title: 'People and access', items: [['party-roster', 'Roster', I.list], ['tenants', 'Tenants', I.people, '3'], ['access', 'Access', I.shield], ['board', 'Board access', I.shield]] },
+      { title: 'Lots and money', items: [['lot-records', 'Lot records', I.home], ['compliance', 'Compliance', I.flag], ['dues', 'Dues', I.money], ['dues-ledger', 'Dues ledger', I.list], ['payments', 'Payments', I.card]] },
       { title: 'Tools', items: [['assistant', 'Assistant', I.chat], ['reports', 'Reports', I.chart], ['duplicates', 'Duplicates', I.copy]] },
       { title: 'Settings', items: [['site', 'Site Settings', I.gear]] }
     ];
@@ -226,48 +597,80 @@ class Component extends DCLogic {
       items: g.items.map(([key, label, icon, badge]) => {
         const on = S.section === key;
         if (on) { activeLabel = label; activeGroup = g.title; }
-        return { label, icon, badge: badge || '', hasBadge: !!badge, current: on ? 'page' : 'false', weight: on ? 700 : 500, bg: on ? t.sideActive : 'transparent', fg: on ? t.sideActiveInk : t.sideInk, pick: () => this.setState({ section: key, editing: null }) };
+        // A badge shows only above zero, and is part of the link's accessible name.
+        return { label, icon, badge: badge || '', hasBadge: !!badge, aria: badge ? label + ', ' + badge + ' open' : label, current: on ? 'page' : 'false', weight: on ? 700 : 500, bg: on ? t.sideActive : 'transparent', fg: on ? t.sideActiveInk : t.sideInk, pick: () => this.setState({ section: key, editing: null }) };
       })
     }));
-    const go = (key) => () => this.setState({ section: key, editing: null });
-    const allRows = [
-      { id: 1, title: 'Pool closure', date: 'Nov 18, 2026', tier: 'Public' },
-      { id: 2, title: 'Updated architectural request form', date: 'Nov 12, 2026', tier: 'Public' },
-      { id: 3, title: 'Draft budget open for comment', date: 'Nov 3, 2026', tier: 'Homeowners' },
-      { id: 4, title: 'Fall cleanup of the common areas', date: 'Oct 27, 2026', tier: 'Public' },
-      { id: 5, title: 'Executive session schedule', date: 'Oct 21, 2026', tier: 'Board' }
+    const go = (key) => () => this.setState({ section: key, editing: null, picking: false });
+    // An announcement is Draft (no Publish Day), Scheduled (a day still to come) or Published (today or earlier). Canvas "today" is Nov 29.
+    const baseRows = [
+      { id: 1, title: 'Pool closure', cat: 'General', tier: 'Everyone', st: 'published', day: 'Nov 18' },
+      { id: 2, title: 'Updated architectural request form', cat: 'Forms', tier: 'Everyone', st: 'published', day: 'Nov 12' },
+      { id: 3, title: 'Draft budget open for comment', cat: 'General', tier: 'Homeowners', st: 'scheduled', day: 'Dec 5' },
+      { id: 4, title: 'December newsletter', cat: '', tier: '', st: 'draft', day: null },
+      { id: 5, title: 'Fall cleanup of the common areas', cat: 'Community', tier: 'Everyone', st: 'published', day: 'Oct 27' },
+      { id: 6, title: 'Executive session schedule', cat: 'Meetings', tier: 'Board', st: 'published', day: 'Oct 21' }
     ];
+    const over = S.over || {};
+    const allRows = baseRows.map((r) => ({ ...r, ...(over[r.id] || {}) }));
+    const stStyle = (st) => st === 'published' ? [t.primarySoft, t.primary, t.primary] : st === 'scheduled' ? [t.accentSoft, t.accentInk, t.accent] : [t.surface2, t.body, t.muted];
+    const stLabel = (r) => r.st === 'published' ? 'Published' : r.st === 'scheduled' ? 'Scheduled · ' + r.day : 'Draft';
     const q = S.q.trim().toLowerCase();
     const list = allRows.filter((r) => (S.vis === 'All' || r.tier === S.vis) && (!q || r.title.toLowerCase().includes(q)));
-    const rows = list.map((r) => ({
-      ...r,
-      tierBg: r.tier === 'Public' ? t.primarySoft : r.tier === 'Homeowners' ? t.accentSoft : t.infoSoft,
-      tierFg: r.tier === 'Public' ? t.primary : r.tier === 'Homeowners' ? t.accentInk : t.info,
-      rowBg: S.editing === r.id ? t.rowSel : 'transparent',
-      editLabel: 'Edit announcement: ' + r.title, deleteLabel: 'Delete announcement: ' + r.title,
-      edit: () => this.setState({ editing: r.id })
-    }));
-    const vis = ['All', 'Public', 'Homeowners', 'Board'].map((label) => {
+    const rows = list.map((r) => {
+      const [stBg, stFg, stDot] = stStyle(r.st);
+      return {
+        ...r, stBg, stFg, stDot, statusLabel: stLabel(r),
+        catLabel: r.cat || '—', tierLabel: r.tier || '—', dayLabel: r.day || '—',
+        tierBg: r.tier === 'Everyone' ? t.primarySoft : r.tier === 'Homeowners' ? t.accentSoft : r.tier === 'Board' ? t.infoSoft : 'transparent',
+        tierFg: r.tier === 'Everyone' ? t.primary : r.tier === 'Homeowners' ? t.accentInk : r.tier === 'Board' ? t.info : t.muted,
+        rowBg: S.editing === r.id ? t.rowSel : 'transparent',
+        editLabel: 'Edit announcement: ' + r.title, deleteLabel: 'Delete announcement: ' + r.title,
+        edit: () => this.setState({ editing: r.id, picking: false })
+      };
+    });
+    const vis = ['All', 'Everyone', 'Homeowners', 'Board'].map((label) => {
       const on = S.vis === label;
       return { label, on, bg: on ? t.surface : 'transparent', fg: on ? t.ink : t.muted, pick: () => this.setState({ vis: label }) };
     });
     const editingRow = allRows.find((r) => r.id === S.editing);
+    const cur = editingRow || { id: 'new', title: '', cat: '', tier: '', st: 'draft', day: null };
+    const setRow = (patch) => { if (cur.id === 'new') { this.setState({ editing: null, picking: false }); return; } this.setState({ over: { ...over, [cur.id]: { ...(over[cur.id] || {}), ...patch } }, picking: false }); };
+    const btn = (label, kind, fn) => ({ label, go: fn, bg: kind === 'primary' ? t.primary : t.surface, fg: kind === 'primary' ? t.onPrimary : kind === 'danger' ? t.dangerInk : t.ink, border: kind === 'primary' ? '0' : '1px solid ' + t.line });
+    const close = () => this.setState({ editing: null, picking: false });
+    const actionsFor = {
+      draft: [btn('Save draft', 'secondary', close), btn('Schedule…', 'secondary', () => this.setState({ picking: true })), btn('Publish now', 'primary', () => setRow({ st: 'published', day: 'Nov 29' }))],
+      scheduled: [btn('Save', 'secondary', close), btn('Back to draft', 'secondary', () => setRow({ st: 'draft', day: null })), btn('Publish now', 'primary', () => setRow({ st: 'published', day: 'Nov 29' }))],
+      published: [btn('Unpublish', 'danger', () => setRow({ st: 'draft', day: null })), btn('Save', 'primary', close)]
+    };
+    const [eBg, eFg, eDot] = stStyle(cur.st);
+    const ed = {
+      title: cur.title, statusLabel: stLabel(cur), stBg: eBg, stFg: eFg, stDot: eDot, catMeetings: cur.cat === 'Meetings',
+      dayNote: cur.st === 'published' ? 'Saving never changes its Publish Day.' : cur.st === 'scheduled' ? 'Goes up at midnight on ' + cur.day + '.' : 'Only the admin panel shows a draft.',
+      actions: actionsFor[cur.st]
+    };
     const live = false, official = false;
-    const flag = (label, hint, on) => ({ label, hint, state: on ? 'On' : 'Off', bg: on ? t.primarySoft : t.surface2, fg: on ? t.primary : t.body, dot: on ? t.primary : t.muted });
+    const flag = (label, hint, on) => ({ label, hint, state: on ? 'On' : 'Off', aria: label + ': ' + (on ? 'On' : 'Off') + '. Change it in Site Settings', bg: on ? t.primarySoft : t.surface2, fg: on ? t.primary : t.body, dot: on ? t.primary : t.muted });
+    // Every tile always shows its count. Warm only while the count is above 0; at 0 it uses the cool colour.
     const attention = [
-      { label: 'Tenancy requests waiting', where: 'Tenants', count: '[n]', icon: I.people, key: 'tenants', warm: true },
-      { label: 'Open review flags', where: 'Review', count: '[n]', icon: I.flag, key: 'review', warm: true },
-      { label: 'Payments to apply', where: 'Payments', count: '[n]', icon: I.card, key: 'payments' },
-      { label: 'Possible duplicate documents', where: 'Duplicates', count: '[n]', icon: I.copy, key: 'duplicates' }
+      { label: 'Tenancy requests waiting', where: 'Tenants', count: '3', icon: I.people, key: 'tenants', warm: true },
+      { label: 'Open review flags', where: 'Review', count: '1', icon: I.flag, key: 'review', warm: true },
+      { label: 'Payment exceptions to resolve', where: 'Payments', count: '0', icon: I.card, key: 'payments', warm: false },
+      { label: 'Identical documents', where: 'Duplicates', count: '0', icon: I.copy, key: 'duplicates', warm: false }
     ].map((a) => ({ ...a, tileBg: a.warm ? t.accentSoft : t.primarySoft, tileFg: a.warm ? t.accentInk : t.primary, go: go(a.key) }));
     return {
       t, dark, light: !dark, groups,
       themeLabel: dark ? 'Switch to day' : 'Switch to dusk',
       toggle: () => this.setState({ dark: !dark }),
       isOverview: S.section === 'overview', isAnnouncements: S.section === 'announcements',
-      isOther: S.section !== 'overview' && S.section !== 'announcements',
+      isOther: ['overview', 'announcements', 'tenants', 'party-roster', 'assistant'].indexOf(S.section) === -1,
+      ...this.panels(S, t),
       otherLabel: activeLabel, otherGroup: activeGroup,
-      flags: [flag('Official mode', 'HOA branding, dues and proxies', official), flag('Live voting', 'Opening and casting ballots online', live)],
+      flags: [flag('Official mode', 'HOA branding, dues and proxies', official), flag('Live voting', 'Opening and casting ballots online (needs official mode)', live)],
+      goSite: go('site'),
+      ed, picking: !!S.picking,
+      cancelPick: () => this.setState({ picking: false }),
+      doSchedule: () => setRow({ st: 'scheduled', day: 'Dec 5' }),
       attention,
       quick: [
         { label: 'New announcement', go: () => this.setState({ section: 'announcements', editing: 'new' }) },
@@ -288,7 +691,7 @@ class Component extends DCLogic {
       formLabel: S.editing === 'new' ? 'New announcement' : 'Edit announcement: ' + (editingRow ? editingRow.title : ''),
       draftTitle: editingRow ? editingRow.title : '',
       newItem: () => this.setState({ editing: 'new' }),
-      closeEdit: () => this.setState({ editing: null }),
+      closeEdit: () => this.setState({ editing: null, picking: false }),
       save: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ editing: null }); }
     };
   }

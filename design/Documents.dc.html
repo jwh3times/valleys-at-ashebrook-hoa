@@ -114,11 +114,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <div style="position: relative; max-width: 1240px; margin: 0 auto; padding: 48px 32px 96px; display: flex; flex-direction: column; gap: 16px">
 <nav aria-label="Breadcrumb" style="font-size: 14px; color: {{t.heroBody}}"><a href="Main.dc.html" style="font-weight: 600">Home</a> <span aria-hidden="true">/</span> Documents</nav>
 <h1 class="disp" style="margin: 0; font-size: 64px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Document library</h1>
-<p style="margin: 0; font-size: 18px; color: {{t.heroBody}}; max-width: 620px">Governing documents, policies, forms, financials and meeting records, searchable in one place.</p>
+<p style="margin: 0; font-size: 18px; color: {{t.heroBody}}; max-width: 620px">Governing documents, policies, forms and meeting records in one place.</p>
 <form role="search" onSubmit="{{noSubmit}}" class="t" style="margin: 8px 0 0; max-width: 660px; display: flex; align-items: center; gap: 10px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; padding: 6px 8px 6px 20px; box-shadow: {{t.shadowPop}}">
 <label for="doc-search" class="sr">Search documents</label>
 <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg>
-<input id="doc-search" type="search" autocomplete="off" value="{{q}}" onChange="{{onQ}}" placeholder="Search by title or topic, like “fence” or “insurance”" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 17px; color: {{t.ink}}; background: transparent; height: 52px">
+<input id="doc-search" type="search" autocomplete="off" value="{{q}}" onChange="{{onQ}}" placeholder="Try “fence”, “covenants” or “minutes”" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 17px; color: {{t.ink}}; background: transparent; height: 52px">
 <sc-if value="{{hasQ}}" hint-placeholder-val="{{ false }}">
 <button type="button" onClick="{{clearQ}}" aria-label="Clear search" class="t" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: {{t.surface2}}; color: {{t.ink}}; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
 </sc-if>
@@ -143,11 +143,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
 <p aria-live="polite" style="margin: 0; font-size: 15px; color: {{t.body}}"><strong class="disp" style="font-size: 22px; color: {{t.ink}}; letter-spacing: -0.02em">{{countLabel}}</strong> in {{catLabel}}</p>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<div role="group" aria-label="Who can see it" class="t" style="display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: {{t.surface2}}">
-<sc-for list="{{tiers}}" as="x" hint-placeholder-count="3">
-<button type="button" aria-pressed="{{x.on}}" onClick="{{x.pick}}" class="t" style="border: 0; cursor: pointer; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 999px; background: {{x.bg}}; color: {{x.fg}}">{{x.label}}</button>
-</sc-for>
-</div>
 <div role="group" aria-label="Sort" class="t" style="display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: {{t.surface2}}">
 <sc-for list="{{sorts}}" as="x" hint-placeholder-count="2">
 <button type="button" aria-pressed="{{x.on}}" onClick="{{x.pick}}" class="t" style="border: 0; cursor: pointer; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 999px; background: {{x.bg}}; color: {{x.fg}}">{{x.label}}</button>
@@ -156,16 +151,19 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 </div>
 </div>
 
+<sc-if value="{{hasNotice}}" hint-placeholder-val="{{ true }}">
+<p class="t" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; border-radius: 14px; background: {{t.surface2}}; color: {{t.body}}; font-size: 15px">{{notice}} <a href="SignIn.dc.html" class="t" style="font-weight: 600; color: {{t.primary}}">{{noticeLink}}</a></p>
+</sc-if>
+
 <div class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; padding: 6px; box-shadow: {{t.shadow}}">
 <sc-for list="{{docs}}" as="d" hint-placeholder-count="6">
 <button type="button" onClick="{{d.pick}}" aria-pressed="{{d.sel}}" class="row t" style="width: 100%; display: flex; align-items: center; gap: 16px; text-align: left; border: 0; cursor: pointer; padding: 16px 18px; border-radius: 16px; background: {{d.bg}}; color: {{t.ink}}">
 <span class="t" style="flex: 0 0 46px; height: 54px; border-radius: 10px; background: {{d.badgeBg}}; color: {{d.badgeFg}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; letter-spacing: 0.04em">
-<sc-if value="{{d.locked}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></sc-if>
-<sc-if value="{{d.open}}" hint-placeholder-val="{{ true }}">{{d.type}}</sc-if>
+{{d.type}}
 </span>
 <span style="flex: 1; min-width: 0">
 <span class="disp" style="display: block; font-size: 18px; font-weight: 650; line-height: 1.25; letter-spacing: -0.015em">{{d.title}}</span>
-<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size: 14px; color: {{t.muted}}">{{d.cat}}<span aria-hidden="true">·</span>{{d.date}}<sc-if value="{{d.member}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: {{t.accentSoft}}; color: {{t.accentInk}}">Homeowners</span></sc-if></span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size: 14px; color: {{t.muted}}">{{d.cat}}<span aria-hidden="true">·</span>{{d.date}}<sc-if value="{{d.hasTier}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: {{d.tierBg}}; color: {{d.tierFg}}">{{d.tierLabel}}</span></sc-if></span>
 </span>
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
 </button>
@@ -194,24 +192,16 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <div style="padding: 40px 24px 24px; display: flex; flex-direction: column; gap: 14px">
 <span style="align-self: flex-start; font-size: 12px; font-weight: 700; color: {{t.primary}}; background: {{t.primarySoft}}; padding: 3px 10px; border-radius: 999px">{{s.cat}}</span>
 <h2 class="disp" style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1">{{s.title}}</h2>
-<p style="margin: 0; font-size: 15px; color: {{t.body}}">{{s.desc}}</p>
+<sc-if value="{{s.hasDesc}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 15px; color: {{t.body}}">{{s.desc}}</p></sc-if>
 <dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px">
 <dt style="color: {{t.muted}}">Date</dt><dd style="margin: 0; font-weight: 600">{{s.date}}</dd>
 <dt style="color: {{t.muted}}">Format</dt><dd style="margin: 0; font-weight: 600">{{s.typeLong}}</dd>
 <dt style="color: {{t.muted}}">Visible to</dt><dd style="margin: 0; font-weight: 600">{{s.audience}}</dd>
 </dl>
-<sc-if value="{{s.locked}}" hint-placeholder-val="{{ false }}">
-<div class="t" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: {{t.accentSoft}}; color: {{t.accentInk}}">
-<p style="margin: 0; font-size: 14px; font-weight: 600">This one is for homeowners. Sign in to open it.</p>
-<a href="#" class="t" style="text-align: center; font-size: 15px; font-weight: 600; text-decoration: none; color: {{t.onPrimary}}; background: {{t.primary}}; padding: 13px; border-radius: 12px">Sign in</a>
-</div>
-</sc-if>
-<sc-if value="{{s.open}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; gap: 10px">
-<a href="#" class="t" style="flex: 1; text-align: center; font-size: 15px; font-weight: 600; text-decoration: none; color: {{t.onPrimary}}; background: {{t.primary}}; padding: 13px; border-radius: 12px">Open</a>
+<sc-if value="{{s.canOpen}}" hint-placeholder-val="{{ true }}"><a href="#" class="t" style="flex: 1; text-align: center; font-size: 15px; font-weight: 600; text-decoration: none; color: {{t.onPrimary}}; background: {{t.primary}}; padding: 13px; border-radius: 12px">Open</a></sc-if>
 <a href="#" class="t" style="flex: 1; text-align: center; font-size: 15px; font-weight: 600; text-decoration: none; border: 1px solid {{t.line}}; padding: 12px; border-radius: 12px">Download</a>
 </div>
-</sc-if>
 </div>
 </div>
 </sc-if>
@@ -222,7 +212,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"signedIn":{"editor":"boolean","default":false,"section":"Viewer"},"dark":{"editor":"boolean","default":false,"section":"Mode"},"season":{"editor":"enum","options":["auto","spring","summer","fall","winter"],"default":"auto","section":"Mode"},"$preview":{"width":1440,"height":1720}}'>
+<script type="text/x-dc" data-dc-script data-props='{"viewer":{"editor":"enum","options":["Visitor","Unverified","Homeowner","Board"],"default":"Visitor","section":"Viewer"},"dark":{"editor":"boolean","default":false,"section":"Mode"},"season":{"editor":"enum","options":["auto","spring","summer","fall","winter"],"default":"auto","section":"Mode"},"$preview":{"width":1440,"height":1720}}'>
 class Component extends DCLogic {
   byDate(d) {
     const m = d.getMonth();
@@ -270,38 +260,47 @@ class Component extends DCLogic {
   renderVals() {
     const S = this.state;
     const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
-    const signedIn = this.props.signedIn ?? false;
+    const viewer = this.props.viewer ?? 'Visitor';
+    const signedIn = viewer !== 'Visitor';
     const t = this.theme(dark);
+    // tier: 'public' | 'homeowner' | 'tenant' (homeowner tier, Tenant-Visible) | 'board'
+    // date: the Document Date (day, month or year) or null, which shows "Added <day>" and sorts last under Newest.
     const all = [
-      { id: 'min11', title: 'Board meeting minutes — November 2026', cat: 'Meetings', type: 'PDF', sort: 20261118, date: 'Nov 18, 2026', member: false, k: 'minutes board', desc: 'Approved minutes from the November 11 board meeting, with the treasurer’s report attached.' },
-      { id: 'arform', title: 'Architectural review request form', cat: 'Forms', type: 'PDF', sort: 20261112, date: 'Nov 12, 2026', member: false, k: 'fence shed paint exterior', desc: 'Submit before any fence, shed, paint or other exterior change. Attach your plans and a site sketch.' },
-      { id: 'budget27', title: 'Draft 2027 operating budget', cat: 'Budgets', type: 'XLS', sort: 20261103, date: 'Nov 3, 2026', member: true, k: 'budget dues money', desc: 'The board’s proposed budget for next year, open for homeowner questions before the vote.' },
-      { id: 'min10', title: 'Board meeting minutes — October 2026', cat: 'Meetings', type: 'PDF', sort: 20261020, date: 'Oct 20, 2026', member: false, k: 'minutes board', desc: 'Approved minutes from the October board meeting.' },
-      { id: 'q3', title: 'Third-quarter 2026 financial report', cat: 'Financial reports', type: 'PDF', sort: 20261015, date: 'Oct 15, 2026', member: true, k: 'finance money report', desc: 'Income, expenses and reserve balances for July through September.' },
-      { id: 'howto', title: 'How to submit an architectural request', cat: 'FAQs & how-to', type: 'DOC', sort: 20260910, date: 'Sep 10, 2026', member: false, k: 'fence guide steps', desc: 'A step-by-step guide to the review process, from the form to the committee’s answer.' },
-      { id: 'guide', title: 'Architectural guidelines', cat: 'Policies', type: 'PDF', sort: 20260601, date: 'Jun 1, 2026', member: false, k: 'fence height color shed rules', desc: 'What needs approval, and the standards for fences, colors, sheds and landscaping.' },
-      { id: 'ins', title: 'Master insurance certificate', cat: 'Insurance', type: 'PDF', sort: 20260401, date: 'Apr 1, 2026', member: true, k: 'insurance policy coverage', desc: 'The association’s current certificate of insurance for the common areas.' },
-      { id: 'land', title: 'Landscaping services contract', cat: 'Contracts', type: 'PDF', sort: 20260215, date: 'Feb 15, 2026', member: true, k: 'landscape mowing vendor', desc: 'The current agreement for common-area mowing and landscaping.' },
-      { id: 'ccr', title: 'Declaration of covenants, conditions and restrictions', cat: 'Governing documents', type: 'PDF', sort: 20000101, date: 'Recorded', member: false, k: 'covenants rules ccr', desc: 'The recorded declaration that sets the neighborhood’s rules, the association’s powers and owners’ obligations.' },
-      { id: 'bylaws', title: 'Bylaws', cat: 'Governing documents', type: 'PDF', sort: 20000102, date: 'Recorded', member: false, k: 'board election quorum', desc: 'How the association runs: the board, officers, meetings, quorum and elections.' },
-      { id: 'plat', title: 'Recorded plat map', cat: 'Maps & deeds', type: 'MAP', sort: 20000103, date: 'Recorded', member: false, k: 'map lot plat deed', desc: 'The recorded plat showing lots, streets and common areas.' }
+      { id: 'min11', title: 'Board meeting minutes — November 2026', cat: 'Meetings', type: 'PDF', sort: 20261111, date: 'Nov 11, 2026', tier: 'public', k: 'minutes board', desc: 'Approved minutes from the November 11 board meeting, with the treasurer’s report attached.' },
+      { id: 'arform', title: 'Architectural review request form', cat: 'Forms', type: 'DOC', sort: 20261201, date: 'Dec 1, 2026', tier: 'public', k: 'fence shed paint exterior', desc: 'Submit before any fence, shed, paint or other exterior change. Attach your plans and a site sketch.' },
+      { id: 'budget27', title: 'Draft 2027 operating budget', cat: 'Budgets', type: 'XLS', sort: 20270101, date: 'Jan 1, 2027', tier: 'homeowner', k: 'budget dues money', desc: 'The board’s proposed budget for next year, open for homeowner questions before the vote.' },
+      { id: 'min10', title: 'Board meeting minutes — October 2026', cat: 'Meetings', type: 'PDF', sort: 20261014, date: 'Oct 14, 2026', tier: 'public', k: 'minutes board', desc: '' },
+      { id: 'q3', title: 'Third-quarter 2026 financial report', cat: 'Financial Reports', type: 'CSV', sort: 20260930, date: 'Sep 30, 2026', tier: 'homeowner', k: 'finance money report', desc: 'Income, expenses and reserve balances for July through September.' },
+      { id: 'howto', title: 'How to submit an architectural request', cat: 'FAQs & How-To', type: 'MD', sort: 20260900, date: 'Sep 2026', tier: 'public', k: 'fence guide steps', desc: 'A step-by-step guide to the review process, from the form to the committee’s answer.' },
+      { id: 'guide', title: 'Architectural guidelines', cat: 'Policies', type: 'PDF', sort: 20260601, date: 'Jun 1, 2026', tier: 'tenant', k: 'fence height color shed rules', desc: 'What needs approval, and the standards for fences, colors, sheds and landscaping.' },
+      { id: 'ins', title: 'Master insurance certificate', cat: 'Insurance', type: 'PDF', sort: 20260401, date: 'Apr 1, 2026', tier: 'homeowner', k: 'insurance policy coverage', desc: 'The association’s current certificate of insurance for the common areas.' },
+      { id: 'land', title: 'Landscaping services contract', cat: 'Contracts', type: 'PDF', sort: 20260000, date: '2026', tier: 'homeowner', k: 'landscape mowing vendor', desc: 'The current agreement for common-area mowing and landscaping.' },
+      { id: 'coll', title: 'Collections status report', cat: 'Legal & Collections', type: 'TXT', sort: 20261120, date: 'Nov 20, 2026', tier: 'board', k: 'collections legal', desc: 'Accounts referred for collection and where each one stands.' },
+      { id: 'ccr', title: 'Declaration of covenants, conditions and restrictions', cat: 'Governing Documents', type: 'PDF', sort: 20040312, date: 'Mar 12, 2004', tier: 'public', k: 'covenants rules ccr', desc: 'The recorded declaration that sets the neighborhood’s rules, the association’s powers and owners’ obligations.' },
+      { id: 'bylaws', title: 'Bylaws', cat: 'Governing Documents', type: 'PDF', sort: 20040300, date: 'Mar 2004', tier: 'public', k: 'board election quorum', desc: 'How the association runs: the board, officers, meetings, quorum and elections.' },
+      { id: 'plat', title: 'Recorded plat map', cat: 'Maps & Deeds', type: 'PDF', sort: 20030000, date: '2003', tier: 'public', k: 'map lot plat deed', desc: 'The recorded plat showing lots, streets and common areas.' },
+      { id: 'pool', title: 'Pool rules (scanned)', cat: 'Policies', type: 'PDF', sort: 0, date: null, added: 'Nov 20, 2026', tier: 'public', k: 'pool rules', desc: '' }
     ];
-    const badge = (type) => type === 'PDF' ? [t.pdfBg, t.pdfFg] : type === 'MAP' ? [t.mapBg, t.mapFg] : [t.docBg, t.docFg];
+    const rank = { public: 0, tenant: 1, homeowner: 1, board: 2 };
+    const reach = viewer === 'Board' ? 2 : viewer === 'Homeowner' ? 1 : 0;
+    const visible = all.filter((d) => rank[d.tier] <= reach);
+    const TYPES = { PDF: 'PDF', DOC: 'Word document', XLS: 'Spreadsheet', CSV: 'Spreadsheet', TXT: 'Text', MD: 'Text' };
+    const badge = (type) => type === 'PDF' ? [t.pdfBg, t.pdfFg] : (type === 'XLS' || type === 'CSV') ? [t.mapBg, t.mapFg] : [t.docBg, t.docFg];
+    const dateLabel = (d) => d.date || ('Added ' + d.added);
     const q = S.q.trim().toLowerCase();
-    const matchesQ = (d) => !q || (d.title + ' ' + d.cat + ' ' + d.k).toLowerCase().includes(q);
-    const matchesTier = (d) => S.tier === 'All' || (S.tier === 'Homeowners' ? d.member : !d.member);
-    const base = all.filter((d) => matchesQ(d) && matchesTier(d));
+    const matchesQ = (d) => !q || (d.title + ' ' + d.cat + ' ' + d.k + ' ' + d.desc).toLowerCase().includes(q);
+    const base = visible.filter((d) => matchesQ(d));
     let list = base.filter((d) => S.cat === 'All' || d.cat === S.cat);
     list = list.slice().sort((a, b) => S.sort === 'az' ? a.title.localeCompare(b.title) : b.sort - a.sort);
 
     const groupDefs = [
-      { title: 'Rules & governance', items: ['All', 'Governing documents', 'Policies', 'Forms', 'FAQs & how-to'] },
-      { title: 'Money', items: ['Budgets', 'Financial reports', 'Insurance', 'Contracts'] },
-      { title: 'Records', items: ['Meetings', 'Maps & deeds'] }
+      { title: 'Rules & governance', items: ['All', 'Governing Documents', 'Policies', 'Forms', 'FAQs & How-To'] },
+      { title: 'Money', items: ['Budgets', 'Financial Reports', 'Insurance', 'Contracts', 'Legal & Collections'] },
+      { title: 'Records', items: ['Meetings', 'Maps & Deeds'] }
     ];
     const groups = groupDefs.map((g) => ({
       title: g.title,
-      items: g.items.map((c) => {
+      items: g.items.filter((c) => c === 'All' || visible.some((d) => d.cat === c)).map((c) => {
         const on = S.cat === c;
         const count = c === 'All' ? base.length : base.filter((d) => d.cat === c).length;
         return {
@@ -311,27 +310,33 @@ class Component extends DCLogic {
           pick: () => this.setState({ cat: c })
         };
       })
-    }));
+    })).filter((g) => g.items.length > 0);
     const seg = (opts, key) => opts.map(([val, label]) => {
       const on = S[key] === val;
       return { label, on, bg: on ? t.surface : 'transparent', fg: on ? t.ink : t.muted, pick: () => this.setState({ [key]: val }) };
     });
 
+    const tierBadge = (tier) => tier === 'board' ? ['Board', t.docBg, t.docFg] : tier === 'public' ? ['', '', ''] : ['Homeowners', t.accentSoft, t.accentInk];
     const docs = list.map((d) => {
       const [bb, bf] = badge(d.type);
-      const locked = d.member && !signedIn;
+      const [tierLabel, tierBg, tierFg] = tierBadge(d.tier);
       const sel = S.sel === d.id;
-      return { ...d, locked, open: !locked, sel, bg: sel ? t.selBg : 'transparent', badgeBg: locked ? t.accentSoft : bb, badgeFg: locked ? t.accentInk : bf, pick: () => this.setState({ sel: d.id }) };
+      return { ...d, date: dateLabel(d), sel, bg: sel ? t.selBg : 'transparent', badgeBg: bb, badgeFg: bf, hasTier: tierLabel !== '', tierLabel, tierBg, tierFg, pick: () => this.setState({ sel: d.id }) };
     });
-    const selDoc = all.find((d) => d.id === S.sel) || null;
+    const selDoc = visible.find((d) => d.id === S.sel) || null;
     let s = null;
     if (selDoc) {
       const [bb, bf] = badge(selDoc.type);
-      const locked = selDoc.member && !signedIn;
-      s = { ...selDoc, locked, open: !locked, badgeBg: bb, badgeFg: bf,
-        typeLong: selDoc.type === 'XLS' ? 'Spreadsheet' : selDoc.type === 'DOC' ? 'Document' : selDoc.type === 'MAP' ? 'Map (PDF)' : 'PDF',
-        audience: selDoc.member ? 'Homeowners' : 'Everyone' };
+      s = { ...selDoc, date: dateLabel(selDoc), badgeBg: bb, badgeFg: bf, hasDesc: selDoc.desc !== '',
+        typeLong: TYPES[selDoc.type],
+        canOpen: selDoc.type === 'PDF' || selDoc.type === 'TXT' || selDoc.type === 'MD',
+        audience: { public: 'Everyone', homeowner: 'Homeowners', tenant: 'Homeowners and tenants', board: 'Board' }[selDoc.tier] };
     }
+    const notices = {
+      Visitor: ['Homeowners can sign in to see more, including budgets, financial reports and contracts.', 'Sign in'],
+      Unverified: ['Verify your account to see homeowner documents.', 'Verify your property']
+    };
+    const notice = notices[viewer] || null;
     const n = list.length;
     const seasonProp = this.props.season ?? 'auto';
     const season = seasonProp === 'auto' ? this.byDate(new Date(2026, 10, 29)) : seasonProp;
@@ -345,10 +350,10 @@ class Component extends DCLogic {
       q: S.q, hasQ: S.q.length > 0,
       onQ: (e) => this.setState({ q: e.target.value }),
       clearQ: () => this.setState({ q: '' }),
-      clearAll: () => this.setState({ q: '', cat: 'All', tier: 'All' }),
+      clearAll: () => this.setState({ q: '', cat: 'All' }),
       noSubmit: (e) => { if (e && e.preventDefault) e.preventDefault(); },
       groups,
-      tiers: seg([['All', 'All'], ['Public', 'Public'], ['Homeowners', 'Homeowners']], 'tier'),
+      hasNotice: !!notice, notice: notice ? notice[0] : '', noticeLink: notice ? notice[1] : '',
       sorts: seg([['new', 'Newest'], ['az', 'A–Z']], 'sort'),
       docs, empty: n === 0,
       countLabel: n === 1 ? '1 document' : n + ' documents',

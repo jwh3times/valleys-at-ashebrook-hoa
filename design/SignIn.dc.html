@@ -37,7 +37,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 
 <sc-if value="{{isSignIn}}" hint-placeholder-val="{{ true }}">
 <form class="pop" onSubmit="{{noSubmit}}" style="display: flex; flex-direction: column; gap: 18px">
-<div><h1 class="disp" style="margin: 0; font-size: 36px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05">Welcome back</h1><p class="t" style="margin: 6px 0 0; color: {{t.body}}">Sign in to see homeowner documents, your lot’s records and open ballots.</p></div>
+<div><h1 class="disp" style="margin: 0; font-size: 36px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05">Welcome back</h1><p class="t" style="margin: 6px 0 0; color: {{t.body}}">{{welcomeLine}}</p></div>
 <button type="button" class="t" style="display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid {{t.line}}; border-radius: 999px; min-height: 52px; font-size: 16px; font-weight: 600; background: {{t.surface}}; color: {{t.ink}}; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 12h8" stroke="currentColor" stroke-width="2"></path></svg>Continue with Google</button>
 <div class="t" style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: {{t.muted}}"><span class="t" style="flex: 1; height: 1px; background: {{t.line}}"></span>or<span class="t" style="flex: 1; height: 1px; background: {{t.line}}"></span></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><label for="si-email" style="font-weight: 600">Email</label><input id="si-email" type="email" autocomplete="email" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 16px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none"></div>
@@ -98,8 +98,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <sc-if value="{{step3}}" hint-placeholder-val="{{ false }}">
 <div class="pop" style="display: flex; flex-direction: column; gap: 18px">
 <div class="t" role="status" style="display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: {{t.primarySoft}}; color: {{t.primary}}; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"></path></svg>Property verified</div>
-<div><h1 class="disp" style="margin: 0; font-size: 34px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05">You’re all set</h1><p class="t" style="margin: 6px 0 0; color: {{t.body}}">Homeowner documents, your lot’s records and any open ballots are now in your account.</p></div>
-<a href="LotRecords.dc.html" class="t" style="text-align: center; text-decoration: none; border-radius: 999px; padding: 15px; font-size: 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}">Go to my lot records</a>
+<div><h1 class="disp" style="margin: 0; font-size: 34px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05">You’re all set</h1><p class="t" style="margin: 6px 0 0; color: {{t.body}}">{{allSetLine}}</p></div>
+<a href="{{doneHref}}" class="t" style="text-align: center; text-decoration: none; border-radius: 999px; padding: 15px; font-size: 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}">{{doneLabel}}</a>
 </div>
 </sc-if>
 </div>
@@ -115,14 +115,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <ul style="position: relative; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; color: {{t.artBody}}">
 <li style="display: flex; gap: 10px"><span aria-hidden="true">—</span>Homeowner pages hold budgets, lot records and ballots, so homeowner access follows the association’s owner records, not the account alone.</li>
 <li style="display: flex; gap: 10px"><span aria-hidden="true">—</span>The code goes only to contact details the association already has. We never ask you to type them in.</li>
-<li style="display: flex; gap: 10px"><span aria-hidden="true">—</span>Renting? Your owner can invite you from their account.</li>
+<sc-if value="{{official}}" hint-placeholder-val="{{ false }}"><li style="display: flex; gap: 10px"><span aria-hidden="true">—</span>Renting? The owner can ask for you to be added as a tenant from their account.</li></sc-if>
 </ul>
 </aside>
 </div>
 <dc-import name="SiteFooter" dark="{{dark}}" hint-size="100%,320px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"official":{"editor":"boolean","default":false},"liveVoting":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1000}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -146,8 +146,18 @@ class Component extends DCLogic {
       return { label, value, on, border: on ? t.primary : t.line, bg: on ? t.primarySoft : t.surface, pick: () => this.setState({ channel: k }) };
     });
     const stop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    // Built from the same items as the home "For homeowners" panel; each item shows only under its page's own test.
+    const official = this.props.official ?? false;
+    const liveVoting = official && (this.props.liveVoting ?? false);
+    const items = ['homeowner documents'].concat(official ? ['your lot’s records', 'proxies'] : []).concat(liveVoting ? ['online ballots'] : []);
+    const join = (xs) => xs.length === 1 ? xs[0] : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     return {
-      t, dark, modes, steps, channels,
+      t, dark, modes, steps, channels, official,
+      welcomeLine: 'Sign in to see ' + join(items) + '.',
+      allSetLine: cap(join(items)) + (items.length === 1 ? ' are' : ' are') + ' now open to you.',
+      doneLabel: official ? 'Go to my lot records' : 'Go to the document library',
+      doneHref: official ? 'LotRecords.dc.html' : 'Documents.dc.html',
       isSignIn: S.mode === 'signin', isCreate: S.mode === 'create',
       step0: S.step === 0, step1: S.step === 1, step2: S.step === 2, step3: S.step === 3,
       sentTo: S.channel === 'phone' ? 'the phone ending in ••55' : 'j•••@example.com',

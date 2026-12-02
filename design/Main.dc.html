@@ -210,7 +210,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <form role="search" onSubmit="{{noSubmit}}" class="t" style="margin: 6px 0 0; display: flex; align-items: center; gap: 8px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; padding: 8px 8px 8px 20px; box-shadow: {{t.shadowPop}}">
 <label for="hero-search" class="sr">Search the site</label>
 <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg>
-<input id="hero-search" type="search" autocomplete="off" value="{{q}}" onChange="{{onQ}}" placeholder="Try “fence”, “budget” or “minutes”" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 17px; color: {{t.ink}}; background: transparent; height: 48px">
+<input id="hero-search" type="search" autocomplete="off" value="{{q}}" onChange="{{onQ}}" placeholder="Try “fence”, “covenants” or “minutes”" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 17px; color: {{t.ink}}; background: transparent; height: 48px">
 <button type="submit" class="t" style="font-weight: 600; font-size: 16px; color: {{t.onPrimary}}; background: {{t.primary}}; border: 0; border-radius: 12px; padding: 0 22px; height: 48px; cursor: pointer">Search</button>
 </form>
 <sc-if value="{{showResults}}" hint-placeholder-val="{{ false }}">
@@ -222,7 +222,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 </a>
 </sc-for>
 <sc-if value="{{noResults}}" hint-placeholder-val="{{ false }}">
-<p style="margin: 0; padding: 14px; color: {{t.muted}}">Nothing matches “{{q}}”. Try a broader word, or <a href="Documents.dc.html" style="color: {{t.primary}}; font-weight: 600">browse all documents</a>.</p>
+<p style="margin: 0; padding: 14px; color: {{t.muted}}">Nothing matches “{{q}}”. Try a broader word, or <a href="Documents.dc.html" style="color: {{t.primary}}; font-weight: 600">browse the document library</a>.<sc-if value="{{signedOut}}" hint-placeholder-val="{{ true }}"> Homeowners can sign in to find more.</sc-if></p>
 </sc-if>
 </div>
 </sc-if>
@@ -255,6 +255,16 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 </div>
 </section>
 
+<!-- Voting-is-open callout: shown only when official mode and live voting are on and this verified homeowner has a ballot still to cast -->
+<sc-if value="{{showCallout}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Voting" style="max-width: 1240px; margin: 0 auto; padding: 40px 32px 0">
+<a href="Vote.dc.html" class="t" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border-radius: 20px; background: {{t.accentSoft}}; color: {{t.accentInk}}; text-decoration: none">
+<span style="display: flex; align-items: center; gap: 14px"><span style="width: 10px; height: 10px; border-radius: 9px; background: {{t.accent}}; box-shadow: 0 0 0 6px {{t.accentRing}}"></span><strong style="font-size: 17px">{{calloutHeadline}}</strong></span>
+<span style="font-weight: 700">{{calloutLink}}</span>
+</a>
+</section>
+</sc-if>
+
 <!-- Announcements + calendar -->
 <section style="max-width: 1240px; margin: 0 auto; padding: 104px 32px 0; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
 <div style="flex: 999 1 600px; min-width: 0">
@@ -263,7 +273,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <p style="margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.primary}}">What’s new</p>
 <h2 class="disp" style="margin: 0; font-size: 42px; font-weight: 750; letter-spacing: -0.035em; line-height: 1">Announcements</h2>
 </div>
-<a href="#" style="font-size: 15px; font-weight: 600; color: {{t.primary}}; text-decoration: none; padding: 12px 0">View all</a>
+<a href="#" style="font-size: 15px; font-weight: 600; color: {{t.primary}}; text-decoration: none; padding: 12px 0">See all</a>
 </div>
 <div role="group" aria-label="Filter announcements" class="t" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 999px; background: {{t.surface2}}; margin-bottom: 18px">
 <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="5">
@@ -278,7 +288,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.08em">{{n.m}}</span>
 </div>
 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
-<span style="align-self: flex-start; font-size: 12px; font-weight: 700; color: {{n.chipFg}}; background: {{n.chipBg}}; padding: 3px 10px; border-radius: 999px">{{n.cat}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: {{t.primary}}; background: {{t.primarySoft}}; padding: 3px 10px; border-radius: 999px">{{n.cat}}</span><sc-if value="{{n.hasTier}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: {{t.accentInk}}; background: {{t.accentSoft}}; padding: 3px 10px; border-radius: 999px">{{n.tierLabel}}</span></sc-if></span>
 <span class="disp" style="font-size: 21px; font-weight: 650; line-height: 1.2; letter-spacing: -0.02em">{{n.title}}</span>
 <span style="font-size: 15px; color: {{t.body}}">{{n.body}}</span>
 </div>
@@ -325,7 +335,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 </div>
 </sc-for>
 <sc-if value="{{noEvents}}" hint-placeholder-val="{{ false }}">
-<p style="margin: 0; font-size: 15px; color: {{t.muted}}">Nothing scheduled. Days with a dot have events.</p>
+<p style="margin: 0; font-size: 15px; color: {{t.muted}}">Nothing scheduled that day. Days with a dot have something on the calendar.</p>
 </sc-if>
 </div>
 </div>
@@ -350,9 +360,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <path d="M0 240 C160 220 320 235 460 245 C530 250 570 240 600 238 V300 H0Z" fill="{{t.onPrimary}}" opacity="0.14"></path>
 </svg>
 <span style="position: relative; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: .85">Start here</span>
-<span class="disp" style="position: relative; font-size: 40px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.02; max-width: 420px">Governing documents</span>
-<span style="position: relative; font-size: 17px; opacity: .88; max-width: 400px">The declaration, bylaws, articles and every recorded amendment — the rules everything else follows.</span>
-<span style="position: relative; margin-top: auto; display: inline-flex; align-items: center; gap: 8px; font-weight: 600">Open the governing documents<svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+<span class="disp" style="position: relative; font-size: 40px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.02; max-width: 420px">Governing Documents</span>
+<span style="position: relative; font-size: 17px; opacity: .88; max-width: 400px">The declaration, bylaws, articles and their amendments: the rules everything else follows.</span>
+<span style="position: relative; margin-top: auto; display: inline-flex; align-items: center; gap: 8px; font-weight: 600">Open Governing Documents<svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
 </a>
 <sc-for list="{{resources}}" as="r" hint-placeholder-count="4">
 <a class="lift" href="Documents.dc.html" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 22px; padding: 26px; text-decoration: none; display: flex; flex-direction: column; gap: 8px; min-height: 172px">
@@ -368,8 +378,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <section style="max-width: 1240px; margin: 0 auto; padding: 112px 32px 0; display: flex; flex-wrap: wrap; gap: 48px">
 <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.primary}}">Common questions</p>
-<h2 class="disp" style="margin: 0; font-size: 52px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">New here, or just looking for something?</h2>
-<p style="margin: 0; font-size: 17px; color: {{t.body}}">The answers neighbors look for most. Still stuck? <a href="#" style="color: {{t.primary}}; font-weight: 600">Send a question</a>.</p>
+<h2 class="disp" style="margin: 0; font-size: 52px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">New here, or looking for something?</h2>
+<p style="margin: 0; font-size: 17px; color: {{t.body}}">Quick answers to what neighbors ask most.</p>
+<p style="margin: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 16px"><a href="#" style="color: {{t.primary}}; font-weight: 600">Send a question</a><a href="Documents.dc.html" style="color: {{t.primary}}; font-weight: 600">More how-to guides in the library</a></p>
 <div style="margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
 <sc-for list="{{gov}}" as="g" hint-placeholder-count="3">
 <a class="lift" href="#" style="background: {{t.surface2}}; border-radius: 18px; padding: 18px 16px; text-decoration: none; display: flex; flex-direction: column; gap: 4px">
@@ -394,6 +405,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 </section>
 
 <!-- Homeowner CTA -->
+<sc-if value="{{signedOut}}" hint-placeholder-val="{{ true }}">
 <section style="max-width: 1240px; margin: 0 auto; padding: 112px 32px 0">
 <div style="position: relative; overflow: hidden; background: {{t.cta}}; color: #FFFFFF; border-radius: 32px; padding: 64px 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px">
 <svg aria-hidden="true" viewBox="0 0 1200 400" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
@@ -406,18 +418,19 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #F2C46B">For homeowners</p>
 <h2 class="disp" style="margin: 0; font-size: 48px; font-weight: 750; letter-spacing: -0.04em; line-height: 1.02; max-width: 620px">Own a home here? There’s more once you sign in.</h2>
 <ul style="margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 16px; color: #E3EEE8">
-<li style="display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m4 9 3 3 7-7" fill="none" stroke="#F2C46B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Members-only documents</li>
-<li style="display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m4 9 3 3 7-7" fill="none" stroke="#F2C46B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Your lot’s records and payments</li>
-<li style="display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m4 9 3 3 7-7" fill="none" stroke="#F2C46B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Proxies and ballots</li>
+<sc-for list="{{perks}}" as="pk" hint-placeholder-count="2">
+<li style="display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m4 9 3 3 7-7" fill="none" stroke="#F2C46B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{pk.label}}</li>
+</sc-for>
 </ul>
 </div>
 <div style="position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 260px">
 <a href="#" style="text-align: center; font-size: 17px; font-weight: 600; color: #10201B; background: #FFFFFF; text-decoration: none; padding: 17px 28px; border-radius: 999px">Create an account</a>
 <a href="#" style="text-align: center; font-size: 17px; font-weight: 600; color: #FFFFFF; border: 1px solid rgba(255,255,255,.4); text-decoration: none; padding: 16px 28px; border-radius: 999px">Sign in</a>
-<p style="margin: 0; font-size: 13px; color: #CFE0D6; max-width: 280px; text-align: center">We check you against the roster with a one-time code sent to the phone or email on file.</p>
+<p style="margin: 0; font-size: 13px; color: #CFE0D6; max-width: 300px; text-align: center">Anyone can create an account. To open homeowner pages, verify your property: we send a one-time code to the phone or email the association has on file.</p>
 </div>
 </div>
 </section>
+</sc-if>
 
 <!-- Footer -->
 <footer class="t" style="margin-top: 112px; border-top: 1px solid {{t.line}}; background: {{t.surface}}">
@@ -437,12 +450,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A3
 </div>
 <div style="max-width: 1240px; margin: 0 auto; padding: 20px 32px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: {{t.muted}}">
 <span>Raleigh, North Carolina</span>
-<span>Made by neighbors, for neighbors</span>
+<sc-if value="{{resident}}" hint-placeholder-val="{{ true }}"><span>Kept by a neighbor, for neighbors.</span></sc-if>
 </div>
 </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"official":{"editor":"boolean","default":false,"section":"Mode"},"dark":{"editor":"boolean","default":false,"section":"Mode"},"season":{"editor":"enum","options":["auto","spring","summer","fall","winter","photo"],"default":"auto","section":"Mode"},"$preview":{"width":1440,"height":4200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"official":{"editor":"boolean","default":false,"section":"Mode"},"liveVoting":{"editor":"boolean","default":false,"section":"Mode"},"viewer":{"editor":"enum","options":["Visitor","Homeowner"],"default":"Visitor","section":"Viewer"},"callout":{"editor":"enum","options":["One election","One motion","Several","Off"],"default":"One election","section":"Viewer"},"dark":{"editor":"boolean","default":false,"section":"Mode"},"season":{"editor":"enum","options":["auto","spring","summer","fall","winter","photo"],"default":"auto","section":"Mode"},"$preview":{"width":1440,"height":4200}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -497,45 +510,57 @@ class Component extends DCLogic {
     const seasonProp = this.props.season ?? 'auto';
     const season = seasonProp === 'auto' ? this.byDate(new Date(2026, 10, 29)) : seasonProp;
 
+    const homeowner = (this.props.viewer ?? 'Visitor') === 'Homeowner';
+    const liveVoting = official && (this.props.liveVoting ?? false);
     const index = [
-      { title: 'Architectural review request form', kind: 'Form', href: 'Documents.dc.html', k: 'fence shed paint exterior architectural' },
-      { title: 'Architectural guidelines', kind: 'Policy', href: 'Documents.dc.html', k: 'fence height color shed rules' },
-      { title: 'Declaration of covenants', kind: 'Governing', href: 'Documents.dc.html', k: 'covenants restrictions rules' },
-      { title: 'Bylaws', kind: 'Governing', href: 'Documents.dc.html', k: 'board election quorum' },
-      { title: 'Draft 2027 operating budget', kind: 'Budget', href: 'Documents.dc.html', k: 'budget dues money' },
-      { title: 'Board meeting minutes — November 2026', kind: 'Minutes', href: 'Documents.dc.html', k: 'minutes meeting board' },
-      { title: 'Board meeting minutes — October 2026', kind: 'Minutes', href: 'Documents.dc.html', k: 'minutes meeting board' },
-      { title: 'Board meeting · Dec 9', kind: 'Event', href: '#', k: 'meeting board calendar' },
-      { title: 'Recorded plat map', kind: 'Map', href: 'Documents.dc.html', k: 'map lot plat deed' }
+      { title: 'Architectural review request form', kind: 'Document', href: 'Documents.dc.html', k: 'fence shed paint exterior architectural forms', mine: false },
+      { title: 'Architectural guidelines', kind: 'Document', href: 'Documents.dc.html', k: 'fence height color shed rules policies', mine: false },
+      { title: 'Declaration of covenants, conditions and restrictions', kind: 'Document', href: 'Documents.dc.html', k: 'covenants restrictions rules governing', mine: false },
+      { title: 'Bylaws', kind: 'Document', href: 'Documents.dc.html', k: 'board election quorum governing covenants', mine: false },
+      { title: 'Draft 2027 operating budget', kind: 'Document', href: 'Documents.dc.html', k: 'budget dues money', mine: true },
+      { title: 'Board meeting minutes — November 2026', kind: 'Document', href: 'Documents.dc.html', k: 'minutes meeting board', mine: false },
+      { title: 'Board meeting minutes — October 2026', kind: 'Document', href: 'Documents.dc.html', k: 'minutes meeting board', mine: false },
+      { title: 'Board meeting · Dec 9', kind: 'Meeting', href: 'MeetingDetail.dc.html', k: 'meeting board minutes agenda', mine: false },
+      { title: 'Updated architectural request form', kind: 'Announcement', href: '#', k: 'fence forms', mine: false }
     ];
     const q = S.q.trim().toLowerCase();
-    const results = q ? index.filter((i) => (i.title + ' ' + i.kind + ' ' + i.k).toLowerCase().includes(q)).slice(0, 6) : [];
-    const popular = ['Fence', 'Budget', 'Minutes'].map((label) => ({ label, pick: () => this.setState({ q: label }) }));
+    const results = q ? index.filter((i) => (homeowner || !i.mine) && (i.title + ' ' + i.kind + ' ' + i.k).toLowerCase().includes(q)).slice(0, 6) : [];
+    const popular = ['Fence', 'Covenants', 'Minutes'].map((label) => ({ label, pick: () => this.setState({ q: label }) }));
 
     const actions = [
       official ? { title: 'Pay dues', desc: 'Amounts, due dates and ways to pay', icon: 'M3 6h18v13H3zM3 10h18M7 15h4', href: '#', warm: true } : { title: 'Announcements', desc: 'The latest from around the neighborhood', icon: 'M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6', href: '#', warm: true },
-      { title: 'Find a document', desc: 'Covenants, policies, forms, minutes', icon: 'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6', href: 'Documents.dc.html' },
-      { title: 'Community calendar', desc: 'Meetings and events, with Meet links', icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', href: '#' },
+      { title: 'Find a document', desc: 'Covenants, policies, forms and minutes', icon: 'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6', href: 'Documents.dc.html' },
+      { title: 'Community calendar', desc: 'Meetings and neighborhood happenings', icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', href: '#' },
       { title: official ? 'Contact the board' : 'Contact', desc: official ? 'Questions go straight to the board' : 'Reach the resident who runs this site', icon: 'M3 5h18v14H3zM3 7l9 6 9-6', href: '#' }
     ].map((a) => ({ ...a, tileBg: a.warm ? t.accentSoft : t.primarySoft, tileFg: a.warm ? t.accentInk : t.primary }));
 
+    // Category is one of the fixed four; the audience is the tier badge, never a category.
     const allNews = [
-      { cat: 'Meetings', d: '18', m: 'Nov', title: 'November board meeting minutes are posted', body: 'Minutes from the November 11 meeting are in the library, with the treasurer’s report.' },
-      { cat: 'Forms', d: '12', m: 'Nov', title: 'Updated architectural request form', body: 'Planning a fence, shed or exterior change? The new form gets your request to the committee complete.' },
-      { cat: 'Homeowners', d: '3', m: 'Nov', title: 'Draft budget open for comment', body: 'Signed-in homeowners can read the draft and send questions before the board votes.' },
-      { cat: 'Community', d: '27', m: 'Oct', title: 'Fall cleanup of the common areas', body: 'Crews will be along the entrance and common-area paths over two mornings.' },
-      { cat: 'Meetings', d: '20', m: 'Oct', title: 'October board meeting minutes are posted', body: 'Approved at the November meeting and now in the document library.' }
+      { cat: 'Meetings', d: '18', m: 'Nov', title: 'November board meeting minutes are posted', body: 'Minutes from the November 11 meeting are in the library, with the treasurer’s report.', tier: 'public' },
+      { cat: 'Forms', d: '12', m: 'Nov', title: 'Updated architectural request form', body: 'Planning a fence, shed or exterior change? The new form gets your request to the committee complete.', tier: 'public' },
+      { cat: 'General', d: '3', m: 'Nov', title: 'Draft budget open for comment', body: 'Read the draft in the library and send questions before the board votes.', tier: 'homeowner' },
+      { cat: 'Community', d: '27', m: 'Oct', title: 'Fall cleanup of the common areas', body: 'Crews will be along the entrance and common-area paths over two mornings.', tier: 'public' },
+      { cat: 'General', d: '21', m: 'Oct', title: '[A general notice]', body: '[Notice text from the board.]', tier: 'public' },
+      { cat: 'Meetings', d: '20', m: 'Oct', title: 'October board meeting minutes are posted', body: 'Approved at the November meeting and now in the document library.', tier: 'public' }
     ];
-    const tabNames = ['All', 'Meetings', 'Forms', 'Homeowners', 'Community'];
+    const readable = allNews.filter((n) => n.tier === 'public' || homeowner);
+    // A tab is hidden when the caller can read nothing in it.
+    const tabNames = ['All', 'Meetings', 'Forms', 'Community', 'General'].filter((c) => c === 'All' || readable.some((n) => n.cat === c));
+    const tab = tabNames.includes(S.tab) ? S.tab : 'All';
     const tabs = tabNames.map((label) => {
-      const on = S.tab === label;
+      const on = tab === label;
       return { label, on, bg: on ? t.surface : 'transparent', fg: on ? t.ink : t.muted, shadow: on ? '0 1px 3px rgba(0,0,0,.12)' : 'none', pick: () => this.setState({ tab: label }) };
     });
-    const news = allNews.filter((n) => S.tab === 'All' || n.cat === S.tab).slice(0, 3).map((n) => ({
-      ...n,
-      chipBg: n.cat === 'Homeowners' ? t.accentSoft : t.primarySoft,
-      chipFg: n.cat === 'Homeowners' ? t.accentInk : t.primary
+    const news = readable.filter((n) => tab === 'All' || n.cat === tab).slice(0, 3).map((n) => ({
+      ...n, hasTier: n.tier !== 'public', tierLabel: 'Homeowners'
     }));
+    const calloutKind = this.props.callout ?? 'One election';
+    const callouts = {
+      'One election': ['Voting is open: 2027 board election', 'Go to your ballot →'],
+      'One motion': ['Voting is open: a motion from the Nov 11 board meeting', 'Go to your ballot →'],
+      'Several': ['Voting is open: an election and a motion', 'Go to your ballots →']
+    };
+    const perks = [{ label: 'Homeowner documents', on: true }, { label: 'Your lot’s records', on: official }, { label: 'Proxies', on: official }, { label: 'Online ballots', on: liveVoting }].filter((x) => x.on);
 
     const months = [{ y: 2026, m: 10 }, { y: 2026, m: 11 }, { y: 2027, m: 0 }];
     const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -576,11 +601,13 @@ class Component extends DCLogic {
     };
 
     const faqDefs = [
-      { q: 'How do I get a homeowner account?', a: 'Choose Create account and enter your address. We match you against the roster and send a one-time code to the phone or email already on file, so only the owner of record can sign up.' },
-      { q: 'Where are the covenants and neighborhood rules?', a: 'In the document library under Governing documents (the declaration, bylaws and amendments) and Policies (architectural guidelines and other rules).' },
-      { q: 'I want to build a fence or paint my house. What do I do?', a: 'Download the architectural review request form, attach your plans, and submit it before you start work. The how-to guide in the library walks through each step.' },
-      { q: 'How can I join a board meeting?', a: 'Every meeting is on the community calendar. Open the event for the agenda and its Google Meet link, or subscribe so meetings appear in your own calendar.' },
-      { q: 'Can I vote online?', a: 'When the board opens an election or motion for online voting, signed-in homeowners see their ballot on the Elections page.' }
+      { q: 'How do I get a homeowner account?', a: 'Choose Create account and sign up with your email. Then verify your property: enter its address and your name as it appears on the deed, and we send a one-time code to a phone or email the association already has on file. Only an owner on record can verify.' },
+      { q: 'Where are the covenants and neighborhood rules?', a: 'In the document library. The declaration, bylaws and amendments are under Governing Documents, and the architectural guidelines and other rules are under Policies.' },
+      { q: 'I want to build a fence or paint my house. What do I do?', a: 'Get architectural approval before any exterior change. The request form is under Forms, and the architectural guidelines under Policies say what needs approval.' },
+      { q: 'How can I attend a board meeting?', a: 'Upcoming meetings are on the calendar and the Meetings page. A meeting’s page has its agenda and, for an online meeting, its Google Meet link. Subscribe to the calendar to get them in your own.' },
+      liveVoting
+        ? { q: 'Can I vote online?', a: 'Yes. When the board opens an election or a motion for online voting, verified owners get a ballot for each of their lots on the Vote page. The Elections page links to it while voting is open.' }
+        : { q: 'Can I vote online?', a: 'Not on this site yet. The board runs elections and member votes, and their results are recorded on the Elections page.' }
     ];
     const faqs = faqDefs.map((f, i) => {
       const open = S.faq === i;
@@ -588,7 +615,11 @@ class Component extends DCLogic {
     });
 
     return {
-      t, dark, light: !dark, official,
+      t: { ...t, accentRing: dark ? 'rgba(242,182,90,.18)' : 'rgba(232,163,61,.22)' }, dark, light: !dark, official, resident: !official,
+      signedOut: !homeowner, perks,
+      showCallout: liveVoting && homeowner && calloutKind !== 'Off',
+      calloutHeadline: (callouts[calloutKind] || callouts['One election'])[0],
+      calloutLink: (callouts[calloutKind] || callouts['One election'])[1],
       p: this.art(season, dark),
       illustrated: season !== 'photo', isPhoto: season === 'photo',
       isSpring: season === 'spring', isFall: season === 'fall', isWinter: season === 'winter',
@@ -598,13 +629,13 @@ class Component extends DCLogic {
       brandTag: official ? 'Homeowners Association' : 'Residents',
       heroLede: official
         ? 'News from the board, the community calendar, governing documents and dues for every homeowner in The Valleys at Ashebrook.'
-        : 'Announcements, the community calendar and neighborhood documents, gathered by residents for residents of The Valleys at Ashebrook.',
+        : 'Announcements, the community calendar and neighborhood documents for The Valleys at Ashebrook, gathered in one place by a neighbor.',
       menu: S.menu, menuRot: S.menu ? 'rotate(180deg)' : 'none',
       toggleMenu: () => this.setState({ menu: !S.menu }),
       gov: [
-        { initial: 'M', title: 'Meetings', desc: 'Agendas before, minutes and recordings after', short: 'Agendas & minutes' },
-        { initial: 'R', title: 'Resolutions', desc: 'Every decision the board has adopted', short: 'Adopted decisions' },
-        { initial: 'E', title: 'Elections', desc: 'Candidates, results and your ballot', short: 'Candidates & results' }
+        { initial: 'M', title: 'Meetings', desc: 'Agendas before, minutes after', short: 'Agendas & minutes' },
+        { initial: 'R', title: 'Resolutions', desc: 'Decisions the board has adopted', short: 'Adopted decisions' },
+        { initial: 'E', title: 'Elections', desc: 'Candidates, results and your lot’s ballot', short: 'Candidates & results' }
       ],
       q: S.q, onQ: (e) => this.setState({ q: e.target.value }),
       noSubmit: (e) => { if (e && e.preventDefault) e.preventDefault(); },
@@ -619,14 +650,14 @@ class Component extends DCLogic {
       selLabel: selInMonth ? names[selParts[1]] + ' ' + selParts[2] : 'Pick a day',
       selEvents, noEvents: selEvents.length === 0,
       resources: [
-        { title: 'Policies & rules', desc: 'Architectural guidelines, parking, pets and yards', icon: 'M6 3h9l3 3v15H6zM9 12h6M9 16h6' },
-        { title: 'Forms & how-to', desc: 'Requests, FAQs and step-by-step guides', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' },
-        { title: 'Budgets & financials', desc: 'Budgets, financial reports and insurance', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
-        { title: 'Maps & deeds', desc: 'Plat maps, common areas and recorded deeds', icon: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14' }
+        { title: 'Policies', desc: 'Architectural guidelines and neighborhood rules', icon: 'M6 3h9l3 3v15H6zM9 12h6M9 16h6' },
+        { title: 'Forms', desc: 'Request forms and applications', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' },
+        { title: 'FAQs & How-To', desc: 'Step-by-step guides', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01' },
+        { title: 'Maps & Deeds', desc: 'Plat maps and recorded deeds', icon: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14' }
       ],
       faqs,
       footerNote: official
-        ? 'The official website of the Valleys at Ashebrook Homeowners Association, Raleigh, North Carolina.'
+        ? 'The official website of Valleys at Ashebrook Homeowners Association, Inc., Raleigh, North Carolina.'
         : 'Not affiliated with, endorsed by, or operated by the Valleys at Ashebrook HOA or its board. An independent site built and maintained by a resident of the neighborhood.',
       footerCols: [
         { title: 'Neighborhood', links: [{ label: 'Announcements' }, { label: 'Calendar' }, { label: 'Documents' }] },

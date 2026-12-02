@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board admin on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+.drawer{animation:slide .24s cubic-bezier(.2,.7,.3,1)}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:none}}
+.fade{animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="t" style="position: relative; width: 390px; height: 1500px; overflow: hidden; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.5">
+
+<header class="t" style="height: 60px; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: {{t.side}}; color: {{t.sideInk}}">
+<button type="button" onClick="{{openMenu}}" aria-label="Open admin sections" aria-expanded="{{menu}}" style="width: 48px; height: 48px; border: 0; background: transparent; color: inherit; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+<span style="flex: 1; display: flex; flex-direction: column; line-height: 1.1"><span class="disp" style="font-weight: 700; font-size: 16px">Board admin</span><span style="font-size: 12px; color: {{t.sideMuted}}">{{activeGroup}}</span></span>
+<button type="button" onClick="{{toggle}}" aria-label="{{themeLabel}}" style="width: 48px; height: 48px; border: 0; background: transparent; color: inherit; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></button>
+</header>
+
+<div class="t" style="padding: 10px 12px; background: {{t.surface}}; border-bottom: 1px solid {{t.line}}">
+<label for="pa-jump" class="sr">Jump to a section or record</label>
+<div class="t" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; background: {{t.surface2}}">
+<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<input id="pa-jump" type="search" placeholder="Jump to a section or record" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 16px; background: transparent; color: {{t.ink}}">
+</div>
+</div>
+
+<main style="padding: 18px 12px 40px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 10px">
+<h1 class="disp" style="margin: 0; font-size: 32px; font-weight: 750; letter-spacing: -0.04em; line-height: 1">{{activeLabel}}</h1>
+<sc-if value="{{isAnn}}" hint-placeholder-val="{{ true }}"><a href="#" class="t" style="flex: 0 0 auto; text-decoration: none; border-radius: 999px; padding: 11px 16px; font-weight: 600; font-size: 14px; background: {{t.primary}}; color: {{t.onPrimary}}">New announcement</a></sc-if>
+</div>
+
+<sc-if value="{{isAnn}}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Visible to" style="display: flex; gap: 6px; overflow-x: auto; margin: 0 -12px; padding: 0 12px; scrollbar-width: none">
+<sc-for list="{{vis}}" as="v" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" class="t" style="flex: 0 0 auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid {{v.border}}; background: {{v.bg}}; color: {{v.fg}}; font-size: 14px; font-weight: 600; cursor: pointer">{{v.label}}</button>
+</sc-for>
+</div>
+<p class="t" style="margin: 0; font-size: 13px; color: {{t.muted}}">The admin table, stacked: the title leads each row, then Status, Category, Visible to and Publish Day, with the row actions last.</p>
+<ul role="list" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<li class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px"><span style="font-weight: 700">{{r.title}}</span><span style="flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: {{r.stBg}}; color: {{r.stFg}}"><span style="width: 6px; height: 6px; border-radius: 9px; background: {{r.stDot}}"></span>{{r.status}}</span></div>
+<dl class="t" style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; color: {{t.muted}}">
+<dt>Category</dt><dd style="margin: 0; text-align: right; color: {{t.body}}">{{r.cat}}</dd>
+<dt>Visible to</dt><dd style="margin: 0; text-align: right; color: {{t.body}}">{{r.tier}}</dd>
+<dt>Publish Day</dt><dd style="margin: 0; text-align: right; color: {{t.body}}">{{r.day}}</dd>
+</dl>
+<div style="display: flex; gap: 8px"><button type="button" aria-label="{{r.editLabel}}" class="t" style="flex: 1; min-height: 44px; border: 1px solid {{t.line}}; border-radius: 12px; background: {{t.surface}}; color: {{t.ink}}; font-weight: 600; cursor: pointer">Edit</button><button type="button" aria-label="{{r.deleteLabel}}" class="t" style="flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: {{t.dangerInk}}; font-weight: 600; cursor: pointer">Delete</button></div>
+</li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{notAnn}}" hint-placeholder-val="{{ false }}">
+<p class="t" style="margin: 0; padding: 20px; border-radius: 16px; border: 1.5px dashed {{t.lineStrong}}; color: {{t.body}}">This panel takes the same phone frame: its title and one primary action, its filters as a chip row, and its table stacked like the rows on Announcements.</p>
+</sc-if>
+</main>
+
+<sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 844px; z-index: 30">
+<button type="button" onClick="{{closeMenu}}" aria-label="Close admin sections" class="fade" style="position: absolute; inset: 0; width: 100%; border: 0; background: rgba(8,16,14,.5); cursor: pointer"></button>
+<nav aria-label="Admin sections" class="drawer t" style="position: absolute; top: 0; left: 0; bottom: 0; width: 310px; overflow-y: auto; background: {{t.side}}; color: {{t.sideInk}}; padding: 12px 12px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 20px 0 50px rgba(0,0,0,.25)">
+<div style="display: flex; align-items: center; justify-content: space-between; padding-left: 6px"><span class="disp" style="font-weight: 700; font-size: 18px">Admin sections</span><button type="button" onClick="{{closeMenu}}" aria-label="Close admin sections" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(255,255,255,.08); color: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button></div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-if value="{{g.hasTitle}}" hint-placeholder-val="{{ true }}"><p style="margin: 0 0 2px; padding: 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.sideMuted}}">{{g.title}}</p></sc-if>
+<sc-for list="{{g.items}}" as="i" hint-placeholder-count="4">
+<button type="button" onClick="{{i.pick}}" aria-current="{{i.current}}" aria-label="{{i.aria}}" style="display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 10px; padding: 0 10px; min-height: 44px; font-size: 15px; font-weight: {{i.weight}}; background: {{i.bg}}; color: {{i.fg}}; cursor: pointer"><span style="flex: 1">{{i.label}}</span><sc-if value="{{i.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 999px; background: #E8A33D; color: #3B2604">{{i.badge}}</span></sc-if></button>
+</sc-for>
+</div>
+</sc-for>
+<a href="Main.dc.html" style="margin-top: auto; padding: 12px 10px; border-radius: 10px; font-weight: 600; text-decoration: none; color: inherit; border: 1px solid rgba(255,255,255,.16); text-align: center">View site</a>
+</nav>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"menuOpen":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, menu: null, section: 'announcements', vis: 'All' };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const menu = S.menu === null ? (this.props.menuOpen ?? true) : S.menu;
+    const t = dark
+      ? { bg: '#0B1513', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', lineStrong: '#3C5249', primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', accent: '#F2B65A', accentSoft: '#3A2C14', accentInk: '#F6D39A', dangerInk: '#F6B5AE', side: '#07100E', sideInk: '#D6E2DC', sideMuted: '#8FA39A', sideActive: '#173A2F' }
+      : { bg: '#F4F3EE', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', lineStrong: '#C9CFC6', primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', accent: '#E8A33D', accentSoft: '#FBEBD2', accentInk: '#7A4A08', dangerInk: '#8C1D17', side: '#10201B', sideInk: '#D6E2DC', sideMuted: '#9FB2A9', sideActive: '#1F5A45' };
+    const defs = [
+      { title: '', items: [['overview', 'Overview']] },
+      { title: 'Content', items: [['announcements', 'Announcements'], ['documents', 'Documents'], ['meetings', 'Meetings'], ['resolutions', 'Resolutions']] },
+      { title: 'Governance', items: [['elections', 'Elections'], ['proxies', 'Proxies'], ['board-service', 'Board service'], ['review', 'Review', '1']] },
+      { title: 'People and access', items: [['party-roster', 'Roster'], ['tenants', 'Tenants', '3'], ['access', 'Access'], ['board', 'Board access']] },
+      { title: 'Lots and money', items: [['lot-records', 'Lot records'], ['compliance', 'Compliance'], ['dues', 'Dues'], ['dues-ledger', 'Dues ledger'], ['payments', 'Payments']] },
+      { title: 'Tools', items: [['assistant', 'Assistant'], ['reports', 'Reports'], ['duplicates', 'Duplicates']] },
+      { title: 'Settings', items: [['site', 'Site Settings']] }
+    ];
+    let activeLabel = 'Announcements', activeGroup = 'Content';
+    const groups = defs.map((g) => ({
+      title: g.title, hasTitle: g.title !== '',
+      items: g.items.map(([key, label, badge]) => {
+        const on = S.section === key;
+        if (on) { activeLabel = label; activeGroup = g.title || 'Board admin'; }
+        return { label, badge: badge || '', hasBadge: !!badge, aria: badge ? label + ', ' + badge + ' open' : label, current: on ? 'page' : 'false', weight: on ? 700 : 500, bg: on ? t.sideActive : 'transparent', fg: on ? '#FFFFFF' : t.sideInk, pick: () => this.setState({ section: key, menu: false }) };
+      })
+    }));
+    const st = (s) => s === 'Published' ? [t.primarySoft, t.primary, t.primary] : s.indexOf('Scheduled') === 0 ? [t.accentSoft, t.accentInk, t.accent] : [t.surface2, t.body, t.muted];
+    const all = [
+      { title: 'Pool closure', status: 'Published', cat: 'General', tier: 'Everyone', day: 'Nov 18' },
+      { title: 'Draft budget open for comment', status: 'Scheduled · Dec 5', cat: 'General', tier: 'Homeowners', day: 'Dec 5' },
+      { title: 'December newsletter', status: 'Draft', cat: '—', tier: '—', day: '—' },
+      { title: 'Executive session schedule', status: 'Published', cat: 'Meetings', tier: 'Board', day: 'Oct 21' }
+    ];
+    const rows = all.filter((r) => S.vis === 'All' || r.tier === S.vis).map((r) => { const [a, b, c] = st(r.status); return { ...r, stBg: a, stFg: b, stDot: c, editLabel: 'Edit announcement: ' + r.title, deleteLabel: 'Delete announcement: ' + r.title }; });
+    const vis = ['All', 'Everyone', 'Homeowners', 'Board'].map((label) => { const on = S.vis === label; return { label, on, bg: on ? t.ink : t.surface, fg: on ? t.bg : t.body, border: on ? t.ink : t.line, pick: () => this.setState({ vis: label }) }; });
+    return {
+      t, groups, rows, vis, menu, activeLabel, activeGroup,
+      isAnn: S.section === 'announcements', notAnn: S.section !== 'announcements',
+      openMenu: () => this.setState({ menu: true }), closeMenu: () => this.setState({ menu: false }),
+      themeLabel: dark ? 'Switch to day' : 'Switch to dusk', toggle: () => this.setState({ dark: !dark })
+    };
+  }
+}
+</script>
+</body>
+</html>

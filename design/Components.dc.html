@@ -23,7 +23,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 </style>
 </helmet>
-<div class="t" style="position: relative; width: 1440px; min-height: 2600px; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55; padding: 56px 72px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 56px">
+<div class="t" style="position: relative; width: 1440px; min-height: 3100px; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55; padding: 56px 72px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 56px">
 
 <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
 <div>
@@ -98,11 +98,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <div class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
 <h2 class="disp" style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Badges and chips</h2>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
-<span class="t" style="font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.primarySoft}}; color: {{t.primary}}">Public</span>
+<span class="t" style="font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.primarySoft}}; color: {{t.primary}}">Everyone</span>
 <span class="t" style="font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.accentSoft}}; color: {{t.accentInk}}">Homeowners</span>
 <span class="t" style="font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.infoSoft}}; color: {{t.info}}">Board</span>
 <span class="t" style="width: 1px; height: 22px; background: {{t.line}}"></span>
 <span class="t" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.surface2}}; color: {{t.body}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{t.muted}}"></span>Draft</span>
+<span class="t" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.accentSoft}}; color: {{t.accentInk}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{t.accent}}"></span>Scheduled · Dec 5</span>
 <span class="t" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.primarySoft}}; color: {{t.primary}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{t.primary}}"></span>Published</span>
 <span class="t" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.accentSoft}}; color: {{t.accentInk}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{t.accent}}"></span>Voting open</span>
 <span class="t" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.surface2}}; color: {{t.body}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{t.ink}}"></span>Closed</span>
@@ -134,14 +135,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <div style="display: flex; flex-direction: column; gap: 8px">
 <label for="c-cat" style="font-size: 15px; font-weight: 600">Category</label>
 <select id="c-cat" class="t" style="font: inherit; font-size: 16px; height: 52px; padding: 0 14px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}">
-<option>Governing documents</option><option>Policies</option><option>Forms</option><option>Meetings</option>
+<option>Governing Documents</option><option>Policies</option><option>Forms</option><option>FAQs &amp; How-To</option><option>Meetings</option><option>Maps &amp; Deeds</option>
 </select>
 <span class="t" style="font-size: 13px; color: {{t.muted}}">Native select, styled. No custom dropdowns.</span>
 </div>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px">
 <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px">
-<legend style="font-size: 15px; font-weight: 600; margin-bottom: 8px">Who can see it</legend>
+<legend style="font-size: 15px; font-weight: 600; margin-bottom: 8px">Visible to</legend>
 <sc-for list="{{tiers}}" as="r" hint-placeholder-count="3">
 <label style="display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer">
 <input type="radio" name="c-tier" checked="{{r.on}}" onChange="{{r.pick}}" style="width: 20px; height: 20px; accent-color: {{t.primary}}">
@@ -150,15 +151,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </sc-for>
 </fieldset>
 <div style="display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 15px; font-weight: 600">Checkbox and switch</span>
+<span style="font-size: 15px; font-weight: 600">Checkbox</span>
 <label style="display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer">
 <input type="checkbox" checked="{{agree}}" onChange="{{toggleAgree}}" style="width: 20px; height: 20px; accent-color: {{t.primary}}">
 <span>Send me announcements by email</span>
 </label>
-<button type="button" role="switch" aria-checked="{{sw}}" onClick="{{toggleSw}}" style="display: flex; align-items: center; gap: 12px; background: transparent; border: 0; padding: 0; color: inherit; cursor: pointer; min-height: 44px; text-align: left">
-<span class="t" style="position: relative; flex: 0 0 48px; height: 28px; border-radius: 99px; background: {{swTrack}}"><span class="t" style="position: absolute; top: 3px; left: {{swKnob}}; width: 22px; height: 22px; border-radius: 99px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s"></span></span>
-<span style="font-size: 16px">Publish immediately</span>
-</button>
+<span style="margin-top: 6px; font-size: 15px; font-weight: 600">Announcement actions, by state</span>
+<sc-for list="{{pubStates}}" as="ps" hint-placeholder-count="3">
+<div class="t" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: {{t.surface2}}">
+<span style="display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{ps.bg}}; color: {{ps.fg}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{ps.dot}}"></span>{{ps.label}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ps.buttons}}" as="b" hint-placeholder-count="3">
+<button type="button" class="t" style="border: {{b.border}}; border-radius: 999px; min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 600; background: {{b.bg}}; color: {{b.fg}}; cursor: pointer">{{b.label}}</button>
+</sc-for>
+</span>
+</div>
+</sc-for>
+<span class="t" style="font-size: 13px; color: {{t.muted}}">These replace a publish switch. Schedule… opens a day picker for a day after today.</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <label for="c-search" style="font-size: 15px; font-weight: 600">Search field</label>
@@ -168,6 +177,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <button type="button" class="t" style="height: 40px; border: 0; border-radius: 10px; padding: 0 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">Search</button>
 </div>
 <span class="t" style="font-size: 13px; color: {{t.muted}}">The search in the hero is this field, enlarged.</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="c-reason" style="font-size: 15px; font-weight: 600">Reason (the owner sees this)</label>
+<textarea id="c-reason" rows="5" maxlength="500" value="{{reason}}" onChange="{{onReason}}" aria-describedby="c-reason-count" class="t" style="font: inherit; font-size: 16px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid {{t.lineStrong}}; background: {{t.surface}}; color: {{t.ink}}; outline: none; resize: vertical; min-height: 120px"></textarea>
+<span id="c-reason-count" class="t" style="font-size: 13px; color: {{t.muted}}; text-align: right">{{reasonCount}} / 500</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px; font-weight: 600">File picker: chosen</span>
+<label for="c-file-a" class="t" style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1.5px solid {{t.primary}}; background: {{t.primarySoft}}; cursor: pointer">
+<input id="c-file-a" type="file" accept="image/jpeg,image/png,image/webp,image/heic" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+<span class="t" style="flex: 0 0 44px; height: 44px; border-radius: 10px; background: {{t.surface}}; color: {{t.primary}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="m21 17-5-5-8 7"></path></svg></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">entrance-sign.jpg</span><span class="t" style="display: block; font-size: 13px; color: {{t.body}}">4.2 MB · 3,024 px wide</span></span>
+<span class="t" style="font-size: 14px; font-weight: 600; color: {{t.primary}}">Change</span>
+</label>
+<span class="t" style="font-size: 13px; color: {{t.muted}}">Hero photo: JPEG, PNG, WebP or HEIC, up to 20 MB, at least 1,200 px wide.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px; font-weight: 600">File picker: upload error</span>
+<label for="c-file-b" class="t" style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1.5px solid {{t.danger}}; background: {{t.surface}}; cursor: pointer">
+<input id="c-file-b" type="file" aria-invalid="true" aria-describedby="c-file-b-err" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+<span class="t" style="flex: 0 0 44px; height: 44px; border-radius: 10px; background: {{t.dangerSoft}}; color: {{t.dangerInk}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"></path></svg></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">sign-closeup.jpg</span><span class="t" style="display: block; font-size: 13px; color: {{t.body}}">900 px wide</span></span>
+<span class="t" style="font-size: 14px; font-weight: 600; color: {{t.primary}}">Choose another</span>
+</label>
+<span id="c-file-b-err" role="alert" class="t" style="font-size: 13px; font-weight: 600; color: {{t.dangerInk}}">This photo is 900 px wide. It needs to be at least 1,200 px. The current photo is unchanged.</span>
 </div>
 </div>
 </section>
@@ -185,7 +222,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <th scope="col" style="padding: 14px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Title</th>
 <th scope="col" style="padding: 14px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Visible to</th>
 <th scope="col" style="padding: 14px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Status</th>
-<th scope="col" style="padding: 14px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Updated</th>
+<th scope="col" style="padding: 14px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Publish Day</th>
 <th scope="col" style="padding: 14px 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: right"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span></th>
 </tr>
 </thead>
@@ -252,7 +289,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":2600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":3100}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -273,37 +310,46 @@ class Component extends DCLogic {
       { name: 'Winter', eyebrow: dark ? '#F29A90' : '#7E211B', c: dark ? ['#0D1317', '#1A2227', '#7B8287', '#D6453B', '#F29A90'] : ['#EEF1F2', '#C9D2D4', '#5E534B', '#B3261E', '#7E211B'] }
     ];
     const seasons = seasonDefs.map((s) => ({ name: s.name, eyebrow: s.eyebrow, c0: s.c[0], c1: s.c[1], c2: s.c[2], c3: s.c[3], c4: s.c[4] }));
-    const chips = ['All', 'Meetings', 'Forms', 'Homeowners'].map((label) => {
+    const chips = ['All', 'Meetings', 'Forms', 'Community', 'General'].map((label) => {
       const on = S.chip === label;
       return { label, on, bg: on ? t.ink : t.surface, fg: on ? t.bg : t.body, border: on ? t.ink : t.line, pick: () => this.setState({ chip: label }) };
     });
-    const tiers = [['public', 'Everyone', 'Shown to visitors and residents'], ['homeowner', 'Homeowners', 'Signed-in, verified owners only'], ['board', 'Board', 'Board admins only']].map(([k, label, hint]) => ({ label, hint, on: S.tier === k, pick: () => this.setState({ tier: k }) }));
+    const tiers = [['public', 'Everyone', 'Anyone, signed in or not'], ['homeowner', 'Homeowners', 'Verified homeowners, signed in'], ['board', 'Board', 'Board admins only']].map(([k, label, hint]) => ({ label, hint, on: S.tier === k, pick: () => this.setState({ tier: k }) }));
+    const stOf = (st) => st === 'Published' ? [t.primarySoft, t.primary, t.primary] : st.indexOf('Scheduled') === 0 ? [t.accentSoft, t.accentInk, t.accent] : [t.surface2, t.body, t.muted];
     const rows = [
-      { title: 'Pool closure', tier: 'Public', status: 'Published', date: 'Nov 18' },
-      { title: 'Draft 2027 budget', tier: 'Homeowners', status: 'Draft', date: 'Nov 3' },
-      { title: 'Executive session notes', tier: 'Board', status: 'Published', date: 'Oct 21' }
+      { title: 'Pool closure', tier: 'Everyone', status: 'Published', date: 'Nov 18' },
+      { title: 'Draft budget open for comment', tier: 'Homeowners', status: 'Scheduled · Dec 5', date: 'Dec 5' },
+      { title: 'December newsletter', tier: '—', status: 'Draft', date: '—' },
+      { title: 'Executive session schedule', tier: 'Board', status: 'Published', date: 'Oct 21' }
     ].map((r) => ({
       ...r,
-      tierBg: r.tier === 'Public' ? t.primarySoft : r.tier === 'Homeowners' ? t.accentSoft : t.infoSoft,
-      tierFg: r.tier === 'Public' ? t.primary : r.tier === 'Homeowners' ? t.accentInk : t.info,
-      dot: r.status === 'Draft' ? t.muted : t.primary,
+      tierBg: r.tier === 'Everyone' ? t.primarySoft : r.tier === 'Homeowners' ? t.accentSoft : r.tier === 'Board' ? t.infoSoft : 'transparent',
+      tierFg: r.tier === 'Everyone' ? t.primary : r.tier === 'Homeowners' ? t.accentInk : r.tier === 'Board' ? t.info : t.muted,
+      dot: stOf(r.status)[2],
       editLabel: 'Edit announcement: ' + r.title,
       deleteLabel: 'Delete announcement: ' + r.title
     }));
+    const btn = (label, kind) => ({ label, bg: kind === 'primary' ? t.primary : t.surface, fg: kind === 'primary' ? t.onPrimary : kind === 'danger' ? t.dangerInk : t.ink, border: kind === 'primary' ? '0' : '1px solid ' + t.line });
+    const pubStates = [
+      ['Draft', [btn('Save draft'), btn('Schedule…'), btn('Publish now', 'primary')]],
+      ['Scheduled · Dec 5', [btn('Save'), btn('Back to draft'), btn('Publish now', 'primary')]],
+      ['Published', [btn('Unpublish', 'danger'), btn('Save', 'primary')]]
+    ].map(([label, buttons]) => { const [bg, fg, dot] = stOf(label); return { label, bg, fg, dot, buttons }; });
     const alerts = [
       { role: 'status', title: 'Saved', body: 'The announcement is published.', bg: t.primarySoft, fg: t.primary, icon: 'M5 12l4 4 10-10' },
       { role: 'status', title: 'Heads up', body: 'Voting opens when the board starts the election.', bg: t.infoSoft, fg: t.info, icon: 'M12 8h.01M11 12h1v5h1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' },
-      { role: 'status', title: 'Homeowners only', body: 'Sign in to see this document.', bg: t.accentSoft, fg: t.accentInk, icon: 'M6 11h12v10H6zM9 11V8a3 3 0 0 1 6 0v3' },
       { role: 'alert', title: 'That didn’t save', body: 'Someone else changed this record. Reload and try again.', bg: t.dangerSoft, fg: t.dangerInk, icon: 'M12 8v5M12 16h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' }
     ];
-    const tabNames = ['Upcoming', 'Past', 'All'];
-    const tabCopy = ['Meetings in the next 90 days.', 'Meetings with minutes posted.', 'Every meeting on record.'];
+    const tabNames = ['Upcoming', 'Held', 'All'];
+    const tabCopy = ['Meetings that haven’t happened yet.', 'Meetings that have taken place, with or without minutes.', 'Every meeting on record.'];
     const tabs = tabNames.map((label, i) => {
       const on = S.tab === i;
       return { label, on, fg: on ? t.ink : t.muted, line: on ? 'inset 0 -2px 0 ' + t.primary : 'none', pick: () => this.setState({ tab: i }) };
     });
     return {
-      t, tokens, seasons, chips, tiers, rows, alerts, tabs, tabBody: tabCopy[S.tab],
+      t, tokens, seasons, chips, tiers, rows, alerts, tabs, tabBody: tabCopy[S.tab], pubStates,
+      reason: S.reason || '', reasonCount: (S.reason || '').length,
+      onReason: (e) => this.setState({ reason: e.target.value }),
       modeLabel: dark ? 'Showing dusk' : 'Showing day',
       toggle: () => this.setState({ dark: !dark }),
       agree: S.agree, toggleAgree: () => this.setState({ agree: !S.agree }),

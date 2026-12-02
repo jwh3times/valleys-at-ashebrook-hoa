@@ -30,7 +30,7 @@ body{margin:0}
 </div>
 <div style="max-width: 1240px; margin: 0 auto; padding: 16px 32px 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: {{f.muted}}; box-sizing: border-box">
 <span>Raleigh, North Carolina</span>
-<span>Kept by neighbors, for neighbors</span>
+<sc-if value="{{resident}}" hint-placeholder-val="{{ true }}"><span>Kept by a neighbor, for neighbors.</span></sc-if>
 </div>
 </footer>
 </x-dc>
@@ -43,9 +43,9 @@ class Component extends DCLogic {
       ? { line: '#2A3D37', surface: '#12201C', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4' }
       : { line: '#E3E5DE', surface: '#FFFFFF', ink: '#10201B', body: '#43534D', muted: '#59695F' };
     return {
-      f,
+      f, resident: !official,
       note: official
-        ? 'The official website of the Valleys at Ashebrook Homeowners Association, Raleigh, North Carolina.'
+        ? 'The official website of Valleys at Ashebrook Homeowners Association, Inc., Raleigh, North Carolina.'
         : 'Not affiliated with, endorsed by, or operated by the Valleys at Ashebrook HOA or its board. An independent site built and maintained by a resident of the neighborhood.',
       cols: [
         { title: 'Neighborhood', links: [{ label: 'Announcements', href: 'Main.dc.html' }, { label: 'Calendar', href: 'Main.dc.html' }, { label: 'Documents', href: 'Documents.dc.html' }] },
