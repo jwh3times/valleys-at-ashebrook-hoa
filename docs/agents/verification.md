@@ -54,8 +54,11 @@ Related:
 
 - **Pages that read `locals.site`** are tested under `test/server`, never `test/unit`:
   `tsconfig.node.json` doesn't load `src/env.d.ts`, so `npm run check` fails there even though the
-  test passes. `console.log` doesn't show in the Workers pool; for a throwaway probe, throw an
-  `Error` holding the report.
+  test passes.
+- **A passing test prints nothing.** Vitest 5's default reporter shows console output only from
+  failing tests (`silent: 'passed-only'`), so a missing log line from a green test is not evidence
+  its code path didn't run. Add `--silent=false` to see it:
+  `npx vitest run --config vitest.workers.config.ts <file> --silent=false`.
 - **Seed every feature flag in `permission-matrix.test.ts`.** A route behind an unseeded flag
   answers 404 before its capability gate, and 404 satisfies both "not 401" and "not 403".
 - **A test that pins a CHECK constraint** should resolve the migration that most recently defines
