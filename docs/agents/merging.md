@@ -76,6 +76,11 @@ extract CodeQL CLI`). One language's job is red, the rollup shows `skipping`, an
   marker, often quoted while describing the stamp commit (#612). Rewriting the message would need a
   force-push: push an empty commit with a clean message instead, and every check runs on the new
   head.
+- **The `CodeQL` rollup stays `queued` after its analyses passed.** Every `Analyze (…)` job is
+  green and the analyses registered with no alerts, but the `CodeQL` check run (from
+  `github-advanced-security`) never completes, so `land` waits on it as pending and the PR shows
+  `UNSTABLE`. On #712 it sat queued for over an hour. One empty commit cleared it: every check,
+  the rollup included, passed on the new head.
 - **A Dependabot PR conflicts after an earlier merge.** If `gh pr update-branch` reports conflicts
   (usually the lockfile), comment `@dependabot rebase` and wait for a new head. Expect that head to
   go unscanned by CodeQL (`ci-and-release.md`).
