@@ -14,6 +14,17 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.12.2] - 2026-12-03
+
+### Changed
+
+- `docs/agents/verification.md` now records three traps in the local `pages` run: a `-g` filter
+  with a space in it splits and matches no tests (#762), so filter on one word; a probe spec under
+  `test/pages/` is skipped unless its name ends `<pass>.spec.ts`; and every run, filtered or not,
+  deletes and rebuilds `.wrangler/pages/`, screenshots included, so copy out any you still need
+  first. It also names the open-menu screenshots the header menus check saves. No change to the
+  site itself.
+
 ## [2.12.1] - 2026-12-03
 
 ### Changed
@@ -6019,7 +6030,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.2...HEAD
+[2.12.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.1...v2.12.2
 [2.12.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.0...v2.12.1
 [2.12.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.106...v2.12.0
 [2.11.106]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.105...v2.11.106
