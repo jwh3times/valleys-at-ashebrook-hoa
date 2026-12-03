@@ -133,9 +133,10 @@ describe('first paint from the color-scheme cookie', () => {
       '/privacy',
       '__Host-color-scheme=dark',
     );
-    const head = html.match(/<head>([\s\S]*?)<\/head>/)![1]!;
-    for (const [tag] of head.matchAll(/<script\b[^>]*>/g)) {
-      expect(tag).toMatch(/type="module"/);
+    const head = html.match(/<head>([\s\S]*?)<\/head>/i)![1]!;
+    // Case-insensitive, as HTML tag names are: a `<SCRIPT>` must not slip by.
+    for (const [tag] of head.matchAll(/<script\b[^>]*>/gi)) {
+      expect(tag).toMatch(/type="module"/i);
     }
   });
 });
