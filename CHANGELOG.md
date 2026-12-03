@@ -14,6 +14,14 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.103] - 2026-12-02
+
+### Changed
+
+- The `pages` check is now required on every pull request to `main`, beside `build` and the
+  changelog check, and `docs/agents/merging.md` lists it. A branch opened before the check existed
+  waits on it until `main` is merged in. No change to the site itself.
+
 ## [2.11.102] - 2026-12-02
 
 ### Added
@@ -5911,7 +5919,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.102...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.103...HEAD
+[2.11.103]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.102...v2.11.103
 [2.11.102]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.101...v2.11.102
 [2.11.101]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.100...v2.11.101
 [2.11.100]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.99...v2.11.100
