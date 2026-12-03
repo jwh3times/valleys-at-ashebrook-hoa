@@ -13,8 +13,9 @@ How the pipeline, versioning and the changelog guard work is in
   Run straight after `gh pr update-branch`, `gh pr checks <n> --watch` watched the old head and
   reported success while the new head's `build` was still queued, and then failed (#572, #576).
 - **`main` is protected by a ruleset**, not by classic branch protection, so
-  `.../branches/main/protection` answers 404. Required: the changelog check, `build`, CodeQL and code
-  quality, with branches up to date. Auto-merge is off. Its one bypass actor is the release GitHub
+  `.../branches/main/protection` answers 404. Required: the changelog check, `build`, `pages` (since
+  2026-12-03, #756), CodeQL and code quality, with branches up to date. A branch from before #756
+  has no `pages` job and waits on it until `main` is merged in. Auto-merge is off. Its one bypass actor is the release GitHub
   App, which pushes `version.yml`'s stamp commit; nobody else bypasses it. To change the ruleset,
   fetch it, edit the `rules` array, and `PUT` the whole ruleset back: a `PUT` replaces it. Keep
   `bypass_actors`, `code_scanning` and `code_quality` exactly as they are.
