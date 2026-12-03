@@ -108,6 +108,14 @@
   color-scheme: dark;
 }
 
+/* Paper is day (#720): a forced dusk is overridden as well as the device. */
+@media print {
+  :root,
+  :root[data-color-scheme] {
+    color-scheme: light;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-fast: 0s;

@@ -43,5 +43,6 @@ const columns = footerColumns(site);
       &copy; {year} {name} &middot; Raleigh, North Carolina
     </span>
     {!site.officialMode && <span>{RESIDENT_TAGLINE}</span>}
+    <slot name="scheme" />
   </div>
 </footer>
