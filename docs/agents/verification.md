@@ -106,9 +106,11 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   scanned as, its passes, and what must show with JavaScript off. `test/unit/pages-routes.test.ts`
   fails when a page file has no entry. The `flags` pass turns on `officialMode`,
   `liveVotingEnabled`, `lotRecordsEnabled` and `tenantAccessEnabled` with an open seeded election.
-- **Checks.** axe on the WCAG 2.2 A/AA tags in day and in dusk (the `__Host-color-scheme=dark`
-  cookie, with a dark device emulated too until #720 makes the server read the cookie), plus home
-  following an emulated dark device with no cookie; `target-size` at 44 px with the spacing
+- **Checks.** axe on the WCAG 2.2 A/AA tags in day and in dusk, both on an emulated light device:
+  dusk is the `__Host-color-scheme=dark` cookie alone, and each page must answer it with
+  `data-color-scheme="dark"` on `<html>` (and carry no attribute in day), or the dusk scan would
+  re-scan day (#720). Home is also scanned following an emulated dark device with no cookie;
+  `target-size` at 44 px with the spacing
   exception off; no running animation after load under reduced motion; no horizontal scroll at
   320 px; and with JavaScript off a 200 and the page's main content. `/admin`'s named exception is
   `ADMIN_NO_JS` in the route list, filled in as each admin surface arrives.

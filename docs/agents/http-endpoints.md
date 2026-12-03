@@ -890,7 +890,7 @@ invalid-invitation` for every unknown, expired, used, superseded or contact-gone
   Nothing is stored in D1. With `Accept: application/json` it answers `204`; otherwise `303` to the
   `return` field, accepted only as a same-origin path (a leading `/`, not `//` or `/\`, and still
   same-origin once resolved, with no `//` left after dot segments are removed), else `/`.
-  Responses are `no-store`. Only `POST` is exported. `test/server/color-scheme-route.test.ts`
+  The `204`, the `303` and the `400` are `no-store`. Only `POST` is exported. `test/server/color-scheme-route.test.ts`
   holds the contract, and walks every module under `api/preferences/` to hold each one to `403`
   for another origin, as the webhook suite does for its folder. Pages read the cookie in
   `BaseLayout` for `data-color-scheme` and `theme-color` (`src/lib/color-scheme.ts`).
