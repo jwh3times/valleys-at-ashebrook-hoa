@@ -148,7 +148,7 @@ src/
     db/               Drizzle schema, client (getDb), migrations/
     roster/           Owner roster helpers
     verification/     One-time code flow
-  styles/             Global CSS
+  styles/             Stylesheets: index.css layers legacy.css under the tokens.css design tokens
 wrangler.toml         Cloudflare bindings (D1, KV, R2, AI)
 drizzle.config.ts     Drizzle ORM config
 src/server/db/migrations/   D1 migration files
