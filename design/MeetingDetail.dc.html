@@ -32,15 +32,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #E8A33D;outline-offset:2p
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 12px; max-width: 760px">
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<span class="t" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.surface2}}; color: {{t.body}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{t.ink}}"></span>Held</span>
-<span class="t" style="font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{t.primarySoft}}; color: {{t.primary}}">Public</span>
+<span class="t" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: {{st.bg}}; color: {{st.fg}}"><span style="width: 7px; height: 7px; border-radius: 9px; background: {{st.dot}}"></span>{{st.label}}</span>
 </div>
 <h1 class="disp" style="margin: 0; font-size: 60px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Board meeting</h1>
 <p class="t" style="margin: 0; font-size: 18px; color: {{t.body}}">Wednesday, November 11, 2026 · 7:00 PM · Google Meet</p>
 </div>
 <div style="display: flex; gap: 10px">
-<a href="#" class="t" style="font-size: 15px; font-weight: 600; text-decoration: none; padding: 13px 20px; border-radius: 999px; border: 1px solid {{t.line}}; background: {{t.surface}}">Previous meeting</a>
-<a href="#" class="t" style="font-size: 15px; font-weight: 600; text-decoration: none; padding: 13px 20px; border-radius: 999px; color: {{t.onPrimary}}; background: {{t.primary}}">Next: Dec 9</a>
+<a href="#" class="t" style="font-size: 15px; font-weight: 600; text-decoration: none; padding: 13px 20px; border-radius: 999px; border: 1px solid {{t.line}}; background: {{t.surface}}">← Previous: Oct 14</a>
+<a href="#" class="t" style="font-size: 15px; font-weight: 600; text-decoration: none; padding: 13px 20px; border-radius: 999px; color: {{t.onPrimary}}; background: {{t.primary}}">Next: Dec 9 →</a>
 </div>
 </div>
 </div>
@@ -106,7 +105,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #E8A33D;outline-offset:2p
 <dt class="t" style="color: {{t.muted}}">Time</dt><dd style="margin: 0; font-weight: 600">7:00–8:15 PM</dd>
 <dt class="t" style="color: {{t.muted}}">Where</dt><dd style="margin: 0; font-weight: 600">Google Meet</dd>
 <dt class="t" style="color: {{t.muted}}">Type</dt><dd style="margin: 0; font-weight: 600">Board meeting</dd>
-<dt class="t" style="color: {{t.muted}}">Minutes</dt><dd style="margin: 0; font-weight: 600">Approved Dec 9</dd>
+<dt class="t" style="color: {{t.muted}}">Minutes</dt><dd style="margin: 0; font-weight: 600">{{st.minutes}}</dd>
 </dl>
 </div>
 <div class="t" style="background: {{t.primarySoft}}; color: {{t.primary}}; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
@@ -118,7 +117,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #E8A33D;outline-offset:2p
 <dc-import name="SiteFooter" dark="{{dark}}" hint-size="100%,320px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"meetingState":{"editor":"enum","options":["Minutes approved","Held","Upcoming"],"default":"Minutes approved"},"$preview":{"width":1440,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -130,6 +129,12 @@ class Component extends DCLogic {
     const t = dark
       ? { bg: '#0B1513', ground: '#0F1B18', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', accentSoft: '#3A2C14', accentInk: '#F6D39A', dangerSoft: '#3B1D1A', dangerInk: '#F6B5AE', danger: '#F2948B' }
       : { bg: '#F6F4EE', ground: '#EEF1EB', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', accentSoft: '#FBEBD2', accentInk: '#7A4A08', dangerSoft: '#FBE7E4', dangerInk: '#8C1D17', danger: '#B3261E' };
+    const ms = this.props.meetingState ?? 'Minutes approved';
+    const st = ms === 'Held'
+      ? { label: 'Held', bg: t.surface2, fg: t.body, dot: t.ink, minutes: 'Not yet approved', minutesDoc: 'Draft · not yet approved' }
+      : ms === 'Upcoming'
+        ? { label: 'Upcoming', bg: t.accentSoft, fg: t.accentInk, dot: '#E8A33D', minutes: '—', minutesDoc: 'After the meeting' }
+        : { label: 'Minutes approved', bg: t.primarySoft, fg: t.primary, dot: t.primary, minutes: 'Approved Dec 9', minutesDoc: 'Approved Dec 9, 2026' };
     const tabs = ['Summary', 'Documents', 'Motions'].map((label, i) => {
       const on = S.tab === i;
       return { label, on, fg: on ? t.ink : t.muted, line: on ? 'inset 0 -2px 0 ' + t.primary : 'none', pick: () => this.setState({ tab: i }) };
@@ -141,10 +146,13 @@ class Component extends DCLogic {
     return {
       t, dark, tabs, motions,
       showSummary: S.tab === 0, showDocs: S.tab === 1, showMotions: S.tab === 2,
+      st,
+      // Meeting Attachment roles: Agenda, Minutes, Treasurer's report, Supporting document. One the caller may not read is left out, never shown locked.
       docs: [
-        { title: 'Agenda', meta: 'Posted Nov 4, 2026' },
-        { title: 'Minutes', meta: 'Approved Dec 9, 2026' },
-        { title: 'Treasurer’s report', meta: 'Attached to the minutes' }
+        { title: 'Agenda', meta: 'Nov 4, 2026' },
+        { title: 'Minutes', meta: st.minutesDoc },
+        { title: 'Treasurer’s report', meta: 'Nov 11, 2026' },
+        { title: 'Supporting document', meta: 'Architectural request form (draft) · Nov 4, 2026' }
       ],
       toggle: () => this.setState({ dark: !dark })
     };

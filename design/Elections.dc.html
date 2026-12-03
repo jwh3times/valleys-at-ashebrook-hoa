@@ -32,7 +32,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #E8A33D;outline-offset:2p
 <div style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
 <nav aria-label="Breadcrumb" class="t" style="font-size: 14px; color: {{t.muted}}"><a href="Main.dc.html" style="font-weight: 600; color: {{t.ink}}">Governance</a> <span aria-hidden="true">/</span> Elections</nav>
 <h1 class="disp" style="margin: 0; font-size: 64px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Elections</h1>
-<p class="t" style="margin: 0; font-size: 18px; color: {{t.body}}">Board elections recorded by the residents association, newest first: candidates, results and turnout. Never how any individual lot voted.</p>
+<p class="t" style="margin: 0; font-size: 18px; color: {{t.body}}">The association’s board elections, newest first: candidates, results and turnout, never how any lot voted.</p>
 </div>
 <div class="t" style="flex: 0 1 380px; display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; border-radius: 18px; background: {{t.surface}}; border: 1px solid {{t.line}}">
 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.primary}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 28px"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"></path><path d="M9 12l2 2 4-4"></path></svg>
@@ -43,10 +43,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #E8A33D;outline-offset:2p
 
 <div style="max-width: 1240px; margin: 0 auto; padding: 32px 32px 96px; display: flex; flex-direction: column; gap: 20px">
 
+<sc-if value="{{showCallout}}" hint-placeholder-val="{{ true }}">
 <a href="Vote.dc.html" class="t" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border-radius: 20px; background: {{t.accentSoft}}; color: {{t.accentInk}}; text-decoration: none">
-<span style="display: flex; align-items: center; gap: 14px"><span style="width: 10px; height: 10px; border-radius: 9px; background: {{t.accent}}; box-shadow: 0 0 0 6px {{t.accentRing}}"></span><span><strong style="display: block; font-size: 17px">Voting is open: 2027 board election</strong><span style="font-size: 14px">Closes Dec 15 · Proposed callout, shown only while an election you can vote in is open</span></span></span>
-<span style="font-weight: 700">Go to your ballot →</span>
+<span style="display: flex; align-items: center; gap: 14px"><span style="width: 10px; height: 10px; border-radius: 9px; background: {{t.accent}}; box-shadow: 0 0 0 6px {{t.accentRing}}"></span><strong style="font-size: 17px">{{calloutHeadline}}</strong></span>
+<span style="font-weight: 700">{{calloutLink}}</span>
 </a>
+</sc-if>
 
 <sc-for list="{{elections}}" as="e" hint-placeholder-count="2">
 <article class="t" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 26px; overflow: hidden">
@@ -95,7 +97,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #E8A33D;outline-offset:2p
 <dc-import name="SiteFooter" dark="{{dark}}" hint-size="100%,320px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"signedIn":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"signedIn":{"editor":"boolean","default":true},"callout":{"editor":"enum","options":["One election","One motion","Several","Off"],"default":"One election"},"$preview":{"width":1440,"height":1900}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -114,7 +116,7 @@ class Component extends DCLogic {
         lots: '[n] of [N] lots', lotsPct: '62%', weight: '[w] of [W]', weightPct: '62%', receiptKind: 'ok', receipt: 'Your ballot for Lot 12 · [Street address] is recorded as returned.' },
       { id: 'e25', title: '2025 board election', meta: 'Held Dec 12, 2024 · 1 seat · Paper ballots', status: 'Closed',
         candidates: [{ name: 'Candidate E', votes: null, won: true }, { name: 'Candidate F', votes: null }],
-        lots: '[n] of [N] lots', lotsPct: '48%', weight: '[w] of [W]', weightPct: '48%', receiptKind: 'missing', receipt: 'No ballot is recorded for Lot 12 · [Street address]. If you returned one, contact the board.' }
+        lots: '[n] of [N] lots', lotsPct: '48%', weight: '[w] of [W]', weightPct: '48%', receiptKind: 'missing', receipt: 'No ballot is recorded for Lot 12 · [Street address]. If you returned one, let us know through the Contact page.' }
     ];
     const elections = defs.map((e) => {
       const max = Math.max(1, ...e.candidates.map((c) => c.votes || 0));
@@ -141,7 +143,15 @@ class Component extends DCLogic {
         })
       };
     });
-    return { t, dark, signedIn, elections, toggle: () => this.setState({ dark: !dark }) };
+    // Shown only when official mode and live voting are on and this verified homeowner has a ballot still to cast. No close date: elections have none.
+    const kind = this.props.callout ?? 'One election';
+    const callouts = {
+      'One election': ['Voting is open: 2027 board election', 'Go to your ballot →'],
+      'One motion': ['Voting is open: a motion from the Nov 11 board meeting', 'Go to your ballot →'],
+      'Several': ['Voting is open: an election and a motion', 'Go to your ballots →']
+    };
+    const co = callouts[kind] || callouts['One election'];
+    return { t, dark, signedIn, elections, showCallout: signedIn && kind !== 'Off', calloutHeadline: co[0], calloutLink: co[1], toggle: () => this.setState({ dark: !dark }) };
   }
 }
 </script>

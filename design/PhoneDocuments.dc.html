@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Document library on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-optical-sizing:auto}
+.t{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+.sheet{animation:up .26s cubic-bezier(.2,.7,.3,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.fade{animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="t" style="position: relative; width: 390px; height: 1900px; overflow: hidden; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.5">
+
+<header class="t" style="height: 64px; padding: 0 8px 0 16px; display: flex; align-items: center; justify-content: space-between; background: {{t.bg}}; border-bottom: 1px solid {{t.line}}">
+<a href="Mobile.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none">
+<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#1F5A45"></rect><circle cx="16" cy="18" r="8" fill="#FFFFFF" opacity="0.4"></circle><circle cx="24" cy="15" r="7" fill="#FFFFFF" opacity="0.6"></circle><circle cx="22" cy="23" r="7" fill="#FFFFFF"></circle><rect x="20.5" y="27" width="3" height="7" rx="1.5" fill="#FFFFFF"></rect><circle cx="29" cy="10" r="3.5" fill="#D2803A"></circle></svg>
+<span class="disp" style="font-weight: 700; font-size: 16px; letter-spacing: -0.02em">The Valleys at Ashebrook</span>
+</a>
+<span style="display: flex; gap: 2px">
+<button type="button" onClick="{{toggle}}" aria-label="{{themeLabel}}" style="width: 48px; height: 48px; border: 0; background: transparent; color: {{t.ink}}; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></button>
+<button type="button" aria-label="Open menu" style="width: 48px; height: 48px; border: 0; background: transparent; color: {{t.ink}}; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M10 17h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+</span>
+</header>
+
+<section class="t" style="padding: 22px 16px 18px; background: {{t.ground}}; border-bottom: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 10px">
+<nav aria-label="Breadcrumb" class="t" style="font-size: 13px; color: {{t.muted}}"><a href="Mobile.dc.html" style="font-weight: 600; color: {{t.ink}}">Home</a> <span aria-hidden="true">/</span> Documents</nav>
+<h1 class="disp" style="margin: 0; font-size: 40px; font-weight: 750; letter-spacing: -0.045em; line-height: 1">Document library</h1>
+<p class="t" style="margin: 0; font-size: 15px; color: {{t.body}}">Governing documents, policies, forms and meeting records in one place.</p>
+<form role="search" onSubmit="{{noSubmit}}" class="t" style="margin: 4px 0 0; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid {{t.line}}; background: {{t.surface}}">
+<label for="pd-q" class="sr">Search documents</label>
+<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="{{t.muted}}" stroke-width="1.8"></circle><path d="m14 14 4 4" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<input id="pd-q" type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Try “fence”, “covenants” or “minutes”" style="flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 16px; background: transparent; color: {{t.ink}}">
+</form>
+</section>
+
+<div style="padding: 14px 16px 0; display: flex; align-items: center; gap: 8px">
+<button type="button" onClick="{{openSheet}}" aria-haspopup="dialog" class="t" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid {{t.line}}; background: {{t.surface}}; color: {{t.ink}}; font-weight: 600; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg>Filters<sc-if value="{{hasCat}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; padding: 0 7px; border-radius: 999px; background: {{t.primary}}; color: {{t.onPrimary}}">1</span></sc-if></button>
+<sc-if value="{{hasCat}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{clearCat}}" aria-label="{{clearCatLabel}}" class="t" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: {{t.primarySoft}}; color: {{t.primary}}; font-weight: 600; cursor: pointer">{{cat}}<svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</sc-if>
+<span class="t" style="margin-left: auto; font-size: 14px; color: {{t.muted}}">{{countLabel}}</span>
+</div>
+
+<sc-if value="{{hasNotice}}" hint-placeholder-val="{{ true }}">
+<p class="t" style="margin: 12px 16px 0; padding: 12px 14px; border-radius: 14px; background: {{t.surface2}}; color: {{t.body}}; font-size: 14px">{{notice}} <a href="SignIn.dc.html" class="t" style="font-weight: 600; color: {{t.primary}}">{{noticeLink}}</a></p>
+</sc-if>
+
+<div class="t" style="margin: 12px 16px 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 18px; overflow: hidden">
+<sc-for list="{{docs}}" as="d" hint-placeholder-count="6">
+<button type="button" onClick="{{d.pick}}" aria-haspopup="dialog" class="t" style="width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; border-top: 1px solid {{d.line}}; padding: 14px; background: transparent; color: {{t.ink}}; cursor: pointer">
+<span style="flex: 0 0 38px; height: 46px; border-radius: 8px; background: {{d.badgeBg}}; color: {{d.badgeFg}}; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800">{{d.type}}</span>
+<span style="flex: 1; min-width: 0"><span class="disp" style="display: block; font-size: 16px; font-weight: 650; line-height: 1.25">{{d.title}}</span><span class="t" style="display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 3px; font-size: 13px; color: {{t.muted}}">{{d.cat}} · {{d.date}}<sc-if value="{{d.hasTier}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 0 7px; border-radius: 999px; background: {{d.tierBg}}; color: {{d.tierFg}}">{{d.tierLabel}}</span></sc-if></span></span>
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="{{t.muted}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p class="t" style="margin: 0; padding: 28px 16px; text-align: center; color: {{t.muted}}">No documents match. Try a different word, or clear the filters.</p></sc-if>
+</div>
+
+<!-- Filters sheet: the desktop sidebar's categories and the sort, on a phone -->
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 844px; z-index: 30">
+<button type="button" onClick="{{closeSheet}}" aria-label="Close filters" class="fade" style="position: absolute; inset: 0; width: 100%; border: 0; background: rgba(8,16,14,.5); cursor: pointer"></button>
+<div role="dialog" aria-modal="true" aria-labelledby="sh-h" class="sheet t" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 720px; overflow-y: auto; background: {{t.surface}}; border-radius: 24px 24px 0 0; padding: 10px 16px 20px; box-shadow: 0 -20px 50px rgba(0,0,0,.25)">
+<div class="t" style="width: 40px; height: 5px; border-radius: 9px; background: {{t.line}}; margin: 0 auto 10px"></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 id="sh-h" class="disp" style="margin: 0; font-size: 22px; font-weight: 700">Filters</h2><button type="button" onClick="{{clearCat}}" class="t" style="border: 0; background: transparent; color: {{t.primary}}; font-weight: 600; min-height: 44px; cursor: pointer">Clear</button></div>
+<fieldset style="border: 0; margin: 8px 0 0; padding: 0">
+<legend style="font-weight: 700; margin-bottom: 6px">Sort</legend>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{sorts}}" as="s" hint-placeholder-count="2"><label class="t" style="flex: 1; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{s.border}}; background: {{s.bg}}; cursor: pointer"><input type="radio" name="pd-sort" checked="{{s.on}}" onChange="{{s.pick}}" style="width: 18px; height: 18px; accent-color: {{t.primary}}">{{s.label}}</label></sc-for>
+</div>
+</fieldset>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<fieldset style="border: 0; margin: 16px 0 0; padding: 0">
+<legend class="t" style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.muted}}; margin-bottom: 4px">{{g.title}}</legend>
+<sc-for list="{{g.items}}" as="c" hint-placeholder-count="4">
+<label class="t" style="display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid {{t.line}}; cursor: pointer"><input type="radio" name="pd-cat" checked="{{c.on}}" onChange="{{c.pick}}" style="width: 18px; height: 18px; accent-color: {{t.primary}}"><span style="flex: 1">{{c.label}}</span><span class="t" style="font-size: 13px; color: {{t.muted}}">{{c.count}}</span></label>
+</sc-for>
+</fieldset>
+</sc-for>
+<button type="button" onClick="{{closeSheet}}" class="t" style="margin-top: 18px; width: 100%; border: 0; border-radius: 999px; min-height: 52px; font-size: 16px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}; cursor: pointer">{{showLabel}}</button>
+</div>
+</div>
+</sc-if>
+
+<!-- Preview: full screen on a phone -->
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-labelledby="pv-h" class="sheet t" style="position: absolute; left: 0; right: 0; top: 0; height: 844px; z-index: 40; background: {{t.surface}}; display: flex; flex-direction: column">
+<div class="t" style="height: 60px; display: flex; align-items: center; padding: 0 8px; border-bottom: 1px solid {{t.line}}"><button type="button" onClick="{{closePreview}}" class="t" style="display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: {{t.ink}}; min-height: 44px; padding: 0 10px; font-weight: 600; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Back to the list</button></div>
+<div style="padding: 20px 16px; display: flex; flex-direction: column; gap: 14px">
+<span class="t" style="align-self: flex-start; font-size: 12px; font-weight: 700; color: {{t.primary}}; background: {{t.primarySoft}}; padding: 3px 10px; border-radius: 999px">{{s.cat}}</span>
+<h2 id="pv-h" class="disp" style="margin: 0; font-size: 28px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.1">{{s.title}}</h2>
+<sc-if value="{{s.hasDesc}}" hint-placeholder-val="{{ true }}"><p class="t" style="margin: 0; color: {{t.body}}">{{s.desc}}</p></sc-if>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 15px">
+<dt class="t" style="color: {{t.muted}}">Date</dt><dd style="margin: 0; font-weight: 600">{{s.date}}</dd>
+<dt class="t" style="color: {{t.muted}}">Format</dt><dd style="margin: 0; font-weight: 600">{{s.typeLong}}</dd>
+<dt class="t" style="color: {{t.muted}}">Visible to</dt><dd style="margin: 0; font-weight: 600">{{s.audience}}</dd>
+</dl>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px">
+<sc-if value="{{s.canOpen}}" hint-placeholder-val="{{ true }}"><a href="#" class="t" style="text-align: center; text-decoration: none; border-radius: 999px; padding: 15px; font-weight: 600; background: {{t.primary}}; color: {{t.onPrimary}}">Open</a></sc-if>
+<a href="#" class="t" style="text-align: center; text-decoration: none; border-radius: 999px; padding: 14px; font-weight: 600; border: 1px solid {{t.line}}">Download</a>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"viewer":{"editor":"enum","options":["Visitor","Unverified","Homeowner","Board"],"default":"Visitor"},"$preview":{"width":390,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, q: '', cat: 'All', sort: 'new', sheet: false, sel: null };
+  }
+  renderVals() {
+    const S = this.state;
+    const dark = S.dark === null ? (this.props.dark ?? false) : S.dark;
+    const viewer = this.props.viewer ?? 'Visitor';
+    const t = dark
+      ? { bg: '#0B1513', ground: '#0F1B18', surface: '#12201C', surface2: '#1A2C27', ink: '#EDF3EF', body: '#B9C8C1', muted: '#9AABA4', line: '#2A3D37', primary: '#7CCBA4', primarySoft: '#173A2F', onPrimary: '#0B1513', accentSoft: '#3A2C14', accentInk: '#F6D39A', pdfBg: '#3B1D1A', pdfFg: '#F3B2A8', xlsBg: '#16303F', xlsFg: '#9CCDE0', docBg: '#1E2A3E', docFg: '#AFC3E6' }
+      : { bg: '#F6F4EE', ground: '#EEF1EB', surface: '#FFFFFF', surface2: '#EEF1EB', ink: '#10201B', body: '#43534D', muted: '#59695F', line: '#E3E5DE', primary: '#1F5A45', primarySoft: '#E1EEE7', onPrimary: '#FFFFFF', accentSoft: '#FBEBD2', accentInk: '#7A4A08', pdfBg: '#FBE7E4', pdfFg: '#9B2C20', xlsBg: '#E2EEF3', xlsFg: '#1F5F7A', docBg: '#E6ECF7', docFg: '#2B4C8C' };
+    const all = [
+      { id: 'arform', title: 'Architectural review request form', cat: 'Forms', type: 'DOC', sort: 20261201, date: 'Dec 1, 2026', tier: 'public', desc: 'Submit before any fence, shed, paint or other exterior change.' },
+      { id: 'min11', title: 'Board meeting minutes — November 2026', cat: 'Meetings', type: 'PDF', sort: 20261111, date: 'Nov 11, 2026', tier: 'public', desc: 'Approved minutes from the November 11 board meeting.' },
+      { id: 'budget27', title: 'Draft 2027 operating budget', cat: 'Budgets', type: 'XLS', sort: 20270101, date: 'Jan 1, 2027', tier: 'homeowner', desc: 'The board’s proposed budget for next year.' },
+      { id: 'guide', title: 'Architectural guidelines', cat: 'Policies', type: 'PDF', sort: 20260601, date: 'Jun 1, 2026', tier: 'tenant', desc: 'What needs approval, and the standards for fences, colors, sheds and landscaping.' },
+      { id: 'coll', title: 'Collections status report', cat: 'Legal & Collections', type: 'TXT', sort: 20261120, date: 'Nov 20, 2026', tier: 'board', desc: '' },
+      { id: 'ccr', title: 'Declaration of covenants, conditions and restrictions', cat: 'Governing Documents', type: 'PDF', sort: 20040312, date: 'Mar 12, 2004', tier: 'public', desc: 'The recorded declaration that sets the neighborhood’s rules.' },
+      { id: 'plat', title: 'Recorded plat map', cat: 'Maps & Deeds', type: 'PDF', sort: 20030000, date: '2003', tier: 'public', desc: '' },
+      { id: 'pool', title: 'Pool rules (scanned)', cat: 'Policies', type: 'PDF', sort: 0, date: 'Added Nov 20, 2026', tier: 'public', desc: '' }
+    ];
+    const rank = { public: 0, tenant: 1, homeowner: 1, board: 2 };
+    const reach = viewer === 'Board' ? 2 : viewer === 'Homeowner' ? 1 : 0;
+    const visible = all.filter((d) => rank[d.tier] <= reach);
+    const q = S.q.trim().toLowerCase();
+    const base = visible.filter((d) => !q || (d.title + ' ' + d.cat + ' ' + d.desc).toLowerCase().includes(q));
+    let list = base.filter((d) => S.cat === 'All' || d.cat === S.cat);
+    list = list.slice().sort((a, b) => S.sort === 'az' ? a.title.localeCompare(b.title) : b.sort - a.sort);
+    const TYPES = { PDF: 'PDF', DOC: 'Word document', XLS: 'Spreadsheet', CSV: 'Spreadsheet', TXT: 'Text', MD: 'Text' };
+    const badge = (ty) => ty === 'PDF' ? [t.pdfBg, t.pdfFg] : (ty === 'XLS' || ty === 'CSV') ? [t.xlsBg, t.xlsFg] : [t.docBg, t.docFg];
+    const docs = list.map((d, i) => {
+      const [bb, bf] = badge(d.type);
+      const above = d.tier !== 'public';
+      return { ...d, badgeBg: bb, badgeFg: bf, line: i === 0 ? 'transparent' : t.line, hasTier: above, tierLabel: d.tier === 'board' ? 'Board' : 'Homeowners', tierBg: d.tier === 'board' ? t.docBg : t.accentSoft, tierFg: d.tier === 'board' ? t.docFg : t.accentInk, pick: () => this.setState({ sel: d.id }) };
+    });
+    const groupDefs = [
+      { title: 'Rules & governance', items: ['All', 'Governing Documents', 'Policies', 'Forms'] },
+      { title: 'Money', items: ['Budgets', 'Legal & Collections'] },
+      { title: 'Records', items: ['Meetings', 'Maps & Deeds'] }
+    ];
+    const groups = groupDefs.map((g) => ({
+      title: g.title,
+      items: g.items.filter((c) => c === 'All' || visible.some((d) => d.cat === c)).map((c) => ({
+        label: c === 'All' ? 'All documents' : c, on: S.cat === c,
+        count: c === 'All' ? base.length : base.filter((d) => d.cat === c).length,
+        pick: () => this.setState({ cat: c })
+      }))
+    })).filter((g) => g.items.length > 0);
+    const sorts = [['new', 'Newest'], ['az', 'A–Z']].map(([k, label]) => { const on = S.sort === k; return { label, on, border: on ? t.primary : t.line, bg: on ? t.primarySoft : t.surface, pick: () => this.setState({ sort: k }) }; });
+    const selDoc = visible.find((d) => d.id === S.sel);
+    const notices = { Visitor: ['Homeowners can sign in to see more, including budgets, financial reports and contracts.', 'Sign in'], Unverified: ['Verify your account to see homeowner documents.', 'Verify your property'] };
+    const notice = notices[viewer] || null;
+    const n = list.length;
+    return {
+      t, docs, groups, sorts, empty: n === 0,
+      q: S.q, onQ: (e) => this.setState({ q: e.target.value }), noSubmit: (e) => { if (e && e.preventDefault) e.preventDefault(); },
+      countLabel: n === 1 ? '1 document' : n + ' documents',
+      showLabel: n === 1 ? 'Show 1 document' : 'Show ' + n + ' documents',
+      hasCat: S.cat !== 'All', cat: S.cat, clearCatLabel: 'Remove filter: ' + S.cat, clearCat: () => this.setState({ cat: 'All' }),
+      sheet: S.sheet, openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),
+      hasNotice: !!notice, notice: notice ? notice[0] : '', noticeLink: notice ? notice[1] : '',
+      hasSel: !!selDoc, closePreview: () => this.setState({ sel: null }),
+      s: selDoc ? { ...selDoc, hasDesc: selDoc.desc !== '', typeLong: TYPES[selDoc.type], canOpen: ['PDF', 'TXT', 'MD'].indexOf(selDoc.type) !== -1, audience: { public: 'Everyone', homeowner: 'Homeowners', tenant: 'Homeowners and tenants', board: 'Board' }[selDoc.tier] } : {},
+      themeLabel: dark ? 'Switch to day' : 'Switch to dusk', toggle: () => this.setState({ dark: !dark })
+    };
+  }
+}
+</script>
+</body>
+</html>

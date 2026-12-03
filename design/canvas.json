@@ -9,18 +9,24 @@
     "Mobile.dc.html": { "x": 1520, "y": 0, "w": 390, "h": 2600, "title": "Home — phone", "is_interactive": true },
     "Documents.dc.html": { "x": 1990, "y": 0, "w": 1440, "h": 1720, "title": "Documents library", "expand": "fill", "is_interactive": true },
     "HeroSeasons.dc.html": { "x": 0, "y": 4740, "w": 1440, "h": 820, "title": "Hero — City of Oaks through the seasons", "is_interactive": true },
-    "Components.dc.html": { "x": 0, "y": 6100, "w": 1440, "h": 2600, "title": "Component sheet", "is_interactive": true },
+    "Components.dc.html": { "x": 0, "y": 6100, "w": 1440, "h": 3100, "title": "Component sheet", "is_interactive": true },
     "SiteHeader.dc.html": { "x": 1520, "y": 6100, "w": 1440, "h": 76, "title": "Shared: site header" },
     "SiteFooter.dc.html": { "x": 1520, "y": 6296, "w": 1440, "h": 320, "title": "Shared: site footer" },
-    "MeetingDetail.dc.html": { "x": 0, "y": 9420, "w": 1440, "h": 1800, "title": "Template — Detail (meeting)", "expand": "fill", "is_interactive": true },
-    "SignIn.dc.html": { "x": 1520, "y": 9420, "w": 1440, "h": 1000, "title": "Template — Form (sign in and verify)", "expand": "fill", "is_interactive": true },
-    "LotRecords.dc.html": { "x": 3040, "y": 9420, "w": 1440, "h": 2000, "title": "Template — Member dashboard (lot records)", "expand": "fill", "is_interactive": true },
-    "Privacy.dc.html": { "x": 4560, "y": 9420, "w": 1440, "h": 2000, "title": "Template — Long text (privacy)", "expand": "fill", "is_interactive": true },
-    "Elections.dc.html": { "x": 0, "y": 12140, "w": 1440, "h": 1900, "title": "Elections", "expand": "fill", "is_interactive": true },
-    "Vote.dc.html": { "x": 1520, "y": 12140, "w": 1440, "h": 1500, "title": "Vote — open ballots", "expand": "fill", "is_interactive": true },
-    "Admin.dc.html": { "x": 3040, "y": 12140, "w": 1440, "h": 1100, "title": "Board admin", "expand": "fill", "is_interactive": true }
+    "MeetingDetail.dc.html": { "x": 0, "y": 10020, "w": 1440, "h": 1800, "title": "Template — Detail (meeting)", "expand": "fill", "is_interactive": true },
+    "SignIn.dc.html": { "x": 1520, "y": 10020, "w": 1440, "h": 1000, "title": "Template — Form (sign in and verify)", "expand": "fill", "is_interactive": true },
+    "LotRecords.dc.html": { "x": 3040, "y": 10020, "w": 1440, "h": 2000, "title": "Template — Member dashboard (lot records)", "expand": "fill", "is_interactive": true },
+    "Privacy.dc.html": { "x": 4560, "y": 10020, "w": 1440, "h": 2000, "title": "Template — Long text (privacy)", "expand": "fill", "is_interactive": true },
+    "Elections.dc.html": { "x": 0, "y": 12740, "w": 1440, "h": 1900, "title": "Elections", "expand": "fill", "is_interactive": true },
+    "Vote.dc.html": { "x": 1520, "y": 12740, "w": 1440, "h": 1500, "title": "Vote — open ballots", "expand": "fill", "is_interactive": true },
+    "Admin.dc.html": { "x": 3040, "y": 12740, "w": 1440, "h": 1100, "title": "Board admin — Overview and Announcements", "expand": "fill", "is_interactive": true },
+    "AdminTenants.dc.html": { "x": 4560, "y": 12740, "w": 1440, "h": 1300, "title": "Board admin — Tenancy Requests (card queue)", "expand": "fill", "is_interactive": true },
+    "AdminRoster.dc.html": { "x": 6080, "y": 12740, "w": 1440, "h": 1500, "title": "Board admin — Roster and ownership transfer", "expand": "fill", "is_interactive": true },
+    "AdminAssistant.dc.html": { "x": 7600, "y": 12740, "w": 1440, "h": 1200, "title": "Board admin — Document Assistant", "expand": "fill", "is_interactive": true },
+    "PhoneDocuments.dc.html": { "x": 0, "y": 15360, "w": 390, "h": 1900, "title": "Phone — Documents library", "is_interactive": true },
+    "PhoneLotRecords.dc.html": { "x": 470, "y": 15360, "w": 390, "h": 2100, "title": "Phone — Lot records", "is_interactive": true },
+    "PhoneAdmin.dc.html": { "x": 940, "y": 15360, "w": 390, "h": 1500, "title": "Phone — Admin shell", "is_interactive": true }
   },
-  "order": ["Main.dc.html", "Mobile.dc.html", "Documents.dc.html", "HeroSeasons.dc.html", "Components.dc.html", "SiteHeader.dc.html", "SiteFooter.dc.html", "MeetingDetail.dc.html", "SignIn.dc.html", "LotRecords.dc.html", "Privacy.dc.html", "Elections.dc.html", "Vote.dc.html", "Admin.dc.html"],
+  "order": ["Main.dc.html", "Mobile.dc.html", "Documents.dc.html", "HeroSeasons.dc.html", "Components.dc.html", "SiteHeader.dc.html", "SiteFooter.dc.html", "MeetingDetail.dc.html", "SignIn.dc.html", "LotRecords.dc.html", "Privacy.dc.html", "Elections.dc.html", "Vote.dc.html", "Admin.dc.html", "AdminTenants.dc.html", "AdminRoster.dc.html", "AdminAssistant.dc.html", "PhoneDocuments.dc.html", "PhoneLotRecords.dc.html", "PhoneAdmin.dc.html"],
   "notes": {
     "seasonsTitle": { "x": 0, "y": 4440, "text": "City of Oaks, through the seasons", "kind": "title1", "maxW": 2960 },
     "seasonsNote": {
@@ -35,17 +41,25 @@
       "y": 4740,
       "w": 680,
       "fill": "orange",
-      "text": "PAGE FILE → TEMPLATE (src/pages/)\n\nHome (seasonal hero): index\nList / library (Documents): documents, announcements, meetings, resolutions\nDetail (Meeting): meetings/[id], lot-records/payments/[id]\nForm (Sign in): login, register, reset-password, verify-property, tenant-invite, contact\nMember dashboard (Lot records): lot-records, account, proxies, tenants, dues\nLong text (Privacy): privacy, about, 404\nElections (own design, uses List + Detail parts): elections\nVote (own design): vote\nCalendar: calendar — List template, month grid from the home calendar widget\nBoard admin (own app shell): admin/index and every panel in src/components/admin/\n\nEvery page uses the shared header and footer and the component sheet. The voting flow and the admin panels are a visual and layout change only: no change to what they read, write or check."
+      "text": "PAGE FILE → TEMPLATE (src/pages/)\n\nHome (seasonal hero): index\nList / library (Documents): documents, announcements, meetings, resolutions\nsearch → List\nDetail (Meeting): meetings/[id], lot-records/payments/[id]\nForm (Sign in): login, register, reset-password, verify-property, tenant-invite, contact\nMember dashboard (Lot records): lot-records, account, proxies, tenants, dues\nLong text (Privacy): privacy, about, 404\nElections (own design, uses List + Detail parts): elections\nVote (own design): vote\nCalendar: calendar — List template, month grid from the home calendar widget\nBoard admin (own app shell): admin/index and every panel in src/components/admin/\n\nEvery page uses the shared header and footer and the component sheet. The voting flow and the admin panels are a visual and layout change only: no change to what they read, write or check."
     },
     "systemTitle": { "x": 0, "y": 5800, "text": "Design system", "kind": "title1", "maxW": 2960 },
-    "templatesTitle": { "x": 0, "y": 9120, "text": "Page templates", "kind": "title1", "maxW": 6000 },
-    "votingTitle": { "x": 0, "y": 11840, "text": "Voting and board admin", "kind": "title1", "maxW": 4480 },
+    "templatesTitle": { "x": 0, "y": 9720, "text": "Page templates", "kind": "title1", "maxW": 6000 },
+    "votingTitle": { "x": 0, "y": 12440, "text": "Voting and board admin", "kind": "title1", "maxW": 9040 },
+    "phoneTitle": { "x": 0, "y": 15060, "text": "Phone views", "kind": "title1", "maxW": 1330 },
+    "phoneNote": {
+      "x": 1410,
+      "y": 15360,
+      "w": 460,
+      "fill": "teal",
+      "text": "Every List page follows the phone Documents library: filters move into a Filters sheet, the preview opens full screen. Every Member dashboard page and every admin table follows phone Lot records: a Data table becomes stacked rows, its identifying column (a description or title, not the date) the row title and the rest label–value pairs, with row actions last. Detail, Form, Long text, Elections and Vote go to one column in source order."
+    },
     "about": {
       "x": 0,
       "y": -420,
       "w": 560,
       "fill": "blue",
-      "text": "Current direction: City of Oaks through the seasons, with day and dusk palettes. The desktop home, phone view and document library all use it. Press Play to use the components; the moon button switches to dusk. Tweaks: Season (auto follows the date) and Dark on all three, Signed in on the library, Official mode on home. All announcements, events and documents are sample content."
+      "text": "Current direction: City of Oaks through the seasons, with day and dusk palettes. Press Play to use the components; the moon button switches to dusk. Tweaks set what a frame shows: Season and Dark everywhere, Official mode and Live voting on home and sign-in, Viewer on home and the library, Callout on home and Elections, Meeting state on the meeting page, Section on the admin shell. All announcements, calendar entries and documents are sample content."
     }
   }
 }
