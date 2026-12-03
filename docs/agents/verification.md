@@ -98,7 +98,11 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   any other host are aborted. The fonts are served from the site (#717), so every machine measures
   the same layout; while the harness let pages fall back to a system font, a page fit 320 px on
   Windows and overflowed on the Linux runner. `--no-build` reuses `dist/`; extra arguments go to
-  Playwright.
+  Playwright. The script re-joins them through a shell, so a `-g` filter with a space in it splits
+  and finds no tests (#762): filter on one word. Each pass runs only the specs whose name ends
+  `<pass>.spec.ts` (`default.spec.ts`, `flags.spec.ts`), per `playwright.config.ts`'s `testMatch`,
+  so a probe spec under `test/pages/` named anything else, such as `zz-probe.spec.ts`, is silently
+  skipped.
 - **Callers** sign in through the real `/api/auth/sign-in/email` with seeded credentials, and their
   access is derived from the seeded roster. The seed writes users and credentials, not sessions:
   sessions live in KV here.
@@ -122,7 +126,9 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 - **Screenshots** of the pages a change touches (every page when shared UI changes) at 1280 and
   390 px in day and dusk land in `.wrangler/pages/screenshots/`, uploaded as the 90-day
   `pages-screenshots` artifact for the PR's Redesign check. `PAGES_SCREENSHOTS=all` takes every
-  page.
+  page. Whenever home is shot, the header menus check also saves each menu open, as
+  `header-menu--<id>--day.png`. Every run, filtered or not, deletes and rebuilds `.wrangler/pages/`
+  first, so copy out any screenshot you still need before the next run.
 - **No retries.** Read a red with `/ci-triage`; never re-run it to green.
 - **The time limit.** One job while it stays under 10 minutes. Past that, split it into parallel
   shards with Playwright's `--shard` rather than dropping scans; a sharded run needs its observed
