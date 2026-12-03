@@ -43,6 +43,18 @@ describe('security headers', () => {
     expect(res.headers.get('content-security-policy-report-only')).toBeNull();
   });
 
+  it('serves fonts and stylesheets from the site only, on public pages and admin', async () => {
+    for (const path of ['/', '/admin']) {
+      const res = await call(path, async () => new Response('ok'));
+      const directives = (res.headers.get('content-security-policy') ?? '')
+        .split(';')
+        .map((d) => d.trim());
+      expect(directives).toContain("font-src 'self'");
+      expect(directives).toContain("style-src 'self' 'unsafe-inline'");
+      expect(directives.join(';')).not.toMatch(/fonts\.(googleapis|gstatic)/);
+    }
+  });
+
   it('authorizes every rendered script under the audited policy with a fresh nonce', async () => {
     const renderPage = async () =>
       new Response(

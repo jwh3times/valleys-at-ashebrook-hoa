@@ -152,7 +152,7 @@ describe('which pages a change screenshots', () => {
     screenshotRoutes(changed, ROUTES).map((r) => r.file);
 
   it('screenshots every page when shared UI changes', () => {
-    expect(files(['src/styles/global.css'])).toHaveLength(ROUTES.length);
+    expect(files(['src/styles/tokens.css'])).toHaveLength(ROUTES.length);
     expect(files(['src/layouts/BaseLayout.astro'])).toHaveLength(ROUTES.length);
     expect(files(['astro.config.mjs'])).toHaveLength(ROUTES.length);
     expect(files(['public/favicon.svg'])).toHaveLength(ROUTES.length);

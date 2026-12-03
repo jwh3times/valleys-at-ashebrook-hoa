@@ -3,7 +3,8 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { siteTitle } from '../lib/site';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
-import '../styles/global.css';
+import { Font } from 'astro:assets';
+import '../styles/index.css';
 
 interface Props {
   title: string;
@@ -33,12 +34,11 @@ const fullTitle = siteTitle(title, site);
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
     <meta name="generator" content={Astro.generator} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="color-scheme" content="light dark" />
+    {/* Served from the site (#717). Only body and display are preloaded. */}
+    <Font cssVariable="--font-instrument" preload />
+    <Font cssVariable="--font-bricolage" preload />
+    <Font cssVariable="--font-jetbrains" />
   </head>
   <body class={bare ? 'body--bare' : undefined}>
     {bare ? (
