@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { VerifyPropertyForm } from '../components/react/AuthForms';
 import { env } from 'cloudflare:workers';
+import Alert from '../components/ui/Alert';
 
 const turnstileSiteKey = env.TURNSTILE_SITE_KEY;
 ---
@@ -39,10 +40,10 @@ const turnstileSiteKey = env.TURNSTILE_SITE_KEY;
         <VerifyPropertyForm client:only="react" />
       </>
     ) : (
-      <div class="form-message form-message--error">
+      <Alert tone="danger">
         Property verification is temporarily unavailable. Please try again
         later.
-      </div>
+      </Alert>
     )}
   </div>
 </BaseLayout>

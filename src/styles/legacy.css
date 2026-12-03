@@ -231,99 +231,7 @@ img {
   color: var(--navy);
 }
 
-/* ---------- Buttons ---------- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 15px;
-  line-height: 1;
-  padding: 13px 24px;
-  border: 1px solid var(--navy);
-  border-radius: var(--radius-sm);
-  background: var(--navy);
-  color: var(--color-on-primary);
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    transform 0.12s ease,
-    background 0.12s ease,
-    box-shadow 0.12s ease;
-}
-
-.btn:hover {
-  background: var(--navy-deep);
-  border-color: var(--navy-deep);
-  color: var(--color-on-primary);
-  transform: translateY(-1px);
-}
-
-.btn:active {
-  transform: translateY(0);
-}
-
-.btn:disabled {
-  opacity: 0.55;
-  cursor: default;
-  transform: none;
-}
-
-.btn--outline {
-  background: transparent;
-  color: var(--navy);
-  border-color: var(--border-input);
-}
-
-.btn--outline:hover {
-  background: var(--tint);
-  color: var(--navy-deep);
-  border-color: var(--border-input);
-}
-
-/* Outline button placed on a navy field. */
-.btn--ghost-light {
-  background: transparent;
-  color: var(--color-on-primary);
-  border-color: var(--color-on-primary);
-}
-
-.btn--ghost-light:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-on-primary);
-  border-color: var(--color-on-primary);
-}
-
-.btn--light {
-  background: var(--color-surface);
-  color: var(--navy);
-  border-color: var(--color-surface);
-}
-
-.btn--light:hover {
-  background: var(--color-surface-raised);
-  color: var(--navy-deep);
-  border-color: var(--color-surface-raised);
-}
-
-.btn--danger {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: var(--color-on-danger);
-}
-
-.btn--danger:hover {
-  background: var(--color-danger-text);
-  border-color: var(--color-danger-text);
-  color: var(--color-on-danger);
-}
-
-.btn--small {
-  padding: 8px 15px;
-  font-size: 13.5px;
-}
+/* Buttons moved to components.css (#718). */
 
 /* ---------- Cards ---------- */
 .card {
@@ -350,56 +258,10 @@ img {
 }
 
 /* ---------- Forms ---------- */
-.field {
-  display: block;
-  margin-bottom: 16px;
-}
-
-.field > label,
-.field-label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-label);
-  margin-bottom: 7px;
-}
-
 input,
 textarea,
 select {
   font-family: var(--font-body);
-}
-
-.field input,
-.field textarea,
-.field select,
-.input {
-  width: 100%;
-  padding: 11px 13px;
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-sm);
-  font-size: 14.5px;
-  color: var(--text);
-  background: var(--color-surface);
-  outline: none;
-  transition:
-    border-color 0.12s ease,
-    box-shadow 0.12s ease;
-}
-
-.field input:focus,
-.field textarea:focus,
-.field select:focus,
-.input:focus {
-  border-color: var(--navy);
-  box-shadow: 0 0 0 3px var(--color-primary-soft);
-}
-
-.field textarea,
-textarea.input {
-  min-height: 130px;
-  resize: vertical;
-  line-height: 1.5;
 }
 
 .honeypot {
@@ -2078,21 +1940,6 @@ body.body--bare {
 .lot-record__asof {
   margin: 4px 0 12px;
   font-size: 13.5px;
-}
-
-/* Payments still in flight, above the Pay action (#544), so nobody pays twice
-   by accident. */
-.lot-record__inflight {
-  margin: 0 0 12px;
-}
-
-.lot-record__inflight p,
-.lot-record__inflight ul {
-  margin: 0;
-}
-
-.lot-record__inflight ul {
-  padding-left: 18px;
 }
 
 /* A ledger row: what it was on the left, the amount and the running balance

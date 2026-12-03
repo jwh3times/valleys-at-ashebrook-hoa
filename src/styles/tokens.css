@@ -23,6 +23,7 @@
      primary       --color-primary          onDanger      --color-on-danger
      primarySoft   --color-primary-soft     onPrimary     --color-on-primary
      (none)        --color-focus
+     (dialog scrim) --color-scrim
 
    Two values differ from the sheet so that non-text contrast reaches 3:1
    (WCAG 1.4.11), as the owner decided on #717: `--color-border-strong`
@@ -56,6 +57,9 @@
   --color-danger-text: light-dark(#8c1d17, #f6b5ae);
   --color-on-danger: light-dark(#ffffff, #2a0c09);
   --color-focus: light-dark(#b07c2e, #f2b65a);
+  /* Behind a modal dialog: the sheet's rgba(8, 16, 14, 0.5) by day, darker
+     at dusk so the page still recedes. Never text, so no contrast pairing. */
+  --color-scrim: light-dark(#08100e80, #000000a6);
 
   /* Radius */
   --radius-sm: 10px;

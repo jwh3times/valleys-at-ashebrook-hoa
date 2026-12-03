@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { useLoginForm } from './useLoginForm';
 import { returnPathAfterSignIn } from '../../lib/return-path';
+import Alert from '../ui/Alert';
 import {
   GoogleSignInButton,
   googleSignInError,
@@ -100,7 +101,9 @@ export function LoginForm({
   const msg = error || info;
   return (
     <form onSubmit={handleSubmit}>
-      {googleEnabled && googleError && <p role="alert">{googleError}</p>}
+      {googleEnabled && googleError && (
+        <Alert tone="danger">{googleError}</Alert>
+      )}
       <input
         type="email"
         value={email}
@@ -201,7 +204,7 @@ export function ResetPasswordForm() {
   if (invalidLink) {
     return (
       <div>
-        <div className="form-message form-message--error">{invalidMessage}</div>
+        <Alert tone="danger">{invalidMessage}</Alert>
         <p>
           <a href="/login">Request a new reset link</a>
         </p>
@@ -212,7 +215,7 @@ export function ResetPasswordForm() {
   if (status === 'success') {
     return (
       <div>
-        <div className="form-message form-message--success">{msg}</div>
+        <Alert tone="success">{msg}</Alert>
         <p>
           <a href="/login">Sign in</a>
         </p>
@@ -223,13 +226,7 @@ export function ResetPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="form-stack">
       {msg && (
-        <div
-          className={`form-message form-message--${
-            status === 'error' ? 'error' : 'success'
-          }`}
-        >
-          {msg}
-        </div>
+        <Alert tone={status === 'error' ? 'danger' : 'success'}>{msg}</Alert>
       )}
       <div className="field">
         <label htmlFor="new-password">New password</label>

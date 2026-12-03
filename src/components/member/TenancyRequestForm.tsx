@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Alert from '../ui/Alert';
 import { CONTACT_INPUT_LIMITS } from '../../lib/types';
 import { useTenancyAction } from './useTenancyAction';
 
@@ -44,11 +45,7 @@ export default function TenancyRequestForm({
       }}
     >
       <h2>Ask the board to approve a tenant</h2>
-      {error && (
-        <div className="form-message form-message--error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <Alert tone="danger">{error}</Alert>}
       {lots.length > 1 && (
         <label>
           Lot

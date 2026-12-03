@@ -1,5 +1,6 @@
 import { formatDate } from '../../lib/format';
 import type { Announcement } from '../../lib/types';
+import StatusBadge from '../ui/StatusBadge';
 
 interface Props {
   /** Announcements to render (read server-side and passed in). */
@@ -29,7 +30,12 @@ export default function AnnouncementsList({
         <article key={a.id} className="ann">
           <div className="ann__date">
             {formatDate(a.date)}
-            {a.pinned && <span className="pinned-badge">Pinned</span>}
+            {a.pinned && (
+              <>
+                {' '}
+                <StatusBadge tone="accent">Pinned</StatusBadge>
+              </>
+            )}
           </div>
           <div>
             <h3 className="ann__title">{a.title}</h3>

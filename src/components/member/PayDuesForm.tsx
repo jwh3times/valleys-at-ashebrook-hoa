@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Alert from '../ui/Alert';
 import { centsAsTypedDollars, parseDollarsToCents } from '../../lib/money';
 import {
   PAYMENT_TOO_LARGE,
@@ -66,11 +67,7 @@ export default function PayDuesForm({ lotId, address, balanceCents }: Props) {
         void pay();
       }}
     >
-      {error && (
-        <div className="form-message form-message--error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <Alert tone="danger">{error}</Alert>}
       <div className="field">
         <label htmlFor={`pay-amount-${lotId}`}>Amount</label>
         <input

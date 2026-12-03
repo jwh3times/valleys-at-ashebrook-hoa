@@ -129,10 +129,13 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 
 ## UI that tests can't see
 
-- **Check every `className` resolves** in a stylesheet under `src/styles/` (today `legacy.css`).
-  A panel once used class names from no stylesheet and would have rendered unstyled. The admin
-  vocabulary is `panel-card`, `field-grid`, `field`, `btn btn--small`, `row-link` and `list-row`;
-  public pages use `page-section`, `page-lead` and their own `*-list` block.
+- **Check every `className` resolves** in a stylesheet under `src/styles/`. A panel once used
+  class names from no stylesheet and would have rendered unstyled. The shared vocabulary is in
+  `components.css` (#718): `btn` and its modifiers, `chip`, `field`, `input`, `check`, `switch`,
+  `file-picker` and `data-table`, plus the classes the `src/components/ui/` wrappers emit (use the
+  wrapper, not its classes). The rest is still `legacy.css`: admin uses `panel-card`, `field-grid`,
+  `row-link` and `list-row`; public pages use `page-section`, `page-lead` and their own `*-list`
+  block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty
   state from the lines that will render.

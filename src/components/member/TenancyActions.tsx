@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Alert from '../ui/Alert';
 import { useTenancyAction } from './useTenancyAction';
 
 // The row actions of one Tenancy or open request on `/tenants` (#294 slices 3
@@ -124,11 +125,7 @@ export default function TenancyActions(props: Props) {
           </button>
         </form>
       )}
-      {error && (
-        <div className="form-message form-message--error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <Alert tone="danger">{error}</Alert>}
     </div>
   );
 }

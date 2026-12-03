@@ -11,6 +11,7 @@ import {
   latestTenancyEndDay,
   tenantAccessVisible,
 } from '../server/roster/tenancy';
+import Alert from '../components/ui/Alert';
 
 /**
  * AN OWNER'S TENANTS (ADR 0028, #294 slice 3; spec decision 3).
@@ -109,11 +110,7 @@ function renewBounds(t: MemberTenancy) {
         on.
       </p>
     )}
-    {done && (
-      <div class="form-message form-message--success" role="status">
-        {done}
-      </div>
-    )}
+    {done && <Alert tone="success">{done}</Alert>}
 
     {lots.map((l) => (
       <section

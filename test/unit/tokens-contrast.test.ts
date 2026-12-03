@@ -12,7 +12,7 @@ type Pair = { day: string; dusk: string };
 function colourTokens(css: string): Map<string, Pair> {
   const tokens = new Map<string, Pair>();
   const pattern =
-    /(--color-[a-z-]+)\s*:\s*light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)/g;
+    /(--color-[a-z-]+)\s*:\s*light-dark\(\s*(#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)\s*,\s*(#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)\s*\)/g;
   for (const [, name, day, dusk] of css.matchAll(pattern)) {
     tokens.set(name, { day, dusk });
   }
@@ -55,6 +55,11 @@ const TEXT: Array<[string, string]> = [
   ['on-danger', 'danger'],
   // legacy.css's dark bands (--on-navy on --navy-deep) until #755 retires it.
   ['on-primary', 'text-strong'],
+  // components.css (#718): a chosen file's name and size on its tint, and a
+  // selected filter chip.
+  ['text-strong', 'primary-soft'],
+  ['text', 'primary-soft'],
+  ['bg', 'text-strong'],
 ];
 
 // Input borders, button fills and the focus ring against what they sit on.
@@ -65,6 +70,12 @@ const NON_TEXT: Array<[string, string]> = [
   // legacy.css's ring on a filled band: --on-navy on --navy and --navy-deep.
   ['on-primary', 'primary'],
   ['on-primary', 'text-strong'],
+  // components.css (#718): the switch's knob on its track, off and on; the
+  // chosen file picker's border against its own tint; the error picker's icon.
+  ['surface', 'border-strong'],
+  ['surface', 'primary'],
+  ['primary', 'primary-soft'],
+  ['danger-text', 'danger-soft'],
 ];
 
 const ALL = [
@@ -89,6 +100,7 @@ const ALL = [
   'danger-text',
   'on-danger',
   'focus',
+  'scrim',
 ];
 
 const tokens = colourTokens(TOKENS);

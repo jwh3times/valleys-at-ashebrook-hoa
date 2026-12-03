@@ -5,6 +5,7 @@ import { NEIGHBORHOOD } from '../lib/site';
 import { env } from 'cloudflare:workers';
 import { fetchResolutionsFor } from '../server/content/reads';
 import { formatDate } from '../lib/format';
+import StatusBadge from '../components/ui/StatusBadge';
 
 // Read tier-filtered, non-draft resolutions server-side (SEO / first paint /
 // no-JS) — fetchResolutionsFor already excludes drafts unconditionally, even
@@ -55,12 +56,18 @@ const toggleLabel = includeHistoric
             )}
 
             {r.status === 'repealed' && (
-              <p class="resolution__status">Repealed</p>
+              <p class="resolution__status">
+                <StatusBadge tone="ended">Repealed</StatusBadge>
+              </p>
             )}
             {r.status === 'superseded' && (
               <p class="resolution__status">
-                Superseded
-                {r.supersededByNumber ? <> by {r.supersededByNumber}</> : null}
+                <StatusBadge tone="ended">
+                  Superseded
+                  {r.supersededByNumber ? (
+                    <> by {r.supersededByNumber}</>
+                  ) : null}
+                </StatusBadge>
               </p>
             )}
 

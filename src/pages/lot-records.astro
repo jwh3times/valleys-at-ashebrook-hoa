@@ -28,6 +28,7 @@ import {
   LOT_VIOLATION_CATEGORY_LABELS,
   LOT_VIOLATION_STATUS_LABELS,
 } from '../lib/lot-records';
+import Alert from '../components/ui/Alert';
 
 /**
  * A LOT'S OWN RECORDS, READ BY THE PEOPLE WHO HOLD IT (ADR 0024, #291 slice 4;
@@ -326,7 +327,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
               )}
             </p>
             {lot.inFlight.length > 0 && (
-              <div class="notice lot-record__inflight">
+              <Alert tone="info">
                 <p>
                   {lot.inFlight.length === 1
                     ? 'A payment is already on its way. You do not need to pay again for it.'
@@ -344,7 +345,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Alert>
             )}
             {payable && (
               <PayDuesForm
