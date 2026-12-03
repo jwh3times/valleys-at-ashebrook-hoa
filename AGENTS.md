@@ -127,6 +127,7 @@ npm run types:worker:check # fail if generated Worker types drifted, enforced by
 npm test                  # jsdom component/unit tests (Vitest)
 npm run test:watch        # Vitest in watch mode
 npm run test:server       # Worker/D1 integration tests (vitest-plugin)
+npm run test:pages        # the `pages` check: Playwright + axe on the built Worker, seeded local D1
 npm run format            # Prettier write
 npm run format:check      # Prettier check, enforced by CI
 npm run lint              # type-aware Oxlint
@@ -170,7 +171,8 @@ npx vitest run --config vitest.workers.config.ts test/server/api.test.ts
 
 There are two on purpose. `tsconfig.json` covers the Astro/Workers app — `src/` and the
 Workers-pool tests in `test/server/` — while `tsconfig.node.json` covers code that never runs on
-Workers (`scripts/`, the jsdom/node tests in `test/unit/`, and root config files). **Each config
+Workers (`scripts/`, the jsdom/node tests in `test/unit/`, the Playwright harness in
+`test/pages/`, and root config files). **Each config
 excludes what the other includes, so adding a new Node-side path means adding it to both.**
 
 `worker-configuration.d.ts` supplies both programs with compatibility-date-aligned Cloudflare
@@ -376,8 +378,15 @@ intentionally static.
   for `test/server/**`; these import `{ env, applyD1Migrations }` from `cloudflare:test` and
   mostly invoke handlers directly.
 
-One suite alone is not the full test suite here: `/implement`'s last run is both, and its typecheck
-is `npm run check`.
+- **`npm run test:pages`** is the required `pages` CI job: Playwright and axe against the built
+  Worker under local `wrangler dev`, for the redesign's quality bar only, never behaviour. Its route
+  list must name every page file, and its known-violations list may only shrink; see
+  [`verification.md`](./docs/agents/verification.md#the-pages-check).
+
+One suite alone is not the full test suite here: `/implement`'s last run is both Vitest suites, and
+its typecheck is `npm run check`. A change to a page or to shared UI (`src/components/`,
+`src/layouts/`, `src/styles/`, `src/lib/`, `public/`, `astro.config.mjs`) also runs
+`npm run test:pages`.
 
 This split matches the type-checking split above: `test/unit/**` is checked by
 `tsconfig.node.json`, while `test/server/**` — which imports `cloudflare:test` — stays in

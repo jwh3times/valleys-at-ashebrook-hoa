@@ -24,4 +24,24 @@ All from the repository root, in the order `.github/workflows/build.yml` runs th
 - `npm run types:worker:check`, fixed by `npm run types:worker` and committing
   `worker-configuration.d.ts`
 
-CI-only: `test:server` (the workerd/Miniflare suite), `build` and `deploy:check`.
+CI-only: `test:server` (the workerd/Miniflare suite), `build` and `deploy:check`, and the `pages`
+job (`npm run test:pages`, about two minutes locally; see
+[verification](./verification.md#the-pages-check)).
+
+## Redesign check
+
+A PR that touches `src/pages`, `src/components`, `src/layouts` or `src/styles` gets a
+**Redesign check** section in its body (#700). `gh` cannot attach images to a PR body, so:
+
+- **Screenshots:** link the `pages` run whose `pages-screenshots` artifact holds the changed pages at
+  1280 and 390 px in day and dusk, and name, for each changed page, the canvas artboard in `design/`
+  it matches.
+- **Checklist:** tick a box only after doing the check in a browser on the changed pages, with one
+  line on how:
+  - [ ] Keyboard: tab through each changed page. Focus is always visible, nothing traps it, and the
+        sticky header never hides it (SC 2.4.7, 2.4.11, 2.1.2).
+  - [ ] Dusk non-text contrast: borders, focus rings and icons reach 3:1 (SC 1.4.11).
+  - [ ] 44 px: list each target under 44 px that falls under one of SC 2.5.5's exceptions
+        (equivalent, inline, user-agent control, essential), or write "none".
+
+The owner reviews the screenshots and the checklist; their "merge it" is the sign-off.

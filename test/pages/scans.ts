@@ -1,0 +1,392 @@
+// The `pages` checks (#716, decided on #700), one Playwright test per route
+// and caller in a settings pass. They hold pages to the redesign's quality
+// bar and never test behaviour:
+//
+// - axe on the WCAG 2.2 A/AA tags, in day and in dusk (the
+//   `__Host-color-scheme=dark` cookie), with `target-size` at 44 px and its
+//   spacing exception off;
+// - no animation still running after load under reduced motion;
+// - no horizontal scroll at 320 px wide;
+// - with JavaScript off, a 200 and the page's main content (plain
+//   Playwright, since axe cannot run without JavaScript), and for `/admin`
+//   the named exception in ADMIN_NO_JS;
+// - screenshots at 1280 and 390 px in day and dusk of the pages a change
+//   touches, for the PR's Redesign check.
+//
+// A finding on the known-violations list is recorded, not failed; anything
+// else fails the test. scripts/test-pages.ts fails the run when a listed
+// finding no longer occurs, so the list only shrinks.
+import AxeBuilder from '@axe-core/playwright';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Page,
+} from '@playwright/test';
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import {
+  MOTION_RULE,
+  NO_JS_RULE,
+  REFLOW_RULE,
+  newFindings,
+  parseKnownList,
+  type Finding,
+} from './findings.ts';
+import {
+  KNOWN_LIST,
+  OBSERVED_DIR,
+  SCREENSHOT_DIR,
+  SCREENSHOT_LIST,
+  authFile,
+} from './harness.ts';
+import {
+  ADMIN_NO_JS,
+  NEEDS_JS_NOTICE,
+  scansFor,
+  type Caller,
+  type Pass,
+  type PageRoute,
+} from './routes.ts';
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+/**
+ * axe's own source, followed by the 44 px configuration: the `target-size`
+ * check's minimum raised from 24 to 44, and the rule's `any` list cut to that
+ * check alone, which drops the `target-offset` spacing exception (SC 2.5.5
+ * has none). The rule is off by default in axe, so it is enabled here too.
+ */
+const AXE_SOURCE =
+  readFileSync(
+    createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
+    'utf8',
+  ) +
+  `
+axe.configure({
+  checks: [{ id: 'target-size', options: { minSize: 44 } }],
+  rules: [{ id: 'target-size', enabled: true, any: ['target-size'] }],
+});
+`;
+
+const KNOWN = parseKnownList(readFileSync(KNOWN_LIST, 'utf8'));
+const SCREENSHOT_FILES = new Set<string>(
+  existsSync(SCREENSHOT_LIST)
+    ? (JSON.parse(readFileSync(SCREENSHOT_LIST, 'utf8')) as string[])
+    : [],
+);
+
+type Scheme = 'day' | 'dusk';
+
+/** The site's own hosts; everything else is aborted, keeping runs hermetic. */
+const isLocal = (url: URL) =>
+  url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+
+async function openContext(
+  browser: Browser,
+  baseURL: string,
+  pass: Pass,
+  caller: Caller,
+  scheme: Scheme,
+  options: BrowserContextOptions = {},
+): Promise<BrowserContext> {
+  const context = await browser.newContext({
+    baseURL,
+    colorScheme: 'light',
+    viewport: { width: 1280, height: 800 },
+    storageState: caller === 'visitor' ? undefined : authFile(pass, caller),
+    ...options,
+  });
+  if (scheme === 'dusk') {
+    // Domain plus `secure` is the form Chromium accepts for a `__Host-`
+    // cookie on http://localhost (research on #699).
+    await context.addCookies([
+      {
+        name: '__Host-color-scheme',
+        value: 'dark',
+        domain: 'localhost',
+        path: '/',
+        secure: true,
+        sameSite: 'Lax',
+      },
+    ]);
+  }
+  await context.route(
+    (url) => !isLocal(url),
+    (route) => route.abort(),
+  );
+  return context;
+}
+
+/** Waits for the page's own requests and fonts to finish. */
+async function settle(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
+const slug = (url: string) =>
+  url.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-') || 'home';
+
+function screenshotPath(
+  pass: Pass,
+  route: PageRoute,
+  caller: Caller,
+  width: number,
+  scheme: Scheme,
+): string {
+  return join(
+    SCREENSHOT_DIR,
+    pass,
+    `${slug(route.url)}--${caller}--${width}--${scheme}.png`,
+  );
+}
+
+/** Collects one scan's findings, and the detail to print when one is new. */
+class Findings {
+  readonly found: Finding[] = [];
+  readonly detail: string[] = [];
+  constructor(private readonly page: string) {}
+  add(rule: string, detail: string): void {
+    this.found.push({ page: this.page, rule });
+    this.detail.push(`${rule}: ${detail}`);
+  }
+}
+
+async function axeScan(page: Page, findings: Findings, label: string) {
+  const results = await new AxeBuilder({ page, axeSource: AXE_SOURCE })
+    .withTags(TAGS)
+    .analyze();
+  for (const violation of results.violations) {
+    const targets = violation.nodes
+      .slice(0, 5)
+      .map((node) => node.target.join(' '))
+      .join(', ');
+    findings.add(
+      violation.id,
+      `${label}: ${violation.help} (${violation.nodes.length}× — ${targets})`,
+    );
+  }
+  return results;
+}
+
+function mainContent(page: Page, route: PageRoute) {
+  return 'text' in route.main
+    ? page.locator('main').getByText(route.main.text).first()
+    : page.locator(route.main.selector).first();
+}
+
+/**
+ * Records a scan's findings for scripts/test-pages.ts's stale-row check, then
+ * fails on any the known-violations list doesn't name.
+ */
+function recordAndAssert(file: string, label: string, findings: Findings) {
+  mkdirSync(OBSERVED_DIR, { recursive: true });
+  writeFileSync(
+    join(OBSERVED_DIR, `${file}.json`),
+    JSON.stringify(findings.found),
+  );
+  expect(
+    newFindings(findings.found, KNOWN),
+    [
+      `New findings on ${label}. Fix them; the known-violations list may only shrink.`,
+      ...findings.detail,
+    ].join('\n'),
+  ).toEqual([]);
+}
+
+export function defineScans(pass: Pass): void {
+  for (const { route, caller } of scansFor(pass)) {
+    test(`${route.url} as ${caller}`, async ({ browser, baseURL }) => {
+      const findings = new Findings(route.url);
+      const status = route.status ?? 200;
+      const screenshots = SCREENSHOT_FILES.has(route.file);
+
+      // axe in day and in dusk, at 1280 px.
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          caller,
+          scheme,
+        );
+        const page = await context.newPage();
+        const response = await page.goto(route.url);
+        expect(response?.status(), `${route.url} in ${scheme}`).toBe(status);
+        // Dusk is the cookie. The site does not answer it until the day and
+        // dusk slice, but the browser must already send it, or every dusk
+        // scan would quietly re-scan day.
+        const cookie = (await response!.request().allHeaders()).cookie ?? '';
+        expect(cookie.includes('__Host-color-scheme=dark'), 'dusk cookie').toBe(
+          scheme === 'dusk',
+        );
+        await settle(page);
+        if (screenshots) {
+          await page.screenshot({
+            path: screenshotPath(pass, route, caller, 1280, scheme),
+            fullPage: true,
+          });
+        }
+        const results = await axeScan(page, findings, scheme);
+        // The 44 px rule is off by default in axe; prove it ran.
+        const ranTargetSize = [
+          ...results.violations,
+          ...results.passes,
+          ...results.incomplete,
+          ...results.inapplicable,
+        ].some((rule) => rule.id === 'target-size');
+        expect(ranTargetSize, 'axe ran target-size').toBe(true);
+        await context.close();
+      }
+
+      // Reduced motion and reflow, at 320 px.
+      {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          caller,
+          'day',
+          {
+            viewport: { width: 320, height: 640 },
+            reducedMotion: 'reduce',
+          },
+        );
+        const page = await context.newPage();
+        await page.goto(route.url);
+        await settle(page);
+        const running = await page.evaluate(() =>
+          document
+            .getAnimations()
+            .filter((a) => a.playState === 'running')
+            .map((a) =>
+              a instanceof CSSAnimation
+                ? a.animationName
+                : a instanceof CSSTransition
+                  ? `transition ${a.transitionProperty}`
+                  : a.id || 'script animation',
+            ),
+        );
+        if (running.length > 0) {
+          findings.add(MOTION_RULE, `still running: ${running.join(', ')}`);
+        }
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        if (overflow > 0) {
+          findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+        }
+        await context.close();
+      }
+
+      // JavaScript off: the status and the main content, server-rendered.
+      {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          caller,
+          'day',
+          {
+            javaScriptEnabled: false,
+          },
+        );
+        const page = await context.newPage();
+        const response = await page.goto(route.url);
+        expect(response?.status(), `${route.url} without JavaScript`).toBe(
+          status,
+        );
+        // Wait as the JavaScript scans do, so that were JavaScript somehow on,
+        // a client-only island would render here and its known
+        // `no-js-main-content` row would go stale and fail the run.
+        // (`settle` itself runs a script, which this context cannot.)
+        await page.waitForLoadState('networkidle');
+        if (!(await mainContent(page, route).isVisible())) {
+          findings.add(
+            NO_JS_RULE,
+            `no ${JSON.stringify(route.main)} without JavaScript`,
+          );
+        }
+        if (route.url === '/admin') {
+          for (const surface of ADMIN_NO_JS.serverRendered) {
+            await page.goto(surface.url);
+            await expect(page.getByText(surface.text).first()).toBeVisible();
+          }
+          for (const url of ADMIN_NO_JS.needsJs) {
+            await page.goto(url);
+            await expect(page.getByText(NEEDS_JS_NOTICE).first()).toBeVisible();
+          }
+        }
+        await context.close();
+      }
+
+      // The phone-width screenshots, for pages this change touches.
+      if (screenshots) {
+        for (const scheme of ['day', 'dusk'] as const) {
+          const context = await openContext(
+            browser,
+            baseURL!,
+            pass,
+            caller,
+            scheme,
+            {
+              viewport: { width: 390, height: 844 },
+            },
+          );
+          const page = await context.newPage();
+          await page.goto(route.url);
+          await settle(page);
+          await page.screenshot({
+            path: screenshotPath(pass, route, caller, 390, scheme),
+            fullPage: true,
+          });
+          await context.close();
+        }
+      }
+
+      recordAndAssert(
+        `${pass}--${slug(route.url)}--${caller}`,
+        `${route.url} as ${caller}`,
+        findings,
+      );
+    });
+  }
+}
+
+/**
+ * "Follow device": home with an emulated dark preference and no cookie, so
+ * the default that follows `prefers-color-scheme` is scanned too.
+ */
+export function defineFollowDeviceScan(pass: Pass): void {
+  test('/ following a dark device preference, no cookie', async ({
+    browser,
+    baseURL,
+  }) => {
+    const findings = new Findings('/');
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      {
+        colorScheme: 'dark',
+      },
+    );
+    const page = await context.newPage();
+    await page.goto('/');
+    await settle(page);
+    await axeScan(page, findings, 'follow device (dark)');
+    await context.close();
+    recordAndAssert(
+      `${pass}--follow-device`,
+      '/ following a dark device',
+      findings,
+    );
+  });
+}

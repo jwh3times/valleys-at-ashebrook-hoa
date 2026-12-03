@@ -81,6 +81,48 @@ Related:
   hides the failures it should show.
 - **`npm test | tail` hides the exit code.** Read the `Tests` line, or capture `$?` without a pipe.
 
+## The `pages` check
+
+A required CI job, `pages`, beside `build` (#716, decided on #700). It holds every page to the
+redesign's quality bar and never tests behaviour; behaviour stays in the Container API page suites.
+Run it locally with `npm run test:pages`, the same command CI runs (after
+`npx playwright install --only-shell chromium` once):
+
+- **What it runs.** `scripts/test-pages.ts` builds the Worker with the build-time `PUBLIC_*` values
+  blanked, migrates a fresh local D1 per settings pass under `.wrangler/pages/`, writes the harness
+  seed (`test/pages/seed.ts`), and runs Playwright (`playwright.config.ts`), which starts the built
+  Worker under `wrangler dev --local` once per pass. No remote binding is touched; requests to any
+  other host are aborted. `--no-build` reuses `dist/`; extra arguments go to Playwright.
+- **Callers** sign in through the real `/api/auth/sign-in/email` with seeded credentials, and their
+  access is derived from the seeded roster. The seed writes users and credentials, not sessions:
+  sessions live in KV here.
+- **Coverage.** `test/pages/routes.ts` names a sample URL for every page file, the callers it is
+  scanned as, its passes, and what must show with JavaScript off. `test/unit/pages-routes.test.ts`
+  fails when a page file has no entry. The `flags` pass turns on `officialMode`,
+  `liveVotingEnabled`, `lotRecordsEnabled` and `tenantAccessEnabled` with an open seeded election.
+- **Checks.** axe on the WCAG 2.2 A/AA tags in day and in dusk (the `__Host-color-scheme=dark`
+  cookie), plus home following an emulated dark device; `target-size` at 44 px with the spacing
+  exception off; no running animation after load under reduced motion; no horizontal scroll at
+  320 px; and with JavaScript off a 200 and the page's main content. `/admin`'s named exception is
+  `ADMIN_NO_JS` in the route list, filled in as each admin surface arrives.
+- **The known-violations list**, `test/pages/known-violations.json`, holds page × rule rows: axe
+  rule ids plus `no-js-main-content`, `reflow-320` and `reduced-motion`. A finding it doesn't name
+  fails its test. A full run fails when a listed finding no longer occurs, so remove the row in the
+  change that fixes it, and the run fails when the list gained a row over the base commit
+  (`PAGES_BASE`, else the merge base with `origin/main`): it may only shrink. A slice that rebuilds a
+  page leaves that page with no rows, and the list is empty when the redesign ends. It was seeded on
+  2026-12-02 with 83 rows.
+- **Screenshots** of the pages a change touches (every page when shared UI changes) at 1280 and
+  390 px in day and dusk land in `.wrangler/pages/screenshots/`, uploaded as the 90-day
+  `pages-screenshots` artifact for the PR's Redesign check. `PAGES_SCREENSHOTS=all` takes every
+  page.
+- **No retries.** Read a red with `/ci-triage`; never re-run it to green.
+- **The time limit.** One job while it stays under 10 minutes. Past that, split it into parallel
+  shards with Playwright's `--shard` rather than dropping scans; a sharded run needs its observed
+  findings merged before the stale-row check. First measured on 2026-12-02, locally on Windows: 2m 33s
+  for the whole command, build included, with every page screenshotted (152 images, 11 MB); the
+  43 Playwright tests took 1.7 minutes on 2 workers. Without screenshots the tests took 57 s.
+
 ## UI that tests can't see
 
 - **Check every `className` resolves** in `src/styles/global.css`. A panel once used class names

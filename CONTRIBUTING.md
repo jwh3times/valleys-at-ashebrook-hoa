@@ -39,6 +39,7 @@ file with the configuration change.
    npm run test:server    # Worker/D1 integration tests
    npm run build          # SSR build
    npm run deploy:check   # dry-run the generated Wrangler deployment config
+   npm run test:pages     # page checks on the built Worker (the `pages` job; builds first)
    ```
 
 4. Open a Pull Request against `main` whose description opens with `Closes #N` (or `Part of #N`
