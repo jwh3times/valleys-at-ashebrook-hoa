@@ -77,10 +77,15 @@ are reachable from one checkout, and `gh` picks its target from the working dire
 - **Never run two `npm run test:server` at once.** Two runs in parallel worktrees were both killed
   for low memory after ten minutes (CI takes about 3.5) and left orphans holding about 600 MB each.
   For a dependency PR, run the fast gates locally and let CI run `test:server` and `build`.
+- **Run one `npm run test:pages` per machine at a time.** Its `wrangler dev` servers take fixed
+  ports, 8791 and 8792 (inspectors 9291 and 9292), and with `reuseExistingServer: false`
+  Playwright refuses to start a server whose URL already answers, so a second run, in any
+  worktree, or a server left over from an interrupted run fails it before any page is scanned.
 
 In every case, find processes with `Get-CimInstance Win32_Process` filtered on `CommandLine`, check
 each one is yours (other worktrees and the user run `workerd` too), then `Stop-Process -Id`. Confirm
-ports 4321 and 8788 are free before calling a stack down.
+ports 4321 and 8788 (and 8791, 8792, 9291 and 9292 after `npm run test:pages`) are free before
+calling a stack down.
 
 ## TypeScript run directly
 

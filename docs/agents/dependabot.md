@@ -22,7 +22,7 @@ in [`merging.md`](./merging.md).
   `vitest`, `@vitejs/plugin-react`, `@vitest/*`); every other major arrives alone. Minor and patch
   bumps go to the `oxlint` group (`oxlint`, `oxlint-tsgolint`) or the `npm-minor-and-patch`
   catch-all, and actions to `actions-minor-and-patch`.
-- A PR's checks: `build` (`.github/workflows/build.yml`), the changelog check
+- A PR's checks: `build` and `pages` (`.github/workflows/build.yml`), the changelog check
   (`.github/workflows/changelog.yml`), CodeQL's default setup, and Cloudflare's `Workers Builds`.
   `.github/workflows/version.yml` runs only on a push to `main`.
 
@@ -56,12 +56,13 @@ install scripts to make an install pass: that is confirmation-gated (`AGENTS.md`
 ## Where to look
 
 - `.github/workflows/build.yml`, `changelog.yml` and `version.yml`: the `with:` inputs of
-  `actions/checkout`, `actions/setup-node` and `actions/create-github-app-token`, each pinned to a
-  commit SHA with its version in a trailing comment.
+  `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` (the `pages` job's
+  screenshots) and `actions/create-github-app-token`, each pinned to a commit SHA with its version
+  in a trailing comment.
 - `astro.config.mjs` (the adapter and the React integration), `vitest.config.ts`,
   `vitest.workers.config.ts` and `vitest.shared.ts`, `wrangler.toml` and `wrangler.test.toml`,
-  `drizzle.config.ts`, `.oxlintrc.jsonc`, `.prettierrc.json`, `tsconfig.json` and
-  `tsconfig.node.json`.
+  `drizzle.config.ts`, `.oxlintrc.jsonc`, `.prettierrc.json`, `playwright.config.ts`,
+  `tsconfig.json` and `tsconfig.node.json`.
 - `vitest.workers.config.ts` merges Astro's Vite plugins into the Workers test pool, dropping the
   Cloudflare one through `isCloudflarePlugin` in `vitest.shared.ts`, which matches any plugin
   whose name contains `cloudflare`. A plugin rename in `astro`, `@astrojs/cloudflare` or
@@ -111,7 +112,15 @@ install scripts to make an install pass: that is confirmation-gated (`AGENTS.md`
 CI's gates, in its order: `npm run types:worker` (regenerate), `npm run format:check`,
 `npm run lint`, the repository's own lints (`ci-and-release.md`), `npm run check`, `npm test`,
 `npm run test:server`, `npm run build`, `npm run deploy:check`, then the Worker types drift
-verdict.
+verdict. The `pages` job runs `npm run test:pages` beside them, building the Worker again and
+serving it with `wrangler dev`.
+
+- **Playwright and axe** (`@playwright/test`, `@axe-core/playwright`, which pins `axe-core`): the
+  gate is `npm run test:pages`, after `npx playwright install --only-shell chromium` for the new
+  version. An `axe-core` release that reports a finding the known-violations list does not name
+  fails it, and that list may only shrink, so the finding is fixed in the page, never added as a
+  row. One that stops reporting a listed finding fails it too, until the row comes off
+  ([verification](./verification.md#the-pages-check)).
 
 - **Worker types drift**, on any bump that moves `wrangler` or `workerd`, including through the
   lockfile alone (#555): `build` passes every suite, then its last step fails with
@@ -132,11 +141,13 @@ verdict.
 - **Astro major** (`astro-ecosystem` group): keep `astro` and every `@astrojs/*` on one major. Read
   the upgrade guide for each major crossed, then `astro.config.mjs` and `vitest.shared.ts`. Gates:
   `npm run check`, `npm test`, `npm run test:server` (it renders `.astro` pages through the Astro
-  Container API in the Workers runtime), `npm run build`, `npm run deploy:check`.
+  Container API in the Workers runtime), `npm run build`, `npm run deploy:check`,
+  `npm run test:pages`.
 - **Cloudflare tooling** (`wrangler`, `@cloudflare/vitest-plugin`, `@cloudflare/workers-types`):
-  `wrangler` drives `types:worker`, `deploy:check` and the local D1 migrations. Check the hard
-  peers on `wrangler` above. Gates: `npm run types:worker:check`, `npm run test:server`,
-  `npm run build`, `npm run deploy:check`.
+  `wrangler` drives `types:worker`, `deploy:check`, the local D1 migrations and the `pages` job's
+  `wrangler dev` servers. Check the hard peers on `wrangler` above. Gates:
+  `npm run types:worker:check`, `npm run test:server`, `npm run build`, `npm run deploy:check`,
+  `npm run test:pages`.
 - **Drizzle** (`drizzle-orm`, `drizzle-kit`): the schema files are listed in `drizzle.config.ts`.
   Gates: `npm run check`, `npm run test:server` (its suites apply the migrations to D1 through
   `applyD1Migrations`), `npm run lint:migrations`.
