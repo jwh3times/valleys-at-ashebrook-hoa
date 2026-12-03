@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.12.1] - 2026-12-03
+
+### Changed
+
+- `docs/agents/merging.md` now records that `gh pr checks --watch`, run straight after a push,
+  finds no checks on the new head, exits at once and watches nothing; wait for the new head's runs
+  and watch those instead. `docs/agents/module-map.md` and `docs/agents/roster-and-access.md` name
+  the day and dusk route among the write freeze's callers, and the module map counts the freeze's
+  three exempt paths correctly. No change to the site itself.
+
 ## [2.12.0] - 2026-12-03
 
 ### Added
@@ -6009,7 +6019,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.0...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.1...HEAD
+[2.12.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.0...v2.12.1
 [2.12.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.106...v2.12.0
 [2.11.106]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.105...v2.11.106
 [2.11.105]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.104...v2.11.105
