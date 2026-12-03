@@ -107,14 +107,18 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   arguments, and `MemberAttendanceRow`/`MemberVoteRow`/`BallotRow`'s `proxyId` field (board-only,
   `null` on every public read — `viaProxy` on all three is now derived as `proxyId !== null` rather
   than a stored column).
-- `src/lib/site.ts` contains branding constants and official-mode presentation logic (`navLinks`,
-  `brandTag`, `accountNav`). The footer disclaimer and `/about` copy are board-editable via site
-  settings, with `DISCLAIMER_SHORT` and `DISCLAIMER_LONG` as fallbacks. `disclaimer(site)` and
-  `aboutParagraphs(site)` return overrides or built-in copy when blank. `hasAboutPage(site)` is the
-  one rule for whether `/about` exists: in official mode the page, its sitemap entry and the
-  footer's About link exist only once `aboutBody` is set (the link moves beside Privacy, since the
-  disclaimer is hidden), and `aboutDescription(site)` is its meta description for the mode. This is
-  a pure module usable in `.astro` files, islands, and unit tests.
+- `src/lib/site.ts` contains branding constants and official-mode presentation logic: the header's
+  `siteNav` (the neighborhood links, `GOVERNANCE_LINKS` for the Governance menu, and Contact),
+  `brandTag`, `accountNav` and `accountMenuLinks` (the signed-in caller's account menu), and the
+  footer's `footerColumns` and `footerNote` (#719). The footer disclaimer and `/about` copy are
+  board-editable via site settings, with `DISCLAIMER_SHORT` and `DISCLAIMER_LONG` as fallbacks.
+  `disclaimer(site)` and `aboutParagraphs(site)` return overrides or built-in copy when blank; in
+  official mode `footerNote` gives `OFFICIAL_FOOTER_NOTE` instead of the disclaimer, and only
+  resident mode shows `RESIDENT_TAGLINE`. `hasAboutPage(site)` is the one rule for whether `/about`
+  exists: in official mode the page, its sitemap entry and the footer's About link (in the "This
+  site" column) exist only once `aboutBody` is set, and `aboutDescription(site)` is its meta
+  description for the mode. This is a pure module usable in `.astro` files, islands, and unit
+  tests.
 - `src/lib/format.ts` contains shared formatting helpers, including `associationDateIso` for the
   `America/New_York` proxy cutoff, unit-tested in `format.test.ts`.
 - `src/lib/lot-records.ts` (#291, ADR 0024; dues vocabulary added by ADR 0025, #295 slice 4) is a

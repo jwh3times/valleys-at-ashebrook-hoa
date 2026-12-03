@@ -253,6 +253,31 @@ export const ADMIN_NO_JS: {
 
 export const NEEDS_JS_NOTICE = 'This panel needs JavaScript';
 
+/**
+ * The header's menus (#719), checked on `/` with JavaScript off: each opens
+ * from its button, at the width that shows the button, and closes on Esc and
+ * on a click at `outside`, a point clear of the open menu.
+ */
+export const HEADER_MENUS: {
+  id: string;
+  button: string;
+  viewport: { width: number; height: number };
+  outside: { x: number; y: number };
+}[] = [
+  {
+    id: 'governance-menu',
+    button: 'Governance',
+    viewport: { width: 1280, height: 800 },
+    outside: { x: 1200, y: 700 },
+  },
+  {
+    id: 'site-menu',
+    button: 'Open menu',
+    viewport: { width: 390, height: 844 },
+    outside: { x: 20, y: 400 },
+  },
+];
+
 /** A route's scans in one pass, one per caller. */
 export function scansFor(pass: Pass): { route: PageRoute; caller: Caller }[] {
   return ROUTES.filter((route) => route.passes.includes(pass)).flatMap(

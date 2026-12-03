@@ -1,77 +1,287 @@
 ---
-import { navLinks, brandTag, accountNav } from '../lib/site';
+import {
+  siteNav,
+  brandTag,
+  accountNav,
+  accountMenuLinks,
+  type NavLink,
+} from '../lib/site';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 import SignOutButton from './react/SignOutButton';
 
+// The shared header (#719). Its three menus (Governance, My account and the
+// phone menu) are native popovers opened by `popovertarget` buttons, so they
+// open without JavaScript and close on Esc or a click outside.
 const { pathname } = Astro.url;
 // Astro.locals.site is set by middleware on every real request; fall back to
 // the default so this component is renderable via the Astro Container API too.
 const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
-const links = navLinks(site.officialMode);
+const nav = siteNav(site.officialMode);
 const tag = brandTag(site.officialMode);
-// Account affordances (sign in / register / verify / admin + sign out) driven
-// by the middleware-resolved caller.
-const account = accountNav(Astro.locals.authContext ?? null, site);
+// Account affordances driven by the middleware-resolved caller: Sign in and
+// Create account for a visitor, else the caller's links and Account.
+const auth = Astro.locals.authContext ?? null;
+const account = accountNav(auth, site);
+const accountLinks = accountMenuLinks(auth, site);
+const [signIn, createAccount] = account.links;
 
-const isCurrent = (href: string) =>
-  href === '/' ? pathname === '/' : pathname.startsWith(href);
+// The page itself is "page"; a page under a section (/meetings/m-1 under
+// /meetings) marks the section "true".
+const current = (href: string): 'page' | 'true' | undefined => {
+  if (pathname === href) return 'page';
+  if (pathname.startsWith(`${href}/`)) return 'true';
+  return undefined;
+};
+const governanceCurrent = nav.governance.some((l) => current(l.href))
+  ? 'true'
+  : undefined;
+
+// Icons for the phone menu, from the home phone artboard.
+const ICONS: Record<string, string> = {
+  '/': 'M3 11 12 4l9 7v9H3zM9 20v-6h6v6',
+  '/announcements': 'M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6',
+  '/calendar': 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
+  '/documents': 'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6',
+  '/dues': 'M3 6h18v12H3zM3 10h18M7 15h4',
+  '/contact': 'M3 5h18v14H3zM3 7l9 6 9-6',
+};
+const phoneLinks: NavLink[] = [
+  { href: '/', label: 'Home' },
+  ...nav.neighborhood,
+  nav.contact,
+];
 ---
 
 <header class="site-header">
-  <a class="brand" href="/">
-    <span class="mark mark--lg" aria-hidden="true">
-      <i></i>
-    </span>
-    <span>
-      <span class="brand__name">Valleys at Ashebrook</span>
-      <span class="brand__tag">{tag}</span>
-    </span>
-  </a>
+  <div class="site-header__inner">
+    <a class="site-header__brand" href="/">
+      <img
+        class="site-header__mark"
+        src="/brand-mark.svg"
+        width="40"
+        height="40"
+        alt=""
+      />
+      <span class="site-header__brand-text">
+        <span class="site-header__name">The Valleys at Ashebrook</span>
+        <span class="site-header__tag">{tag}</span>
+      </span>
+    </a>
 
-  <button
-    class="nav-toggle"
-    aria-label="Toggle navigation"
-    aria-expanded="false"
-  >
-    ☰
-  </button>
-
-  <div class="nav-cluster">
-    <nav class="site-nav" aria-label="Primary">
-      <ul>
-        {links.map((link) => (
-          <li>
-            <a
-              href={link.href}
-              aria-current={isCurrent(link.href) ? 'page' : undefined}
-            >
-              {link.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-    <div class="nav-account">
-      {account.links.map((l) => (
-        <a class="nav-login" href={l.href}>
-          {l.label}
+    <nav class="site-header__nav" aria-label="Main">
+      {nav.neighborhood.map((link) => (
+        <a
+          class="site-header__nav-link"
+          href={link.href}
+          aria-current={current(link.href)}
+        >
+          {link.label}
         </a>
       ))}
-      {account.signedIn && (
-        <a class="nav-login" href="/account">
-          Account
-        </a>
+      <button
+        type="button"
+        class:list={[
+          'site-header__nav-link',
+          'site-header__menu-button',
+          { 'site-header__nav-link--current': governanceCurrent },
+        ]}
+        aria-current={governanceCurrent}
+        popovertarget="governance-menu"
+      >
+        Governance
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path
+            d="M2.5 4.5 6 8l3.5-3.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          ></path>
+        </svg>
+      </button>
+      <div
+        id="governance-menu"
+        class="site-header__menu site-header__menu--governance"
+        popover
+      >
+        {nav.governance.map((link) => (
+          <a
+            class="site-header__menu-item"
+            href={link.href}
+            aria-current={current(link.href)}
+          >
+            <span class="site-header__menu-initial" aria-hidden="true">
+              {link.label.charAt(0)}
+            </span>
+            <span>
+              <span class="site-header__menu-title">{link.label}</span>
+              <span class="site-header__menu-description">
+                {link.description}
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+      <a
+        class="site-header__nav-link"
+        href={nav.contact.href}
+        aria-current={current(nav.contact.href)}
+      >
+        {nav.contact.label}
+      </a>
+    </nav>
+
+    <div class="site-header__actions">
+      <slot name="scheme" />
+      {account.signedIn ? (
+        <div class="site-header__account">
+          <button
+            type="button"
+            class="site-header__account-button"
+            popovertarget="account-menu"
+          >
+            <span class="site-header__avatar" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" />
+              </svg>
+            </span>
+            My account
+          </button>
+          <div
+            id="account-menu"
+            class="site-header__menu site-header__menu--account"
+            popover
+          >
+            {accountLinks.map((link) => (
+              <a
+                class="site-header__menu-item site-header__menu-item--plain"
+                href={link.href}
+                aria-current={current(link.href)}
+              >
+                {link.label}
+              </a>
+            ))}
+            <SignOutButton
+              client:idle
+              className="site-header__menu-item site-header__menu-item--plain"
+            />
+          </div>
+        </div>
+      ) : (
+        <div class="site-header__account">
+          <a class="site-header__link" href={signIn.href}>
+            {signIn.label}
+          </a>
+          <a class="btn" href={createAccount.href}>
+            {createAccount.label}
+          </a>
+        </div>
       )}
-      {account.signedIn && <SignOutButton client:idle />}
+      <button
+        type="button"
+        class="site-header__menu-toggle"
+        popovertarget="site-menu"
+        aria-label="Open menu"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M4 7h16M4 12h16M10 17h10"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          ></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="site-menu" class="site-menu" popover>
+    <div class="site-menu__top">
+      <span class="site-menu__title">Menu</span>
+      <button
+        type="button"
+        class="site-menu__close"
+        popovertarget="site-menu"
+        popovertargetaction="hide"
+        aria-label="Close menu"
+      >
+        <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true">
+          <path
+            d="m3 3 8 8M11 3l-8 8"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          ></path>
+        </svg>
+      </button>
+    </div>
+    <nav class="site-menu__nav" aria-label="Main">
+      {phoneLinks.map((link) => (
+        <a
+          class="site-menu__link"
+          href={link.href}
+          aria-current={current(link.href)}
+        >
+          <span class="site-menu__icon" aria-hidden="true">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d={ICONS[link.href]} />
+            </svg>
+          </span>
+          {link.label}
+        </a>
+      ))}
+      <p class="site-menu__heading">Governance</p>
+      <div class="site-menu__chips">
+        {nav.governance.map((link) => (
+          <a
+            class="site-menu__chip"
+            href={link.href}
+            aria-current={current(link.href)}
+          >
+            {link.label}
+          </a>
+        ))}
+      </div>
+    </nav>
+    <div class="site-menu__account">
+      {account.signedIn ? (
+        <Fragment>
+          {accountLinks.map((link) => (
+            <a class="btn btn--outline" href={link.href}>
+              {link.label}
+            </a>
+          ))}
+          <SignOutButton client:idle className="btn btn--quiet" />
+        </Fragment>
+      ) : (
+        <Fragment>
+          <a class="btn" href={createAccount.href}>
+            {createAccount.label}
+          </a>
+          <a class="btn btn--outline" href={signIn.href}>
+            {signIn.label}
+          </a>
+        </Fragment>
+      )}
     </div>
   </div>
 </header>
-
-<script>
-  const toggle = document.querySelector('.nav-toggle');
-  const cluster = document.querySelector('.nav-cluster');
-  toggle?.addEventListener('click', () => {
-    const open = cluster?.classList.toggle('open');
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-</script>

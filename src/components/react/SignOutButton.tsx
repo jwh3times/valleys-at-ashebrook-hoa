@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { authClient } from '../../lib/auth-client';
 
-export default function SignOutButton() {
+/** Signs out, then reloads home. `className` styles it for where it sits. */
+export default function SignOutButton({ className }: { className: string }) {
   const [busy, setBusy] = useState(false);
   async function onClick() {
     setBusy(true);
@@ -15,7 +16,7 @@ export default function SignOutButton() {
   return (
     <button
       type="button"
-      className="nav-login"
+      className={className}
       onClick={onClick}
       disabled={busy}
     >

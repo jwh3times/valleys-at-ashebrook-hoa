@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AnnouncementsList from '../components/react/AnnouncementsList.tsx';
-import { NEIGHBORHOOD } from '../lib/site';
+import { NEIGHBORHOOD, OFFICIAL_LEGAL_NAME } from '../lib/site';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 import { env } from 'cloudflare:workers';
 import { fetchAnnouncementsFor } from '../server/content/reads';
@@ -16,7 +16,7 @@ const official = site.officialMode;
 const role = Astro.locals.authContext?.contentTier ?? 'visitor';
 const announcements = await fetchAnnouncementsFor(env, role, 4);
 const description = official
-  ? 'Official website for the Valleys at Ashebrook Homeowners Association — announcements, community calendar, governing documents, dues, and board contact.'
+  ? `The official website of ${OFFICIAL_LEGAL_NAME} — announcements, the community calendar, governing documents, dues and board contact.`
   : `An independent, resident-run hub for ${NEIGHBORHOOD} — announcements, the community calendar, and documents in one place.`;
 ---
 
