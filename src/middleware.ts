@@ -16,7 +16,7 @@ import { DEFAULT_SITE_SETTINGS } from './lib/types';
 import { lotRecordsVisible } from './server/lot-records/gate';
 
 // Enumerated from the code's external dependencies plus what Cloudflare's edge
-// injects: Google Fonts, the Google Calendar embed (frame), Turnstile
+// injects: the Google Calendar embed (frame), Turnstile
 // (script+frame), Web3Forms (connect), and the Cloudflare Web Analytics beacon
 // (static.cloudflareinsights.com script; it reports same-origin to /cdn-cgi/rum
 // on the proxied domain, so 'self' covers the beacon, and cloudflareinsights.com
@@ -35,9 +35,9 @@ const cspWith = (scriptSrc: string, frameSrc: string) =>
   [
     "default-src 'self'",
     scriptSrc,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
-    "font-src 'self' https://fonts.gstatic.com",
+    "font-src 'self'",
     "connect-src 'self' https://api.web3forms.com https://cloudflareinsights.com",
     frameSrc,
     "frame-ancestors 'none'",

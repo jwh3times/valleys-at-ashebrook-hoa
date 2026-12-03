@@ -264,7 +264,13 @@ export default function DocumentsManager() {
                 />{' '}
                 Tenant-Visible
               </label>
-              <p style={{ fontSize: '13px', color: '#666', marginTop: '6px' }}>
+              <p
+                style={{
+                  fontSize: '13px',
+                  color: 'var(--color-text-muted)',
+                  marginTop: '6px',
+                }}
+              >
                 Tenants see this document as well as homeowners, such as the
                 architectural rules or amenity policy. They see it only once
                 tenant access is turned on in the site settings.
@@ -342,7 +348,13 @@ export default function DocumentsManager() {
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               required
             />
-            <p style={{ fontSize: '13px', color: '#666', marginTop: '6px' }}>
+            <p
+              style={{
+                fontSize: '13px',
+                color: 'var(--color-text-muted)',
+                marginTop: '6px',
+              }}
+            >
               Allowed: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), CSV, text,
               Markdown.
             </p>

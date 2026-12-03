@@ -82,18 +82,12 @@ const SCREENSHOT_FILES = new Set<string>(
 type Scheme = 'day' | 'dusk';
 
 /**
- * Google Fonts, until #717 serves the fonts from the site. Blocking them made
- * every machine measure its own fallback font (Segoe UI on Windows, a wider
- * one on the Linux runner), so a page fit 320 px on one and overflowed on the
- * other. With the real fonts, both measure what production serves.
+ * The site's own hosts; everything else is aborted, keeping runs hermetic. The
+ * fonts are served from the site (#717), so every machine measures the same
+ * layout.
  */
-const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
-
-/** The site's own hosts and the font hosts; everything else is aborted. */
-const isAllowed = (url: URL) =>
-  url.hostname === 'localhost' ||
-  url.hostname === '127.0.0.1' ||
-  FONT_HOSTS.has(url.hostname);
+const isLocal = (url: URL) =>
+  url.hostname === 'localhost' || url.hostname === '127.0.0.1';
 
 async function openContext(
   browser: Browser,
@@ -105,7 +99,9 @@ async function openContext(
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
     baseURL,
-    colorScheme: 'light',
+    // Dusk also emulates a dark device: the server does not read the
+    // cookie until #720, and the tokens already follow the device (#717).
+    colorScheme: scheme === 'dusk' ? 'dark' : 'light',
     viewport: { width: 1280, height: 800 },
     storageState: caller === 'visitor' ? undefined : authFile(pass, caller),
     ...options,
@@ -125,7 +121,7 @@ async function openContext(
     ]);
   }
   await context.route(
-    (url) => !isAllowed(url),
+    (url) => !isLocal(url),
     (route) => route.abort(),
   );
   return context;

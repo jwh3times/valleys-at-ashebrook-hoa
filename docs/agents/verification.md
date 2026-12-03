@@ -91,10 +91,11 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 - **What it runs.** `scripts/test-pages.ts` builds the Worker with the build-time `PUBLIC_*` values
   blanked, migrates a fresh local D1 per settings pass under `.wrangler/pages/`, writes the harness
   seed (`test/pages/seed.ts`), and runs Playwright (`playwright.config.ts`), which starts the built
-  Worker under `wrangler dev --local` once per pass. No remote binding is touched. Requests to any
-  other host are aborted, except Google Fonts until #717 serves the fonts from the site: blocked,
-  each machine fell back to its own system font, and a page fit 320 px on Windows but overflowed on
-  the Linux runner. `--no-build` reuses `dist/`; extra arguments go to Playwright.
+  Worker under `wrangler dev --local` once per pass. No remote binding is touched, and requests to
+  any other host are aborted. The fonts are served from the site (#717), so every machine measures
+  the same layout; while the harness let pages fall back to a system font, a page fit 320 px on
+  Windows and overflowed on the Linux runner. `--no-build` reuses `dist/`; extra arguments go to
+  Playwright.
 - **Callers** sign in through the real `/api/auth/sign-in/email` with seeded credentials, and their
   access is derived from the seeded roster. The seed writes users and credentials, not sessions:
   sessions live in KV here.
@@ -103,7 +104,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   fails when a page file has no entry. The `flags` pass turns on `officialMode`,
   `liveVotingEnabled`, `lotRecordsEnabled` and `tenantAccessEnabled` with an open seeded election.
 - **Checks.** axe on the WCAG 2.2 A/AA tags in day and in dusk (the `__Host-color-scheme=dark`
-  cookie), plus home following an emulated dark device; `target-size` at 44 px with the spacing
+  cookie, with a dark device emulated too until #720 makes the server read the cookie), plus home
+  following an emulated dark device with no cookie; `target-size` at 44 px with the spacing
   exception off; no running animation after load under reduced motion; no horizontal scroll at
   320 px; and with JavaScript off a 200 and the page's main content. `/admin`'s named exception is
   `ADMIN_NO_JS` in the route list, filled in as each admin surface arrives.
@@ -127,10 +129,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 
 ## UI that tests can't see
 
-- **Check every `className` resolves** in `src/styles/global.css`. A panel once used class names
-  from no stylesheet and would have rendered unstyled. The admin vocabulary is `panel-card`,
-  `field-grid`, `field`, `btn btn--small`, `row-link` and `list-row`; public pages use
-  `page-section`, `page-lead` and their own `*-list` block.
+- **Check every `className` resolves** in a stylesheet under `src/styles/` (today `legacy.css`).
+  A panel once used class names from no stylesheet and would have rendered unstyled. The admin
+  vocabulary is `panel-card`, `field-grid`, `field`, `btn btn--small`, `row-link` and `list-row`;
+  public pages use `page-section`, `page-lead` and their own `*-list` block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty
   state from the lines that will render.

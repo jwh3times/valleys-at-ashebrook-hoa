@@ -180,7 +180,10 @@ export default function AdminApp() {
   if (loading) {
     return (
       <AuthShell>
-        <p className="loading" style={{ color: '#fff', textAlign: 'center' }}>
+        <p
+          className="loading"
+          style={{ color: 'var(--color-on-primary)', textAlign: 'center' }}
+        >
           Loading…
         </p>
       </AuthShell>

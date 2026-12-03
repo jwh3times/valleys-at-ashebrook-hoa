@@ -121,7 +121,13 @@ export default function SiteManager() {
               />
               <span>{GATE_COPY[key].label}</span>
             </label>
-            <p style={{ fontSize: '13px', color: '#666', marginTop: '6px' }}>
+            <p
+              style={{
+                fontSize: '13px',
+                color: 'var(--color-text-muted)',
+                marginTop: '6px',
+              }}
+            >
               {GATE_COPY[key].help}
             </p>
           </div>
@@ -172,7 +178,13 @@ export default function SiteManager() {
             }
             placeholder="Leave blank to use the built-in disclaimer."
           />
-          <p style={{ fontSize: '13px', color: '#666', marginTop: '6px' }}>
+          <p
+            style={{
+              fontSize: '13px',
+              color: 'var(--color-text-muted)',
+              marginTop: '6px',
+            }}
+          >
             Shown in the footer only when official mode is off. Leave blank to
             use the built-in text.
           </p>
@@ -190,7 +202,13 @@ export default function SiteManager() {
                 : 'Leave blank to use the built-in About copy.'
             }
           />
-          <p style={{ fontSize: '13px', color: '#666', marginTop: '6px' }}>
+          <p
+            style={{
+              fontSize: '13px',
+              color: 'var(--color-text-muted)',
+              marginTop: '6px',
+            }}
+          >
             The public About page. Separate paragraphs with a blank line. With
             official mode off, a blank field uses the built-in text. With
             official mode on, a blank field hides the page.

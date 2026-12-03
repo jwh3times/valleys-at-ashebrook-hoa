@@ -1,0 +1,111 @@
+/* =========================================================================
+   Tokens — the one semantic tier (#717, decided on #663)
+
+   Every colour is written once as `light-dark(day, dusk)`. `:root` follows
+   the device; `data-color-scheme` on <html> forces one side. No component or
+   page carries its own dark rule. `light-dark()` cannot feed `color-mix()`,
+   so tints are tokens of their own.
+
+   Names follow the role, never the value. `on-*` is content placed on that
+   solid fill; `*-text` is that hue as a foreground on ordinary surfaces.
+
+   The canvas's component sheet (design/Components.dc.html) names them:
+
+     sheet         property                 sheet         property
+     bg            --color-bg               accent        --color-accent
+     surface       --color-surface          accentSoft    --color-accent-soft
+     surface2      --color-surface-raised   accentInk     --color-accent-text
+     ink           --color-text-strong      info          --color-info
+     body          --color-text             infoSoft      --color-info-soft
+     muted         --color-text-muted       danger        --color-danger
+     line          --color-border           dangerSoft    --color-danger-soft
+     lineStrong    --color-border-strong    dangerInk     --color-danger-text
+     primary       --color-primary          onDanger      --color-on-danger
+     primarySoft   --color-primary-soft     onPrimary     --color-on-primary
+     (none)        --color-focus
+
+   Two values differ from the sheet so that non-text contrast reaches 3:1
+   (WCAG 1.4.11), as the owner decided on #717: `--color-border-strong`
+   (sheet #C9CFC6 / #3C5249) and the day side of `--color-focus` (the sheet's
+   accent, #E8A33D, reaches about 2:1 by day). test/unit/tokens-contrast.test.ts
+   holds every pairing to AA on both sides.
+   ========================================================================= */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colour */
+  --color-bg: light-dark(#f6f4ee, #0b1513);
+  --color-surface: light-dark(#ffffff, #12201c);
+  --color-surface-raised: light-dark(#eef1eb, #1a2c27);
+  --color-text-strong: light-dark(#10201b, #edf3ef);
+  --color-text: light-dark(#43534d, #b9c8c1);
+  --color-text-muted: light-dark(#59695f, #9aaba4);
+  --color-border: light-dark(#e3e5de, #2a3d37);
+  --color-border-strong: light-dark(#858983, #677871);
+  --color-primary: light-dark(#1f5a45, #7ccba4);
+  --color-primary-soft: light-dark(#e1eee7, #173a2f);
+  --color-on-primary: light-dark(#ffffff, #0b1513);
+  --color-accent: light-dark(#e8a33d, #f2b65a);
+  --color-accent-soft: light-dark(#fbebd2, #3a2c14);
+  --color-accent-text: light-dark(#7a4a08, #f6d39a);
+  --color-info: light-dark(#2b4c8c, #afc3e6);
+  --color-info-soft: light-dark(#e6ecf7, #1e2a3e);
+  --color-danger: light-dark(#b3261e, #f2948b);
+  --color-danger-soft: light-dark(#fbe7e4, #3b1d1a);
+  --color-danger-text: light-dark(#8c1d17, #f6b5ae);
+  --color-on-danger: light-dark(#ffffff, #2a0c09);
+  --color-focus: light-dark(#b07c2e, #f2b65a);
+
+  /* Radius */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Type. The --font-bricolage/instrument/jetbrains variables, with their
+     generated fallbacks, come from the Fonts API (astro.config.mjs). */
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-body: var(--font-instrument), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-size-display: 84px;
+  --font-size-h1: 64px;
+  --font-size-h2: 42px;
+  --font-size-h3: 21px;
+  --font-size-body: 17px;
+  --font-size-small: 14px;
+  --font-size-eyebrow: 13px;
+
+  /* Shadows: `light-dark()` takes only colours, so each colour carries it. */
+  --shadow-card:
+    0 1px 2px light-dark(rgb(16 32 27 / 4%), rgb(0 0 0 / 30%)),
+    0 14px 34px light-dark(rgb(16 32 27 / 7%), rgb(0 0 0 / 28%));
+  --shadow-pop: 0 18px 40px light-dark(rgb(16 32 27 / 12%), rgb(0 0 0 / 45%));
+
+  /* Motion */
+  --motion-fast: 180ms;
+}
+
+:root[data-color-scheme='light'] {
+  color-scheme: light;
+}
+
+:root[data-color-scheme='dark'] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0s;
+  }
+}
