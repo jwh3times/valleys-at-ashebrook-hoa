@@ -409,8 +409,10 @@ every statement and still passes (see `test/server/adr0022-phase1-schema.test.ts
 Keep `vitest.workers.config.ts`'s `es-module-lexer` alias and its Astro Vite plugin graph: it
 merges Astro's plugins into the Workers test pool, so `.astro` pages can be rendered directly
 through the Astro Container API inside the real Workers runtime (see
-`test/server/meeting-pages.test.ts`). A shared `isCloudflarePlugin` predicate in `vitest.shared.ts`
-identifies Astro's Cloudflare adapter plugin for both configs — `vitest.config.ts` strips it as
+`test/server/meeting-pages.test.ts`). A page that renders a React component, including any page
+that uses a `src/components/ui/` wrapper, needs React's server renderer registered on the container
+with `addServerRenderer`, as that suite and `src/test/pages.test.ts` do. A shared
+`isCloudflarePlugin` predicate in `vitest.shared.ts` identifies Astro's Cloudflare adapter plugin for both configs — `vitest.config.ts` strips it as
 incompatible with jsdom/node, `vitest.workers.config.ts` strips it in favor of `cloudflareTest`'s
 own — so the two configs cannot drift on what counts as "a Cloudflare plugin".
 

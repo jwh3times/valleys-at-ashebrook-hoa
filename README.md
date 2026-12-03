@@ -137,6 +137,8 @@ src/
   components/         Header/Footer + React islands
     admin/            The board admin app
     member/           Verified-homeowner islands
+    react/            Public-page and sign-in islands
+    ui/               Shared React UI wrappers (badges, alert, empty state, dialog, tabs)
   lib/                Client helpers (content.ts, admin.ts, member.ts, site.ts, format.ts,
                       types.ts, reports.ts, auth-client.ts)
   server/             Server-only code
@@ -149,6 +151,7 @@ src/
     roster/           Owner roster helpers
     verification/     One-time code flow
   styles/             Stylesheets: index.css layers legacy.css under the tokens.css design tokens
+                      and the components.css shared component classes
 wrangler.toml         Cloudflare bindings (D1, KV, R2, AI)
 drizzle.config.ts     Drizzle ORM config
 src/server/db/migrations/   D1 migration files
