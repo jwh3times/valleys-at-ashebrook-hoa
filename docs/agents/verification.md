@@ -91,8 +91,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 - **What it runs.** `scripts/test-pages.ts` builds the Worker with the build-time `PUBLIC_*` values
   blanked, migrates a fresh local D1 per settings pass under `.wrangler/pages/`, writes the harness
   seed (`test/pages/seed.ts`), and runs Playwright (`playwright.config.ts`), which starts the built
-  Worker under `wrangler dev --local` once per pass. No remote binding is touched; requests to any
-  other host are aborted. `--no-build` reuses `dist/`; extra arguments go to Playwright.
+  Worker under `wrangler dev --local` once per pass. No remote binding is touched. Requests to any
+  other host are aborted, except Google Fonts until #717 serves the fonts from the site: blocked,
+  each machine fell back to its own system font, and a page fit 320 px on Windows but overflowed on
+  the Linux runner. `--no-build` reuses `dist/`; extra arguments go to Playwright.
 - **Callers** sign in through the real `/api/auth/sign-in/email` with seeded credentials, and their
   access is derived from the seeded roster. The seed writes users and credentials, not sessions:
   sessions live in KV here.

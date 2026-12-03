@@ -81,9 +81,19 @@ const SCREENSHOT_FILES = new Set<string>(
 
 type Scheme = 'day' | 'dusk';
 
-/** The site's own hosts; everything else is aborted, keeping runs hermetic. */
-const isLocal = (url: URL) =>
-  url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+/**
+ * Google Fonts, until #717 serves the fonts from the site. Blocking them made
+ * every machine measure its own fallback font (Segoe UI on Windows, a wider
+ * one on the Linux runner), so a page fit 320 px on one and overflowed on the
+ * other. With the real fonts, both measure what production serves.
+ */
+const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
+
+/** The site's own hosts and the font hosts; everything else is aborted. */
+const isAllowed = (url: URL) =>
+  url.hostname === 'localhost' ||
+  url.hostname === '127.0.0.1' ||
+  FONT_HOSTS.has(url.hostname);
 
 async function openContext(
   browser: Browser,
@@ -115,7 +125,7 @@ async function openContext(
     ]);
   }
   await context.route(
-    (url) => !isLocal(url),
+    (url) => !isAllowed(url),
     (route) => route.abort(),
   );
   return context;
