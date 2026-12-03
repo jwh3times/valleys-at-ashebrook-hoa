@@ -98,30 +98,98 @@ describe('/about', () => {
   });
 });
 
-// #517: the footer links to /about exactly when the page exists, so a
-// board-written About page is reachable after adoption. The disclaimer stays
-// resident-only. Of the #517 tests, only the first fails on the pre-#517
-// footer; the others are guards that pass on it by design, and each fails if
-// its half of the footer's condition is dropped. The #525 spacing tests at the
-// end fail on the footer before #525.
-describe('footer About link', () => {
+// The site footer as the canvas draws it (#719): Neighborhood, Governance and
+// This site columns, a note, and a closing row. Its copy follows the mode
+// (#676): the resident note is the disclaimer and the resident tagline
+// follows the closing row; official mode names the association instead and
+// carries no tagline. The About link appears exactly when /about exists
+// (#517), so a board-written About page is reachable after adoption.
+describe('site footer', () => {
   async function renderFooter(site: Partial<SiteSettings>) {
     const container = await makeContainer();
     return container.renderToString(Footer, { locals: localsFor(site) });
   }
 
-  it("links to the board's About page in official mode, without the disclaimer", async () => {
+  /** The [label, href] pairs of the footer column named `label`. */
+  function column(html: string, label: string): [string, string][] {
+    const nav = html.match(
+      new RegExp(`<nav[^>]*aria-label="${label}"[^>]*>([\\s\\S]*?)</nav>`),
+    );
+    expect(nav, `a "${label}" column`).not.toBeNull();
+    return [
+      ...nav![1]!.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g),
+    ].map((m) => [m[2]!.trim(), m[1]!]);
+  }
+
+  const OFFICIAL_NOTE =
+    'The official website of Valleys at Ashebrook Homeowners Association, Inc., Raleigh, North Carolina.';
+  const TAGLINE = 'Kept by a neighbor, for neighbors.';
+  const DISCLAIMER =
+    'Not affiliated with, endorsed by, or operated by the Valleys at Ashebrook HOA';
+
+  it('has the Neighborhood, Governance and This site columns in resident mode', async () => {
+    const html = await renderFooter({ officialMode: false, aboutBody: '' });
+    expect(column(html, 'Neighborhood')).toEqual([
+      ['Announcements', '/announcements'],
+      ['Calendar', '/calendar'],
+      ['Documents', '/documents'],
+    ]);
+    expect(column(html, 'Governance')).toEqual([
+      ['Meetings', '/meetings'],
+      ['Resolutions', '/resolutions'],
+      ['Elections', '/elections'],
+    ]);
+    expect(column(html, 'This site')).toEqual([
+      ['About', '/about'],
+      ['Contact', '/contact'],
+      ['Privacy', '/privacy'],
+    ]);
+  });
+
+  it('carries the disclaimer and the resident tagline in resident mode', async () => {
+    const html = await renderFooter({ officialMode: false, aboutBody: '' });
+    expect(html).toContain(DISCLAIMER);
+    expect(html).toContain(TAGLINE);
+    expect(html).not.toContain('Homeowners Association, Inc.');
+  });
+
+  it("shows the board's disclaimer text in resident mode when it has written one", async () => {
+    const html = await renderFooter({
+      officialMode: false,
+      disclaimerText: 'A neighbor runs this site.',
+    });
+    expect(html).toContain('A neighbor runs this site.');
+    expect(html).not.toContain(DISCLAIMER);
+    expect(html).toContain(TAGLINE);
+  });
+
+  it('names the association in official mode, with no tagline and no disclaimer', async () => {
     const html = await renderFooter({
       officialMode: true,
       aboutBody: 'Written by the board.',
     });
-    // Spaced like the Privacy link it follows, not glued to it. Whitespace is
-    // collapsed as a browser would, so formatting the source can't break this.
-    expect(html.replace(/\s+/g, ' ')).toContain(
-      'Privacy</a> &middot; <a href="/about">About this site</a>',
-    );
+    expect(html).toContain(OFFICIAL_NOTE);
+    expect(html).not.toContain(TAGLINE);
     expect(html).not.toContain('Not affiliated');
     expect(html).not.toMatch(/independent site/i);
+  });
+
+  it("adds Dues to the Neighborhood column and links the board's About page in official mode", async () => {
+    const html = await renderFooter({
+      officialMode: true,
+      aboutBody: 'Written by the board.',
+    });
+    expect(column(html, 'Neighborhood')).toEqual([
+      ['Announcements', '/announcements'],
+      ['Calendar', '/calendar'],
+      ['Documents', '/documents'],
+      ['Dues', '/dues'],
+    ]);
+    expect(column(html, 'This site')).toEqual([
+      ['About', '/about'],
+      ['Contact', '/contact'],
+      ['Privacy', '/privacy'],
+    ]);
   });
 
   it.each([
@@ -131,35 +199,43 @@ describe('footer About link', () => {
     'has no About link in official mode while the board text is %s, since the page would 404',
     async (_label, aboutBody) => {
       const html = await renderFooter({ officialMode: true, aboutBody });
+      expect(column(html, 'This site')).toEqual([
+        ['Contact', '/contact'],
+        ['Privacy', '/privacy'],
+      ]);
       expect(html).not.toContain('href="/about"');
-      expect(html).not.toContain('Not affiliated');
     },
   );
 
-  it('keeps the disclaimer and a single About link when official mode is off', async () => {
-    const html = await renderFooter({ officialMode: false, aboutBody: '' });
-    expect(html).toContain(
-      'Not affiliated with, endorsed by, or operated by the Valleys at Ashebrook HOA',
+  // The phone footer hides the name's line break, so a space must stand
+  // beside it or the name reads "The Valleysat Ashebrook".
+  it('keeps a space in the name where the phone layout hides its line break', async () => {
+    const html = await renderFooter({ officialMode: false });
+    const name = html.match(
+      /<span class="site-footer__name"[^>]*>([\s\S]*?)<\/span>/,
     );
-    expect(html.match(/href="\/about"/g)).toHaveLength(1);
-    // The link still reads as its own word after the disclaimer sentence.
-    expect(html.replace(/\s+/g, ' ')).toContain(
-      'of the neighborhood. <a href="/about">About this site</a>',
-    );
+    expect(name).not.toBeNull();
+    expect(name![1]).toMatch(/<br\s*\/?>/);
+    expect(
+      name![1]!
+        .replace(/<br\s*\/?>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('The Valleys at Ashebrook');
   });
 
-  // #525: the separator before Privacy ended one source line and the link
-  // started the next, and Astro drops a line-break-only gap between text and an
-  // element, so the footer read "Raleigh, NC ·Privacy" in both modes.
+  // #525: Astro drops a line-break-only gap between text and an element, so
+  // the closing row is checked with whitespace collapsed as a browser would.
   it.each([
-    ['resident', { officialMode: false, aboutBody: '' }],
-    ['official', { officialMode: true, aboutBody: 'Written by the board.' }],
-  ])(
-    'spaces the separator before the Privacy link in %s mode',
-    async (_mode, site) => {
-      const html = await renderFooter(site);
-      expect(html.replace(/\s+/g, ' ')).toContain(
-        'Raleigh, NC &middot; <a href="/privacy">Privacy</a>',
+    ['resident', { officialMode: false }, 'The Valleys at Ashebrook Residents'],
+    ['official', { officialMode: true }, 'Valleys at Ashebrook HOA'],
+  ] as const)(
+    'closes with the year, the name and the place in %s mode',
+    async (_mode, site, name) => {
+      const html = (await renderFooter(site)).replace(/\s+/g, ' ');
+      const year = new Date().getFullYear();
+      expect(html).toContain(
+        `&copy; ${year} ${name} &middot; Raleigh, North Carolina`,
       );
     },
   );
@@ -180,6 +256,16 @@ describe('home page dues tile', () => {
     expect(html).toContain('Pay Your Dues');
     expect(html).toContain('Pay Dues');
     expect(html).toContain('href="/dues"');
+  });
+
+  it("names the association by its legal name in the home page's description in official mode", async () => {
+    const html = await renderHome({ officialMode: true });
+    const description = html.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(description?.[1]).toContain(
+      'Valleys at Ashebrook Homeowners Association, Inc.',
+    );
   });
 
   it('has no dues tile when official mode is off', async () => {

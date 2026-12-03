@@ -1,9 +1,10 @@
 /* The site's one stylesheet bundle, imported by BaseLayout (#717, decided on
    #663). The cascade order comes from the layers, lowest first, so a rule in
    a later layer wins over `legacy` without a specificity fight. Later slices
-   add base.css, templates.css and per-surface files in their layers. */
+   add base.css and per-surface files in their layers. */
 @layer legacy, tokens, base, components, templates, surfaces;
 
 @import './legacy.css' layer(legacy);
 @import './tokens.css' layer(tokens);
 @import './components.css' layer(components);
+@import './templates.css' layer(templates);

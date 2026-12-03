@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  navLinks,
+  siteNav,
   brandTag,
   displayName,
   siteTitle,
@@ -11,6 +11,7 @@ import {
   OFFICIAL_ORG_NAME,
   DISCLAIMER_SHORT,
   DISCLAIMER_LONG,
+  accountMenuLinks,
 } from '../../src/lib/site';
 import {
   normalizeSiteSettings,
@@ -19,22 +20,20 @@ import {
 
 describe('site branding helpers', () => {
   it('hides the Dues nav link when official mode is off, shows it when on', () => {
-    expect(navLinks(false).some((l) => l.href === '/dues')).toBe(false);
-    expect(navLinks(true).some((l) => l.href === '/dues')).toBe(true);
+    expect(siteNav(false).neighborhood.some((l) => l.href === '/dues')).toBe(
+      false,
+    );
+    expect(siteNav(true).neighborhood.some((l) => l.href === '/dues')).toBe(
+      true,
+    );
   });
 
-  it('includes the Resolutions nav link, right after Meetings', () => {
-    const hrefs = navLinks(false).map((l) => l.href);
-    const meetingsIndex = hrefs.indexOf('/meetings');
-    expect(meetingsIndex).toBeGreaterThanOrEqual(0);
-    expect(hrefs[meetingsIndex + 1]).toBe('/resolutions');
-  });
-
-  it('includes the Elections nav link, right after Resolutions', () => {
-    const hrefs = navLinks(false).map((l) => l.href);
-    const resolutionsIndex = hrefs.indexOf('/resolutions');
-    expect(resolutionsIndex).toBeGreaterThanOrEqual(0);
-    expect(hrefs[resolutionsIndex + 1]).toBe('/elections');
+  it('lists Meetings, Resolutions and Elections, in that order, under Governance', () => {
+    expect(siteNav(false).governance.map((l) => l.href)).toEqual([
+      '/meetings',
+      '/resolutions',
+      '/elections',
+    ]);
   });
 
   it('brandTag reflects the mode', () => {
@@ -61,10 +60,13 @@ describe('accountNav', () => {
   const hrefs = (auth: Parameters<typeof accountNav>[0]) =>
     accountNav(auth).links.map((l) => l.href);
 
-  it('offers sign in + register to anonymous visitors', () => {
+  it('offers Sign in and Create account to anonymous visitors', () => {
     const nav = accountNav(null);
     expect(nav.signedIn).toBe(false);
-    expect(hrefs(null)).toEqual(['/login', '/register']);
+    expect(nav.links).toEqual([
+      { href: '/login', label: 'Sign in' },
+      { href: '/register', label: 'Create account' },
+    ]);
   });
 
   it('sends a signed-in user with no verified home to verify-property', () => {
@@ -133,7 +135,7 @@ describe('accountNav proxies link', () => {
       }).links,
     ).toEqual([
       { href: '/login', label: 'Sign in' },
-      { href: '/register', label: 'Register' },
+      { href: '/register', label: 'Create account' },
     ]);
     expect(
       accountNav(
@@ -410,5 +412,44 @@ describe('accountNav for Tenant Access', () => {
       capabilities: new Set(['member', 'tenant'] as const),
     };
     expect(hrefs(both)).toEqual(['/proxies', '/tenants']);
+  });
+});
+
+// #719: the header's account menu and the phone menu list a signed-in
+// caller's links and then Account, once.
+describe('accountMenuLinks', () => {
+  const hrefs = (auth: Parameters<typeof accountMenuLinks>[0]) =>
+    accountMenuLinks(auth, {
+      officialMode: true,
+      liveVotingEnabled: false,
+      lotRecordsEnabled: false,
+    }).map((l) => l.href);
+
+  it('ends a verified homeowner’s links with Account', () => {
+    expect(hrefs({ contentTier: 'homeowner', lotIds: ['p1'] })).toEqual([
+      '/proxies',
+      '/account',
+    ]);
+  });
+
+  it('gives a board admin who holds no lot Admin, then Account', () => {
+    expect(hrefs({ contentTier: 'board', lotIds: [] })).toEqual([
+      '/admin',
+      '/account',
+    ]);
+  });
+
+  it('lists Account once for a tenant, whose links already end with it', () => {
+    expect(
+      hrefs({
+        contentTier: 'visitor',
+        lotIds: [],
+        capabilities: new Set(['tenant'] as const),
+      }),
+    ).toEqual(['/documents', '/account']);
+  });
+
+  it('has no links for a visitor, who gets Sign in and Create account instead', () => {
+    expect(hrefs(null)).toEqual([]);
   });
 });

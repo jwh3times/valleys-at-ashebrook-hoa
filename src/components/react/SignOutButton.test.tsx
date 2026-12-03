@@ -26,7 +26,12 @@ describe('SignOutButton', () => {
   });
 
   it('signs the user out and navigates home so the chrome re-renders', async () => {
-    render(<SignOutButton />);
+    render(<SignOutButton className="btn btn--quiet" />);
+    // Styled by the class its caller passes, for where it sits.
+    expect(screen.getByRole('button', { name: /sign out/i })).toHaveClass(
+      'btn',
+      'btn--quiet',
+    );
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }));
     await waitFor(() => expect(authClient.signOut).toHaveBeenCalled());
     expect(assign).toHaveBeenCalledWith('/');

@@ -24,22 +24,105 @@ export const DISCLAIMER_LONG: string[] = [
   'To reach the resident who maintains this site, use the Contact page.',
 ];
 
-interface NavLink {
+/** The association's legal name, as its own documents give it (#676). */
+export const OFFICIAL_LEGAL_NAME =
+  'Valleys at Ashebrook Homeowners Association, Inc.';
+
+/** The footer note in official mode, in place of the disclaimer (#676). */
+export const OFFICIAL_FOOTER_NOTE = `The official website of ${OFFICIAL_LEGAL_NAME}, Raleigh, North Carolina.`;
+
+/** The footer tagline in resident mode; official mode has none (#676). */
+export const RESIDENT_TAGLINE = 'Kept by a neighbor, for neighbors.';
+
+export interface NavLink {
   href: string;
   label: string;
 }
 
-const BASE_NAV: NavLink[] = [
-  { href: '/', label: 'Home' },
-  { href: '/announcements', label: 'Announcements' },
-  { href: '/calendar', label: 'Calendar' },
-  { href: '/documents', label: 'Documents' },
-  { href: '/meetings', label: 'Meetings' },
-  { href: '/resolutions', label: 'Resolutions' },
-  { href: '/elections', label: 'Elections' },
-  { href: '/dues', label: 'Dues' },
-  { href: '/contact', label: 'Contact' },
+/** A Governance menu item, with the description the menu shows under it. */
+export interface GovernanceLink extends NavLink {
+  description: string;
+}
+
+/** The Governance menu, in order, with the approved descriptions (#676). */
+export const GOVERNANCE_LINKS: GovernanceLink[] = [
+  {
+    href: '/meetings',
+    label: 'Meetings',
+    description: 'Agendas before, minutes after',
+  },
+  {
+    href: '/resolutions',
+    label: 'Resolutions',
+    description: 'Decisions the board has adopted',
+  },
+  {
+    href: '/elections',
+    label: 'Elections',
+    description: 'Candidates, results and your lot’s ballot',
+  },
 ];
+
+const CONTACT_LINK: NavLink = { href: '/contact', label: 'Contact' };
+
+/**
+ * The neighborhood pages: Announcements, Calendar, Documents, and Dues in
+ * official mode only, since /dues answers 404 otherwise.
+ */
+function neighborhoodLinks(officialMode: boolean): NavLink[] {
+  return [
+    { href: '/announcements', label: 'Announcements' },
+    { href: '/calendar', label: 'Calendar' },
+    { href: '/documents', label: 'Documents' },
+    ...(officialMode ? [{ href: '/dues', label: 'Dues' }] : []),
+  ];
+}
+
+/**
+ * The header's main navigation (#719): the neighborhood pages, then the
+ * Governance menu, then Contact. The brand links home, so Home is not here.
+ */
+export function siteNav(officialMode: boolean): {
+  neighborhood: NavLink[];
+  governance: GovernanceLink[];
+  contact: NavLink;
+} {
+  return {
+    neighborhood: neighborhoodLinks(officialMode),
+    governance: GOVERNANCE_LINKS,
+    contact: CONTACT_LINK,
+  };
+}
+
+export interface FooterColumn {
+  title: string;
+  links: NavLink[];
+}
+
+/** The footer's Neighborhood, Governance and This site columns (#676, #719). */
+export function footerColumns(
+  s: Pick<SiteSettings, 'officialMode' | 'aboutBody'>,
+): FooterColumn[] {
+  return [
+    { title: 'Neighborhood', links: neighborhoodLinks(s.officialMode) },
+    { title: 'Governance', links: GOVERNANCE_LINKS },
+    {
+      title: 'This site',
+      links: [
+        ...(hasAboutPage(s) ? [{ href: '/about', label: 'About' }] : []),
+        CONTACT_LINK,
+        { href: '/privacy', label: 'Privacy' },
+      ],
+    },
+  ];
+}
+
+/** The footer note: the official note, or the resident disclaimer. */
+export function footerNote(
+  s: Pick<SiteSettings, 'officialMode' | 'disclaimerText'>,
+): string {
+  return s.officialMode ? OFFICIAL_FOOTER_NOTE : disclaimer(s);
+}
 
 type ModeName = Pick<SiteSettings, 'officialMode' | 'siteName'>;
 /**
@@ -52,11 +135,6 @@ export type VotingMode = Pick<
   'officialMode' | 'liveVotingEnabled' | 'lotRecordsEnabled'
 > &
   Partial<Pick<SiteSettings, 'tenantAccessEnabled'>>;
-
-/** Primary nav links; the Dues link only appears in official mode. */
-export function navLinks(officialMode: boolean): NavLink[] {
-  return officialMode ? BASE_NAV : BASE_NAV.filter((l) => l.href !== '/dues');
-}
 
 /** Header sub-brand tag. */
 export function brandTag(officialMode: boolean): string {
@@ -139,7 +217,7 @@ export function accountNav(
       signedIn: false,
       links: [
         { href: '/login', label: 'Sign in' },
-        { href: '/register', label: 'Register' },
+        { href: '/register', label: 'Create account' },
       ],
     };
   if (auth.contentTier === 'board')
@@ -207,6 +285,25 @@ export function accountNav(
       ],
     };
   return { signedIn: true, links: [] };
+}
+
+const ACCOUNT_LINK: NavLink = { href: '/account', label: 'Account' };
+
+/**
+ * A signed-in caller's links for the header's account menu and the phone
+ * menu (#719): their account links, then Account, listed once (a tenant's
+ * links already end with it). A visitor has none: they get Sign in and
+ * Create account from `accountNav` instead.
+ */
+export function accountMenuLinks(
+  auth: AccountNavAuth | null,
+  mode?: VotingMode,
+): NavLink[] {
+  const nav = accountNav(auth, mode);
+  if (!nav.signedIn) return [];
+  return nav.links.some((l) => l.href === ACCOUNT_LINK.href)
+    ? nav.links
+    : [...nav.links, ACCOUNT_LINK];
 }
 
 /** Name shown in titles + footer copyright: the org name in official mode, else the fixed resident brand. */

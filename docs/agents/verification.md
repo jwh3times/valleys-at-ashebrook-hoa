@@ -84,7 +84,10 @@ Related:
 ## The `pages` check
 
 A required CI job, `pages`, beside `build` (#716, decided on #700). It holds every page to the
-redesign's quality bar and never tests behaviour; behaviour stays in the Container API page suites.
+redesign's quality bar and tests no behaviour but one; behaviour stays in the Container API page
+suites. The one is the header menus without JavaScript (#719): on `/`, the phone and Governance
+menus open from their buttons and close on Esc and on a click outside. Only a real browser can show
+that native popovers do it, so that check alone lives here.
 Run it locally with `npm run test:pages`, the same command CI runs (after
 `npx playwright install --only-shell chromium` once):
 
@@ -133,9 +136,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   class names from no stylesheet and would have rendered unstyled. The shared vocabulary is in
   `components.css` (#718): `btn` and its modifiers, `chip`, `field`, `input`, `check`, `switch`,
   `file-picker` and `data-table`, plus the classes the `src/components/ui/` wrappers emit (use the
-  wrapper, not its classes). The rest is still `legacy.css`: admin uses `panel-card`, `field-grid`,
-  `row-link` and `list-row`; public pages use `page-section`, `page-lead` and their own `*-list`
-  block.
+  wrapper, not its classes). The site header and footer (`site-header`, `site-menu`,
+  `site-footer`) are in `templates.css` (#719). The rest is still `legacy.css`: admin uses
+  `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use `page-section`,
+  `page-lead` and their own `*-list` block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty
   state from the lines that will render.

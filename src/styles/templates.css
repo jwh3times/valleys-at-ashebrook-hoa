@@ -1,0 +1,600 @@
+/* Templates: the page chrome every page shares, and later the five page
+   layouts (#715, decided on #663). Global BEM classes; every colour is a
+   token, and no rule here carries its own dark variant. */
+
+/* =========================================================================
+   The page frame (#719): the header and footer span the window, as the
+   canvas draws them. The page body between them keeps legacy's centred
+   sheet (.site-canvas) until the page templates replace it.
+   ========================================================================= */
+.site-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.site-page > .site-canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+/* =========================================================================
+   Site header (#719)
+   ========================================================================= */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-strong);
+}
+
+.site-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1240px;
+  min-height: 76px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.site-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-header__mark {
+  flex: none;
+}
+
+.site-header__brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.site-header__name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.site-header__tag {
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.site-header__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.site-header__nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 12px 10px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.site-header__nav-link:hover {
+  color: var(--color-text-strong);
+}
+
+.site-header__nav-link[aria-current='page'],
+.site-header__nav-link--current {
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.site-header__menu-button {
+  anchor-name: --governance-menu;
+}
+
+.site-header__menu-button svg {
+  transition: rotate var(--motion-fast) ease;
+}
+
+.site-header__menu-button:has(+ :popover-open) svg {
+  rotate: 180deg;
+}
+
+.site-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-header__account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-header__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 10px;
+  color: var(--color-text-strong);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-header__link:hover {
+  text-decoration: underline;
+}
+
+.site-header__account-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: 600 15px / 1.2 var(--font-body);
+  cursor: pointer;
+  anchor-name: --account-menu;
+}
+
+.site-header__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.site-header__menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+/* The Governance and account menus: popovers in the top layer, placed under
+   their buttons by anchor positioning. */
+.site-header__menu {
+  inset: auto;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--color-text-strong);
+}
+
+.site-header__menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-header__menu--governance {
+  width: 340px;
+  position-anchor: --governance-menu;
+  top: calc(anchor(bottom) + 8px);
+  left: calc(anchor(left) - 16px);
+}
+
+.site-header__menu--account {
+  width: 240px;
+  position-anchor: --account-menu;
+  top: calc(anchor(bottom) + 8px);
+  right: anchor(right);
+}
+
+/* Without anchor positioning, the menus sit under the header's middle and
+   its right edge. */
+@supports not (anchor-name: --a) {
+  .site-header__menu--governance {
+    top: 84px;
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  .site-header__menu--account {
+    top: 84px;
+    right: 16px;
+  }
+}
+
+.site-header__menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.site-header__menu-item:hover,
+.site-header__menu-item[aria-current='page'] {
+  background: var(--color-surface-raised);
+}
+
+.site-header__menu-item--plain {
+  align-items: center;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.site-header__menu-initial {
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.site-header__menu-title {
+  display: block;
+  font-weight: 600;
+}
+
+.site-header__menu-description {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* ---------- The phone menu ---------- */
+.site-menu {
+  inset: 0 0 0 auto;
+  width: min(320px, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 12px 16px 24px;
+  overflow-y: auto;
+  border: 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--color-text-strong);
+  transition: translate var(--motion-fast) ease-out;
+}
+
+.site-menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+@starting-style {
+  .site-menu:popover-open {
+    translate: 100% 0;
+  }
+}
+
+.site-menu::backdrop {
+  background: var(--color-scrim);
+}
+
+.site-menu__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding-left: 8px;
+}
+
+.site-menu__title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.site-menu__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+.site-menu__nav {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.site-menu__link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 8px;
+  border-radius: 12px;
+  color: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-menu__link[aria-current='page'] {
+  background: var(--color-surface-raised);
+}
+
+.site-menu__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.site-menu__heading {
+  margin: 18px 8px 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.site-menu__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.site-menu__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-menu__chip[aria-current='page'] {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.site-menu__account {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.site-menu__account .btn {
+  width: 100%;
+}
+
+/* Below the width the full header needs, the phone header: the brand, the
+   day/dusk slot and the menu button. */
+@media (max-width: 1119px) {
+  .site-header__inner {
+    min-height: 64px;
+    padding: 0 8px 0 16px;
+  }
+
+  .site-header__mark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .site-header__brand {
+    gap: 10px;
+  }
+
+  .site-header__name {
+    font-size: 16px;
+  }
+
+  .site-header__tag {
+    font-size: 11px;
+  }
+
+  .site-header__nav,
+  .site-header__account {
+    display: none;
+  }
+
+  .site-header__actions {
+    gap: 2px;
+  }
+
+  .site-header__menu-toggle {
+    display: flex;
+  }
+}
+
+/* =========================================================================
+   Site footer (#719)
+   ========================================================================= */
+.site-footer {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  line-height: 1.55;
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 56px 24px 24px;
+}
+
+.site-footer__about {
+  display: flex;
+  flex: 2 1 340px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.site-footer__name {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.site-footer__note {
+  max-width: 420px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.site-footer__column {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+}
+
+.site-footer__heading {
+  margin: 0 0 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.site-footer__link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.site-footer__link:hover {
+  color: var(--color-text-strong);
+  text-decoration: underline;
+}
+
+.site-footer__base {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 16px 24px 28px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* The phone footer, as the home phone artboard draws it: the neighborhood
+   and governance pages live in the menu, so only This site stays. */
+@media (max-width: 639px) {
+  .site-footer__inner {
+    flex-direction: column;
+    gap: 14px;
+    padding: 32px 20px 8px;
+  }
+
+  .site-footer__about {
+    flex: none;
+  }
+
+  .site-footer__name {
+    font-size: 24px;
+  }
+
+  .site-footer__name br {
+    display: none;
+  }
+
+  .site-footer__note {
+    font-size: 13px;
+  }
+
+  .site-footer__column {
+    display: none;
+  }
+
+  .site-footer__column:last-child {
+    display: flex;
+    flex: none;
+    flex-flow: row wrap;
+    gap: 0 22px;
+    font-weight: 600;
+  }
+
+  .site-footer__column:last-child .site-footer__heading {
+    display: none;
+  }
+
+  .site-footer__base {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 20px 40px;
+  }
+}

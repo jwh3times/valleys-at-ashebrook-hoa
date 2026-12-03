@@ -1,5 +1,10 @@
 ---
-import { displayName, disclaimer, hasAboutPage } from '../lib/site';
+import {
+  displayName,
+  footerColumns,
+  footerNote,
+  RESIDENT_TAGLINE,
+} from '../lib/site';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 
 const year = new Date().getFullYear();
@@ -7,28 +12,36 @@ const year = new Date().getFullYear();
 // the default so this component is renderable via the Astro Container API too.
 const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
 const name = displayName(site);
-// Whether the About link appears at all is the page's own rule, so the footer,
-// /about and the sitemap cannot disagree. Official mode only decides where it
-// sits: beside the disclaimer in resident mode, beside Privacy once that is hidden.
-const showAbout = hasAboutPage(site);
+// The About link sits in "This site" exactly when /about exists, so the
+// footer, /about and the sitemap cannot disagree (#517).
+const columns = footerColumns(site);
 ---
 
 <footer class="site-footer">
-  <span>
-    &copy; {year} {name} &middot; Raleigh, NC &middot;{' '}
-    <a href="/privacy">Privacy</a>
-    {site.officialMode && showAbout && (
-      <Fragment>
-        &middot; <a href="/about">About this site</a>
-      </Fragment>
-    )}
-  </span>
-  {!site.officialMode && (
-    <span class="site-footer__disclaimer">
-      {disclaimer(site)} {showAbout && <a href="/about">About this site</a>}
+  <div class="site-footer__inner">
+    <div class="site-footer__about">
+      {/* The space stays when the phone layout hides the line break. */}
+      <span class="site-footer__name">
+        The Valleys <br />
+        at Ashebrook
+      </span>
+      <p class="site-footer__note">{footerNote(site)}</p>
+    </div>
+    {columns.map((column) => (
+      <nav class="site-footer__column" aria-label={column.title}>
+        <p class="site-footer__heading">{column.title}</p>
+        {column.links.map((link) => (
+          <a class="site-footer__link" href={link.href}>
+            {link.label}
+          </a>
+        ))}
+      </nav>
+    ))}
+  </div>
+  <div class="site-footer__base">
+    <span>
+      &copy; {year} {name} &middot; Raleigh, North Carolina
     </span>
-  )}
-  <a class="site-footer__domain" href="/">
-    ashebrookresidents.com
-  </a>
+    {!site.officialMode && <span>{RESIDENT_TAGLINE}</span>}
+  </div>
 </footer>

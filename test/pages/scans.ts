@@ -1,6 +1,6 @@
 // The `pages` checks (#716, decided on #700), one Playwright test per route
 // and caller in a settings pass. They hold pages to the redesign's quality
-// bar and never test behaviour:
+// bar and test no behaviour but one, the no-JavaScript menus below:
 //
 // - axe on the WCAG 2.2 A/AA tags, in day and in dusk (the
 //   `__Host-color-scheme=dark` cookie), with `target-size` at 44 px and its
@@ -10,6 +10,8 @@
 // - with JavaScript off, a 200 and the page's main content (plain
 //   Playwright, since axe cannot run without JavaScript), and for `/admin`
 //   the named exception in ADMIN_NO_JS;
+// - with JavaScript off, on `/`, the header menus in HEADER_MENUS open from
+//   their buttons and close on Esc and on a click outside (#719);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -45,6 +47,7 @@ import {
 } from './harness.ts';
 import {
   ADMIN_NO_JS,
+  HEADER_MENUS,
   NEEDS_JS_NOTICE,
   scansFor,
   type Caller,
@@ -362,6 +365,57 @@ export function defineScans(pass: Pass): void {
       );
     });
   }
+}
+
+/**
+ * The header's menus with JavaScript off (#719). They are native popovers, so
+ * the browser opens them from their buttons and closes them on Esc and on a
+ * click outside; this is the one behaviour the job checks, since only a real
+ * browser can show a popover working with no script.
+ */
+export function defineHeaderMenusCheck(pass: Pass): void {
+  test('/ header menus without JavaScript', async ({ browser, baseURL }) => {
+    for (const menu of HEADER_MENUS) {
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'visitor',
+        'day',
+        // Reduced motion, so the phone menu's slide-in is done before the
+        // screenshot; opening and closing don't depend on it.
+        {
+          javaScriptEnabled: false,
+          viewport: menu.viewport,
+          reducedMotion: 'reduce',
+        },
+      );
+      const page = await context.newPage();
+      await page.goto('/');
+      const popover = page.locator(`#${menu.id}`);
+      const button = page.getByRole('button', { name: menu.button });
+      await expect(popover, `${menu.id} starts closed`).toBeHidden();
+
+      await button.click();
+      await expect(popover, `${menu.button} opens ${menu.id}`).toBeVisible();
+      // The open menu, for the PR's Redesign check, whenever home is shot.
+      if (SCREENSHOT_FILES.has('src/pages/index.astro')) {
+        await page.screenshot({
+          path: join(SCREENSHOT_DIR, pass, `header-menu--${menu.id}--day.png`),
+        });
+      }
+      await page.keyboard.press('Escape');
+      await expect(popover, `Esc closes ${menu.id}`).toBeHidden();
+
+      await button.click();
+      await expect(popover).toBeVisible();
+      await page.mouse.click(menu.outside.x, menu.outside.y);
+      await expect(popover, `a click outside closes ${menu.id}`).toBeHidden();
+      // A click that followed a link would hide the menu too, by leaving.
+      expect(new URL(page.url()).pathname, 'the click stays on /').toBe('/');
+      await context.close();
+    }
+  });
 }
 
 /**
