@@ -15,7 +15,9 @@ describe('EmptyState', () => {
     expect(
       screen.getByText('No announcements in this category yet'),
     ).toHaveClass('empty-state__title');
-    expect(screen.getByText('Check back soon.')).toBeVisible();
+    expect(screen.getByText('Check back soon.')).toHaveClass(
+      'empty-state__body',
+    );
     const link = screen.getByRole('link', { name: 'See every announcement' });
     expect(link).toHaveAttribute('href', '/announcements');
     expect(link.closest('.empty-state__action')).not.toBeNull();
@@ -27,6 +29,8 @@ describe('EmptyState', () => {
       'aria-hidden',
       'true',
     );
+    expect(screen.getByText('Nothing yet')).toHaveClass('empty-state__title');
+    expect(container.querySelector('.empty-state__body')).toBeNull();
     expect(container.querySelector('.empty-state__action')).toBeNull();
   });
 });

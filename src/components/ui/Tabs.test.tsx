@@ -103,6 +103,30 @@ describe('Tabs, upgraded by the page script', () => {
     expect(screen.getByText('Two motions carried.')).toBeVisible();
   });
 
+  it('follows a hash change back to the first section', () => {
+    history.replaceState(null, '', '/meetings/1#motions');
+    enhanceTabs(renderRecord());
+    history.replaceState(null, '', '/meetings/1#summary');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByText('What was decided.')).toBeVisible();
+  });
+
+  it('keeps the open section when the address names an anchor outside it', () => {
+    enhanceTabs(renderRecord());
+    fireEvent.click(screen.getByRole('tab', { name: 'Documents' }));
+    history.replaceState(null, '', '/meetings/1#site-footer');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(screen.getByRole('tab', { name: 'Documents' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByText('Agenda and minutes.')).toBeVisible();
+  });
+
   it('leaves markup whose links name no section as a plain nav', () => {
     const { container } = render(
       <Tabs

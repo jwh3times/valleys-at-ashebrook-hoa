@@ -42,6 +42,24 @@ describe('Alert', () => {
     expect(new Set(shapes).size).toBe(4);
   });
 
+  it('leaves out the title or the body it was not given', () => {
+    const { container } = render(
+      <>
+        <Alert tone="info">Body only.</Alert>
+        <Alert tone="success" title="Title only" />
+      </>,
+    );
+    const [bodyOnly, titleOnly] = container.querySelectorAll('.alert');
+    expect(bodyOnly!.querySelector('.alert__body')).toHaveTextContent(
+      'Body only.',
+    );
+    expect(bodyOnly!.querySelector('.alert__title')).toBeNull();
+    expect(titleOnly!.querySelector('.alert__title')).toHaveTextContent(
+      'Title only',
+    );
+    expect(titleOnly!.querySelector('.alert__body')).toBeNull();
+  });
+
   it('carries a decorative icon that screen readers skip', () => {
     const { container } = render(<Alert tone="info">Heads up</Alert>);
     const icon = container.querySelector('svg');

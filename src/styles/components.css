@@ -621,6 +621,12 @@ td.data-table__actions {
   text-align: center;
 }
 
+/* The illustration keeps its drawn 56 px in the flex column. */
+.empty-state__art {
+  display: block;
+  flex: none;
+}
+
 .empty-state__well {
   fill: var(--color-surface-raised);
 }

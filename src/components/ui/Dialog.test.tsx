@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { useState } from 'react';
+import { describe, it, expect, vi, type Mock } from 'vitest';
+import { StrictMode, useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Dialog from './Dialog';
 
@@ -33,6 +33,33 @@ function DeleteConfirm({ onDelete = () => {} }: { onDelete?: () => void }) {
 
 const dialog = () =>
   document.querySelector('dialog') as HTMLDialogElement | null;
+
+// Gives jsdom the modal methods it lacks, then puts back whatever was there,
+// so a jsdom that gains them keeps its own for the tests that follow.
+function withModalSupport(
+  run: (spies: { showModal: Mock; close: Mock }) => void,
+) {
+  const proto = HTMLDialogElement.prototype;
+  const saved = {
+    showModal: Object.getOwnPropertyDescriptor(proto, 'showModal'),
+    close: Object.getOwnPropertyDescriptor(proto, 'close'),
+  };
+  const showModal = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  });
+  const close = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute('open');
+  });
+  Object.assign(proto, { showModal, close });
+  try {
+    run({ showModal, close });
+  } finally {
+    for (const [name, descriptor] of Object.entries(saved)) {
+      if (descriptor) Object.defineProperty(proto, name, descriptor);
+      else delete (proto as unknown as Record<string, unknown>)[name];
+    }
+  }
+}
 
 describe('Dialog', () => {
   it('renders a closed native dialog until it is opened', () => {
@@ -74,14 +101,7 @@ describe('Dialog', () => {
   });
 
   it('opens as a modal where the browser supports it', () => {
-    const showModal = vi.fn(function (this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    });
-    const close = vi.fn(function (this: HTMLDialogElement) {
-      this.removeAttribute('open');
-    });
-    Object.assign(HTMLDialogElement.prototype, { showModal, close });
-    try {
+    withModalSupport(({ showModal, close }) => {
       render(<DeleteConfirm />);
       fireEvent.click(
         screen.getByRole('button', {
@@ -91,10 +111,18 @@ describe('Dialog', () => {
       expect(showModal).toHaveBeenCalledTimes(1);
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
       expect(close).toHaveBeenCalledTimes(1);
-    } finally {
-      delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>)
-        .showModal;
-      delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).close;
-    }
+    });
+  });
+
+  it('opens once when it starts open, even when React runs effects twice', () => {
+    withModalSupport(({ showModal }) => {
+      render(
+        <StrictMode>
+          <Dialog open onClose={() => {}} title="Leave this page?" />
+        </StrictMode>,
+      );
+      expect(dialog()).toHaveAttribute('open');
+      expect(showModal).toHaveBeenCalledTimes(1);
+    });
   });
 });
