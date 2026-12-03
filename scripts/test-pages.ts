@@ -86,7 +86,8 @@ function git(gitArgs: string): string | null {
 function baseCommit(): string | null {
   const named = process.env.PAGES_BASE?.trim();
   if (named && !/^0+$/.test(named)) {
-    if (git(`cat-file -e ${named}^{commit}`) === null) {
+    // Quoted: cmd.exe, the shell on Windows, eats a bare `^`.
+    if (git(`cat-file -e "${named}^{commit}"`) === null) {
       throw new Error(
         `PAGES_BASE ${named} is not a commit in this clone; fetch it (CI checks out with fetch-depth: 0)`,
       );
