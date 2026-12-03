@@ -14,6 +14,28 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.104] - 2026-12-03
+
+### Changed
+
+- Every page takes the redesign's colours and type: Bricolage Grotesque for headings, Instrument
+  Sans for text and JetBrains Mono for figures, on the green, amber and warm-paper palette. No page
+  was rebuilt; the slices that follow reshape them one at a time.
+- The site follows the device's light or dark setting. A dark device now gets the dusk colours,
+  and every page passes the AA contrast scan in both. Reduced motion turns the site's transitions
+  off. The control to choose a side comes with #720.
+- The keyboard focus ring is a darker amber by day, and input borders are darker in both schemes,
+  so both reach 3:1 against what they sit on. Footer links are underlined.
+- The colours live in one token file, `src/styles/tokens.css`, each written once as a day and dusk
+  pair; the old stylesheet is now `src/styles/legacy.css`, the lowest cascade layer, until the
+  redesign retires it.
+
+### Removed
+
+- Pages no longer load fonts from Google Fonts: the fonts are served from the site, so Google no
+  longer receives a visitor's IP address, and `/privacy` (effective 3 December 2026) says so. The
+  Content-Security-Policy no longer allows Google's font hosts.
+
 ## [2.11.103] - 2026-12-02
 
 ### Changed
@@ -5919,7 +5941,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.103...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.104...HEAD
+[2.11.104]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.103...v2.11.104
 [2.11.103]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.102...v2.11.103
 [2.11.102]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.101...v2.11.102
 [2.11.101]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.100...v2.11.101
