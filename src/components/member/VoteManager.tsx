@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import Alert from '../ui/Alert';
 import ReportMarkdown from '../react/ReportMarkdown';
 import { handleModalKeyDown } from '../react/modalKeyDown';
 import { castBallot, castMotionVote } from '../../lib/voting';
@@ -226,11 +227,7 @@ function ElectionBallot({
         <p className="vote-card__instruction">
           Choose up to {item.seats} candidate{item.seats === 1 ? '' : 's'}.
         </p>
-        {error && (
-          <p className="form-message form-message--error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <Alert tone="danger">{error}</Alert>}
         <fieldset
           className="vote-candidates"
           disabled={busy || backgroundBlocked}
@@ -378,11 +375,7 @@ function MotionBallot({
           Vote for <strong>{lot.address}</strong>
         </p>
         <p className="vote-card__motion-text">{item.text}</p>
-        {error && (
-          <p className="form-message form-message--error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <Alert tone="danger">{error}</Alert>}
         <fieldset className="vote-choices" disabled={busy || backgroundBlocked}>
           <legend>Your vote</legend>
           {(['yes', 'no', 'abstain'] as const).map((value) => (

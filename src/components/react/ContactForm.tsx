@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { SITE_NAME } from '../../lib/site';
+import Alert from '../ui/Alert';
 
 type Status = 'idle' | 'submitting' | 'success' | 'error';
 
@@ -16,11 +17,11 @@ export default function ContactForm({ web3formsKey }: ContactFormProps) {
 
   if (!web3formsKey) {
     return (
-      <div className="notice">
-        <strong>Setup needed:</strong> the contact form isn’t connected yet. Add
-        a free Web3Forms access key as <code>WEB3FORMS_KEY</code> in{' '}
-        <code>wrangler.toml</code> (see <code>SETUP.md</code>).
-      </div>
+      <Alert tone="warning" title="Setup needed">
+        The contact form isn’t connected yet. Add a free Web3Forms access key as{' '}
+        <code>WEB3FORMS_KEY</code> in <code>wrangler.toml</code> (see{' '}
+        <code>SETUP.md</code>).
+      </Alert>
     );
   }
   const configuredAccessKey = web3formsKey;
@@ -80,9 +81,7 @@ export default function ContactForm({ web3formsKey }: ContactFormProps) {
 
   return (
     <form className="form-stack" onSubmit={handleSubmit}>
-      {status === 'error' && (
-        <div className="form-message form-message--error">{errorMsg}</div>
-      )}
+      {status === 'error' && <Alert tone="danger">{errorMsg}</Alert>}
 
       {/* Honeypot field to deter spam bots */}
       <input

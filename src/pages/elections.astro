@@ -6,6 +6,7 @@ import { env } from 'cloudflare:workers';
 import { fetchElectionsFor } from '../server/content/reads';
 import { fetchPaperBallotReceipts } from '../server/content/ballot-receipts';
 import { formatDate } from '../lib/format';
+import StatusBadge from '../components/ui/StatusBadge';
 
 // Read tier-filtered, recorded-only (closed/certified) elections server-side
 // (SEO / first paint / no-JS) — fetchElectionsFor already excludes drafts and
@@ -69,11 +70,11 @@ if (receipts !== null)
             <ul class="election__candidates">
               {e.candidates.map((c) => (
                 <li class="candidate">
-                  <span class="candidate__name">{c.fullName}</span>
-                  {c.won && <span class="candidate__badge">Winner</span>}
+                  <span class="candidate__name">{c.fullName}</span>{' '}
+                  {c.won && <StatusBadge tone="success">Winner</StatusBadge>}
                   {c.withdrawn && (
-                    <span class="candidate__status">Withdrawn</span>
-                  )}
+                    <StatusBadge tone="ended">Withdrawn</StatusBadge>
+                  )}{' '}
                   <span class="candidate__votes">
                     {c.votes === null ? 'not recorded' : `${c.votes} votes`}
                   </span>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { invitationReturnPath } from '../../lib/return-path';
+import Alert from '../ui/Alert';
 
 /**
  * Individual Google sign-in (#415). Google is an optional way into a
@@ -87,7 +88,7 @@ export function GoogleSignInButton({ label }: { label: string }) {
       <button type="button" onClick={onClick} disabled={busy}>
         {label}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && <Alert tone="danger">{error}</Alert>}
     </div>
   );
 }

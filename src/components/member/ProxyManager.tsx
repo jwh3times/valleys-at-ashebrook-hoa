@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Alert from '../ui/Alert';
 import {
   fetchMyProxies,
   grantProxy,
@@ -168,15 +169,9 @@ export default function ProxyManager({ lots, occasions }: Props) {
   return (
     <div>
       {msg && (
-        <div
-          className={
-            /granted\.|revoked\./.test(msg)
-              ? 'form-message form-message--success'
-              : 'form-message form-message--error'
-          }
-        >
+        <Alert tone={/granted\.|revoked\./.test(msg) ? 'success' : 'danger'}>
           {msg}
-        </div>
+        </Alert>
       )}
 
       <form className="card" onSubmit={submit} style={{ marginBottom: '26px' }}>
@@ -316,7 +311,7 @@ export default function ProxyManager({ lots, occasions }: Props) {
       {loading ? (
         <p className="loading">Loading…</p>
       ) : loadError ? (
-        <p className="form-message form-message--error">{loadError}</p>
+        <Alert tone="danger">{loadError}</Alert>
       ) : lists.granted.length === 0 ? (
         <p className="muted">No proxies granted.</p>
       ) : (
@@ -348,7 +343,7 @@ export default function ProxyManager({ lots, occasions }: Props) {
       {loading ? (
         <p className="loading">Loading…</p>
       ) : loadError ? (
-        <p className="form-message form-message--error">{loadError}</p>
+        <Alert tone="danger">{loadError}</Alert>
       ) : lists.held.length === 0 ? (
         <p className="muted">You are not holding any proxies.</p>
       ) : (

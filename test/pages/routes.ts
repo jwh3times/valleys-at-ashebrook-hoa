@@ -103,7 +103,7 @@ export const ROUTES: PageRoute[] = [
     passes: ['default'],
     // The harness builds with no calendar configured, so the page's content
     // is its setup notice.
-    main: { selector: 'main .notice' },
+    main: { selector: 'main .alert' },
   },
   {
     file: 'src/pages/contact.astro',

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { NEIGHBORHOOD } from '../lib/site';
+import Alert from '../components/ui/Alert';
 
 const calendarId = import.meta.env.PUBLIC_GOOGLE_CALENDAR_ID as
   string | undefined;
@@ -69,12 +70,13 @@ const icalUrl = calendarId
         </div>
       </div>
     ) : (
-      <div class="notice">
-        <strong>Setup needed:</strong> the community calendar isn’t connected
-        yet. Make the community Google Calendar public and add its Calendar ID
-        as <code>PUBLIC_GOOGLE_CALENDAR_ID</code> in your <code>.env</code> file
-        (see <code>SETUP.md</code>).
-      </div>
+      <Alert tone="warning" title="Setup needed">
+        The community calendar isn’t connected yet. Make the community Google
+        Calendar public and add its Calendar ID as
+        <code>PUBLIC_GOOGLE_CALENDAR_ID</code> in your <code>.env</code> file
+        (see
+        <code>SETUP.md</code>).
+      </Alert>
     )}
   </div>
 </BaseLayout>

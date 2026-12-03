@@ -4,6 +4,7 @@
 // plain Node environment instead of jsdom.
 import { describe, it, expect } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import reactServerRenderer from '@astrojs/react/server.js';
 import CalendarPage from '../pages/calendar.astro';
 import PrivacyPage from '../pages/privacy.astro';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
@@ -13,9 +14,20 @@ import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 // The Container API does not run middleware, so Astro.locals.site is
 // whatever `locals` we pass in (or undefined, which the chrome falls back
 // to DEFAULT_SITE_SETTINGS for).
+// Pages render the src/components/ui wrappers, React components rendered on
+// the server, so the container needs React's server renderer.
+async function createContainer() {
+  const container = await AstroContainer.create();
+  container.addServerRenderer({
+    renderer: reactServerRenderer,
+    name: '@astrojs/react',
+  });
+  return container;
+}
+
 describe('calendar page', () => {
   it('renders the page heading and shared navigation in default mode', async () => {
-    const container = await AstroContainer.create();
+    const container = await createContainer();
     const html = await container.renderToString(CalendarPage);
 
     expect(html).toContain('Community Calendar');
@@ -27,7 +39,7 @@ describe('calendar page', () => {
   });
 
   it('shows the dues nav link in official mode', async () => {
-    const container = await AstroContainer.create();
+    const container = await createContainer();
     const html = await container.renderToString(CalendarPage, {
       // Only `site` matters for this render; the rest of App.Locals isn't
       // touched by the calendar page or shared chrome.
@@ -40,15 +52,19 @@ describe('calendar page', () => {
   });
 
   it('shows a setup notice when no calendar id is configured', async () => {
-    const container = await AstroContainer.create();
+    const container = await createContainer();
     const html = await container.renderToString(CalendarPage);
     expect(html).toContain('Setup needed');
+    // The text wraps around <code> across source lines; the spaces survive.
+    const text = html.replace(/\s+/g, ' ');
+    expect(text).toContain('Calendar ID as <code>PUBLIC_GOOGLE_CALENDAR_ID');
+    expect(text).toContain('(see <code>SETUP.md</code>)');
   });
 });
 
 describe('privacy page', () => {
   it('names the resident operator and states the Google Limited Use terms', async () => {
-    const container = await AstroContainer.create();
+    const container = await createContainer();
     const html = await container.renderToString(PrivacyPage);
 
     expect(html).toContain('Privacy Policy');
@@ -64,7 +80,7 @@ describe('privacy page', () => {
   });
 
   it('names the board and describes the voting features in official mode', async () => {
-    const container = await AstroContainer.create();
+    const container = await createContainer();
     const html = await container.renderToString(PrivacyPage, {
       locals: {
         site: { ...DEFAULT_SITE_SETTINGS, officialMode: true },

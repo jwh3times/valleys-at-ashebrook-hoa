@@ -1,0 +1,751 @@
+/* The canvas component sheet's parts as global BEM classes (#718, decided on
+   #663), in the `components` layer, so they win over `legacy` without a
+   specificity fight. Plain elements take these classes directly; the parts
+   whose markup carries structure come from the React wrappers in
+   src/components/ui/, which emit them. No part carries a dark rule of its
+   own: every colour is a token. */
+
+/* ---------- Buttons ---------- */
+/* Pill, 48px tall; one primary per view. `.btn` alone is the primary. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 48px;
+  padding: 12px 22px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+
+.btn:hover {
+  background: var(--color-text-strong);
+  border-color: var(--color-text-strong);
+  color: var(--color-on-primary);
+}
+
+/* `.btn--outline` is the older name for the secondary button. */
+.btn--secondary,
+.btn--outline {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text-strong);
+}
+
+.btn--secondary:hover,
+.btn--outline:hover {
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+  color: var(--color-text-strong);
+}
+
+.btn--quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-primary);
+}
+
+.btn--quiet:hover {
+  background: var(--color-primary-soft);
+  border-color: transparent;
+  color: var(--color-primary);
+}
+
+.btn--danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+.btn--danger:hover {
+  background: var(--color-danger-text);
+  border-color: var(--color-danger-text);
+  color: var(--color-on-danger);
+}
+
+/* On a filled band (hero, dues card): a light button, and an outline in the
+   band's own text colour. */
+.btn--light {
+  background: var(--color-surface);
+  border-color: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.btn--light:hover {
+  background: var(--color-surface-raised);
+  border-color: var(--color-surface-raised);
+  color: var(--color-text-strong);
+}
+
+.btn--ghost-light {
+  background: transparent;
+  border-color: var(--color-on-primary);
+  color: var(--color-on-primary);
+}
+
+.btn--ghost-light:hover {
+  background: transparent;
+  border-color: var(--color-on-primary);
+  color: var(--color-on-primary);
+  text-decoration: underline;
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  background: var(--color-surface-raised);
+  border-color: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+/* A row action: still a 44px target, squarer and quieter than a pill. */
+.btn--small {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+
+/* An icon-only button; its accessible name pairs the verb with the row. */
+.btn--icon {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Filter chips ---------- */
+/* Buttons with aria-pressed, or links with aria-current when the filter is a
+   URL. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+
+.chip:hover {
+  border-color: var(--color-text-strong);
+  color: var(--color-text-strong);
+}
+
+.chip[aria-pressed='true'],
+.chip[aria-current]:not([aria-current='false']) {
+  background: var(--color-text-strong);
+  border-color: var(--color-text-strong);
+  color: var(--color-bg);
+}
+
+/* ---------- Badges ---------- */
+/* Tier badges say who can see something (TierBadge); status badges carry a
+   dot so state never relies on colour alone (StatusBadge). */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.tier-badge--public {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.tier-badge--homeowner {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.tier-badge--board {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.status-badge__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+.status-badge--neutral {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.status-badge--neutral .status-badge__dot {
+  background: var(--color-text-muted);
+}
+
+.status-badge--accent {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.status-badge--accent .status-badge__dot {
+  background: var(--color-accent);
+}
+
+.status-badge--success {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.status-badge--ended {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.status-badge--ended .status-badge__dot {
+  background: var(--color-text-strong);
+}
+
+.status-badge--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+.status-badge--danger .status-badge__dot {
+  background: var(--color-danger);
+}
+
+/* ---------- Form controls ---------- */
+/* `.field` wraps one control: its label, the control, a hint or an error.
+   Controls inside a `.field` take the input look without a class of their
+   own, so the older admin markup restyles too. */
+.field {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
+.field > * + * {
+  margin-top: var(--space-2);
+}
+
+/* `:where` lets a `.check`, `.switch` or `.file-picker` label placed
+   directly in a field keep its own layout. */
+.field > :where(label),
+.field__label,
+.field-label {
+  display: block;
+  margin-bottom: 0;
+  color: var(--color-text-strong);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.field__hint,
+.field__count {
+  display: block;
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.field__count {
+  text-align: right;
+}
+
+.field__error {
+  display: block;
+  margin-bottom: 0;
+  color: var(--color-danger-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* `:where` keeps this rule as light as one class, so the select and textarea
+   rules below (`.field select`, `.field textarea`) win over it. */
+.input,
+.field
+  :where(
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='file'],
+      [type='hidden']
+    ),
+    select,
+    textarea
+  ) {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 16px;
+  transition: border-color var(--motion-fast) ease;
+}
+
+select.input,
+.field select {
+  padding: 0 14px;
+}
+
+/* The textarea: a 120px minimum, taller by hand. */
+textarea.input,
+.field textarea {
+  min-height: 120px;
+  padding: 12px 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.input:focus,
+.field :is(input, select, textarea):focus {
+  border-color: var(--color-primary);
+}
+
+.input[aria-invalid='true'],
+.field :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+/* A checkbox or radio with its label: the whole row is the 44px target. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.check__hint {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* An on/off switch: `<label class="switch"><input type="checkbox"
+   role="switch" class="switch__input"> Label</label>`. */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.switch__input {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease;
+}
+
+.switch__input::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  transition: transform var(--motion-fast) ease;
+}
+
+.switch__input:checked {
+  background: var(--color-primary);
+}
+
+.switch__input:checked::before {
+  transform: translateX(20px);
+}
+
+/* The file picker: the label is the target, and the input inside it is
+   visually hidden but still focusable, so the label shows its focus. */
+.file-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 12px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.file-picker:has(.file-picker__input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.file-picker__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.file-picker__icon {
+  display: flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-primary);
+}
+
+.file-picker__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-picker__name {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-picker__meta {
+  display: block;
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.file-picker__action {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.file-picker--chosen {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.file-picker--chosen .file-picker__icon {
+  background: var(--color-surface);
+}
+
+.file-picker--error {
+  border-color: var(--color-danger);
+}
+
+.file-picker--error .file-picker__icon {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+/* ---------- Data table ---------- */
+/* Scrolls sideways in its own box on a narrow screen. */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+/* Cells take `:where` so the title and actions classes win on a cell. */
+.data-table :where(th) {
+  padding: 14px 18px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.data-table :where(td) {
+  padding: 14px 18px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.data-table__title {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.data-table__actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+td.data-table__actions {
+  padding: 8px 12px;
+}
+
+/* ---------- Alerts ---------- */
+/* Alert: role="status" by default, role="alert" for a failure. */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0 0 var(--space-4);
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.alert__icon {
+  flex: 0 0 20px;
+  margin-top: 2px;
+}
+
+.alert__content {
+  min-width: 0;
+}
+
+.alert__title {
+  display: block;
+}
+
+.alert__body {
+  font-size: 14px;
+}
+
+.alert__title + .alert__body {
+  margin-top: 2px;
+}
+
+.alert__body > :first-child {
+  margin-top: 0;
+}
+
+.alert__body > :last-child {
+  margin-bottom: 0;
+}
+
+.alert__body :is(ul, ol) {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.alert a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.alert--success {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.alert--info {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.alert--warning {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.alert--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+/* ---------- Empty state ---------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.empty-state__well {
+  fill: var(--color-surface-raised);
+}
+
+.empty-state__leaf {
+  fill: var(--color-primary-soft);
+}
+
+.empty-state__trunk {
+  fill: var(--color-text-muted);
+}
+
+.empty-state__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.empty-state__body {
+  max-width: 340px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 15px;
+}
+
+.empty-state__action {
+  margin-top: 6px;
+}
+
+/* ---------- Dialog ---------- */
+/* Native <dialog>: shown only when open, so no display rule without [open]. */
+.dialog {
+  width: min(480px, calc(100% - 32px));
+  padding: 28px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--color-text-strong);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: dialog-pop var(--motion-fast) ease-out;
+}
+
+.dialog::backdrop {
+  background: var(--color-scrim);
+}
+
+.dialog__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dialog__body {
+  color: var(--color-text);
+}
+
+.dialog__body > :first-child {
+  margin-top: 0;
+}
+
+.dialog__body > :last-child {
+  margin-bottom: 0;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+@keyframes dialog-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* ---------- Tabs ---------- */
+/* Server markup is an in-page nav over stacked sections; enhance-tabs.ts
+   adds the tablist roles, and `hidden` on the panels it is not showing. */
+.tabs__list {
+  display: flex;
+  gap: 4px;
+  margin-bottom: var(--space-5);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tabs__tab:hover {
+  color: var(--color-text-strong);
+}
+
+.tabs__tab[aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+  color: var(--color-text-strong);
+}
+
+.tabs__panel + .tabs__panel:not([role='tabpanel']) {
+  margin-top: var(--space-6);
+}
+
+.tabs__panel[hidden] {
+  display: none;
+}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Alert from '../ui/Alert';
 import { claimTenancy } from '../../lib/member';
 
 // The one action on `/tenant-invite` (#294 slice 4). The page only displays;
@@ -39,11 +40,7 @@ export default function TenantClaimButton({
       >
         Claim tenant access
       </button>
-      {error && (
-        <p className="form-message form-message--error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <Alert tone="danger">{error}</Alert>}
     </div>
   );
 }
