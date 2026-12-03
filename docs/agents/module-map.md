@@ -195,7 +195,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `freezePolicyFor(path)` normalizes through `routedPathname` first, then is the single authority
   both enforcement layers consult, returning
   `everything` for `/api/member/*` and `/api/vote` (no read-only half worth keeping live),
-  `exempt` for exactly two paths, and `mutations` for **everything else** — including paths nobody
+  `exempt` for exactly three paths, and `mutations` for **everything else** — including paths nobody
   has written yet. `writeFreezeError(env, request)` therefore takes no scope argument: it derives
   coverage from the request's own path, so no call site can hold a stale opinion about what its
   surface freezes, and middleware and the per-route guards cannot drift. The three exemptions are
@@ -203,7 +203,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   flip) and `/api/bootstrap/board` (flip step 4 creates the first System Administrator while the
   freeze is on) and `/api/admin/drive/disconnect` (ending the stored Drive credential must not wait
   for a freeze). Called from `requireBoard`, `requireMemberApi`, `requireVotingApi`,
-  `requirePaymentStartApi`, `requirePaymentRefreshApi`, every `/api/verify/*` route, the payment webhook's `handlePaymentWebhook`, and `src/middleware.ts` —
+  `requirePaymentStartApi`, `requirePaymentRefreshApi`, every `/api/verify/*` route, the payment webhook's `handlePaymentWebhook`, the day/dusk choice's `handleColorSchemePost`, and `src/middleware.ts` —
   whose final `else` branch is what catches any surface no named branch claims. `test/unit/freeze-coverage.test.ts` enumerates every route module
   and fails if a mutating route ends up live without being declared in both that test and
   `ALWAYS_LIVE`. `authz/` also holds `derive.ts` (`deriveAccess`/`toDerivedAccess`, a capability SET

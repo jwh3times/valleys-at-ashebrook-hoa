@@ -76,7 +76,7 @@ reconciliation (`payments/reconcile.ts`, #543) skips while it is on, catching up
 `writeFreezeError(env, request)` takes no scope argument — it derives coverage from the request's
 own path, so no call site can hold a stale opinion about what its surface freezes, and middleware
 and the per-route guards cannot drift. It is called from `requireBoard`, `requireMemberApi`,
-`requireVotingApi`, `requirePaymentStartApi`, `requirePaymentRefreshApi`, every `/api/verify/*` route, the payment webhook's `handlePaymentWebhook`, and
+`requireVotingApi`, `requirePaymentStartApi`, `requirePaymentRefreshApi`, every `/api/verify/*` route, the payment webhook's `handlePaymentWebhook`, the day/dusk choice's `handleColorSchemePost`, and
 `src/middleware.ts` — whose final `else` branch catches any surface no named branch claims.
 
 Three suites hold it: `test/unit/freeze-coverage.test.ts` enumerates every route module and fails

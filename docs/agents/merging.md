@@ -12,6 +12,11 @@ How the pipeline, versioning and the changelog guard work is in
   wait until `gh api repos/<owner>/<repo>/commits/<head>/check-runs` shows every run `completed`.
   Run straight after `gh pr update-branch`, `gh pr checks <n> --watch` watched the old head and
   reported success while the new head's `build` was still queued, and then failed (#572, #576).
+- **Watch a new head's runs, not its checks.** Run straight after a push, `gh pr checks <n> --watch`
+  printed "no checks reported on the '<branch>' branch" and exited 0, watching nothing, because no
+  check had registered on the new head yet (#763). Wait until
+  `gh run list --branch <branch> --commit <sha>` lists the new head's runs, then
+  `gh run watch <run id> --exit-status` each one.
 - **`main` is protected by a ruleset**, not by classic branch protection, so
   `.../branches/main/protection` answers 404. Required: the changelog check, `build`, `pages` (since
   2026-12-03, #756), CodeQL and code quality, with branches up to date. A branch from before #756
