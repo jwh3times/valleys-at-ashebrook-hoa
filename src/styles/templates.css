@@ -190,6 +190,53 @@
   cursor: pointer;
 }
 
+/* The day/dusk control (#720): two submit buttons, of which CSS shows only
+   the one opposite the scheme on screen, whether forced by the attribute or
+   followed from the device. So it works without JavaScript too. */
+.scheme-control {
+  display: flex;
+}
+
+.scheme-control__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+.scheme-control__button--day,
+:root[data-color-scheme='dark'] .scheme-control__button--dusk {
+  display: none;
+}
+
+:root[data-color-scheme='dark'] .scheme-control__button--day {
+  display: flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme]) .scheme-control__button--day {
+    display: flex;
+  }
+
+  :root:not([data-color-scheme]) .scheme-control__button--dusk {
+    display: none;
+  }
+}
+
+/* The switch itself runs no transition: the script sets this class for one
+   style pass while the tokens flip. */
+.scheme-switching,
+.scheme-switching * {
+  transition: none !important;
+}
+
 /* The Governance and account menus: popovers in the top layer, placed under
    their buttons by anchor positioning. */
 .site-header__menu {
@@ -549,6 +596,32 @@
   padding: 16px 24px 28px;
   color: var(--color-text-muted);
   font-size: 13px;
+}
+
+/* "Use device setting" (#720), shown only while a day/dusk choice is saved. */
+.scheme-reset__button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.scheme-reset__button:hover {
+  color: var(--color-text-strong);
+}
+
+/* Paper is day, and has no use for the controls that change it. */
+@media print {
+  .scheme-control,
+  .scheme-reset {
+    display: none;
+  }
 }
 
 /* The phone footer, as the home phone artboard draws it: the neighborhood

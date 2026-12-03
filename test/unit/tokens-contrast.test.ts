@@ -3,8 +3,10 @@
 // promises meets WCAG 2.2 AA on both sides — 4.5:1 for text, 3:1 for non-text.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { THEME_COLOR } from '../../src/lib/color-scheme';
 
 const TOKENS = readFileSync('src/styles/tokens.css', 'utf8');
+const TEMPLATES = readFileSync('src/styles/templates.css', 'utf8');
 
 type Pair = { day: string; dusk: string };
 
@@ -153,6 +155,23 @@ describe('schemes and motion', () => {
     );
     expect(TOKENS).toMatch(
       /:root\[data-color-scheme='dark'\]\s*\{\s*color-scheme:\s*dark;/,
+    );
+  });
+
+  it('paints the browser toolbar in the header surface on both sides (#720)', () => {
+    // The header's background is the surface the toolbar continues.
+    const header = TEMPLATES.match(/\.site-header\s*\{([^}]*)\}/)?.[1];
+    expect(header).toMatch(/background:\s*var\(--color-bg\);/);
+    const bg = tokens.get('--color-bg');
+    expect(THEME_COLOR).toEqual({ light: bg?.day, dark: bg?.dusk });
+  });
+
+  it('prints in day whatever the scheme on screen (#720)', () => {
+    const print = TOKENS.match(/@media print\s*\{([\s\S]*?)\n\}/)?.[1];
+    expect(print).toBeDefined();
+    // Both selectors, so a forced dusk is overridden as well as the device.
+    expect(print).toMatch(
+      /:root,\s*:root\[data-color-scheme\]\s*\{\s*color-scheme:\s*light;/,
     );
   });
 

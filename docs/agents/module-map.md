@@ -119,6 +119,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   site" column) exist only once `aboutBody` is set, and `aboutDescription(site)` is its meta
   description for the mode. This is a pure module usable in `.astro` files, islands, and unit
   tests.
+- `src/lib/color-scheme.ts` (#720) is the one vocabulary of the day/dusk choice, shared by
+  `BaseLayout`, `/verify-property`'s Turnstile theme, `POST /api/preferences/color-scheme` and the
+  header control's script, so it imports nothing: the `__Host-color-scheme` cookie, its parsers
+  (anything unrecognised reads as "follow device"), and `themeColorMetas`. Its `THEME_COLOR` copies
+  `--color-bg` from `src/styles/tokens.css` by hand; `test/unit/tokens-contrast.test.ts` fails when
+  the two drift. `src/lib/scheme-control.ts` is that control's enhancement: it repaints exactly as
+  the server would render the choice, then saves it in the background. The forms work without it.
 - `src/lib/format.ts` contains shared formatting helpers, including `associationDateIso` for the
   `America/New_York` proxy cutoff, unit-tested in `format.test.ts`.
 - `src/lib/lot-records.ts` (#291, ADR 0024; dues vocabulary added by ADR 0025, #295 slice 4) is a
@@ -188,7 +195,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `freezePolicyFor(path)` normalizes through `routedPathname` first, then is the single authority
   both enforcement layers consult, returning
   `everything` for `/api/member/*` and `/api/vote` (no read-only half worth keeping live),
-  `exempt` for exactly two paths, and `mutations` for **everything else** — including paths nobody
+  `exempt` for exactly three paths, and `mutations` for **everything else** — including paths nobody
   has written yet. `writeFreezeError(env, request)` therefore takes no scope argument: it derives
   coverage from the request's own path, so no call site can hold a stale opinion about what its
   surface freezes, and middleware and the per-route guards cannot drift. The three exemptions are
@@ -196,7 +203,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   flip) and `/api/bootstrap/board` (flip step 4 creates the first System Administrator while the
   freeze is on) and `/api/admin/drive/disconnect` (ending the stored Drive credential must not wait
   for a freeze). Called from `requireBoard`, `requireMemberApi`, `requireVotingApi`,
-  `requirePaymentStartApi`, `requirePaymentRefreshApi`, every `/api/verify/*` route, the payment webhook's `handlePaymentWebhook`, and `src/middleware.ts` —
+  `requirePaymentStartApi`, `requirePaymentRefreshApi`, every `/api/verify/*` route, the payment webhook's `handlePaymentWebhook`, the day/dusk choice's `handleColorSchemePost`, and `src/middleware.ts` —
   whose final `else` branch is what catches any surface no named branch claims. `test/unit/freeze-coverage.test.ts` enumerates every route module
   and fails if a mutating route ends up live without being declared in both that test and
   `ALWAYS_LIVE`. `authz/` also holds `derive.ts` (`deriveAccess`/`toDerivedAccess`, a capability SET

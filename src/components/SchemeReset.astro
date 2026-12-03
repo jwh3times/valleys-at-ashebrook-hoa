@@ -1,0 +1,32 @@
+---
+import type { ColorScheme } from '../lib/color-scheme';
+
+// The footer's "Use device setting" (#720): it clears a saved day/dusk choice.
+// Shown only while a choice is saved; rendered hidden otherwise, so the header
+// control's script can reveal it after a choice made without a reload.
+interface Props {
+  scheme: ColorScheme | null;
+}
+
+const { scheme } = Astro.props;
+const back = `${Astro.url.pathname}${Astro.url.search}`;
+---
+
+<form
+  class="scheme-reset"
+  method="post"
+  action="/api/preferences/color-scheme"
+  data-scheme-form
+  data-scheme-reset
+  hidden={scheme === null}
+>
+  <input type="hidden" name="return" value={back} />
+  <button
+    type="submit"
+    name="scheme"
+    value="system"
+    class="scheme-reset__button"
+  >
+    Use device setting
+  </button>
+</form>

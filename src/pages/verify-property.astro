@@ -3,8 +3,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { VerifyPropertyForm } from '../components/react/AuthForms';
 import { env } from 'cloudflare:workers';
 import Alert from '../components/ui/Alert';
+import { colorSchemeFromCookies, turnstileTheme } from '../lib/color-scheme';
 
 const turnstileSiteKey = env.TURNSTILE_SITE_KEY;
+// The widget matches the scheme on screen (#720), or follows the device.
+const theme = turnstileTheme(colorSchemeFromCookies(Astro.cookies));
 ---
 
 <BaseLayout
@@ -36,6 +39,7 @@ const turnstileSiteKey = env.TURNSTILE_SITE_KEY;
           class="cf-turnstile"
           data-sitekey={turnstileSiteKey}
           data-callback="onTurnstile"
+          data-theme={theme}
         />
         <VerifyPropertyForm client:only="react" />
       </>
