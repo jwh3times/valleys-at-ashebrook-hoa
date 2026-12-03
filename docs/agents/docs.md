@@ -32,7 +32,10 @@ Settings the shared `docs-updater`, `end-session` and `open-pr` skills read (ins
 - `docs/agents/merging.md`, `docs/agents/verification.md`, `docs/agents/workstation.md` — what to
   do after a PR opens, how to prove a test or a claim, and the development machines' tool traps.
   **When:** a merge, verification or workstation lesson is learned that no script or test enforces;
-  a command or check they quote changes.
+  a command or check they quote changes; the `pages` harness changes what it checks, its ports or
+  its outputs (`scripts/test-pages.ts`, `playwright.config.ts`, `test/pages/` apart from
+  `known-violations.json`: verification's "The `pages` check", workstation's ports, and
+  `open-pr.md`'s Redesign check for the screenshots).
 - `docs/agents/agent-skills.md` — how the skill and agent trees are generated, and the shared
   `.mjs` scripts. **When:** `scripts/sync-agents.mjs`, the generated trees, or the shared-script
   set changes.

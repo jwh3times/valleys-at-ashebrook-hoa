@@ -2,6 +2,10 @@
 dist/
 .output/
 
+# Playwright output (the `pages` check keeps its own under .wrangler/pages)
+test-results/
+playwright-report/
+
 # dependencies
 node_modules/
 

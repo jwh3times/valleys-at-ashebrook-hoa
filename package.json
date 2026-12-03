@@ -40,6 +40,7 @@
     "sync:main": "node scripts/sync-main.mjs",
     "test": "vitest run",
     "test:server": "vitest run --config vitest.workers.config.ts",
+    "test:pages": "node --experimental-strip-types scripts/test-pages.ts",
     "test:watch": "vitest",
     "types:worker": "wrangler types --env-file .env.example",
     "types:worker:check": "wrangler types --env-file .env.example --check",
@@ -59,9 +60,11 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/vitest-plugin": "^1.10.1",
     "@cloudflare/workers-types": "^5.20261129.1",
     "@napi-rs/canvas": "^1.2.1",
+    "@playwright/test": "^1.65.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",

@@ -108,7 +108,9 @@ npm run deploy     # build + deploy to Cloudflare Workers
 - **Tests:** [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com).
   Component specs live next to each component (`*.test.tsx`); unit tests live under
   `test/unit/`; Worker/D1 integration tests live under `test/server/` and run via
-  `npm run test:server`. Run `npm test` (or `npm run test:watch`).
+  `npm run test:server`. Run `npm test` (or `npm run test:watch`). Page checks
+  ([Playwright](https://playwright.dev) and axe against the built Worker) live under `test/pages/`
+  and run via `npm run test:pages`, after `npx playwright install --only-shell chromium` once.
 - **Formatting and linting:** [Prettier](https://prettier.io) with `prettier-plugin-astro`, plus
   type-aware Oxlint using the TypeScript 7 `typescript-go` backend. Run `npm run format` and
   `npm run lint`; CI enforces both.
@@ -121,7 +123,7 @@ npm run deploy     # build + deploy to Cloudflare Workers
   [AGENTS.md](./AGENTS.md) for why the split exists.
 - **CI:** `.github/workflows/build.yml` checks generated Worker-type drift, format, lint, type
   checks, tests, build, and the generated Wrangler deployment config on every pull request and every
-  push to `main`. CodeQL code scanning runs via GitHub's default setup (configured in repo Settings —
+  push to `main`, and its `pages` job runs the page checks beside them. CodeQL code scanning runs via GitHub's default setup (configured in repo Settings —
   there is intentionally no CodeQL workflow file in the repo). Deploys from `main` are handled by
   Cloudflare Workers Builds, not a GitHub deploy workflow.
 

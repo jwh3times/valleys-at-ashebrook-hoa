@@ -22,6 +22,7 @@ the companion's own `.gitignore` and are never committed to it.
 ## Safe-to-remove paths
 
 - `dist/`, `.output/`, `.astro/`, `coverage/` — build, Astro and coverage output.
+- `test-results/`, `playwright-report/` — Playwright output.
 - `.superpowers/`, `docs/superpowers/`, `.scratch/` — scratch areas this repository declares, once
   no live branch depends on them.
 
@@ -29,7 +30,8 @@ the companion's own `.gitignore` and are never committed to it.
 
 - `private/` — the companion checkout and the resident-derived records beside it.
 - `.dev.vars`, `.env`, `.env.local`, `.env.production` — local secrets and bindings.
-- `.wrangler/` — local D1 and Wrangler state.
+- `.wrangler/` — local D1 and Wrangler state. Its `pages/` folder is the `pages` check's harness
+  state, which every `npm run test:pages` deletes and rebuilds, so it needs no cleanup either.
 - `node_modules/` — reinstallable, but not cleanup.
 
 Never `git clean -x`: the ignored set holds all of the above.

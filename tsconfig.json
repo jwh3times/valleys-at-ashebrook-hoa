@@ -8,7 +8,9 @@
     "dist",
     "scripts",
     "test/unit",
+    "test/pages",
     "drizzle.config.ts",
+    "playwright.config.ts",
     "vitest.config.ts",
     "vitest.shared.ts",
     "vitest.workers.config.ts"

@@ -20,6 +20,15 @@ heading is one setting. The account of how a test here passes without proving an
   - The scratch worktree links `node_modules`. It has no `.dev.vars`, so the pool sees only the
     `bindings` in `vitest.workers.config.ts`, as in CI. Never run two Workers-suite runs at once
     ([workstation](./workstation.md)).
+- repo root: the `pages` check (`npm run test:pages`), the Playwright files under `test/pages/`
+  ([verification](./verification.md#the-pages-check)).
+  - It runs as a whole: `npm run test:pages` builds, seeds and starts its own servers. Pass
+    `-- --no-build` to reuse `dist/` when only `test/pages/` changed.
+  - One test by name: `npm run test:pages -- --no-build -g "<name>"`. A filtered run skips the
+    stale-row check, so a mutation that should make a known row stale needs the full run.
+  - The count is Playwright's `N passed` line.
+  - The scratch worktree links `node_modules`; the browser needs
+    `npx playwright install --only-shell chromium` once per machine.
 - repo root: `scripts/*.test.mjs`, node's built-in test runner.
   - One file: `node --test <file>`; one test by name:
     `node --test --test-name-pattern="<name>" <file>`, with `<name>` regex-escaped.

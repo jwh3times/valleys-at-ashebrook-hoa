@@ -1,0 +1,343 @@
+// The `pages` harness seed (#716). It writes synthetic roster rows (people, a
+// Lot, an Ownership, Person Links, a `board` Access Grant on a Board Term),
+// Better Auth user and credential rows, and a few records behind the dynamic
+// routes into the harness's own local D1. Nothing here ships in the Worker:
+// callers then sign in through the real `/api/auth/sign-in/email` endpoint,
+// and their access is derived from the roster as in production. (Better Auth
+// keeps sessions in KV here, not in the D1 `sessions` table, which is why the
+// seed writes a credential and the harness signs in, rather than forging a
+// session row.)
+
+import { SEED } from './seed-ids.ts';
+import type { Pass } from './routes.ts';
+
+/** A fixed instant for every timestamp, so a seeded page renders the same. */
+const AT = Date.parse('2026-06-01T12:00:00Z');
+/**
+ * The same instant in seconds, for the tables Drizzle maps with `mode: 'timestamp'`
+ * (lots, documents, meetings, resolutions, elections, candidates, settings).
+ * The roster, auth, payment, violation and ledger tables store milliseconds.
+ */
+const AT_SECONDS = AT / 1000;
+
+const q = (v: string | number | null): string =>
+  v === null
+    ? 'NULL'
+    : typeof v === 'number'
+      ? String(v)
+      : `'${v.replace(/'/g, "''")}'`;
+
+function insert(table: string, row: Record<string, string | number | null>) {
+  const cols = Object.keys(row);
+  return `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols
+    .map((c) => q(row[c] ?? null))
+    .join(', ')});`;
+}
+
+function person(id: string, name: string): string[] {
+  return [
+    insert('parties', { id, kind: 'person', created_at: AT, updated_at: AT }),
+    insert('people', {
+      party_id: id,
+      party_kind: 'person',
+      full_name: name,
+      name_normalized: name.toLowerCase(),
+      updated_at: AT,
+    }),
+  ];
+}
+
+/** A Better Auth account with a verified email and a password credential. */
+function account(
+  who: { accountId: string; personId: string; email: string; name: string },
+  passwordHash: string,
+): string[] {
+  return [
+    insert('users', {
+      id: who.accountId,
+      name: who.name,
+      email: who.email,
+      email_verified: 1,
+      role: null,
+      created_at: AT,
+      updated_at: AT,
+    }),
+    insert('accounts', {
+      id: `${who.accountId}-credential`,
+      account_id: who.accountId,
+      provider_id: 'credential',
+      user_id: who.accountId,
+      password: passwordHash,
+      created_at: AT,
+      updated_at: AT,
+    }),
+    insert('person_verifications', {
+      id: `${who.accountId}-ver`,
+      account_id: who.accountId,
+      person_id: who.personId,
+      method: 'manual',
+      approver_account_id: who.accountId,
+      reason: 'manual_board_decision',
+      verified_at: AT,
+    }),
+    insert('person_links', {
+      id: `${who.accountId}-link`,
+      account_id: who.accountId,
+      person_id: who.personId,
+      verification_id: `${who.accountId}-ver`,
+      started_at: AT,
+    }),
+  ];
+}
+
+const FLAGS_ON_SETTINGS = {
+  officialMode: true,
+  liveVotingEnabled: true,
+  lotRecordsEnabled: true,
+  tenantAccessEnabled: true,
+};
+
+/**
+ * The seed's SQL for one pass. `passwordHash` is `SEED.password` hashed by
+ * Better Auth's own `hashPassword`, so the real sign-in endpoint accepts it.
+ */
+export function seedSql(pass: Pass, passwordHash: string): string {
+  const { homeowner, board } = SEED;
+  const s: string[] = [];
+
+  // The roster: a verified homeowner owning one Lot, and a board admin with no
+  // Lot, whose `board` Access Grant rests on a current Board Term.
+  s.push(
+    insert('lots', {
+      id: SEED.lotId,
+      address: SEED.lotAddress,
+      address_normalized: SEED.lotAddress.toLowerCase(),
+      status: 'active',
+      vote_weight: 1,
+      created_at: AT_SECONDS,
+      updated_at: AT_SECONDS,
+    }),
+    ...person(homeowner.personId, homeowner.name),
+    ...person(board.personId, board.name),
+    insert('ownerships', {
+      id: `${homeowner.personId}-own`,
+      owner_party_id: homeowner.personId,
+      lot_id: SEED.lotId,
+      start_day: null,
+      created_at: AT,
+      updated_at: AT,
+    }),
+    ...account(homeowner, passwordHash),
+    ...account(board, passwordHash),
+    insert('board_terms', {
+      id: `${board.accountId}-term`,
+      person_id: board.personId,
+      qualifying_lot_id: null,
+      start_day: '2026-01-01',
+      scheduled_end_day: '2099-12-31',
+      created_at: AT,
+      updated_at: AT,
+    }),
+    insert('access_grants', {
+      id: `${board.accountId}-board`,
+      account_id: board.accountId,
+      grant_type: 'board',
+      qualifying_board_term_id: `${board.accountId}-term`,
+      started_at: AT,
+    }),
+  );
+
+  // Content behind the list pages, one row per tier the scans compare.
+  s.push(
+    insert('announcements', {
+      id: 'pages-ann-public',
+      title: SEED.announcementPublicTitle,
+      body: 'The pool opens at 10 a.m. Bring a towel and a friend.',
+      date: '2026-05-20',
+      pinned: 1,
+      visibility: 'public',
+    }),
+    insert('announcements', {
+      id: 'pages-ann-homeowner',
+      title: SEED.announcementHomeownerTitle,
+      body: 'The draft budget is in the document library for comment.',
+      date: '2026-05-18',
+      pinned: 0,
+      visibility: 'homeowner',
+    }),
+    insert('documents', {
+      id: 'pages-doc-public',
+      title: SEED.documentPublicTitle,
+      category: 'Policies',
+      visibility: 'public',
+      r2_key: 'docs/pages-doc-public.pdf',
+      filename: 'community-guidelines-sample.pdf',
+      size_bytes: 1024,
+      content_type: 'application/pdf',
+      uploaded_at: AT_SECONDS,
+      updated_at: AT_SECONDS,
+    }),
+    insert('documents', {
+      id: 'pages-doc-homeowner',
+      title: SEED.documentHomeownerTitle,
+      category: 'Forms',
+      visibility: 'homeowner',
+      r2_key: 'docs/pages-doc-homeowner.pdf',
+      filename: 'directory-notes-sample.pdf',
+      size_bytes: 2048,
+      content_type: 'application/pdf',
+      uploaded_at: AT_SECONDS,
+      updated_at: AT_SECONDS,
+    }),
+    insert('meetings', {
+      id: SEED.meetingId,
+      body: 'member',
+      kind: 'annual',
+      date: '2026-03-10',
+      start_time: '19:00',
+      location: 'Community clubhouse',
+      title: SEED.meetingTitle,
+      summary_md:
+        'The members heard the annual report and elected two directors.',
+      status: 'approved',
+      visibility: 'public',
+      approved_at: AT_SECONDS,
+      approved_by: board.accountId,
+      created_by: board.accountId,
+      created_at: AT_SECONDS,
+      updated_at: AT_SECONDS,
+    }),
+    insert('resolutions', {
+      id: 'pages-resolution-1',
+      number: '2026-01',
+      title: SEED.resolutionTitle,
+      body_md: 'Quiet hours run from 10 p.m. to 7 a.m. every day.',
+      effective_date: '2026-02-01',
+      status: 'in_force',
+      visibility: 'public',
+      created_by: board.accountId,
+      created_at: AT_SECONDS,
+      updated_at: AT_SECONDS,
+    }),
+    insert('elections', {
+      id: 'pages-election-recorded',
+      title: SEED.electionRecordedTitle,
+      seats: 2,
+      election_date: '2026-03-10',
+      source: 'recorded',
+      status: 'certified',
+      visibility: 'public',
+      certified_at: AT_SECONDS,
+      certified_by: board.accountId,
+      created_by: board.accountId,
+      created_at: AT_SECONDS,
+      updated_at: AT_SECONDS,
+    }),
+    insert('candidates', {
+      id: 'pages-candidate-1',
+      election_id: 'pages-election-recorded',
+      full_name: 'Jordan Exampleton',
+      sequence: 0,
+      votes: 41,
+      won: 1,
+      withdrawn: 0,
+      created_at: AT_SECONDS,
+    }),
+    insert('candidates', {
+      id: 'pages-candidate-2',
+      election_id: 'pages-election-recorded',
+      full_name: 'Casey Placeholder',
+      sequence: 1,
+      votes: 37,
+      won: 1,
+      withdrawn: 0,
+      created_at: AT_SECONDS,
+    }),
+  );
+
+  if (pass === 'flags') {
+    s.push(
+      insert('settings', {
+        key: 'site',
+        value: JSON.stringify(FLAGS_ON_SETTINGS),
+        updated_at: AT_SECONDS,
+      }),
+      // An open conducted election the homeowner's Lot is eligible for.
+      insert('elections', {
+        id: 'pages-election-open',
+        title: SEED.electionOpenTitle,
+        seats: 1,
+        election_date: '2026-12-15',
+        source: 'conducted',
+        status: 'open',
+        visibility: 'homeowner',
+        created_by: board.accountId,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      insert('candidates', {
+        id: 'pages-candidate-open-1',
+        election_id: 'pages-election-open',
+        full_name: 'Morgan Sampleby',
+        statement_md: 'I will keep the common areas tidy.',
+        sequence: 0,
+        won: 0,
+        withdrawn: 0,
+        created_at: AT_SECONDS,
+      }),
+      insert('candidates', {
+        id: 'pages-candidate-open-2',
+        election_id: 'pages-election-open',
+        full_name: 'Riley Mockford',
+        sequence: 1,
+        won: 0,
+        withdrawn: 0,
+        created_at: AT_SECONDS,
+      }),
+      insert('election_eligibility', {
+        election_id: 'pages-election-open',
+        property_id: SEED.lotId,
+        weight: 1,
+      }),
+      // Lot Records: a charge, a violation, and a settled online payment.
+      insert('dues_ledger_entries', {
+        id: 'pages-ledger-charge-1',
+        lot_id: SEED.lotId,
+        kind: 'charge',
+        amount_cents: 30000,
+        effective_day: '2026-01-15',
+        description: SEED.ledgerChargeDescription,
+        category: 'assessment',
+        source: 'board',
+        recorded_by: board.accountId,
+        recorded_at: AT,
+        operation_key: 'pages-ledger-charge-1',
+      }),
+      insert('lot_violations', {
+        id: 'pages-violation-1',
+        lot_id: SEED.lotId,
+        category: 'landscaping',
+        effective_day: '2026-04-02',
+        summary: 'Hedge along the sidewalk needs trimming.',
+        status: 'open',
+        created_by: board.accountId,
+        created_at: AT,
+      }),
+      insert('payments', {
+        id: SEED.paymentId,
+        lot_id: SEED.lotId,
+        amount_cents: 30000,
+        initiated_by_person_id: homeowner.personId,
+        origin: 'checkout',
+        provider: 'stripe',
+        provider_payment_ref: 'pages_ref_1',
+        status: 'succeeded',
+        ledger_state: 'none',
+        created_at: AT,
+        updated_at: AT,
+      }),
+    );
+  }
+
+  return s.join('\n') + '\n';
+}

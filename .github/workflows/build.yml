@@ -107,3 +107,39 @@ jobs:
             exit 1
           fi
           echo "Generated Worker types are current."
+
+  # The redesign's quality bar on every page (#716, decided on #700): axe in
+  # day and dusk with 44 px targets, reduced motion, reflow at 320 px and the
+  # no-JavaScript rule, against the built Worker under local `wrangler dev` on
+  # seeded local D1 with no remote bindings. Required on every PR, docs-only
+  # included: a path-filtered required check never reports and blocks the
+  # merge. No retries: read a red with /ci-triage. Past 10 minutes, shard it
+  # with `--shard` rather than dropping scans (docs/agents/verification.md).
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base commit is needed to pick the pages to screenshot and to
+          # check that the known-violations list only shrank.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:pages
+        env:
+          PAGES_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      # Screenshots of the pages this change touches, at 1280 and 390 px in day
+      # and dusk, for the PR body's Redesign check. Uploaded on a red run too.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pages-screenshots
+          path: .wrangler/pages/screenshots/
+          retention-days: 90
+          if-no-files-found: ignore
+          include-hidden-files: true

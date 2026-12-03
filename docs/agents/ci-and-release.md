@@ -16,6 +16,11 @@ types:worker (regenerate) → format:check → lint → shared scripts' node:tes
 
 Run the relevant gates locally before pushing.
 
+A second job, `pages`, runs beside it on every PR and push, docs-only PRs included: the redesign's
+page checks (axe, 44 px targets, reduced motion, reflow, no JavaScript) against the built Worker
+under local `wrangler dev`, with no retries. It is `npm run test:pages` locally; what it checks and
+its known-violations list are in [verification](./verification.md#the-pages-check).
+
 ### The Worker types gate regenerates first and judges last (#358)
 
 `worker-configuration.d.ts` is generated output committed to the tree, so it drifts whenever

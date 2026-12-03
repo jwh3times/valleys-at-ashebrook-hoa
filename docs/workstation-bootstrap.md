@@ -148,6 +148,8 @@ npm test
 npm run test:server
 npm run build
 npm run deploy:check
+npx playwright install --only-shell chromium
+npm run test:pages
 ```
 
 Run document, corpus, deduplication, and roster tooling in dry-run/read-only mode before any commit

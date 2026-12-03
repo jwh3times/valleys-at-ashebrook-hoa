@@ -39,7 +39,11 @@ file with the configuration change.
    npm run test:server    # Worker/D1 integration tests
    npm run build          # SSR build
    npm run deploy:check   # dry-run the generated Wrangler deployment config
+   npm run test:pages     # page checks on the built Worker (the `pages` job; builds first)
    ```
+
+   `npm run test:pages` needs Playwright's browser, installed once per machine with
+   `npx playwright install --only-shell chromium`.
 
 4. Open a Pull Request against `main` whose description opens with `Closes #N` (or `Part of #N`
    when it delivers one slice of a larger issue); an issue number in the title alone links
