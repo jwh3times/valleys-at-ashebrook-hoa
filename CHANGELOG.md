@@ -14,6 +14,17 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.101] - 2026-12-02
+
+### Changed
+
+- The design reference in `design/` is re-exported from the redesign canvas with the decisions made
+  since the last export: the documents library without locked rows, the admin overview's tiles,
+  announcement drafts and scheduling, and the approved wording. It adds six artboards: Tenancy
+  Requests, Roster and Document Assistant in board admin, and phone views of the documents library,
+  lot records and the admin shell. Nothing in `design/` is built or served, so the site itself does
+  not change.
+
 ## [2.11.100] - 2026-12-02
 
 ### Changed
@@ -5882,7 +5893,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.100...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.101...HEAD
+[2.11.101]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.100...v2.11.101
 [2.11.100]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.99...v2.11.100
 [2.11.99]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.98...v2.11.99
 [2.11.98]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.97...v2.11.98
