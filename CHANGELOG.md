@@ -14,6 +14,24 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.102] - 2026-12-02
+
+### Added
+
+- A `pages` CI job, also run locally as `npm run test:pages`, holds every page to the redesign's
+  quality bar before any page changes. It runs the built Worker under local `wrangler dev` on a
+  freshly seeded local database, with no remote bindings, and scans each page, in default settings
+  and again with the official-mode and live-voting flags on, for:
+  - WCAG 2.2 AA problems that axe finds, in day and in dusk;
+  - touch targets under 44 px;
+  - animation still running under reduced motion;
+  - sideways scrolling at 320 px wide;
+  - main content missing with JavaScript turned off.
+
+  Today's 83 findings are recorded in a known-violations list that may only shrink, and any new
+  finding fails the job. Screenshots of the pages a change touches, at desktop and phone widths in
+  day and dusk, are kept for 90 days for review. Nothing on the site itself changes.
+
 ## [2.11.101] - 2026-12-02
 
 ### Changed
@@ -5893,7 +5911,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.101...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.102...HEAD
+[2.11.102]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.101...v2.11.102
 [2.11.101]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.100...v2.11.101
 [2.11.100]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.99...v2.11.100
 [2.11.99]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.98...v2.11.99
