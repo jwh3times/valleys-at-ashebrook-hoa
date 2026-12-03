@@ -14,6 +14,24 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.11.105] - 2026-12-03
+
+### Changed
+
+- Buttons and form controls take the redesign's shape on every page, admin included: buttons are
+  48 px pills, with 44 px row actions; text inputs and selects are 52 px with rounded corners, and
+  text areas open at 120 px. Admin forms are taller until the admin slice (#743) reshapes them.
+- Error, success and setup messages on public and member pages are one alert style with an icon of
+  its own for each kind, so colour is never the only cue. Only a failure interrupts a screen
+  reader; the rest are announced politely.
+- The Pinned, Winner, Withdrawn, Repealed and Superseded labels are status badges: the word beside
+  a coloured dot.
+- The redesign's shared parts live in one place for the slices that follow: the component classes
+  in `src/styles/components.css` (buttons, filter chips, fields, check and switch, the file
+  picker, the data table) and the React wrappers in `src/components/ui/` (tier and status badges,
+  alert, empty state, dialog, and tabs that work as an in-page list of sections without
+  JavaScript).
+
 ## [2.11.104] - 2026-12-03
 
 ### Changed
@@ -5941,7 +5959,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.104...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.105...HEAD
+[2.11.105]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.104...v2.11.105
 [2.11.104]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.103...v2.11.104
 [2.11.103]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.102...v2.11.103
 [2.11.102]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.101...v2.11.102
