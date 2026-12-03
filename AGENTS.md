@@ -326,6 +326,11 @@ itself by signature (ADR 0025). `test/server/webhook-routes-all-gated.test.ts` i
 layer, enumerating every module there and asserting each exported verb answers `400` unsigned and
 `404` with no provider configured.
 
+`/api/preferences/*` is open to anonymous callers too: it holds only the day/dusk cookie write and
+stores nothing in D1 (#720). Its only layer is the handler's own checks, so
+`test/server/color-scheme-route.test.ts` enumerates every module there and asserts each exported
+verb answers `403` to another origin and sets no cookie.
+
 `/api/bootstrap/board` sits outside the gated prefix on purpose — it is the fail-closed
 first-System-Administrator bootstrap and must stay reachable.
 

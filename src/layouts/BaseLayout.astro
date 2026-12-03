@@ -1,6 +1,9 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import SchemeControl from '../components/SchemeControl.astro';
+import SchemeReset from '../components/SchemeReset.astro';
+import { colorSchemeFromCookies, themeColorMetas } from '../lib/color-scheme';
 import { siteTitle } from '../lib/site';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 import { Font } from 'astro:assets';
@@ -19,10 +22,14 @@ const { title, description, bare = false } = Astro.props;
 // to the default settings to keep the chrome renderable there.
 const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
 const fullTitle = siteTitle(title, site);
+// Day and dusk (#720): the first paint comes from the cookie alone, with no
+// head script. An explicit choice forces one side; no cookie (or a value we
+// don't recognise) follows the device through the tokens' `light-dark()`.
+const scheme = colorSchemeFromCookies(Astro.cookies);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-color-scheme={scheme ?? undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -30,7 +37,9 @@ const fullTitle = siteTitle(title, site);
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#1b2a4a" />
+    {themeColorMetas(scheme).map(({ content, media }) => (
+      <meta name="theme-color" content={content} media={media} />
+    ))}
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
     <meta name="generator" content={Astro.generator} />
@@ -45,13 +54,17 @@ const fullTitle = siteTitle(title, site);
       <slot />
     ) : (
       <div class="site-page">
-        <Header />
+        <Header>
+          <SchemeControl slot="scheme" />
+        </Header>
         <div class="site-canvas">
           <main class="site-main">
             <slot />
           </main>
         </div>
-        <Footer />
+        <Footer>
+          <SchemeReset slot="scheme" scheme={scheme} />
+        </Footer>
       </div>
     )}
   </body>

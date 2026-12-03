@@ -879,6 +879,21 @@ invalid-invitation` for every unknown, expired, used, superseded or contact-gone
   application path. Only `POST` is exported, and
   `test/server/webhook-routes-all-gated.test.ts` holds every module under `api/webhooks/` to `400`
   unsigned and `404` unconfigured.
+- Day/dusk choice: `POST /api/preferences/color-scheme` (#720, decided on #664; see
+  `src/server/preferences/color-scheme.ts`). Open to anonymous callers and outside every gated
+  namespace, so the handler's own checks are the only layer. In order: the write freeze is `503`,
+  under the default policy with no exemption; an exact `Origin` (`sameOriginError`) is `403`; a
+  media type other than `application/x-www-form-urlencoded` is `415`; a body over 2,048
+  characters (refused by its declared length before it is read), or a `scheme` other than
+  `light`, `dark` or `system`, is `400`. `light` and `dark` set `__Host-color-scheme`
+  (`HttpOnly; Secure; SameSite=Lax; Path=/`, no `Domain`, one year), and `system` deletes it.
+  Nothing is stored in D1. With `Accept: application/json` it answers `204`; otherwise `303` to the
+  `return` field, accepted only as a same-origin path (a leading `/`, not `//` or `/\`, and still
+  same-origin once resolved, with no `//` left after dot segments are removed), else `/`.
+  The `204`, the `303` and the `400` are `no-store`. Only `POST` is exported. `test/server/color-scheme-route.test.ts`
+  holds the contract, and walks every module under `api/preferences/` to hold each one to `403`
+  for another origin, as the webhook suite does for its folder. Pages read the cookie in
+  `BaseLayout` for `data-color-scheme` and `theme-color` (`src/lib/color-scheme.ts`).
 - Better Auth handler: `/api/auth/[...all]`.
 - Google Drive connection, `/api/admin/drive/*` (#290 slice 2, ADR 0027). Every route returns `404`
   unless `driveConfig(env)` finds all five `DRIVE_*` secrets. `GET status` is board-only

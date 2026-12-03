@@ -102,9 +102,10 @@ async function openContext(
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
     baseURL,
-    // Dusk also emulates a dark device: the server does not read the
-    // cookie until #720, and the tokens already follow the device (#717).
-    colorScheme: scheme === 'dusk' ? 'dark' : 'light',
+    // A day device in both: dusk is the cookie alone, which the server
+    // answers with `data-color-scheme` (#720). The device's own dark
+    // preference has its scan below.
+    colorScheme: 'light',
     viewport: { width: 1280, height: 800 },
     storageState: caller === 'visitor' ? undefined : authFile(pass, caller),
     ...options,
@@ -225,13 +226,16 @@ export function defineScans(pass: Pass): void {
         const page = await context.newPage();
         const response = await page.goto(route.url);
         expect(response?.status(), `${route.url} in ${scheme}`).toBe(status);
-        // Dusk is the cookie. The site does not answer it until the day and
-        // dusk slice, but the browser must already send it, or every dusk
-        // scan would quietly re-scan day.
+        // Dusk is the cookie, and the page must answer it (#720), or every
+        // dusk scan would quietly re-scan day.
         const cookie = (await response!.request().allHeaders()).cookie ?? '';
         expect(cookie.includes('__Host-color-scheme=dark'), 'dusk cookie').toBe(
           scheme === 'dusk',
         );
+        expect(
+          await page.locator('html').getAttribute('data-color-scheme'),
+          `${route.url} paints ${scheme}`,
+        ).toBe(scheme === 'dusk' ? 'dark' : null);
         await settle(page);
         if (screenshots) {
           await page.screenshot({

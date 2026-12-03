@@ -1,0 +1,66 @@
+---
+// The header's day/dusk control (#720, decided on #664). A post form with two
+// submit buttons, so it works without JavaScript even while the page follows
+// the device: CSS shows only the button opposite the scheme on screen. These
+// are action buttons, not `aria-pressed` toggles. The script below switches at
+// once and saves in the background; without it the route answers 303 back here.
+const back = `${Astro.url.pathname}${Astro.url.search}`;
+---
+
+<form
+  class="scheme-control"
+  method="post"
+  action="/api/preferences/color-scheme"
+  data-scheme-form
+  data-scheme-control
+>
+  <input type="hidden" name="return" value={back} />
+  <button
+    type="submit"
+    name="scheme"
+    value="light"
+    class="scheme-control__button scheme-control__button--day"
+    aria-label="Switch to day"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+    </svg>
+  </button>
+  <button
+    type="submit"
+    name="scheme"
+    value="dark"
+    class="scheme-control__button scheme-control__button--dusk"
+    aria-label="Switch to dusk"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path>
+    </svg>
+  </button>
+</form>
+
+<script>
+  import { enhanceSchemeForms } from '../lib/scheme-control';
+
+  enhanceSchemeForms(document);
+</script>
