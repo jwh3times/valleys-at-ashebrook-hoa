@@ -24,7 +24,7 @@
      primarySoft   --color-primary-soft     onPrimary     --color-on-primary
      (none)        --color-focus
      (dialog scrim) --color-scrim
-     ground        --color-ground    (the page artboards' band, not on the sheet)
+     ground        --color-ground           (the page artboards' band; not on the sheet)
 
    Two values differ from the sheet so that non-text contrast reaches 3:1
    (WCAG 1.4.11), as the owner decided on #717: `--color-border-strong`

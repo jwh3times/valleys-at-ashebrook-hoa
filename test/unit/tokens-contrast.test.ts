@@ -40,10 +40,12 @@ function contrast(a: string, b: string): number {
 }
 
 const SURFACES = ['bg', 'surface', 'surface-raised'];
+/** The page's own text: headings, body copy, captions and links. */
+const PAGE_TEXT = ['text-strong', 'text', 'text-muted', 'primary'];
 
 /** Foreground on background, and the minimum ratio it promises. */
 const TEXT: Array<[string, string]> = [
-  ...['text-strong', 'text', 'text-muted', 'primary'].flatMap((fg) =>
+  ...PAGE_TEXT.flatMap((fg) =>
     SURFACES.map((bg): [string, string] => [fg, bg]),
   ),
   ['primary', 'primary-soft'],
@@ -64,9 +66,7 @@ const TEXT: Array<[string, string]> = [
   ['bg', 'text-strong'],
   // The page band a template opens with (#768): its title, lead, breadcrumb
   // and links.
-  ...['text-strong', 'text', 'text-muted', 'primary'].map(
-    (fg): [string, string] => [fg, 'ground'],
-  ),
+  ...PAGE_TEXT.map((fg): [string, string] => [fg, 'ground']),
 ];
 
 // Input borders, button fills and the focus ring against what they sit on.

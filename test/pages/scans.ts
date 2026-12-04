@@ -51,6 +51,7 @@ import {
   ADMIN_NO_JS,
   HEADER_MENUS,
   NEEDS_JS_NOTICE,
+  ROUTES,
   scansFor,
   type Caller,
   type Pass,
@@ -431,7 +432,15 @@ export function defineHeaderMenusCheck(pass: Pass): void {
  * cascade.
  */
 const GROUND = { day: 'rgb(238, 241, 235)', dusk: 'rgb(15, 27, 24)' };
-const BANDED = ['/privacy', '/about', '/pages-check-no-such-page'];
+/** The pages on the Long text template (#721), by their files. */
+const LONG_TEXT_PAGES = [
+  'src/pages/privacy.astro',
+  'src/pages/about.astro',
+  'src/pages/404.astro',
+];
+const BANDED = ROUTES.filter((route) =>
+  LONG_TEXT_PAGES.includes(route.file),
+).map((route) => route.url);
 
 export function defineBandColourCheck(pass: Pass): void {
   test('the Long text band in the canvas ground', async ({
