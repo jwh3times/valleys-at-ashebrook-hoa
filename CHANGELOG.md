@@ -14,6 +14,19 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.12.4] - 2026-12-04
+
+### Changed
+
+- The privacy policy, the About page and the "Page not found" page take the redesign's long-text
+  layout (#721): a band at the top with a breadcrumb back home, the page title and a short
+  summary, then the text set for reading. The privacy policy lists its sections under "On this
+  page" beside the text on a wide screen, each linking to its section; on a phone the page is one
+  column, the list first. The policy's wording is unchanged; its heading now reads "Privacy
+  policy", and a one-line summary sits above the effective date. Its links are underlined, and
+  the "Page not found" page's way home is a full-size button. All three pages now pass the `pages`
+  check with no known accessibility findings.
+
 ## [2.12.3] - 2026-12-03
 
 ### Changed
@@ -6041,7 +6054,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.3...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.4...HEAD
+[2.12.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.3...v2.12.4
 [2.12.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.2...v2.12.3
 [2.12.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.1...v2.12.2
 [2.12.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.0...v2.12.1
