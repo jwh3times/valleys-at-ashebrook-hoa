@@ -90,6 +90,15 @@ extract CodeQL CLI`). One language's job is red, the rollup shows `skipping`, an
 - **A Dependabot PR conflicts after an earlier merge.** If `gh pr update-branch` reports conflicts
   (usually the lockfile), comment `@dependabot rebase` and wait for a new head. Expect that head to
   go unscanned by CodeQL (`ci-and-release.md`).
+- **`Workers Builds` fails uploading the Worker.** The bundle builds, then
+  `npx wrangler versions upload` is refused with
+  `The Worker name could not be validated against what is expected by the build system.`
+  `Please retry the build.` GitHub holds no log for this check; the Cloudflare Builds API does.
+  It is not the branch: on #769 the same check had passed on the PR's previous head, and the
+  caught-up head changed only the lockfile and the changelog. A plain retry failed the same way.
+  What cleared it was a new Workers Builds API token: the user created one in the Cloudflare
+  dashboard and retried the build, which passed, and the merge's production build passed after
+  it. Rotating the token is the user's step; `land` stops on this red and asks.
 
 ## Worker types drift on a Dependabot PR
 
