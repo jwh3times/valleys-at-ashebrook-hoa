@@ -67,7 +67,7 @@ describe('privacy page', () => {
     const container = await createContainer();
     const html = await container.renderToString(PrivacyPage);
 
-    expect(html).toContain('Privacy Policy');
+    expect(html).toContain('Privacy policy');
     expect(html).toContain('not operated by the HOA');
     expect(html).toContain('Limited Use requirements');
     expect(html).toContain(
@@ -101,7 +101,10 @@ describe('privacy page', () => {
       /<nav[^>]*aria-label="On this page"[^>]*>([\s\S]*?)<\/nav>/,
     );
     expect(toc).not.toBeNull();
-    const targets = [...toc![1].matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    const links = [
+      ...toc![1].matchAll(/href="#([^"]+)"[^>]*>\s*([^<]*?)\s*<\/a>/g),
+    ].map((m) => ({ id: m[1], label: m[2] }));
+    const targets = links.map((link) => link.id);
     expect(targets).toEqual([
       'who',
       'collect',
@@ -115,8 +118,12 @@ describe('privacy page', () => {
       'changes',
       'contact',
     ]);
-    for (const id of targets) {
-      expect(html).toMatch(new RegExp(`<section[^>]*id="${id}"`));
+    // Each link lands on its section and reads as that section's heading.
+    for (const { id, label } of links) {
+      const heading = html.match(
+        new RegExp(`<section[^>]*id="${id}"[^>]*>\\s*<h2[^>]*>([^<]*)</h2>`),
+      );
+      expect(heading?.[1]).toBe(label);
     }
   });
 

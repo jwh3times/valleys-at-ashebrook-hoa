@@ -799,6 +799,7 @@
 .long-text__article h2 {
   margin: 0 0 14px;
   color: var(--color-text-strong);
+  font-family: var(--font-display);
   font-size: 32px;
   font-weight: 750;
   letter-spacing: -0.03em;
@@ -808,6 +809,7 @@
 .long-text__article h3 {
   margin: 24px 0 8px;
   color: var(--color-text-strong);
+  font-family: var(--font-display);
   font-size: var(--font-size-h3);
   font-weight: 650;
   letter-spacing: -0.015em;
