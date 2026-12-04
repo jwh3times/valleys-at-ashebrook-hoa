@@ -12,6 +12,8 @@
 //   the named exception in ADMIN_NO_JS;
 // - with JavaScript off, on `/`, the header menus in HEADER_MENUS open from
 //   their buttons and close on Esc and on a click outside (#719);
+// - the Long text band's painted colour, by day and at dusk, against the
+//   canvas's `ground` (#768);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -49,6 +51,7 @@ import {
   ADMIN_NO_JS,
   HEADER_MENUS,
   NEEDS_JS_NOTICE,
+  ROUTES,
   scansFor,
   type Caller,
   type Pass,
@@ -417,6 +420,49 @@ export function defineHeaderMenusCheck(pass: Pass): void {
       await expect(popover, `a click outside closes ${menu.id}`).toBeHidden();
       // A click that followed a link would hide the menu too, by leaving.
       expect(new URL(page.url()).pathname, 'the click stays on /').toBe('/');
+      await context.close();
+    }
+  });
+}
+
+/**
+ * The page band a template opens with, as the browser paints it (#768). The
+ * artboards' `ground` is #EEF1EB by day and #0F1B18 at dusk, one step above
+ * the page, and the stylesheet's tests cannot show which rule wins the
+ * cascade.
+ */
+const GROUND = { day: 'rgb(238, 241, 235)', dusk: 'rgb(15, 27, 24)' };
+/** The pages on the Long text template (#721), by their files. */
+const LONG_TEXT_PAGES = [
+  'src/pages/privacy.astro',
+  'src/pages/about.astro',
+  'src/pages/404.astro',
+];
+const BANDED = ROUTES.filter((route) =>
+  LONG_TEXT_PAGES.includes(route.file),
+).map((route) => route.url);
+
+export function defineBandColourCheck(pass: Pass): void {
+  test('the Long text band in the canvas ground', async ({
+    browser,
+    baseURL,
+  }) => {
+    for (const scheme of ['day', 'dusk'] as const) {
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'visitor',
+        scheme,
+      );
+      const page = await context.newPage();
+      for (const url of BANDED) {
+        await page.goto(url);
+        await expect(
+          page.locator('.long-text__band'),
+          `${url} band in ${scheme}`,
+        ).toHaveCSS('background-color', GROUND[scheme]);
+      }
       await context.close();
     }
   });

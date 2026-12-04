@@ -14,6 +14,22 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.12.6] - 2026-12-04
+
+### Changed
+
+- chore(deps-dev): bump `oxlint` from `1.95.0` to `1.96.0` in the oxlint group (#769)
+
+## [2.12.5] - 2026-12-04
+
+### Changed
+
+- At dusk, the band at the top of the privacy policy, the About page and the "Page not found" page
+  is the deep green the design draws, a step above the page, instead of the lighter raised surface
+  (#768). By day it is unchanged. The colour is a new design token, `--color-ground`, for the band
+  every page template opens with; its text, links, focus ring and borders keep AA contrast on it
+  by day and at dusk.
+
 ## [2.12.4] - 2026-12-04
 
 ### Changed
@@ -6054,7 +6070,9 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.4...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.6...HEAD
+[2.12.6]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.5...v2.12.6
+[2.12.5]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.4...v2.12.5
 [2.12.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.3...v2.12.4
 [2.12.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.2...v2.12.3
 [2.12.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.1...v2.12.2
