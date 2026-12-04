@@ -51,6 +51,13 @@ describe('calendar page', () => {
     expect(html).toContain('href="/dues"');
   });
 
+  // #721: a page not yet on a page template keeps legacy's centred sheet.
+  it('still sits on the legacy sheet until its template ships', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(CalendarPage);
+    expect(html).toMatch(/class="site-canvas"[^>]*>\s*<main class="site-main"/);
+  });
+
   it('shows a setup notice when no calendar id is configured', async () => {
     const container = await createContainer();
     const html = await container.renderToString(CalendarPage);
@@ -125,6 +132,25 @@ describe('privacy page', () => {
       );
       expect(heading?.[1]).toBe(label);
     }
+  });
+
+  it('spans the window, without the legacy sheet', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(PrivacyPage);
+    expect(html).not.toContain('site-canvas');
+    expect(html).toMatch(/<main class="site-main site-main--template"/);
+  });
+
+  it('states its effective date in the lead under the title', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(PrivacyPage);
+
+    // The page's own band, inside <main>, not the site header.
+    const main = html.slice(html.indexOf('<main'));
+    const band = main.match(/<header[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? '';
+    expect(band).toMatch(
+      /<p[^>]*>What this site collects[^<]*Effective \d{1,2} [A-Z][a-z]+ \d{4}\.<\/p>/,
+    );
   });
 
   it('opens with a breadcrumb home and the policy title', async () => {
