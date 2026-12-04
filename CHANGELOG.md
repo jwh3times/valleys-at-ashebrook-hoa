@@ -14,6 +14,17 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.12.3] - 2026-12-03
+
+### Changed
+
+- `astro.config.mjs` now pins `astro dev` and `astro preview` to port 4321, the only localhost
+  origin sign-in trusts. Astro still moves to the next port when 4321 is taken, and sign-in is
+  refused there, so free 4321 instead. The hand-run `wrangler dev --test-scheduled` rehearsal in
+  `SETUP.md` moves from port 8788 to 42000, because 8788 collides with another local project.
+  `docs/agents/workstation.md` gains a Ports section listing this repository's local ports. No
+  change to the site itself.
+
 ## [2.12.2] - 2026-12-03
 
 ### Changed
@@ -6030,7 +6041,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.2...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.3...HEAD
+[2.12.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.2...v2.12.3
 [2.12.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.1...v2.12.2
 [2.12.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.0...v2.12.1
 [2.12.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.11.106...v2.12.0
