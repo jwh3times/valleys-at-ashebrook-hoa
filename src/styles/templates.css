@@ -689,7 +689,7 @@
    ========================================================================= */
 .long-text__band {
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface-raised);
+  background: var(--color-ground);
 }
 
 .long-text__band-inner {
