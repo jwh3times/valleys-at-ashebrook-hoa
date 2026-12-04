@@ -47,7 +47,7 @@
     "verify:invariants": "node --experimental-strip-types scripts/verify-invariants.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.15.0",
     "@astrojs/cloudflare": "^14.4.9",
     "@astrojs/react": "^7.1.9",
     "@better-auth/core": "^1.7.29",
