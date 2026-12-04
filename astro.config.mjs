@@ -61,6 +61,11 @@ function latinFace(
 export default defineConfig({
   site: 'https://ashebrookresidents.com',
   output: 'server',
+  // `astro dev` and `astro preview` (docs/agents/workstation.md, "Ports"). 4321 is
+  // also the only localhost origin auth trusts (src/server/auth/index.ts). Astro has
+  // no fail-if-busy option: on a taken port it moves to the next one, where
+  // sign-in is refused, so free 4321 rather than use the moved server.
+  server: { port: 4321 },
   adapter: cloudflare(),
   integrations: [react()],
   fonts: [

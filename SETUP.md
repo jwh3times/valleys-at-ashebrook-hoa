@@ -622,9 +622,9 @@ needs nothing else configured.
 
 6. **Rehearse a missed webhook (optional).** The reconciliation job runs only in the built Worker.
    Run `npm run build`, then
-   `npx wrangler dev -c dist/server/wrangler.json --test-scheduled --local --persist-to .wrangler/state --env-file .dev.vars --port 8788`,
+   `npx wrangler dev -c dist/server/wrangler.json --test-scheduled --local --persist-to .wrangler/state --env-file .dev.vars --port 42000`,
    and trigger the scheduled handler with
-   `curl -X POST "http://127.0.0.1:8788/cdn-cgi/local/explorer/api/local/scheduled?worker=valleys-at-ashebrook-hoa&cron=0+7+*+*+*"`.
+   `curl -X POST "http://127.0.0.1:42000/cdn-cgi/local/explorer/api/local/scheduled?worker=valleys-at-ashebrook-hoa&cron=0+7+*+*+*"`.
    It shares the local database with `npm run dev`. The payment's own page also asks Stripe a few
    seconds after it loads, so to prove the job recovers a payment, keep that page from loading
    (stop the site, or leave Checkout before the redirect).
