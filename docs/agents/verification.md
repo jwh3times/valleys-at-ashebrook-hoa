@@ -87,7 +87,9 @@ A required CI job, `pages`, beside `build` (#716, decided on #700). It holds eve
 redesign's quality bar and tests no behaviour but one; behaviour stays in the Container API page
 suites. The one is the header menus without JavaScript (#719): on `/`, the phone and Governance
 menus open from their buttons and close on Esc and on a click outside. Only a real browser can show
-that native popovers do it, so that check alone lives here.
+that native popovers do it, so that check alone lives here. Beside the scans it also reads one
+painted colour (#768): the Long text band on `/privacy`, `/about` and the 404 matches the canvas's
+`ground` by day and at dusk, which the stylesheet tests cannot show through the cascade.
 Run it locally with `npm run test:pages`, the same command CI runs (after
 `npx playwright install --only-shell chromium` once):
 

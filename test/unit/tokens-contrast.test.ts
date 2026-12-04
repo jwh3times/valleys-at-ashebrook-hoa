@@ -62,6 +62,11 @@ const TEXT: Array<[string, string]> = [
   ['text-strong', 'primary-soft'],
   ['text', 'primary-soft'],
   ['bg', 'text-strong'],
+  // The page band a template opens with (#768): its title, lead, breadcrumb
+  // and links.
+  ...['text-strong', 'text', 'text-muted', 'primary'].map(
+    (fg): [string, string] => [fg, 'ground'],
+  ),
 ];
 
 // Input borders, button fills and the focus ring against what they sit on.
@@ -78,12 +83,16 @@ const NON_TEXT: Array<[string, string]> = [
   ['surface', 'primary'],
   ['primary', 'primary-soft'],
   ['danger-text', 'danger-soft'],
+  // The page band (#768): the focus ring and an input border on it.
+  ['focus', 'ground'],
+  ['border-strong', 'ground'],
 ];
 
 const ALL = [
   'bg',
   'surface',
   'surface-raised',
+  'ground',
   'text-strong',
   'text',
   'text-muted',
@@ -164,6 +173,17 @@ describe('schemes and motion', () => {
     expect(header).toMatch(/background:\s*var\(--color-bg\);/);
     const bg = tokens.get('--color-bg');
     expect(THEME_COLOR).toEqual({ light: bg?.day, dark: bg?.dusk });
+  });
+
+  // The artboards paint a page's band in their own `ground`, which by day is
+  // the sheet's surface2 and at dusk a step above the page (#768).
+  it('paints the Long text band in the canvas ground on both sides (#768)', () => {
+    expect(tokens.get('--color-ground')).toEqual({
+      day: '#eef1eb',
+      dusk: '#0f1b18',
+    });
+    const band = TEMPLATES.match(/\.long-text__band\s*\{([^}]*)\}/)?.[1];
+    expect(band).toMatch(/background:\s*var\(--color-ground\);/);
   });
 
   it('prints in day whatever the scheme on screen (#720)', () => {

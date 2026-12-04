@@ -24,6 +24,7 @@
      primarySoft   --color-primary-soft     onPrimary     --color-on-primary
      (none)        --color-focus
      (dialog scrim) --color-scrim
+     ground        --color-ground    (the page artboards' band, not on the sheet)
 
    Two values differ from the sheet so that non-text contrast reaches 3:1
    (WCAG 1.4.11), as the owner decided on #717: `--color-border-strong`
@@ -39,6 +40,8 @@
   --color-bg: light-dark(#f6f4ee, #0b1513);
   --color-surface: light-dark(#ffffff, #12201c);
   --color-surface-raised: light-dark(#eef1eb, #1a2c27);
+  /* The page band a template opens with, below the site header (#768). */
+  --color-ground: light-dark(#eef1eb, #0f1b18);
   --color-text-strong: light-dark(#10201b, #edf3ef);
   --color-text: light-dark(#43534d, #b9c8c1);
   --color-text-muted: light-dark(#59695f, #9aaba4);
