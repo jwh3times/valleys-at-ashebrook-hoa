@@ -133,7 +133,7 @@ npm run deploy     # build + deploy to Cloudflare Workers
 src/
   pages/              Astro pages + API routes (SSR)
     api/              Same-origin API endpoints (content, admin, auth, verify, files)
-  layouts/            Shared page shell
+  layouts/            Shared page shell (BaseLayout) and the page-template layouts
   components/         Header/Footer + React islands
     admin/            The board admin app
     member/           Verified-homeowner islands
@@ -152,7 +152,7 @@ src/
     verification/     One-time code flow
   styles/             Stylesheets: index.css layers legacy.css under the tokens.css design tokens,
                       the components.css shared component classes and the templates.css site
-                      header and footer
+                      header, footer and page templates
 wrangler.toml         Cloudflare bindings (D1, KV, R2, AI)
 drizzle.config.ts     Drizzle ORM config
 src/server/db/migrations/   D1 migration files
