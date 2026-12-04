@@ -47,7 +47,7 @@
     "verify:invariants": "node --experimental-strip-types scripts/verify-invariants.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@astrojs/cloudflare": "^14.4.9",
     "@astrojs/react": "^7.1.9",
     "@better-auth/core": "^1.7.29",
@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@cloudflare/vitest-plugin": "^1.10.1",
+    "@cloudflare/vitest-plugin": "^1.10.2",
     "@cloudflare/workers-types": "^5.20261129.1",
     "@napi-rs/canvas": "^1.2.1",
     "@playwright/test": "^1.65.2",
@@ -84,7 +84,7 @@
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.169.1",
+    "wrangler": "^4.170.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "overrides": {
