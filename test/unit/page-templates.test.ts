@@ -1,0 +1,42 @@
+// Each page imports exactly one template layout, so the canvas's
+// page-to-template mapping (design/canvas.json's `mapping` note, #715) is
+// visible in code. A slice that moves a page onto its template adds the page
+// here; when the redesign ends (#755) every page file is listed.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const TEMPLATES: Record<string, string> = {
+  // The Long text template (#721).
+  'src/pages/privacy.astro': 'LongTextLayout',
+  'src/pages/about.astro': 'LongTextLayout',
+  'src/pages/404.astro': 'LongTextLayout',
+};
+
+/** The layouts a page's frontmatter imports, by file name. */
+function importedLayouts(source: string): string[] {
+  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+  return [
+    ...frontmatter.matchAll(/from\s+['"][./]*layouts\/([A-Za-z]+)\.astro['"]/g),
+  ].map((m) => m[1]);
+}
+
+describe('page templates', () => {
+  it('reads the layouts a page imports', () => {
+    const source = [
+      '---',
+      "import BaseLayout from '../layouts/BaseLayout.astro';",
+      "import ListLayout, { type X } from '../../layouts/ListLayout.astro';",
+      "import Alert from '../components/ui/Alert.tsx';",
+      '---',
+      "<p>from '../layouts/NotImported.astro'</p>",
+    ].join('\n');
+    expect(importedLayouts(source)).toEqual(['BaseLayout', 'ListLayout']);
+  });
+
+  it.each(Object.entries(TEMPLATES))(
+    '%s imports %s and no other layout',
+    (file, layout) => {
+      expect(importedLayouts(readFileSync(file, 'utf8'))).toEqual([layout]);
+    },
+  );
+});

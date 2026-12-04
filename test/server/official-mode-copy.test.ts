@@ -98,6 +98,38 @@ describe('/about', () => {
   });
 });
 
+// #721: /about and the 404 use the Long text template, opening with a
+// breadcrumb home. Neither has sections, so neither lists "On this page".
+function breadcrumb(html: string) {
+  return html.match(
+    /<nav[^>]*aria-label="Breadcrumb"[^>]*>([\s\S]*?)<\/nav>/,
+  )?.[1];
+}
+
+describe('the Long text template on /about and the 404', () => {
+  it('opens /about with a breadcrumb home and no section list', async () => {
+    const res = await renderAbout({ officialMode: false, aboutBody: '' });
+    const html = await res.text();
+    const crumbs = breadcrumb(html);
+    expect(crumbs).toContain('href="/"');
+    expect(crumbs).toContain('About');
+    expect(html).toMatch(/<h1[^>]*>About this site<\/h1>/);
+    expect(html).not.toContain('aria-label="On this page"');
+  });
+
+  it('gives the 404 a breadcrumb and a way home', async () => {
+    const res = await renderAbout({ officialMode: true, aboutBody: '' });
+    expect(res.status).toBe(404);
+    const html = await res.text();
+    expect(breadcrumb(html)).toContain('href="/"');
+    expect(html).toMatch(/<h1[^>]*>Page not found<\/h1>/);
+    expect(html).toMatch(
+      /<main[\s\S]*<a[^>]*href="\/"[^>]*>[^<]*Back to the home page[\s\S]*<\/main>/,
+    );
+    expect(html).not.toContain('aria-label="On this page"');
+  });
+});
+
 // The site footer as the canvas draws it (#719): Neighborhood, Governance and
 // This site columns, a note, and a closing row. Its copy follows the mode
 // (#676): the resident note is the disclaimer and the resident tagline

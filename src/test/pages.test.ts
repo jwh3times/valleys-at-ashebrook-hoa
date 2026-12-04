@@ -51,6 +51,13 @@ describe('calendar page', () => {
     expect(html).toContain('href="/dues"');
   });
 
+  // #721: a page not yet on a page template keeps legacy's centred sheet.
+  it('still sits on the legacy sheet until its template ships', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(CalendarPage);
+    expect(html).toMatch(/class="site-canvas"[^>]*>\s*<main class="site-main"/);
+  });
+
   it('shows a setup notice when no calendar id is configured', async () => {
     const container = await createContainer();
     const html = await container.renderToString(CalendarPage);
@@ -67,7 +74,7 @@ describe('privacy page', () => {
     const container = await createContainer();
     const html = await container.renderToString(PrivacyPage);
 
-    expect(html).toContain('Privacy Policy');
+    expect(html).toContain('Privacy policy');
     expect(html).toContain('not operated by the HOA');
     expect(html).toContain('Limited Use requirements');
     expect(html).toContain(
@@ -90,5 +97,72 @@ describe('privacy page', () => {
     expect(html).toContain('is operated by the Valleys at Ashebrook HOA board');
     expect(html).toContain('Voting, proxies, and lot records');
     expect(html).not.toContain('not operated by the HOA');
+  });
+
+  // #721: the Long text template, as the Privacy artboard draws it.
+  it('lists every section under "On this page", each link landing on its section', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(PrivacyPage);
+
+    const toc = html.match(
+      /<nav[^>]*aria-label="On this page"[^>]*>([\s\S]*?)<\/nav>/,
+    );
+    expect(toc).not.toBeNull();
+    const links = [
+      ...toc![1].matchAll(/href="#([^"]+)"[^>]*>\s*([^<]*?)\s*<\/a>/g),
+    ].map((m) => ({ id: m[1], label: m[2] }));
+    const targets = links.map((link) => link.id);
+    expect(targets).toEqual([
+      'who',
+      'collect',
+      'cookies',
+      'share',
+      'google',
+      'keep',
+      'choices',
+      'security',
+      'children',
+      'changes',
+      'contact',
+    ]);
+    // Each link lands on its section and reads as that section's heading.
+    for (const { id, label } of links) {
+      const heading = html.match(
+        new RegExp(`<section[^>]*id="${id}"[^>]*>\\s*<h2[^>]*>([^<]*)</h2>`),
+      );
+      expect(heading?.[1]).toBe(label);
+    }
+  });
+
+  it('spans the window, without the legacy sheet', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(PrivacyPage);
+    expect(html).not.toContain('site-canvas');
+    expect(html).toMatch(/<main class="site-main site-main--template"/);
+  });
+
+  it('states its effective date in the lead under the title', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(PrivacyPage);
+
+    // The page's own band, inside <main>, not the site header.
+    const main = html.slice(html.indexOf('<main'));
+    const band = main.match(/<header[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? '';
+    expect(band).toMatch(
+      /<p[^>]*>What this site collects[^<]*Effective \d{1,2} [A-Z][a-z]+ \d{4}\.<\/p>/,
+    );
+  });
+
+  it('opens with a breadcrumb home and the policy title', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(PrivacyPage);
+
+    const crumbs = html.match(
+      /<nav[^>]*aria-label="Breadcrumb"[^>]*>([\s\S]*?)<\/nav>/,
+    );
+    expect(crumbs).not.toBeNull();
+    expect(crumbs![1]).toContain('href="/"');
+    expect(crumbs![1]).toContain('Privacy');
+    expect(html).toMatch(/<h1[^>]*>Privacy policy<\/h1>/);
   });
 });

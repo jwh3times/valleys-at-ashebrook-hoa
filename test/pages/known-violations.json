@@ -13,8 +13,6 @@
   { "page": "/lot-records", "rule": "link-in-text-block" },
   { "page": "/lot-records", "rule": "target-size" },
   { "page": "/lot-records/payments/pages-payment-1", "rule": "target-size" },
-  { "page": "/pages-check-no-such-page", "rule": "target-size" },
-  { "page": "/privacy", "rule": "link-in-text-block" },
   { "page": "/register", "rule": "link-in-text-block" },
   { "page": "/register", "rule": "no-js-main-content" },
   { "page": "/register", "rule": "target-size" },

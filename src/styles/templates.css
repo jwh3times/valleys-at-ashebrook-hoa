@@ -671,3 +671,220 @@
     padding: 8px 20px 40px;
   }
 }
+
+/* =========================================================================
+   The template frame: a page on a template layout has no legacy sheet, and
+   its main grows to keep the footer at the bottom.
+   ========================================================================= */
+.site-page > .site-main--template {
+  flex: 1;
+  width: 100%;
+}
+
+/* =========================================================================
+   Long text (#721): privacy, about and the 404, as the Privacy artboard
+   draws them. A band with the breadcrumb, title and lead; then the text,
+   with an "On this page" list beside it on a wide screen. On a phone it is
+   one column in source order.
+   ========================================================================= */
+.long-text__band {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+}
+
+.long-text__band-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 48px 32px 52px;
+}
+
+.long-text__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.long-text__crumb-home {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--color-text-strong);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.long-text__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: var(--font-size-h1);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.long-text__lead {
+  max-width: 680px;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 18px;
+}
+
+.long-text__body {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 48px 32px 96px;
+}
+
+.long-text__toc-heading {
+  margin: 0 0 8px;
+  padding: 0 14px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.long-text__toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.long-text__toc-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.long-text__toc-link:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.long-text__article {
+  min-width: 0;
+  max-width: 720px;
+  color: var(--color-text);
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+/* The text is the page's own markup, so its elements are styled in place. */
+.long-text__article > section {
+  margin-bottom: 40px;
+  /* Clear the sticky header when an "On this page" link jumps here. */
+  scroll-margin-top: 96px;
+}
+
+.long-text__article h2 {
+  margin: 0 0 14px;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.long-text__article h3 {
+  margin: 24px 0 8px;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: var(--font-size-h3);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.long-text__article p,
+.long-text__article ul {
+  margin: 0 0 16px;
+}
+
+.long-text__article ul {
+  padding-left: 1.25em;
+}
+
+.long-text__article li + li {
+  margin-top: 6px;
+}
+
+.long-text__article a:not(.btn) {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.long-text__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Wide enough for both columns: the list sits beside the text and stays in
+   view, below the sticky header. */
+@media (min-width: 1000px) {
+  .long-text__body--toc {
+    display: grid;
+    grid-template-columns: minmax(200px, 280px) minmax(0, 720px);
+    gap: 56px;
+    align-items: start;
+  }
+
+  .long-text__toc {
+    position: sticky;
+    top: 100px;
+  }
+}
+
+@media (max-width: 999px) {
+  .long-text__toc {
+    margin-bottom: 40px;
+  }
+}
+
+@media (max-width: 639px) {
+  .long-text__band-inner {
+    gap: 10px;
+    padding: 28px 20px 32px;
+  }
+
+  .long-text__title {
+    font-size: 40px;
+  }
+
+  .long-text__lead {
+    font-size: 17px;
+  }
+
+  .long-text__body {
+    padding: 32px 20px 64px;
+  }
+
+  .long-text__article {
+    font-size: 17px;
+  }
+
+  .long-text__article h2 {
+    font-size: 28px;
+  }
+}

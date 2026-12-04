@@ -14,9 +14,15 @@ interface Props {
   description?: string;
   /** Render without the public site chrome (used by the admin app). */
   bare?: boolean;
+  /**
+   * Wrap the page in legacy's centred sheet (`.site-canvas`). A page template
+   * draws its own full-width bands, so a template layout turns it off; it
+   * goes when the last page leaves the `legacy` layer (#755).
+   */
+  sheet?: boolean;
 }
 
-const { title, description, bare = false } = Astro.props;
+const { title, description, bare = false, sheet = true } = Astro.props;
 // Astro.locals.site is set by middleware on every real request; the Astro
 // Container API (used in page tests) does not run middleware, so fall back
 // to the default settings to keep the chrome renderable there.
@@ -57,11 +63,17 @@ const scheme = colorSchemeFromCookies(Astro.cookies);
         <Header>
           <SchemeControl slot="scheme" />
         </Header>
-        <div class="site-canvas">
-          <main class="site-main">
+        {sheet ? (
+          <div class="site-canvas">
+            <main class="site-main">
+              <slot />
+            </main>
+          </div>
+        ) : (
+          <main class="site-main site-main--template">
             <slot />
           </main>
-        </div>
+        )}
         <Footer>
           <SchemeReset slot="scheme" scheme={scheme} />
         </Footer>

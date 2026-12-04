@@ -1,0 +1,61 @@
+---
+// The Long text template (#721), as the Privacy artboard draws it: a band
+// with a breadcrumb home, the title and a lead, then the text. A page with
+// sections passes `toc` and an "On this page" list sits beside the text on a
+// wide screen; on a phone everything is one column in source order. The
+// sections themselves are the page's own `<section id>` elements, so a `toc`
+// entry's `id` must match one of them and its `label` the section's heading.
+import BaseLayout from './BaseLayout.astro';
+
+export interface TocEntry {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  /** The document title and the page heading. */
+  title: string;
+  description?: string;
+  /** The breadcrumb's last step, naming this page. */
+  crumb: string;
+  lead?: string;
+  toc?: TocEntry[];
+}
+
+const { title, description, crumb, lead, toc } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} sheet={false}>
+  <header class="long-text__band">
+    <div class="long-text__band-inner">
+      <nav aria-label="Breadcrumb" class="long-text__crumbs">
+        <a href="/" class="long-text__crumb-home">
+          Home
+        </a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{crumb}</span>
+      </nav>
+      <h1 class="long-text__title">{title}</h1>
+      {lead && <p class="long-text__lead">{lead}</p>}
+    </div>
+  </header>
+  <div class={toc ? 'long-text__body long-text__body--toc' : 'long-text__body'}>
+    {toc && (
+      <nav aria-label="On this page" class="long-text__toc">
+        <p class="long-text__toc-heading">On this page</p>
+        <ul class="long-text__toc-list">
+          {toc.map(({ id, label }) => (
+            <li>
+              <a href={`#${id}`} class="long-text__toc-link">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+    <article class="long-text__article">
+      <slot />
+    </article>
+  </div>
+</BaseLayout>

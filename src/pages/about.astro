@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import LongTextLayout from '../layouts/LongTextLayout.astro';
 import { aboutDescription, aboutParagraphs, hasAboutPage } from '../lib/site';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 
@@ -10,14 +10,12 @@ if (!hasAboutPage(site)) {
 }
 ---
 
-<BaseLayout title="About this site" description={aboutDescription(site)}>
-  <div class="page-section">
-    <p class="eyebrow">About</p>
-    <h1 class="page-title">About this site</h1>
-    <div class="prose">
-      {aboutParagraphs(site).map((para) => (
-        <p class="page-lead">{para}</p>
-      ))}
-    </div>
-  </div>
-</BaseLayout>
+<LongTextLayout
+  title="About this site"
+  crumb="About"
+  description={aboutDescription(site)}
+>
+  {aboutParagraphs(site).map((para) => (
+    <p>{para}</p>
+  ))}
+</LongTextLayout>
