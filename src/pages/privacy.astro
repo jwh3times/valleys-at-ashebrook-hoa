@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import LongTextLayout, { type TocEntry } from '../layouts/LongTextLayout.astro';
 import { NEIGHBORHOOD, OFFICIAL_ORG_NAME, displayName } from '../lib/site';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 
@@ -14,17 +14,31 @@ const operator = official
   ? `the ${OFFICIAL_ORG_NAME} board`
   : 'the resident who maintains this site';
 const EFFECTIVE = '3 December 2026';
+// The sections, in order; each id is a `<section id>` below (#721).
+const TOC: TocEntry[] = [
+  { id: 'who', label: 'Who runs this site' },
+  { id: 'collect', label: 'What we collect and why' },
+  { id: 'cookies', label: 'Cookies' },
+  { id: 'share', label: 'How we share information' },
+  { id: 'google', label: 'Google user data' },
+  { id: 'keep', label: 'How long we keep information' },
+  { id: 'choices', label: 'Your choices' },
+  { id: 'security', label: 'Security' },
+  { id: 'children', label: 'Children' },
+  { id: 'changes', label: 'Changes to this policy' },
+  { id: 'contact', label: 'Contact' },
+];
 ---
 
-<BaseLayout
+<LongTextLayout
   title="Privacy Policy"
+  heading="Privacy policy"
+  crumb="Privacy"
   description={`How ${name} collects, uses, and protects personal information.`}
+  lead={`What this site collects, why, who else receives it and how long it is kept. Effective ${EFFECTIVE}.`}
+  toc={TOC}
 >
-  <div class="page-section policy">
-    <p class="eyebrow">Privacy</p>
-    <h1 class="page-title">Privacy Policy</h1>
-    <p class="page-lead">Effective {EFFECTIVE}.</p>
-
+  <section id="who">
     <h2>Who runs this site</h2>
     {official ? (
       <p>
@@ -37,7 +51,9 @@ const EFFECTIVE = '3 December 2026';
         company. In this policy, "we" means {operator}.
       </p>
     )}
+  </section>
 
+  <section id="collect">
     <h2>What we collect and why</h2>
 
     <h3>When you browse</h3>
@@ -193,7 +209,9 @@ const EFFECTIVE = '3 December 2026';
       administrative actions: who acted, when, and what kind of change it was.
       The log does not keep copies of the personal details that were changed.
     </p>
+  </section>
 
+  <section id="cookies">
     <h2>Cookies</h2>
     <p>
       We use only the cookies the site needs to work. One keeps you signed in,
@@ -204,7 +222,9 @@ const EFFECTIVE = '3 December 2026';
       bots, and it counts visits with its Web Analytics service, which does not
       use cookies.
     </p>
+  </section>
 
+  <section id="share">
     <h2>How we share information</h2>
     <p>
       We do not sell personal information or use it for advertising. We share it
@@ -212,7 +232,9 @@ const EFFECTIVE = '3 December 2026';
       Google, Resend, Twilio, Web3Forms, and Anthropic, and Stripe when online
       payments are on), or when the law requires it.
     </p>
+  </section>
 
+  <section id="google">
     <h2>Google user data</h2>
     <p>
       Our use and transfer of information received from Google APIs will adhere
@@ -225,7 +247,9 @@ const EFFECTIVE = '3 December 2026';
       account is used only to copy the Drive files that board administrators
       choose into the document library.
     </p>
+  </section>
 
+  <section id="keep">
     <h2>How long we keep information</h2>
     <ul>
       <li>Sessions: up to 7 days after your last visit.</li>
@@ -261,7 +285,9 @@ const EFFECTIVE = '3 December 2026';
         disconnects it, or Google stops honoring it.
       </li>
     </ul>
+  </section>
 
+  <section id="choices">
     <h2>Your choices</h2>
     <ul>
       <li>Reset your password from the sign-in page.</li>
@@ -273,29 +299,37 @@ const EFFECTIVE = '3 December 2026';
         about anything we must keep, such as the change log or voting records.
       </li>
     </ul>
+  </section>
 
+  <section id="security">
     <h2>Security</h2>
     <p>
       The site is served only over HTTPS. Passwords are hashed. Each page and
       document is shown only to the visitors allowed to see it. No website is
       perfectly secure, but we work to protect the information we hold.
     </p>
+  </section>
 
+  <section id="children">
     <h2>Children</h2>
     <p>
       This site is meant for adult residents. It is not directed to children
       under 13, and we do not knowingly collect their information.
     </p>
+  </section>
 
+  <section id="changes">
     <h2>Changes to this policy</h2>
     <p>
       If this policy changes, we will update this page and its effective date.
     </p>
+  </section>
 
+  <section id="contact">
     <h2>Contact</h2>
     <p>
       Questions about this policy or your information? Use the{' '}
       <a href="/contact">contact page</a>.
     </p>
-  </div>
-</BaseLayout>
+  </section>
+</LongTextLayout>

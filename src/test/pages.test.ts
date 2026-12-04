@@ -91,4 +91,45 @@ describe('privacy page', () => {
     expect(html).toContain('Voting, proxies, and lot records');
     expect(html).not.toContain('not operated by the HOA');
   });
+
+  // #721: the Long text template, as the Privacy artboard draws it.
+  it('lists every section under "On this page", each link landing on its section', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(PrivacyPage);
+
+    const toc = html.match(
+      /<nav[^>]*aria-label="On this page"[^>]*>([\s\S]*?)<\/nav>/,
+    );
+    expect(toc).not.toBeNull();
+    const targets = [...toc![1].matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    expect(targets).toEqual([
+      'who',
+      'collect',
+      'cookies',
+      'share',
+      'google',
+      'keep',
+      'choices',
+      'security',
+      'children',
+      'changes',
+      'contact',
+    ]);
+    for (const id of targets) {
+      expect(html).toMatch(new RegExp(`<section[^>]*id="${id}"`));
+    }
+  });
+
+  it('opens with a breadcrumb home and the policy title', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(PrivacyPage);
+
+    const crumbs = html.match(
+      /<nav[^>]*aria-label="Breadcrumb"[^>]*>([\s\S]*?)<\/nav>/,
+    );
+    expect(crumbs).not.toBeNull();
+    expect(crumbs![1]).toContain('href="/"');
+    expect(crumbs![1]).toContain('Privacy');
+    expect(html).toMatch(/<h1[^>]*>Privacy policy<\/h1>/);
+  });
 });
