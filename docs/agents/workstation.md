@@ -64,13 +64,29 @@ are reachable from one checkout, and `gh` picks its target from the working dire
 - **Applying a migration is always the operator's step**, through `npm run db:migrate:remote`, with
   either credential ([migrations](./migrations.md)).
 
+## Ports
+
+This repository's local host ports. On the maintainer's Windows machine every local project's
+allocation is mapped in `C:\dev\PORTS.md`; this list stands on its own.
+
+- **4321**: `astro dev` and `astro preview`, set in `astro.config.mjs`. It is also the only
+  localhost origin auth trusts (`src/server/auth/index.ts`, `BETTER_AUTH_URL` in
+  `.dev.vars.example`). Astro has no fail-if-busy option, so when 4321 is taken it serves on the
+  next port, where sign-in is refused: free 4321 instead of using that server.
+- **42000**: the hand-run `wrangler dev --test-scheduled` in `SETUP.md`. It was 8788 before, which
+  another local project's Pages Worker uses.
+- **8791 and 8792, inspectors 9291 and 9292**: `npm run test:pages` (`test/pages/harness.ts`),
+  fixed ports.
+- **42000–42099**: the private block. A new local port (a stub, an inspector, a direct
+  `wrangler dev`) takes the lowest unused number here, now 42001; never use 9229.
+
 ## Processes
 
 - **`pkill` doesn't kill `wrangler` or `workerd` on Windows.** The survivors lock
   `dist/server/.wrangler/**/*.sqlite`, and the next `astro build` fails in `emptyDir` with
   `The property 'options.recursive' is no longer supported`, which says nothing about locks.
 - **Stopping a background `npm run dev` or `wrangler dev` leaves its children** holding ports 4321
-  and 8788.
+  and 42000.
 - **A hung `vitest` from an earlier session can hold a native `.node` file**, so `npm ci` fails
   `EPERM … unlink` after deleting most of `node_modules`. Before an `npm ci`, check for stray
   repository-local `node` processes.
@@ -84,7 +100,7 @@ are reachable from one checkout, and `gh` picks its target from the working dire
 
 In every case, find processes with `Get-CimInstance Win32_Process` filtered on `CommandLine`, check
 each one is yours (other worktrees and the user run `workerd` too), then `Stop-Process -Id`. Confirm
-ports 4321 and 8788 (and 8791, 8792, 9291 and 9292 after `npm run test:pages`) are free before
+ports 4321 and 42000 (and 8791, 8792, 9291 and 9292 after `npm run test:pages`) are free before
 calling a stack down.
 
 ## TypeScript run directly
