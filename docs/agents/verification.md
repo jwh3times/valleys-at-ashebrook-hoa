@@ -75,6 +75,14 @@ Related:
   hydration inside `VerifyPropertyForm`. A named slot the component does not render on the server
   is emitted as `<template data-astro-template="<name>">`; `test/server/form-pages.test.ts` reads
   `/verify-property`'s server-built success step (`slot="done"`) from there.
+- **The header's menus are popovers too.** In a Container API page render, the first
+  `<div … popover>` is the header's Governance menu (#719), not the page's own sheet. Select the
+  page's element by its own class or id (`class="list-page__filters"`), and when finding the button
+  that opens it, skip `popovertargetaction="hide"`: the sheet's close button targets it as well.
+- **Never build a `RegExp` from a value in a test.** CodeQL's `js/incomplete-sanitization` (high)
+  fires on test code too, and the `CodeQL` check fails the PR: on #780 a helper escaped only `?` in
+  an href before `new RegExp(…)`. Find the tags with a fixed pattern (`/<a\b[^>]*>/g`) and compare
+  attributes with `includes`, as `test/server/resolution-pages.test.ts` does.
 - **Timeouts only in a full local run.** A jsdom test that passes alone can exceed Vitest's 5 s
   default in a full `npm test` on a loaded machine. `user.type` costs about 21 ms per keystroke in a
   big panel. Measure the file alone with `--testTimeout=1500`; where typing isn't what's tested,
