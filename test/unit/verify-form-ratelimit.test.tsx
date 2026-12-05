@@ -34,10 +34,10 @@ describe('VerifyPropertyForm uniform response rendering', () => {
     (window as Win).turnstileToken = 'spent-token';
 
     render(<VerifyPropertyForm />);
-    fireEvent.change(screen.getByPlaceholderText(/property address/i), {
+    fireEvent.change(screen.getByLabelText('Property address'), {
       target: { value: '1 Test St' },
     });
-    fireEvent.change(screen.getByPlaceholderText(/full name/i), {
+    fireEvent.change(screen.getByLabelText('Name as it appears on the deed'), {
       target: { value: 'Jamie Homeowner' },
     });
     fireEvent.click(screen.getByRole('button', { name: /send code/i }));
@@ -51,6 +51,6 @@ describe('VerifyPropertyForm uniform response rendering', () => {
     );
     // The uniform response always advances the stage — there is no
     // "matched vs. not" branch left for the component to take.
-    expect(screen.getByPlaceholderText(/6-digit code/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Code')).toBeInTheDocument();
   });
 });

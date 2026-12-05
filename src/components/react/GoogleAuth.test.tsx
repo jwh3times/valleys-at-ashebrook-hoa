@@ -89,26 +89,31 @@ describe('LoginForm with Google', () => {
 
     render(<LoginForm googleEnabled />);
     expect(
-      screen.getByRole('button', { name: 'Sign in with Google' }),
+      screen.getByRole('button', { name: 'Continue with Google' }),
     ).toBeInTheDocument();
   });
 
+  // The page reads `?error=` on the server and hands the code over, so the
+  // message is in the first paint.
   it('explains a same-email collision instead of merging silently', () => {
-    window.history.replaceState({}, '', '/login?error=account_not_linked');
-    render(<LoginForm googleEnabled />);
+    render(<LoginForm googleEnabled googleErrorCode="account_not_linked" />);
     expect(screen.getByRole('alert')).toHaveTextContent(
       /Sign in with your email and password, then connect Google from your Account page/,
     );
   });
 
   it('explains a cancelled Google consent', () => {
-    window.history.replaceState({}, '', '/login?error=access_denied');
-    render(<LoginForm googleEnabled />);
+    render(<LoginForm googleEnabled googleErrorCode="access_denied" />);
     expect(screen.getByRole('alert')).toHaveTextContent(/cancelled/);
   });
 
   it('shows no Google message on an ordinary visit', () => {
     render(<LoginForm googleEnabled />);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows no Google message while Google sign-in is off', () => {
+    render(<LoginForm googleErrorCode="access_denied" />);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
@@ -121,7 +126,7 @@ describe('RegisterForm with Google', () => {
 
     render(<RegisterForm googleEnabled />);
     expect(
-      screen.getByRole('button', { name: 'Sign up with Google' }),
+      screen.getByRole('button', { name: 'Continue with Google' }),
     ).toBeInTheDocument();
   });
 });

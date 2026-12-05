@@ -18,10 +18,10 @@ const UNIFORM_MESSAGE =
   'If the information matches our records, a code has been sent.';
 
 function fillRequestForm(address = '1 Test St', name = 'Jamie Homeowner') {
-  fireEvent.change(screen.getByPlaceholderText(/property address/i), {
+  fireEvent.change(screen.getByLabelText('Property address'), {
     target: { value: address },
   });
-  fireEvent.change(screen.getByPlaceholderText(/full name/i), {
+  fireEvent.change(screen.getByLabelText('Name as it appears on the deed'), {
     target: { value: name },
   });
 }
@@ -44,11 +44,11 @@ describe('VerifyPropertyForm request submission', () => {
       .mockResolvedValue(jsonResponse({ ok: true, message: UNIFORM_MESSAGE }));
     render(<VerifyPropertyForm />);
 
-    const nameInput = screen.getByPlaceholderText(/full name/i);
+    const nameInput = screen.getByLabelText('Name as it appears on the deed');
     expect(nameInput).toBeRequired();
     expect(nameInput).toHaveAttribute('autoComplete', 'name');
 
-    fireEvent.change(screen.getByPlaceholderText(/property address/i), {
+    fireEvent.change(screen.getByLabelText('Property address'), {
       target: { value: '1 Test St' },
     });
     // Name left blank — the browser would block native submission, but the
@@ -91,7 +91,7 @@ describe('VerifyPropertyForm request submission', () => {
     fireEvent.click(screen.getByRole('button', { name: /send code/i }));
 
     await waitFor(() =>
-      expect(screen.getByPlaceholderText(/6-digit code/i)).toBeInTheDocument(),
+      expect(screen.getByLabelText('Code')).toBeInTheDocument(),
     );
     expect(screen.getByText(UNIFORM_MESSAGE)).toBeInTheDocument();
   });
@@ -105,7 +105,7 @@ describe('VerifyPropertyForm request submission', () => {
     fireEvent.click(screen.getByRole('button', { name: /send code/i }));
 
     await waitFor(() =>
-      expect(screen.getByPlaceholderText(/6-digit code/i)).toBeInTheDocument(),
+      expect(screen.getByLabelText('Code')).toBeInTheDocument(),
     );
     expect((window as Win).turnstile!.reset).toHaveBeenCalled();
     expect((window as Win).turnstileToken).toBeUndefined();
@@ -133,9 +133,7 @@ describe('VerifyPropertyForm request submission', () => {
     expect((window as Win).turnstile!.reset).toHaveBeenCalled();
     expect((window as Win).turnstileToken).toBeUndefined();
     // A 400 is a gate failure, not a roster oracle path — the form stays put.
-    expect(
-      screen.queryByPlaceholderText(/6-digit code/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Code')).not.toBeInTheDocument();
   });
 });
 
@@ -196,7 +194,7 @@ describe('VerifyPropertyForm review action', () => {
     render(<VerifyPropertyForm />);
     fillRequestForm();
     fireEvent.click(screen.getByRole('button', { name: /send code/i }));
-    await screen.findByPlaceholderText(/6-digit code/i);
+    await screen.findByLabelText('Code');
 
     const reviewButton = screen.getByRole('button', {
       name: /ask the board to review/i,
@@ -212,26 +210,71 @@ describe('VerifyPropertyForm review action', () => {
 });
 
 describe('VerifyPropertyForm confirm flow', () => {
-  it('shows a success state with a link to the resident documents', async () => {
+  // The page builds the success step on the server, from what verifying
+  // opens there (test/server/form-pages.test.ts); the form shows it once the
+  // code is accepted, on the last of the account steps.
+  it('shows the success step the page built once the code is accepted', async () => {
     vi.spyOn(global, 'fetch')
       .mockResolvedValueOnce(
         jsonResponse({ ok: true, message: UNIFORM_MESSAGE }),
       ) // request → confirm stage
       .mockResolvedValueOnce(jsonResponse({ ok: true })); // confirm → success
 
-    render(<VerifyPropertyForm />);
+    render(
+      <VerifyPropertyForm
+        done={<a href="/lot-records">Go to my lot records</a>}
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /lot records/i })).toBeNull();
     fillRequestForm();
     fireEvent.click(screen.getByRole('button', { name: /send code/i }));
 
-    const codeInput = await screen.findByPlaceholderText(/6-digit code/i);
+    const codeInput = await screen.findByLabelText('Code');
     fireEvent.change(codeInput, { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: /verify/i }));
 
-    await waitFor(() =>
-      expect(screen.getByText(/homeowner access/i)).toBeInTheDocument(),
+    const link = await screen.findByRole('link', {
+      name: 'Go to my lot records',
+    });
+    expect(link).toHaveAttribute('href', '/lot-records');
+    expect(screen.queryByLabelText('Code')).toBeNull();
+    const steps = screen.getByRole('list', { name: 'Steps' });
+    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent(
+      'Done',
     );
-    const link = screen.getByRole('link', { name: /documents/i });
-    expect(link).toHaveAttribute('href', '/documents');
+  });
+
+  it('moves the steps on to the code once a request is answered', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce(
+      jsonResponse({ ok: true, message: UNIFORM_MESSAGE }),
+    );
+    render(<VerifyPropertyForm />);
+    const currentStep = () =>
+      screen
+        .getByRole('list', { name: 'Steps' })
+        .querySelector('[aria-current="step"]');
+    expect(currentStep()).toHaveTextContent('Your property');
+    fillRequestForm();
+    fireEvent.click(screen.getByRole('button', { name: /send code/i }));
+    await screen.findByLabelText('Code');
+    expect(currentStep()).toHaveTextContent('Code');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Enter the 6-digit code' }),
+    ).toBeInTheDocument();
+  });
+
+  it('sends the channel the visitor picked', async () => {
+    const fetch = vi
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(jsonResponse({ ok: true, message: UNIFORM_MESSAGE }));
+    render(<VerifyPropertyForm />);
+    expect(screen.getByRole('radio', { name: 'Email' })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: 'Text message' }));
+    fillRequestForm();
+    fireEvent.click(screen.getByRole('button', { name: /send code/i }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const [, init] = fetch.mock.calls[0]!;
+    expect(JSON.parse(init!.body as string)).toMatchObject({ channel: 'sms' });
   });
 
   it('shows an invalid-code message on a failed confirm', async () => {
@@ -247,7 +290,7 @@ describe('VerifyPropertyForm confirm flow', () => {
     fillRequestForm();
     fireEvent.click(screen.getByRole('button', { name: /send code/i }));
 
-    const codeInput = await screen.findByPlaceholderText(/6-digit code/i);
+    const codeInput = await screen.findByLabelText('Code');
     fireEvent.change(codeInput, { target: { value: '000000' } });
     fireEvent.click(screen.getByRole('button', { name: /verify/i }));
 

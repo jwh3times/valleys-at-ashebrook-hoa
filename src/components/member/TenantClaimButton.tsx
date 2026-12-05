@@ -30,10 +30,10 @@ export default function TenantClaimButton({
   }
 
   return (
-    <div>
+    <div className="form-page__form">
       <button
         type="button"
-        className="btn btn-primary"
+        className="btn form-page__submit"
         disabled={busy}
         aria-label={`Claim tenant access: ${address}`}
         onClick={onClaim}

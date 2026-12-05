@@ -1,13 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { useLoginForm } from './useLoginForm';
 import { returnPathAfterSignIn } from '../../lib/return-path';
 import Alert from '../ui/Alert';
-import {
-  GoogleSignInButton,
-  googleSignInError,
-  readErrorParam,
-} from './GoogleAuth';
+import AccountSteps from './AccountSteps';
+import { GoogleSignInButton, googleSignInError } from './GoogleAuth';
 
 /**
  * One answer for every sign-up outcome. Better Auth returns
@@ -48,43 +45,73 @@ export function RegisterForm({
     setMsg(SIGN_UP_RESULT);
   }
   return (
-    <form onSubmit={onSubmit}>
-      <input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="Full name"
-        required
-      />
-      <input
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="Email"
-        required
-      />
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="Password (10+ chars)"
-        required
-        minLength={10}
-      />
-      <button type="submit">Create account</button>
-      {msg && <p>{msg}</p>}
-      {googleEnabled && <GoogleSignInButton label="Sign up with Google" />}
+    <form method="post" onSubmit={onSubmit} className="form-page__form">
+      <GoogleSignInChoice googleEnabled={googleEnabled} />
+      <div className="field">
+        <label htmlFor="register-name">Name</label>
+        <input
+          id="register-name"
+          type="text"
+          autoComplete="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+        />
+      </div>
+      <div className="field">
+        <label htmlFor="register-email">Email</label>
+        <input
+          id="register-email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+      </div>
+      <div className="field">
+        <label htmlFor="register-password">Password</label>
+        <input
+          id="register-password"
+          type="password"
+          autoComplete="new-password"
+          aria-describedby="register-password-hint"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={10}
+        />
+        <span id="register-password-hint" className="field__hint">
+          At least 10 characters.
+        </span>
+      </div>
+      {msg && <Alert tone="info">{msg}</Alert>}
+      <button type="submit" className="btn form-page__submit">
+        Create account
+      </button>
     </form>
+  );
+}
+
+/** "Continue with Google", then a rule reading "or" above the email form. */
+function GoogleSignInChoice({ googleEnabled }: { googleEnabled: boolean }) {
+  if (!googleEnabled) return null;
+  return (
+    <>
+      <GoogleSignInButton label="Continue with Google" />
+      <p className="form-divider">or</p>
+    </>
   );
 }
 
 export function LoginForm({
   googleEnabled = false,
-}: { googleEnabled?: boolean } = {}) {
-  // A failed Google redirect comes back here as `?error=<code>`.
-  const [googleError] = useState(() => {
-    const code = readErrorParam();
-    return code ? googleSignInError(code) : '';
-  });
+  googleErrorCode = '',
+}: { googleEnabled?: boolean; googleErrorCode?: string } = {}) {
+  // A failed Google redirect comes back here as `?error=<code>`, which the
+  // page reads on the server so the first paint already says what failed.
+  const googleError =
+    googleEnabled && googleErrorCode ? googleSignInError(googleErrorCode) : '';
   const {
     email,
     setEmail,
@@ -98,47 +125,60 @@ export function LoginForm({
     onSignIn: () =>
       window.location.assign(returnPathAfterSignIn(window.location.search)),
   });
-  const msg = error || info;
   return (
-    <form onSubmit={handleSubmit}>
-      {googleEnabled && googleError && (
-        <Alert tone="danger">{googleError}</Alert>
-      )}
-      <input
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="Email"
-        required
-      />
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="Password"
-        required
-      />
-      <button type="submit">Sign in</button>
-      <button type="button" onClick={handleReset}>
-        Forgot password?
+    <form method="post" onSubmit={handleSubmit} className="form-page__form">
+      {googleError && <Alert tone="danger">{googleError}</Alert>}
+      <GoogleSignInChoice googleEnabled={googleEnabled} />
+      <div className="field">
+        <label htmlFor="sign-in-email">Email</label>
+        <input
+          id="sign-in-email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+      </div>
+      <div className="field">
+        <div className="form-page__label-row">
+          <label htmlFor="sign-in-password" className="field-label">
+            Password
+          </label>
+          <button
+            type="button"
+            className="form-page__text-button"
+            onClick={handleReset}
+          >
+            Forgot password?
+          </button>
+        </div>
+        <input
+          id="sign-in-password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+      </div>
+      {error && <Alert tone="danger">{error}</Alert>}
+      {info && <Alert tone="info">{info}</Alert>}
+      <button type="submit" className="btn form-page__submit">
+        Sign in
       </button>
-      {msg && <p>{msg}</p>}
-      {googleEnabled && <GoogleSignInButton label="Sign in with Google" />}
     </form>
   );
 }
 
-function getResetParams() {
-  if (typeof window === 'undefined') return { token: '', error: '' };
-  const params = new URLSearchParams(window.location.search);
-  return {
-    token: params.get('token') ?? '',
-    error: params.get('error') ?? '',
-  };
-}
-
-export function ResetPasswordForm() {
-  const [{ token, error: linkError }] = useState(getResetParams);
+/**
+ * The reset link's `token`, and the `error` Better Auth appends to a spent
+ * one, come from the page, which reads them on the server.
+ */
+export function ResetPasswordForm({
+  token = '',
+  linkError = '',
+}: { token?: string; linkError?: string } = {}) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [msg, setMsg] = useState('');
@@ -203,28 +243,28 @@ export function ResetPasswordForm() {
 
   if (invalidLink) {
     return (
-      <div>
+      <div className="form-page__form">
         <Alert tone="danger">{invalidMessage}</Alert>
-        <p>
-          <a href="/login">Request a new reset link</a>
-        </p>
+        <a className="btn btn--secondary form-page__submit" href="/login">
+          Request a new reset link
+        </a>
       </div>
     );
   }
 
   if (status === 'success') {
     return (
-      <div>
+      <div className="form-page__form">
         <Alert tone="success">{msg}</Alert>
-        <p>
-          <a href="/login">Sign in</a>
-        </p>
+        <a className="btn form-page__submit" href="/login">
+          Sign in
+        </a>
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="form-stack">
+    <form method="post" onSubmit={onSubmit} className="form-page__form">
       {msg && (
         <Alert tone={status === 'error' ? 'danger' : 'success'}>{msg}</Alert>
       )}
@@ -252,7 +292,7 @@ export function ResetPasswordForm() {
           required
         />
       </div>
-      <button type="submit" className="btn" disabled={busy}>
+      <button type="submit" className="btn form-page__submit" disabled={busy}>
         {busy ? 'Updating...' : 'Set password'}
       </button>
     </form>
@@ -268,12 +308,32 @@ const DEFAULT_REQUEST_ERROR =
   'Could not start verification. Check your information and try again.';
 const DEFAULT_REVIEW_ERROR = 'Could not send your request. Please try again.';
 
-export function VerifyPropertyForm() {
+const CHANNELS = [
+  { value: 'sms', label: 'Text message' },
+  { value: 'email', label: 'Email' },
+] as const;
+
+/**
+ * Verify property, in three of the four account steps (#722): your property,
+ * the code, done. The page passes the Turnstile widget as `children`, which
+ * sits in the request form before its button, and the success step as
+ * `done`, built on the server from what verifying really opens (#676 §10).
+ */
+export function VerifyPropertyForm({
+  children,
+  done,
+}: {
+  children?: ReactNode;
+  done?: ReactNode;
+} = {}) {
   const [address, setAddress] = useState('');
   const [name, setName] = useState('');
   const [channel, setChannel] = useState<'email' | 'sms'>('email');
   const [code, setCode] = useState('');
   const [stage, setStage] = useState<'request' | 'confirm' | 'done'>('request');
+  // The uniform answer to a request, shown under the code step's heading,
+  // and the last failure, shown as an alert.
+  const [notice, setNotice] = useState('');
   const [msg, setMsg] = useState('');
   const [hasRequested, setHasRequested] = useState(false);
   const [reviewMsg, setReviewMsg] = useState('');
@@ -307,7 +367,8 @@ export function VerifyPropertyForm() {
         // The uniform response never says whether a code went out, so the
         // stage always advances — the message itself is the only signal the
         // caller ever gets.
-        setMsg(
+        setMsg('');
+        setNotice(
           data.message ??
             'If the information matches our records, a code has been sent.',
         );
@@ -344,8 +405,8 @@ export function VerifyPropertyForm() {
     if (res.ok) {
       // A full navigation to the homeowner surface re-resolves the role in
       // middleware, so the confirmation link doubles as the session refresh.
+      setMsg('');
       setStage('done');
-      setMsg('Verified! You now have homeowner access.');
     } else {
       setMsg('Code invalid or expired.');
     }
@@ -373,62 +434,109 @@ export function VerifyPropertyForm() {
 
   const showReviewAction = stage === 'confirm' || hasRequested;
   const reviewAction = showReviewAction && (
-    <div>
-      <button type="button" onClick={askForReview} disabled={reviewBusy}>
+    <div className="form-page__form">
+      <button
+        type="button"
+        className="btn btn--secondary"
+        onClick={askForReview}
+        disabled={reviewBusy}
+      >
         Didn't get a code? Ask the board to review
       </button>
-      {reviewMsg && <p>{reviewMsg}</p>}
+      {reviewMsg && <Alert tone="info">{reviewMsg}</Alert>}
     </div>
   );
 
   if (stage === 'done')
     return (
-      <div>
-        <p>{msg}</p>
-        <p>
-          <a href="/documents">View resident documents →</a>
-        </p>
-      </div>
+      <>
+        <AccountSteps current={3} />
+        {done}
+      </>
     );
   return stage === 'request' ? (
     <>
-      <form onSubmit={request}>
-        <input
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          placeholder="Your property address"
-          required
-        />
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Your full name"
-          autoComplete="name"
-          required
-        />
-        <select
-          value={channel}
-          onChange={(e) => setChannel(e.target.value as 'email' | 'sms')}
-        >
-          <option value="email">Email me the code</option>
-          <option value="sms">Text me the code</option>
-        </select>
-        <button type="submit">Send code</button>
-        {msg && <p>{msg}</p>}
+      <AccountSteps current={1} />
+      <div className="form-page__heading">
+        <h1 className="form-page__title">Verify your property</h1>
+        <p className="form-page__lead">
+          We compare your address and name with the association’s owner records,
+          then send a code to the phone or email already on file.
+        </p>
+      </div>
+      <form method="post" onSubmit={request} className="form-page__form">
+        <div className="field">
+          <label htmlFor="verify-address">Property address</label>
+          <input
+            id="verify-address"
+            type="text"
+            autoComplete="street-address"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="verify-name">Name as it appears on the deed</label>
+          <input
+            id="verify-name"
+            type="text"
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </div>
+        <fieldset className="form-choices">
+          <legend className="field-label">Send the code by</legend>
+          {CHANNELS.map(({ value, label }) => (
+            <label key={value} className="form-choice">
+              <input
+                type="radio"
+                name="verify-channel"
+                value={value}
+                checked={channel === value}
+                onChange={() => setChannel(value)}
+              />
+              <span className="form-choice__mark" aria-hidden="true" />
+              <span>{label}</span>
+            </label>
+          ))}
+        </fieldset>
+        {children}
+        {msg && <Alert tone="danger">{msg}</Alert>}
+        <button type="submit" className="btn form-page__submit">
+          Send code
+        </button>
       </form>
       {reviewAction}
     </>
   ) : (
     <>
-      <form onSubmit={confirm}>
-        {msg && <p>{msg}</p>}
-        <input
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          placeholder="6-digit code"
-          required
-        />
-        <button type="submit">Verify</button>
+      <AccountSteps current={2} />
+      <div className="form-page__heading">
+        <h1 className="form-page__title">Enter the 6-digit code</h1>
+        <p className="form-page__lead">{notice}</p>
+      </div>
+      <form method="post" onSubmit={confirm} className="form-page__form">
+        <div className="field">
+          <label htmlFor="verify-code">Code</label>
+          <input
+            id="verify-code"
+            className="form-page__code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            required
+          />
+        </div>
+        {msg && <Alert tone="danger">{msg}</Alert>}
+        <button type="submit" className="btn form-page__submit">
+          Verify
+        </button>
       </form>
       {reviewAction}
     </>

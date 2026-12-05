@@ -191,7 +191,9 @@ export const ROUTES: PageRoute[] = [
   },
   {
     file: 'src/pages/reset-password.astro',
-    url: '/reset-password',
+    // With a token, as the reset email's link opens it: without one the page
+    // is its broken-link notice, and the form is what needs scanning (#722).
+    url: '/reset-password?token=pages-reset-token',
     callers: ['visitor'],
     passes: ['default'],
     main: { selector: 'main form' },

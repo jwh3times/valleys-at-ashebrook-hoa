@@ -1,0 +1,84 @@
+---
+// The Form template (#722), as the SignIn artboard draws it: one card holding
+// the form, with an optional panel beside it on a wide screen. On a phone it
+// is one column in source order, the card first.
+//
+// `account` puts the Sign in / Create account switch at the top of the card.
+// The two are separate pages, so the switch is a pair of links with
+// `aria-current`, not a tablist. A page whose heading changes as its form
+// moves on (verify property) leaves `heading` out and renders its own `<h1>`
+// inside the card. The panel is the `aside` slot.
+//
+// `needsScript` marks a card whose form sends through JavaScript. The form
+// is in the server HTML, so without JavaScript it shows but cannot send; a
+// notice above it says so before anyone types into it.
+import BaseLayout from './BaseLayout.astro';
+import Alert from '../components/ui/Alert';
+
+interface Props {
+  /** The document title. */
+  title: string;
+  description?: string;
+  /** The card's heading, unless the form renders its own. */
+  heading?: string;
+  lead?: string;
+  /** Which side of the Sign in / Create account switch this page is. */
+  account?: 'signin' | 'create';
+  /** A query string both switch links keep, such as an invitation's `next`. */
+  accountQuery?: string;
+  /** The card's form sends through JavaScript. */
+  needsScript?: boolean;
+}
+
+const {
+  title,
+  description,
+  heading,
+  lead,
+  account,
+  accountQuery = '',
+  needsScript = false,
+} = Astro.props;
+const hasAside = Astro.slots.has('aside');
+const switchLinks = [
+  { key: 'signin', href: `/login${accountQuery}`, label: 'Sign in' },
+  { key: 'create', href: `/register${accountQuery}`, label: 'Create account' },
+] as const;
+---
+
+<BaseLayout title={title} description={description} sheet={false}>
+  <div class={hasAside ? 'form-page form-page--aside' : 'form-page'}>
+    <div class="form-page__card">
+      {account && (
+        <nav aria-label="Account" class="form-page__switch">
+          {switchLinks.map(({ key, href, label }) => (
+            <a
+              href={href}
+              class="form-page__switch-link"
+              aria-current={key === account ? 'page' : undefined}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      )}
+      <slot name="before-heading" />
+      {heading && (
+        <div class="form-page__heading">
+          <h1 class="form-page__title">{heading}</h1>
+          {lead && <p class="form-page__lead">{lead}</p>}
+        </div>
+      )}
+      {needsScript && (
+        <noscript>
+          <Alert tone="info">
+            Sending this form needs JavaScript. Turn it on in your browser, then
+            reload this page.
+          </Alert>
+        </noscript>
+      )}
+      <slot />
+    </div>
+    {hasAside && <slot name="aside" />}
+  </div>
+</BaseLayout>

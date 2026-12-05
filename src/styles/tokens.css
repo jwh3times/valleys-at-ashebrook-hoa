@@ -63,6 +63,19 @@
   /* Behind a modal dialog: the sheet's rgba(8, 16, 14, 0.5) by day, darker
      at dusk so the page still recedes. Never text, so no contrast pairing. */
   --color-scrim: light-dark(#08100e80, #000000a6);
+  /* The Form template's panel beside the card (#722): the SignIn artboard's
+     warm ground (its `art`), the heading and text placed on it (`artInk`,
+     `artBody`), and the canopy circles drawn behind them (`c0`…`c4`), named
+     from the farthest layer to the glint in front. The circles are
+     decoration, never a text background, so they have no contrast pairing. */
+  --color-art: light-dark(#f5eee3, #14100c);
+  --color-on-art-strong: light-dark(#10201b, #f6ebdd);
+  --color-on-art: light-dark(#43534d, #d9c9b6);
+  --color-canopy-far: light-dark(#8e3b1e, #4a2414);
+  --color-canopy-back: light-dark(#b5542a, #64321a);
+  --color-canopy-middle: light-dark(#d2803a, #7e4420);
+  --color-canopy-front: light-dark(#e3a857, #9a5a28);
+  --color-canopy-glint: light-dark(#f0cb86, #b87a3c);
 
   /* Radius */
   --radius-sm: 10px;
@@ -98,6 +111,8 @@
     0 1px 2px light-dark(rgb(16 32 27 / 4%), rgb(0 0 0 / 30%)),
     0 14px 34px light-dark(rgb(16 32 27 / 7%), rgb(0 0 0 / 28%));
   --shadow-pop: 0 18px 40px light-dark(rgb(16 32 27 / 12%), rgb(0 0 0 / 45%));
+  /* The chosen side of a segmented switch, lifted off its track (#722). */
+  --shadow-lift: 0 1px 3px light-dark(rgb(16 32 27 / 12%), rgb(0 0 0 / 40%));
 
   /* Motion */
   --motion-fast: 180ms;

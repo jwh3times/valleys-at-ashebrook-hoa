@@ -888,3 +888,436 @@
     font-size: 28px;
   }
 }
+
+/* =========================================================================
+   Form (#722): sign in, create account, reset password, verify property,
+   tenant invitation and contact, as the SignIn artboard draws them. One
+   card holding the form, with an optional warm panel beside it on a wide
+   screen. On a phone it is one column in source order, the card first.
+   ========================================================================= */
+.form-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 40px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 56px 32px 96px;
+}
+
+/* A card with no panel stands alone in the middle of the page. */
+.form-page:not(.form-page--aside) {
+  justify-content: center;
+}
+
+.form-page__card {
+  display: flex;
+  flex: 1 1 520px;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+  max-width: 560px;
+  padding: 36px;
+  border: 1px solid var(--color-border);
+  /* As drawn: rounder than --radius-lg, the card being the page's one
+     object. */
+  border-radius: 28px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* Sign in / Create account: two page links on a raised track. */
+.form-page__switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+}
+
+.form-page__switch-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.form-page__switch-link:hover {
+  color: var(--color-text-strong);
+}
+
+.form-page__switch-link[aria-current='page'] {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lift);
+  color: var(--color-text-strong);
+}
+
+.form-page__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-page__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.form-page__lead {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.form-page__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+}
+
+.form-page__form > .field {
+  margin: 0;
+}
+
+/* A label with an action at its far end ("Forgot password?"). */
+.form-page__label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.form-page__text-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form-page__text-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The card's one main action spans it, a little taller than a button. */
+.form-page__submit {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16px;
+}
+
+/* Two fields side by side on a wide card (contact's name and email). */
+.form-page__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.form-page__row > .field {
+  margin: 0;
+}
+
+.form-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* The verification code: large, spaced, centred digits. */
+.form-page__code {
+  min-height: 68px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: 0.5em;
+  text-align: center;
+}
+
+/* The Turnstile widget keeps its drawn height while it loads. */
+.form-page__form .cf-turnstile {
+  min-height: 65px;
+}
+
+/* "or", between Continue with Google and the email form. */
+.form-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.form-divider::before,
+.form-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+/* The four account steps: a bar each, filled once reached. */
+.form-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.form-steps__step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-steps__bar {
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+
+.form-steps__label {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.form-steps__step--reached .form-steps__bar {
+  background: var(--color-primary);
+}
+
+.form-steps__step--reached .form-steps__label {
+  color: var(--color-text-strong);
+}
+
+/* A choice of one: each option a whole-row target, the chosen one tinted.
+   The native radio is stretched over its row and made transparent, so the
+   row is the 44px target the pages check measures; the mark beside the
+   label is drawn. */
+.form-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-choices > legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.form-choice {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 0 18px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.form-choice__mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.form-choice:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+/* Chosen: a primary ring around a primary dot. */
+.form-choice:has(input:checked) .form-choice__mark {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  box-shadow: inset 0 0 0 3px var(--color-surface);
+}
+
+.form-choice:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The contact form's spam trap: off screen, and aria-hidden in the markup. */
+.honeypot {
+  position: absolute;
+  left: -9999px;
+}
+
+/* The panel beside the card: a warm ground with canopy circles behind the
+   heading. The text sits clear below the circles, never on them. */
+.form-aside {
+  display: flex;
+  position: relative;
+  flex: 1 1 420px;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 16px;
+  min-width: 0;
+  min-height: 520px;
+  padding: 300px 40px 40px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--color-art);
+  color: var(--color-on-art);
+}
+
+.form-aside__art {
+  position: absolute;
+  top: -40px;
+  right: -60px;
+  width: 600px;
+  height: 360px;
+}
+
+.form-aside__circle--far {
+  fill: var(--color-canopy-far);
+}
+
+.form-aside__circle--back {
+  fill: var(--color-canopy-back);
+}
+
+.form-aside__circle--middle {
+  fill: var(--color-canopy-middle);
+}
+
+.form-aside__circle--front {
+  fill: var(--color-canopy-front);
+}
+
+.form-aside__circle--glint {
+  fill: var(--color-canopy-glint);
+  opacity: 0.6;
+}
+
+.form-aside__heading {
+  position: relative;
+  margin: 0;
+  color: var(--color-on-art-strong);
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.form-aside__body {
+  position: relative;
+}
+
+.form-aside__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.form-aside__list > li {
+  display: flex;
+  gap: 10px;
+}
+
+.form-aside__list > li::before {
+  content: '—';
+  flex: none;
+}
+
+.form-aside__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+}
+
+.form-aside__facts dt {
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.form-aside__facts dd {
+  margin: 0;
+  color: var(--color-on-art-strong);
+}
+
+@media (max-width: 639px) {
+  .form-page {
+    gap: 24px;
+    padding: 28px 20px 64px;
+  }
+
+  .form-page__card {
+    padding: 24px 20px;
+    border-radius: var(--radius-lg);
+  }
+
+  .form-page__title {
+    font-size: 30px;
+  }
+
+  .form-page__row {
+    grid-template-columns: 1fr;
+  }
+
+  .form-aside {
+    min-height: 0;
+    padding: 200px 24px 28px;
+    border-radius: var(--radius-lg);
+  }
+
+  .form-aside__art {
+    top: -28px;
+    right: -42px;
+    width: 420px;
+    height: 252px;
+  }
+
+  .form-aside__heading {
+    font-size: 28px;
+  }
+}
