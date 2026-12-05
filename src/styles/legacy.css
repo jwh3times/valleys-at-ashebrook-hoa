@@ -263,11 +263,6 @@ select {
   font-family: var(--font-body);
 }
 
-.honeypot {
-  position: absolute;
-  left: -9999px;
-}
-
 /* ---------- Messages / notices ---------- */
 .form-message {
   padding: 14px 16px;
@@ -841,23 +836,8 @@ select {
 }
 
 /* =========================================================================
-   Contact
+   Form stacks and rows (still used by the account page and admin)
    ========================================================================= */
-.contact-grid {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 44px;
-  align-items: start;
-  max-width: 900px;
-}
-
-@media (max-width: 760px) {
-  .contact-grid {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-}
-
 .form-stack {
   display: flex;
   flex-direction: column;
@@ -874,55 +854,6 @@ select {
   .form-row {
     grid-template-columns: 1fr;
   }
-}
-
-.contact-aside__h {
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 600;
-  margin: 6px 0 14px;
-}
-
-.contact-aside__list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  font-size: 14.5px;
-}
-
-.contact-aside__label {
-  color: var(--text-faint);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  margin-bottom: 4px;
-}
-
-.contact-aside__val {
-  color: var(--text-body);
-  line-height: 1.5;
-}
-
-.contact-success {
-  padding: 30px;
-  background: var(--success-bg);
-  border: 1px solid var(--success-border);
-  border-radius: var(--radius-lg);
-}
-
-.contact-success__h {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--success-strong);
-  margin: 0 0 8px;
-}
-
-.contact-success__p {
-  font-size: 15px;
-  color: var(--success-soft);
-  line-height: 1.6;
 }
 
 /* =========================================================================

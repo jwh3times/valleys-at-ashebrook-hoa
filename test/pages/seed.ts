@@ -100,8 +100,14 @@ const FLAGS_ON_SETTINGS = {
 /**
  * The seed's SQL for one pass. `passwordHash` is `SEED.password` hashed by
  * Better Auth's own `hashPassword`, so the real sign-in endpoint accepts it.
+ * `invitationTokenHash` is `SEED.invitationToken` hashed with the pass's
+ * `BETTER_AUTH_SECRET`, as the app stores an invitation's token.
  */
-export function seedSql(pass: Pass, passwordHash: string): string {
+export function seedSql(
+  pass: Pass,
+  passwordHash: string,
+  invitationTokenHash: string,
+): string {
   const { homeowner, board } = SEED;
   const s: string[] = [];
 
@@ -335,6 +341,57 @@ export function seedSql(pass: Pass, passwordHash: string): string {
         ledger_state: 'none',
         created_at: AT,
         updated_at: AT,
+      }),
+      // A renter on a second Lot, with a live invitation to claim it. The
+      // Tenancy runs to 2099 so it stays current whenever the run is.
+      insert('lots', {
+        id: SEED.rentedLot.lotId,
+        address: SEED.rentedLot.address,
+        address_normalized: SEED.rentedLot.address.toLowerCase(),
+        status: 'active',
+        vote_weight: 1,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      ...person(SEED.rentedLot.ownerPersonId, SEED.rentedLot.ownerName),
+      insert('ownerships', {
+        id: `${SEED.rentedLot.ownerPersonId}-own`,
+        owner_party_id: SEED.rentedLot.ownerPersonId,
+        lot_id: SEED.rentedLot.lotId,
+        start_day: null,
+        created_at: AT,
+        updated_at: AT,
+      }),
+      ...person(SEED.tenant.personId, SEED.tenant.name),
+      insert('contact_methods', {
+        id: 'pages-contact-tenant',
+        party_id: SEED.tenant.personId,
+        party_kind: 'person',
+        channel: 'email',
+        value: SEED.tenant.email,
+        value_normalized: SEED.tenant.email,
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('tenancies', {
+        id: SEED.tenancyId,
+        tenant_person_id: SEED.tenant.personId,
+        lot_id: SEED.rentedLot.lotId,
+        basis_ownership_id: `${SEED.rentedLot.ownerPersonId}-own`,
+        start_day: '2026-01-01',
+        scheduled_end_day: '2099-01-01',
+        invite_contact_method_id: 'pages-contact-tenant',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('tenancy_invitations', {
+        id: 'pages-invitation-1',
+        tenancy_id: SEED.tenancyId,
+        contact_method_id: 'pages-contact-tenant',
+        channel: 'email',
+        token_hash: invitationTokenHash,
+        expires_at: Date.parse('2099-01-01T00:00:00Z'),
+        created_at: AT,
       }),
     );
   }

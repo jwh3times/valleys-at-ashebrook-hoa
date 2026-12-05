@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import FormLayout from '../layouts/FormLayout.astro';
 import TenantClaimButton from '../components/member/TenantClaimButton.tsx';
 import { env } from 'cloudflare:workers';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
@@ -41,52 +41,51 @@ const invitation =
   ctx !== null && wellFormed
     ? await invitationForDisplay(env, token, associationDateIso())
     : null;
+// Signed in with a live invitation: the Claim button, which sends through
+// JavaScript, is on the page.
+const claimable = wellFormed && ctx !== null && invitation !== null;
 ---
 
-<BaseLayout
+<FormLayout
   title="Tenant invitation"
   description="Claim the tenant access the board approved for you."
+  heading="Tenant invitation"
+  needsScript={claimable}
 >
-  <div class="page-section">
-    <p class="eyebrow">Tenants</p>
-    <h1 class="page-title" style="margin-bottom: 36px;">
-      Tenant invitation
-    </h1>
-    {!wellFormed || (ctx !== null && invitation === null) ? (
-      <p class="page-lead">
-        This invitation link is not valid. It may have expired, been used, or
-        been replaced by a newer one. Ask the owner or the board to send you a
-        new invitation.
+  {!wellFormed || (ctx !== null && invitation === null) ? (
+    <p class="form-page__lead">
+      This invitation link is not valid. It may have expired, been used, or been
+      replaced by a newer one. Ask the owner or the board to send you a new
+      invitation.
+    </p>
+  ) : ctx === null ? (
+    <>
+      <p class="form-page__lead">
+        The board has approved tenant access for you. Sign in, or create an
+        account, to claim it with your own account.
       </p>
-    ) : ctx === null ? (
-      <>
-        <p class="page-lead">
-          The board has approved tenant access for you. Sign in, or create an
-          account, to claim it with your own account.
-        </p>
-        <p>
-          <a class="btn btn-primary" href={`/login?next=${next}`}>
-            Sign in
-          </a>{' '}
-          <a class="btn" href={`/register?next=${next}`}>
-            Create an account
-          </a>
-        </p>
-      </>
-    ) : (
-      <>
-        <p class="page-lead">
-          The board has approved tenant access for you at{' '}
-          <strong>{invitation!.address}</strong>. Claiming it links this account
-          to you, so you can read the documents the board marks for tenants
-          until the tenancy ends.
-        </p>
-        <TenantClaimButton
-          client:load
-          token={token}
-          address={invitation!.address}
-        />
-      </>
-    )}
-  </div>
-</BaseLayout>
+      <div class="form-page__actions">
+        <a class="btn" href={`/login?next=${next}`}>
+          Sign in
+        </a>
+        <a class="btn btn--secondary" href={`/register?next=${next}`}>
+          Create an account
+        </a>
+      </div>
+    </>
+  ) : (
+    <>
+      <p class="form-page__lead">
+        The board has approved tenant access for you at{' '}
+        <strong>{invitation!.address}</strong>. Claiming it links this account
+        to you, so you can read the documents the board marks for tenants until
+        the tenancy ends.
+      </p>
+      <TenantClaimButton
+        client:load
+        token={token}
+        address={invitation!.address}
+      />
+    </>
+  )}
+</FormLayout>

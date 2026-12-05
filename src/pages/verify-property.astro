@@ -1,53 +1,70 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import FormLayout from '../layouts/FormLayout.astro';
+import RosterAside from '../components/RosterAside.astro';
 import { VerifyPropertyForm } from '../components/react/AuthForms';
 import { env } from 'cloudflare:workers';
 import Alert from '../components/ui/Alert';
 import { colorSchemeFromCookies, turnstileTheme } from '../lib/color-scheme';
+import { DEFAULT_SITE_SETTINGS } from '../lib/types';
+import {
+  allSetLine,
+  verifiedDestination,
+} from '../server/content/homeowner-items';
 
+const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
 const turnstileSiteKey = env.TURNSTILE_SITE_KEY;
 // The widget matches the scheme on screen (#720), or follows the device.
 const theme = turnstileTheme(colorSchemeFromCookies(Astro.cookies));
+// What the success step says verifying opened, under the same tests as the
+// pages it names (#676 §10).
+const destination = verifiedDestination(site);
 ---
 
-<BaseLayout
+<FormLayout
   title="Verify Property"
-  description="Verify your property ownership to unlock homeowner access."
+  description="Verify your property to open homeowner pages."
+  heading={turnstileSiteKey ? undefined : 'Verify your property'}
+  needsScript={Boolean(turnstileSiteKey)}
 >
-  <div class="page-section">
-    <p class="eyebrow">Homeowner access</p>
-    <h1 class="page-title">Verify Your Property</h1>
-    <p class="page-lead">
-      Enter your property address to receive a verification code. Once verified,
-      you will have full homeowner access to the site.
-    </p>
-
-    <script is:inline>
-      window.onTurnstile = function (token) {
-        window.turnstileToken = token;
-      };
-    </script>
-    {turnstileSiteKey ? (
-      <>
-        <script
-          src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-          is:inline
-          async
-          defer
-        ></script>
+  {turnstileSiteKey ? (
+    <>
+      <script is:inline>
+        window.onTurnstile = function (token) {
+          window.turnstileToken = token;
+        };
+      </script>
+      <script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+        is:inline
+        async
+        defer
+      ></script>
+      {/* The form moves through its steps and renders its own heading. Its
+          slots are static HTML that React never re-renders: the Turnstile
+          widget, so what Turnstile draws into it survives hydration, and the
+          success step, built here on the server. */}
+      <VerifyPropertyForm client:load>
         <div
           class="cf-turnstile"
           data-sitekey={turnstileSiteKey}
           data-callback="onTurnstile"
           data-theme={theme}
         />
-        <VerifyPropertyForm client:only="react" />
-      </>
-    ) : (
-      <Alert tone="danger">
-        Property verification is temporarily unavailable. Please try again
-        later.
-      </Alert>
-    )}
-  </div>
-</BaseLayout>
+        <div slot="done" class="form-page__form">
+          <div class="form-page__heading">
+            <h1 class="form-page__title">You’re all set</h1>
+            <p class="form-page__lead">{allSetLine(site)}</p>
+          </div>
+          <a class="btn form-page__submit" href={destination.href}>
+            {destination.label}
+          </a>
+        </div>
+      </VerifyPropertyForm>
+    </>
+  ) : (
+    <Alert tone="danger">
+      Property verification is temporarily unavailable. Please try again later.
+    </Alert>
+  )}
+  <RosterAside slot="aside" site={site} />
+</FormLayout>

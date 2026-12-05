@@ -32,8 +32,8 @@ beforeEach(() => {
 // text, and typing about 50 keys per form made these the slowest tests in the
 // suite, timing out in a full local run under load (#485, #518).
 async function fillAndSubmit(button: string, fields: [string, string][]) {
-  for (const [placeholder, value] of fields) {
-    fireEvent.change(screen.getByPlaceholderText(placeholder), {
+  for (const [label, value] of fields) {
+    fireEvent.change(screen.getByLabelText(label), {
       target: { value },
     });
   }
@@ -41,9 +41,9 @@ async function fillAndSubmit(button: string, fields: [string, string][]) {
 }
 
 const SIGN_UP_FIELDS: [string, string][] = [
-  ['Full name', 'A Neighbour'],
+  ['Name', 'A Neighbour'],
   ['Email', 'someone@example.test'],
-  ['Password (10+ chars)', 'a-long-enough-password'],
+  ['Password', 'a-long-enough-password'],
 ];
 
 describe('RegisterForm', () => {

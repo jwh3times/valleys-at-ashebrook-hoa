@@ -1,0 +1,35 @@
+---
+// "Why we check you against the roster": the panel beside sign in, create
+// account and verify property (#722, the SignIn artboard). The renter line
+// shows only where `/tenants` exists (#676 §10), so a renter is never pointed
+// at a request the site cannot take.
+import FormAside from './FormAside.astro';
+import type { SiteSettings } from '../lib/types';
+import { tenantAccessVisible } from '../server/roster/tenancy';
+
+interface Props {
+  site: Pick<SiteSettings, 'officialMode' | 'tenantAccessEnabled'>;
+}
+
+const showRenterLine = tenantAccessVisible(Astro.props.site);
+---
+
+<FormAside heading="Why we check you against the roster" label="About accounts">
+  <ul class="form-aside__list">
+    <li>
+      Homeowner pages hold budgets, financial reports and contracts, so
+      homeowner access follows the association’s owner records, not the account
+      alone.
+    </li>
+    <li>
+      The code goes only to contact details the association already has. We
+      never ask you to type them in.
+    </li>
+    {showRenterLine && (
+      <li>
+        Renting? The owner can ask for you to be added as a tenant from their
+        account.
+      </li>
+    )}
+  </ul>
+</FormAside>

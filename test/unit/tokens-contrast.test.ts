@@ -67,6 +67,9 @@ const TEXT: Array<[string, string]> = [
   // The page band a template opens with (#768): its title, lead, breadcrumb
   // and links.
   ...PAGE_TEXT.map((fg): [string, string] => [fg, 'ground']),
+  // The Form template's panel (#722): its heading and its text.
+  ['on-art-strong', 'art'],
+  ['on-art', 'art'],
 ];
 
 // Input borders, button fills and the focus ring against what they sit on.
@@ -112,6 +115,14 @@ const ALL = [
   'on-danger',
   'focus',
   'scrim',
+  'art',
+  'on-art-strong',
+  'on-art',
+  'canopy-far',
+  'canopy-back',
+  'canopy-middle',
+  'canopy-front',
+  'canopy-glint',
 ];
 
 const tokens = colourTokens(TOKENS);

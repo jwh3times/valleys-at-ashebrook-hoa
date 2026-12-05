@@ -1,29 +1,30 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import FormLayout from '../layouts/FormLayout.astro';
+import RosterAside from '../components/RosterAside.astro';
+import AccountSteps from '../components/react/AccountSteps';
 import { RegisterForm } from '../components/react/AuthForms';
 import { NEIGHBORHOOD } from '../lib/site';
+import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 import { env } from 'cloudflare:workers';
 import { isGoogleSignInConfigured } from '../server/auth';
 import { invitationNextQuery } from '../lib/return-path';
 
+const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
 const googleEnabled = isGoogleSignInConfigured(env);
 // An invited tenant keeps their invitation across sign-in and registration.
 const keepNext = invitationNextQuery(Astro.url.search);
 ---
 
-<BaseLayout
+<FormLayout
   title="Create Account"
-  description={`Create an account to access resident resources for ${NEIGHBORHOOD}.`}
+  description={`Create an account for ${NEIGHBORHOOD}. Homeowners verify their property next.`}
+  heading="Create your account"
+  needsScript
+  lead="Anyone can make one. Homeowner features unlock when you verify your property next."
+  account="create"
+  accountQuery={keepNext}
 >
-  <div class="page-section">
-    <p class="eyebrow">Member access</p>
-    <h1 class="page-title">Create Account</h1>
-    <p class="page-lead">
-      Already have an account? <a href={`/login${keepNext}`}>Sign in</a>. After
-      registering, verify your property on the{' '}
-      <a href="/verify-property">verify property page</a> to unlock homeowner
-      access.
-    </p>
-    <RegisterForm client:only="react" googleEnabled={googleEnabled} />
-  </div>
-</BaseLayout>
+  <AccountSteps slot="before-heading" current={0} />
+  <RegisterForm client:load googleEnabled={googleEnabled} />
+  <RosterAside slot="aside" site={site} />
+</FormLayout>

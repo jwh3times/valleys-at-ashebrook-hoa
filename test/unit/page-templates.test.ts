@@ -10,6 +10,13 @@ const TEMPLATES: Record<string, string> = {
   'src/pages/privacy.astro': 'LongTextLayout',
   'src/pages/about.astro': 'LongTextLayout',
   'src/pages/404.astro': 'LongTextLayout',
+  // The Form template (#722).
+  'src/pages/login.astro': 'FormLayout',
+  'src/pages/register.astro': 'FormLayout',
+  'src/pages/reset-password.astro': 'FormLayout',
+  'src/pages/verify-property.astro': 'FormLayout',
+  'src/pages/tenant-invite.astro': 'FormLayout',
+  'src/pages/contact.astro': 'FormLayout',
 };
 
 /** The layouts a page's frontmatter imports, by file name. */

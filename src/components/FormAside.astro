@@ -1,0 +1,37 @@
+---
+// The Form template's panel beside the card (#722): the SignIn artboard's
+// warm "art" panel, a heading over its content, with decorative canopy
+// circles behind. Pages put it in FormLayout's `aside` slot.
+interface Props {
+  heading: string;
+  /** The panel's accessible name; defaults to its heading. */
+  label?: string;
+}
+
+const { heading, label } = Astro.props;
+---
+
+<aside class="form-aside" aria-label={label ?? heading}>
+  <svg aria-hidden="true" viewBox="0 0 600 360" class="form-aside__art">
+    <circle cx="380" cy="120" r="130" class="form-aside__circle--back"></circle>
+    <circle
+      cx="270"
+      cy="170"
+      r="90"
+      class="form-aside__circle--middle"
+    ></circle>
+    <circle cx="480" cy="40" r="110" class="form-aside__circle--far"></circle>
+    <circle cx="330" cy="40" r="70" class="form-aside__circle--front"></circle>
+    <circle
+      cx="520"
+      cy="230"
+      r="90"
+      class="form-aside__circle--middle"
+    ></circle>
+    <circle cx="300" cy="100" r="30" class="form-aside__circle--glint"></circle>
+  </svg>
+  <h2 class="form-aside__heading">{heading}</h2>
+  <div class="form-aside__body">
+    <slot />
+  </div>
+</aside>

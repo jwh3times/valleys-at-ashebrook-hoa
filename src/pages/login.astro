@@ -1,27 +1,36 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import FormLayout from '../layouts/FormLayout.astro';
+import RosterAside from '../components/RosterAside.astro';
 import { LoginForm } from '../components/react/AuthForms';
 import { NEIGHBORHOOD } from '../lib/site';
+import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 import { env } from 'cloudflare:workers';
 import { isGoogleSignInConfigured } from '../server/auth';
 import { invitationNextQuery } from '../lib/return-path';
+import { welcomeLine } from '../server/content/homeowner-items';
 
+const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
 const googleEnabled = isGoogleSignInConfigured(env);
 // An invited tenant keeps their invitation across sign-in and registration.
 const keepNext = invitationNextQuery(Astro.url.search);
+// A failed Google redirect comes back here as `?error=<code>`. Read on the
+// server, so the form renders the same message before and after hydration.
+const googleErrorCode = Astro.url.searchParams.get('error') ?? '';
 ---
 
-<BaseLayout
+<FormLayout
   title="Sign In"
-  description={`Sign in to your resident account for ${NEIGHBORHOOD}.`}
+  description={`Sign in to your account for ${NEIGHBORHOOD}.`}
+  heading="Welcome back"
+  needsScript
+  lead={welcomeLine(site)}
+  account="signin"
+  accountQuery={keepNext}
 >
-  <div class="page-section">
-    <p class="eyebrow">Member access</p>
-    <h1 class="page-title">Sign In</h1>
-    <p class="page-lead">
-      Sign in to access homeowner resources. New here?{' '}
-      <a href={`/register${keepNext}`}>Create an account</a>.
-    </p>
-    <LoginForm client:only="react" googleEnabled={googleEnabled} />
-  </div>
-</BaseLayout>
+  <LoginForm
+    client:load
+    googleEnabled={googleEnabled}
+    googleErrorCode={googleErrorCode}
+  />
+  <RosterAside slot="aside" site={site} />
+</FormLayout>

@@ -304,6 +304,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   and
   `fetchMemberProxies` (lot-scoped granted/held lists with the ADR 0019 own-lot occasion exception
   and held-row tier redaction); these are not a public or complete tier-gated proxy register.
+  `content/` also has `homeowner-items.ts` (#722): the copy that says what signing in and verifying
+  open — `welcomeLine` (`/login`), `allSetLine` and `verifiedDestination` (`/verify-property`'s
+  success step) — built from the site flags, each item shown only under the rule its own page
+  uses (`lotRecordsVisible`, official mode, official mode with live voting), so no line names a
+  page that would answer 404.
   `content/` also has `ballot-receipts.ts` (`fetchPaperBallotReceipts`, #302/ADR 0026): a
   caller-specific read for `/elections`, deliberately a sibling of `voting-reads.ts` rather than an
   export of `reads.ts` (its signature fits none of the three shapes `reads-all-scoped.test.ts`

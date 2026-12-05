@@ -18,10 +18,6 @@ import {
 } from '../../src/components/react/AuthForms';
 import AdminLogin from '../../src/components/admin/Login';
 
-function setUrl(path: string) {
-  window.history.pushState({}, '', path);
-}
-
 function fillResetForm(password: string, confirmPassword = password) {
   fireEvent.change(screen.getByLabelText(/^new password$/i), {
     target: { value: password },
@@ -38,7 +34,6 @@ function submitResetForm() {
 
 describe('ResetPasswordForm', () => {
   beforeEach(() => {
-    setUrl('/reset-password');
     authClientMock.resetPassword.mockResolvedValue({
       data: { status: true },
       error: null,
@@ -56,16 +51,13 @@ describe('ResetPasswordForm', () => {
   });
 
   it('shows an expired-token message when Better Auth redirects with INVALID_TOKEN', () => {
-    setUrl('/reset-password?error=INVALID_TOKEN');
-
-    render(<ResetPasswordForm />);
+    render(<ResetPasswordForm token="reset-token" linkError="INVALID_TOKEN" />);
 
     expect(screen.getByText(/invalid or has expired/i)).toBeInTheDocument();
   });
 
   it('rejects passwords shorter than the configured minimum', () => {
-    setUrl('/reset-password?token=reset-token');
-    render(<ResetPasswordForm />);
+    render(<ResetPasswordForm token="reset-token" />);
 
     fillResetForm('short');
     submitResetForm();
@@ -75,8 +67,7 @@ describe('ResetPasswordForm', () => {
   });
 
   it('rejects mismatched password confirmation', () => {
-    setUrl('/reset-password?token=reset-token');
-    render(<ResetPasswordForm />);
+    render(<ResetPasswordForm token="reset-token" />);
 
     fillResetForm('a-valid-password-123', 'another-password-123');
     submitResetForm();
@@ -86,8 +77,7 @@ describe('ResetPasswordForm', () => {
   });
 
   it('submits the new password and token to Better Auth', async () => {
-    setUrl('/reset-password?token=reset-token');
-    render(<ResetPasswordForm />);
+    render(<ResetPasswordForm token="reset-token" />);
 
     fillResetForm('a-valid-password-123');
     submitResetForm();
@@ -110,8 +100,7 @@ describe('ResetPasswordForm', () => {
       data: null,
       error: { message: 'Invalid token' },
     });
-    setUrl('/reset-password?token=reset-token');
-    render(<ResetPasswordForm />);
+    render(<ResetPasswordForm token="reset-token" />);
 
     fillResetForm('a-valid-password-123');
     submitResetForm();
@@ -133,7 +122,7 @@ describe('forgot-password reset request targets', () => {
   it('sends resident reset emails back to the reset-password page', async () => {
     render(<LoginForm />);
 
-    fireEvent.change(screen.getByPlaceholderText('Email'), {
+    fireEvent.change(screen.getByLabelText('Email'), {
       target: { value: 'resident@example.com' },
     });
     fireEvent.click(screen.getByRole('button', { name: /forgot password/i }));

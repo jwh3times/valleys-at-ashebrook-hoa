@@ -62,47 +62,62 @@ export default function ContactForm({ web3formsKey }: ContactFormProps) {
 
   if (status === 'success') {
     return (
-      <div className="contact-success">
-        <div className="contact-success__h">Message sent ✓</div>
-        <p className="contact-success__p">
+      <div className="form-page__form">
+        <Alert tone="success" title="Message sent">
           Thanks — your message has been sent. You’ll hear back soon.
-        </p>
+        </Alert>
         <button
           type="button"
-          className="linklike"
-          style={{ marginTop: '18px' }}
+          className="btn btn--secondary form-page__submit"
           onClick={() => setStatus('idle')}
         >
-          Send another →
+          Send another
         </button>
       </div>
     );
   }
 
   return (
-    <form className="form-stack" onSubmit={handleSubmit}>
-      {status === 'error' && <Alert tone="danger">{errorMsg}</Alert>}
+    // POST, so a submit before the page's script has run never puts the
+    // message in the URL.
+    <form className="form-page__form" method="post" onSubmit={handleSubmit}>
+      {/* A spam trap: out of sight and out of the accessibility tree. A
+          person never ticks it; a bot filling every field does. */}
+      <div className="honeypot" aria-hidden="true">
+        <label>
+          Leave this box unticked
+          <input
+            type="checkbox"
+            name="botcheck"
+            tabIndex={-1}
+            autoComplete="off"
+          />
+        </label>
+      </div>
 
-      {/* Honeypot field to deter spam bots */}
-      <input
-        type="checkbox"
-        name="botcheck"
-        className="honeypot"
-        tabIndex={-1}
-        autoComplete="off"
-      />
-
-      <div className="form-row">
-        <div className="field" style={{ margin: 0 }}>
+      <div className="form-page__row">
+        <div className="field">
           <label htmlFor="name">Your name</label>
-          <input id="name" name="name" type="text" required />
+          <input
+            id="name"
+            name="name"
+            type="text"
+            autoComplete="name"
+            required
+          />
         </div>
-        <div className="field" style={{ margin: 0 }}>
+        <div className="field">
           <label htmlFor="email">Your email</label>
-          <input id="email" name="email" type="email" required />
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+          />
         </div>
       </div>
-      <div className="field" style={{ margin: 0 }}>
+      <div className="field">
         <label htmlFor="subject">Subject</label>
         <input
           id="subject"
@@ -111,15 +126,15 @@ export default function ContactForm({ web3formsKey }: ContactFormProps) {
           placeholder="What’s this about?"
         />
       </div>
-      <div className="field" style={{ margin: 0 }}>
+      <div className="field">
         <label htmlFor="message">Message</label>
         <textarea id="message" name="message" required />
       </div>
+      {status === 'error' && <Alert tone="danger">{errorMsg}</Alert>}
       <button
-        className="btn"
+        className="btn form-page__submit"
         type="submit"
         disabled={status === 'submitting'}
-        style={{ alignSelf: 'flex-start' }}
       >
         {status === 'submitting' ? 'Sending…' : 'Send message'}
       </button>
