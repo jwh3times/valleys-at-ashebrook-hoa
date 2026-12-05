@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.12.14] - 2026-12-05
+
+### Changed
+
+- The README's cost note now says the optional AI document assistant costs money in two parts:
+  Anthropic generation, and Cloudflare AI Search retrieval, which bills from 2026-12-01 past the
+  account's 1,000 included semantic queries a month. It estimates how many searches a question and
+  a report make, and the AI Document Assistant section of `SETUP.md` links to it. No change to the
+  site itself.
+
 ## [2.12.13] - 2026-12-05
 
 ### Changed
@@ -6159,7 +6169,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.13...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.14...HEAD
+[2.12.14]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.13...v2.12.14
 [2.12.13]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.12...v2.12.13
 [2.12.12]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.11...v2.12.12
 [2.12.11]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.10...v2.12.11
