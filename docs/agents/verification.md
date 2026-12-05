@@ -99,16 +99,20 @@ Related:
 ## The `pages` check
 
 A required CI job, `pages`, beside `build` (#716, decided on #700). It holds every page to the
-redesign's quality bar and tests no behaviour but two; behaviour stays in the Container API page
-suites. Both are native popovers with JavaScript off, which only a real browser can show working.
-The header menus (#719): on `/`, the phone and Governance menus open from their buttons and close
-on Esc and on a click outside. The List template's filters (#723): on `/resolutions` at 390 px the
-Filters button opens the `#list-filters` sheet, Esc closes it, and its links still go to their
-view; at 1280 px the same element stands in place as a column and the button is hidden. Beside the
-scans the job also reads one painted colour, which is quality rather than behaviour (#768): the
-Long text band on `/privacy`, `/about` and the 404, and the List band on `/announcements`,
-`/resolutions` and `/meetings`, match the canvas's `ground` by day and at dusk, which the
-stylesheet tests cannot show through the cascade.
+redesign's quality bar and tests no behaviour but three; behaviour stays in the Container API page
+suites. Each needs a real browser to show it working. The header menus (#719): on `/`, the phone
+and Governance menus, native popovers, open from their buttons with JavaScript off and close on Esc
+and on a click outside. The List template's filters (#723): on `/resolutions` at 390 px with
+JavaScript off the Filters button opens the `#list-filters` popover sheet, Esc closes it, and its
+links still go to their view; at 1280 px the same element stands in place as a column and the
+button is hidden. The Detail template's record (#724): on the seeded `/meetings/<id>`, with
+JavaScript off the Summary, Documents and Motions sections all render and the nav's Motions link
+jumps to its section below the fold; with it the nav is a tablist whose arrow keys move between
+tabs, wrapping, and only the chosen tab's panel shows. Beside the scans the job also reads one
+painted colour, which is quality rather than behaviour (#768): the shared page band
+(`page-band`) on the Long text pages (`/privacy`, `/about`, the 404), the List pages
+(`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
+`ground` by day and at dusk, which the stylesheet tests cannot show through the cascade.
 Run it locally with `npm run test:pages`, the same command CI runs (after
 `npx playwright install --only-shell chromium` once):
 
@@ -172,9 +176,11 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `components.css` (#718): `btn` and its modifiers, `chip`, `field`, `input`, `check`, `switch`,
   `file-picker` and `data-table`, plus the classes the `src/components/ui/` wrappers emit (use the
   wrapper, not its classes). The site header and footer (`site-header`, `site-menu`,
-  `site-footer`) are in `templates.css` (#719), and so are the page templates' blocks, such as the
-  Long text template's `long-text__*` (#721), the Form template's `form-page__*` and
-  `form-aside__*` (#722) and the List template's `list-page__*` (#723). A page gets its template's
+  `site-footer`) are in `templates.css` (#719), and so are the page templates' blocks: the band
+  the Long text, List and Detail templates share, `page-band__*` (`src/components/PageBand.astro`,
+  #724), the Long text template's `long-text__*` (#721), the Form template's `form-page__*` and
+  `form-aside__*` (#722), the List template's `list-page__*` (#723) and the Detail template's
+  `detail-page__*` (#724). A page gets its template's
   classes by importing that template's layout from `src/layouts/` and no other; `test/unit/page-templates.test.ts` holds that
   rule for the pages it lists, so a page moved onto its template joins the list. The rest is still
   `legacy.css`: admin uses `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use

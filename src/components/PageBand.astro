@@ -1,0 +1,82 @@
+---
+// The band a template page opens with, on the canvas ground: a breadcrumb
+// from home, the title and a lead. Long text (#721), List (#723) and Detail
+// (#724) all draw it; the List band adds canopy circles at its far end, and
+// the Detail band a status line above the title. Each template's own spacing
+// hangs off its modifier class in `src/styles/templates.css`.
+export interface Crumb {
+  label: string;
+  /** Left out for the last step, which names this page. */
+  href?: string;
+}
+
+interface Props {
+  template: 'long-text' | 'list' | 'detail';
+  /** The page heading. */
+  title: string;
+  /** The steps after Home; the last names this page. */
+  crumbs: Crumb[];
+  lead?: string;
+}
+
+const { template, title, crumbs, lead } = Astro.props;
+const hasStatus = Astro.slots.has('status');
+---
+
+<header class={`page-band page-band--${template}`}>
+  {template === 'list' && (
+    <svg
+      class="page-band__art"
+      aria-hidden="true"
+      viewBox="0 0 1440 360"
+      preserveAspectRatio="xMaxYMid slice"
+    >
+      <circle class="page-band__leaf--back" cx="1180" cy="70" r="120"></circle>
+      <circle
+        class="page-band__leaf--middle"
+        cx="1090"
+        cy="120"
+        r="80"
+      ></circle>
+      <circle class="page-band__leaf--far" cx="1270" cy="20" r="90"></circle>
+      <circle class="page-band__leaf--front" cx="1130" cy="10" r="60"></circle>
+      <circle class="page-band__leaf--glint" cx="1150" cy="90" r="30"></circle>
+      <circle class="page-band__leaf--far" cx="1360" cy="200" r="130"></circle>
+      <circle class="page-band__leaf--back" cx="1250" cy="250" r="80"></circle>
+      <circle
+        class="page-band__leaf--middle"
+        cx="1450"
+        cy="120"
+        r="100"
+      ></circle>
+      <circle class="page-band__leaf--front" cx="1320" cy="130" r="46"></circle>
+      <circle class="page-band__leaf--glint" cx="1300" cy="190" r="28"></circle>
+    </svg>
+  )}
+  <div class="page-band__inner">
+    <nav aria-label="Breadcrumb" class="page-band__crumbs">
+      <a href="/" class="page-band__crumb-link">
+        Home
+      </a>
+      {crumbs.map(({ label, href }) => (
+        <>
+          <span aria-hidden="true">/</span>
+          {href ? (
+            <a href={href} class="page-band__crumb-link">
+              {label}
+            </a>
+          ) : (
+            <span aria-current="page">{label}</span>
+          )}
+        </>
+      ))}
+    </nav>
+    {hasStatus && (
+      <div class="page-band__status">
+        <slot name="status" />
+      </div>
+    )}
+    <h1 class="page-band__title">{title}</h1>
+    {lead && <p class="page-band__lead">{lead}</p>}
+  </div>
+</header>

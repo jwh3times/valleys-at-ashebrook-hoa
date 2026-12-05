@@ -1,0 +1,65 @@
+---
+// The Detail template (#724), as the MeetingDetail artboard draws it: the
+// page band with a status line above the title; then the record, with a
+// "Details" card beside it on a wide screen. On a phone everything is one
+// column in source order: the band, the record, then the details.
+//
+// The record is the page's own markup in the default slot: a meeting's
+// sections behind tabs, or a payment's receipt. The `status` slot fills the
+// band's status line, and `facts` the details card, which is left out when
+// there are none (a payment asking its reader to sign in).
+import BaseLayout from './BaseLayout.astro';
+import PageBand, { type Crumb } from '../components/PageBand.astro';
+
+export interface DetailFact {
+  term: string;
+  value: string;
+}
+
+interface Props {
+  /** The document title and the page heading. */
+  title: string;
+  description?: string;
+  /** The breadcrumb's steps after Home; the last names this page. */
+  crumbs: Crumb[];
+  lead?: string;
+  /** The details card's name for assistive technology, such as "Meeting details". */
+  detailsLabel: string;
+  facts: DetailFact[];
+}
+
+const { title, description, crumbs, lead, detailsLabel, facts } = Astro.props;
+const hasStatus = Astro.slots.has('status');
+---
+
+<BaseLayout title={title} description={description} sheet={false}>
+  {/* Forward the status slot only when the page fills it: an empty one
+      still counts as filled, and would draw an empty status line. */}
+  {hasStatus ? (
+    <PageBand template="detail" title={title} crumbs={crumbs} lead={lead}>
+      <slot name="status" slot="status" />
+    </PageBand>
+  ) : (
+    <PageBand template="detail" title={title} crumbs={crumbs} lead={lead} />
+  )}
+  <div class="detail-page__body">
+    <div class="detail-page__main">
+      <slot />
+    </div>
+    {facts.length > 0 && (
+      <aside aria-label={detailsLabel}>
+        <div class="detail-page__card">
+          <h2 class="detail-page__card-title">Details</h2>
+          <dl class="detail-page__facts">
+            {facts.map(({ term, value }) => (
+              <>
+                <dt>{term}</dt>
+                <dd>{value}</dd>
+              </>
+            ))}
+          </dl>
+        </div>
+      </aside>
+    )}
+  </div>
+</BaseLayout>

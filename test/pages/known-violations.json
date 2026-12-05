@@ -7,7 +7,6 @@
   { "page": "/documents", "rule": "target-size" },
   { "page": "/lot-records", "rule": "link-in-text-block" },
   { "page": "/lot-records", "rule": "target-size" },
-  { "page": "/lot-records/payments/pages-payment-1", "rule": "target-size" },
   { "page": "/tenants", "rule": "target-size" },
   { "page": "/vote", "rule": "target-size" }
 ]

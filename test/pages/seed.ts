@@ -205,6 +205,10 @@ export function seedSql(
       title: SEED.meetingTitle,
       summary_md:
         'The members heard the annual report and elected two directors.',
+      // The minutes, and the motions below, fill the record's Documents and
+      // Motions sections, so they are scanned too and the page is tall
+      // enough for its in-page links to have somewhere to jump.
+      document_id: 'pages-doc-public',
       status: 'approved',
       visibility: 'public',
       approved_at: AT_SECONDS,
@@ -213,6 +217,22 @@ export function seedSql(
       created_at: AT_SECONDS,
       updated_at: AT_SECONDS,
     }),
+    ...[
+      ['Adopt the annual budget', 'passed'],
+      ['Repave the clubhouse lot this summer', 'tabled'],
+      ['Extend pool hours on weekends', 'failed'],
+    ].map(([text, outcome], i) =>
+      insert('motions', {
+        id: `pages-motion-${i + 1}`,
+        meeting_id: SEED.meetingId,
+        sequence: i + 1,
+        text,
+        outcome,
+        created_by: board.accountId,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+    ),
     insert('resolutions', {
       id: 'pages-resolution-1',
       number: '2026-01',

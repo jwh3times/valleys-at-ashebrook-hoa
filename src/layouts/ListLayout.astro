@@ -11,6 +11,7 @@
 // works without JavaScript. A wide screen shows it in place instead, and the
 // button and the sheet's own heading are hidden there.
 import BaseLayout from './BaseLayout.astro';
+import PageBand from '../components/PageBand.astro';
 
 interface Props {
   /** The document title and the page heading. */
@@ -30,46 +31,12 @@ const hasFilters = Astro.slots.has('filters');
 ---
 
 <BaseLayout title={title} description={description} sheet={false}>
-  <header class="list-page__band">
-    <svg
-      class="list-page__art"
-      aria-hidden="true"
-      viewBox="0 0 1440 360"
-      preserveAspectRatio="xMaxYMid slice"
-    >
-      <circle class="list-page__leaf--back" cx="1180" cy="70" r="120"></circle>
-      <circle
-        class="list-page__leaf--middle"
-        cx="1090"
-        cy="120"
-        r="80"
-      ></circle>
-      <circle class="list-page__leaf--far" cx="1270" cy="20" r="90"></circle>
-      <circle class="list-page__leaf--front" cx="1130" cy="10" r="60"></circle>
-      <circle class="list-page__leaf--glint" cx="1150" cy="90" r="30"></circle>
-      <circle class="list-page__leaf--far" cx="1360" cy="200" r="130"></circle>
-      <circle class="list-page__leaf--back" cx="1250" cy="250" r="80"></circle>
-      <circle
-        class="list-page__leaf--middle"
-        cx="1450"
-        cy="120"
-        r="100"
-      ></circle>
-      <circle class="list-page__leaf--front" cx="1320" cy="130" r="46"></circle>
-      <circle class="list-page__leaf--glint" cx="1300" cy="190" r="28"></circle>
-    </svg>
-    <div class="list-page__band-inner">
-      <nav aria-label="Breadcrumb" class="list-page__crumbs">
-        <a href="/" class="list-page__crumb-home">
-          Home
-        </a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{crumb}</span>
-      </nav>
-      <h1 class="list-page__title">{title}</h1>
-      {lead && <p class="list-page__lead">{lead}</p>}
-    </div>
-  </header>
+  <PageBand
+    template="list"
+    title={title}
+    crumbs={[{ label: crumb }]}
+    lead={lead}
+  />
   <div
     class={
       hasFilters

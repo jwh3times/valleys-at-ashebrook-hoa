@@ -1,38 +1,23 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import ReportMarkdown from '../../components/react/ReportMarkdown.tsx';
+import DetailLayout, {
+  type DetailFact,
+} from '../../layouts/DetailLayout.astro';
+import MeetingRecord from '../../components/react/MeetingRecord';
+import StatusBadge from '../../components/ui/StatusBadge';
 import { NEIGHBORHOOD } from '../../lib/site';
 import { env } from 'cloudflare:workers';
 import { fetchMeetingFor } from '../../server/content/reads';
 import { formatDate } from '../../lib/format';
-import type {
-  MeetingBody,
-  MeetingKind,
-  MotionOutcome,
-  VoteChoice,
-} from '../../lib/types';
+import type { MeetingBody, MeetingKind } from '../../lib/types';
 
 const BODY_LABELS: Record<MeetingBody, string> = {
   board: 'Board',
   member: 'Member',
 };
-const KIND_LABELS: Record<MeetingKind, string> = {
-  regular: 'Regular',
-  special: 'Special',
-  annual: 'Annual',
-};
-const OUTCOME_LABELS: Record<MotionOutcome, string> = {
-  passed: 'Passed',
-  failed: 'Failed',
-  withdrawn: 'Withdrawn',
-  tabled: 'Tabled',
-};
-const VOTE_LABELS: Record<VoteChoice, string> = {
-  yes: 'Yes',
-  no: 'No',
-  abstain: 'Abstain',
-  recused: 'Recused',
-  absent: 'Absent',
+const KIND_IN_SENTENCE: Record<MeetingKind, string> = {
+  regular: 'regular',
+  special: 'special',
+  annual: 'annual',
 };
 
 const id = Astro.params.id!;
@@ -85,110 +70,42 @@ if (meeting.body === 'board' && total > 0) {
     attendanceLine += ` — quorum of ${meeting.quorumRequired} ${met ? 'met' : 'not met'}`;
   }
 }
+
+const date = formatDate(meeting.date);
+const type = `${BODY_LABELS[meeting.body]} ${KIND_IN_SENTENCE[meeting.kind]} meeting`;
+const lead = [date, meeting.startTime, meeting.location]
+  .filter(Boolean)
+  .join(' · ');
+// The page shows approved meetings only, so every record's minutes are
+// approved; the meeting slice (#730) brings Upcoming and Held.
+const facts: DetailFact[] = [
+  { term: 'Date', value: date },
+  ...(meeting.startTime ? [{ term: 'Time', value: meeting.startTime }] : []),
+  ...(meeting.location ? [{ term: 'Where', value: meeting.location }] : []),
+  { term: 'Type', value: type },
+  { term: 'Minutes', value: 'Approved' },
+  ...(attendanceLine ? [{ term: 'Attendance', value: attendanceLine }] : []),
+];
 ---
 
-<BaseLayout
+<DetailLayout
   title={meeting.title}
   description={`${BODY_LABELS[meeting.body]} meeting record for the residents association at ${NEIGHBORHOOD}.`}
+  crumbs={[{ label: 'Meetings', href: '/meetings' }, { label: date }]}
+  lead={lead}
+  detailsLabel="Meeting details"
+  facts={facts}
 >
-  <div class="page-section">
-    <p class="eyebrow">Record</p>
-    <h1 class="page-title">{meeting.title}</h1>
-    <p class="page-lead">
-      {formatDate(meeting.date)} · {BODY_LABELS[meeting.body]}{' '}
-      {KIND_LABELS[meeting.kind]} meeting
-      {meeting.startTime && <> · {meeting.startTime}</>}
-      {meeting.location && <> · {meeting.location}</>}
-    </p>
+  <StatusBadge slot="status" tone="success">
+    Minutes approved
+  </StatusBadge>
+  <MeetingRecord meeting={meeting} />
+</DetailLayout>
 
-    {attendanceLine && <p class="attendance-line">{attendanceLine}</p>}
+<script>
+  import { enhanceTabs } from '../../components/ui/enhance-tabs';
 
-    {meeting.documentId && (
-      <p>
-        <a
-          class="btn btn--outline btn--small"
-          href={`/api/files/${meeting.documentId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Download minutes (PDF) ↓
-        </a>
-      </p>
-    )}
-
-    {meeting.summaryMd && (
-      <div class="card" style="margin-bottom: 24px;">
-        <ReportMarkdown text={meeting.summaryMd} />
-      </div>
-    )}
-
-    <h2 class="side-h2">Motions</h2>
-    {meeting.motions.length === 0 ? (
-      <p class="muted">No motions were recorded at this meeting.</p>
-    ) : (
-      <div class="motion-list">
-        {meeting.motions.map((mo) => {
-          // Per motion, render the tally and roll call for THIS meeting's
-          // body only — a board meeting's per-person tally/votes for a
-          // member meeting (or vice versa) is never the right one to show,
-          // same reasoning as the attendance line above. A tally whose
-          // `recorded` is false must render "Vote not recorded", never a
-          // fabricated 0–0, regardless of which body this is.
-          const tally = meeting.body === 'board' ? mo.tally : mo.memberTally;
-          return (
-            <div class="motion card">
-              <p class="motion__text">{mo.text}</p>
-              {(mo.moverName || mo.secondName) && (
-                <p class="motion__meta">
-                  {mo.moverName && <>Moved by {mo.moverName}</>}
-                  {mo.moverName && mo.secondName && ' · '}
-                  {mo.secondName && <>Seconded by {mo.secondName}</>}
-                </p>
-              )}
-              <p class="motion__tally">
-                {tally.recorded ? (
-                  meeting.body === 'board' ? (
-                    <>
-                      {tally.yes} yes · {tally.no} no · {tally.abstain} abstain
-                      · {tally.recused} recused · {tally.absent} absent
-                    </>
-                  ) : (
-                    <>
-                      weighted {tally.yes} yes · {tally.no} no · {tally.abstain}{' '}
-                      abstain
-                    </>
-                  )
-                ) : (
-                  'Vote not recorded'
-                )}
-                {' — '}
-                {OUTCOME_LABELS[mo.outcome]}
-              </p>
-              {meeting.body === 'board'
-                ? mo.votes.length > 0 && (
-                    <ul class="motion__rollcall">
-                      {mo.votes.map((v) => (
-                        <li>
-                          {v.fullName}: {VOTE_LABELS[v.choice]}
-                        </li>
-                      ))}
-                    </ul>
-                  )
-                : mo.memberVotes.length > 0 && (
-                    <ul class="motion__rollcall">
-                      {mo.memberVotes.map((v) => (
-                        <li>
-                          {v.address}: {VOTE_LABELS[v.choice]} ({v.weight}{' '}
-                          {v.weight === 1 ? 'vote' : 'votes'})
-                          {v.viaProxy && ' — via proxy'}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-            </div>
-          );
-        })}
-      </div>
-    )}
-  </div>
-</BaseLayout>
+  document
+    .querySelectorAll<HTMLElement>('[data-tabs]')
+    .forEach((root) => enhanceTabs(root));
+</script>

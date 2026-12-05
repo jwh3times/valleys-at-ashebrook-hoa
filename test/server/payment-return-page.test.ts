@@ -120,8 +120,46 @@ describe('the payment a homeowner returns to', () => {
     const { status, html } = await render(id, caller('payer-1'));
 
     expect(status).toBe(200);
-    expect(html).toContain('Reference DE50-1DC2.');
+    expect(html).toContain('<dt>Reference</dt><dd>DE50-1DC2</dd>');
     expect(html).not.toContain(`ref_${id}`);
+  });
+
+  it('heads the page with the Lot and lists the amount, start and reference as details', async () => {
+    const { html } = await render('pay-1', caller('payer-1'));
+
+    expect(html).toMatch(/<h1 class="page-band__title">Your payment<\/h1>/);
+    expect(html).toMatch(
+      /<p class="page-band__lead">lot-a Ashebrook Lane<\/p>/,
+    );
+    const details = html.match(
+      /<aside[^>]*aria-label="Payment details"[^>]*>([\s\S]*?)<\/aside>/,
+    );
+    expect(details, 'a details card').not.toBeNull();
+    expect(details![1]).toContain('<dt>Amount</dt><dd>$450.75</dd>');
+    expect(details![1]).toMatch(
+      /<dt>Started<\/dt><dd>[A-Z][a-z]+ \d+, \d{4}<\/dd>/,
+    );
+    // Its shape is pinned by the Payment Reference test above.
+    expect(details![1]).toMatch(/<dt>Reference<\/dt><dd>[^<]+<\/dd>/);
+  });
+
+  it('puts the status on the receipt, where it changes as the payment settles', async () => {
+    await setStatus('pending');
+    const { html } = await render('pay-1', caller('payer-1'));
+
+    const receipt = html.match(
+      /<section[^>]*aria-labelledby="receipt-title"[^>]*>([\s\S]*?)<\/section>/,
+    );
+    expect(receipt, 'a receipt section').not.toBeNull();
+    expect(receipt![1]).toMatch(
+      /class="badge status-badge status-badge--accent"[\s\S]*?Processing/,
+    );
+    // The header carries no status of its own, which could fall out of step
+    // with the receipt once the island has checked again.
+    const band = html.match(
+      /<header class="page-band[^"]*">([\s\S]*?)<\/header>/,
+    );
+    expect(band![1]).not.toContain('status-badge');
   });
 
   it('never takes its status from the query string', async () => {
@@ -181,6 +219,25 @@ describe('the payment a homeowner returns to', () => {
     );
   });
 
+  it.each([
+    ['pending', 'none', 'accent'],
+    ['succeeded', 'credited', 'success'],
+    ['failed', 'none', 'danger'],
+    ['canceled', 'none', 'ended'],
+    ['succeeded', 'withdrawn', 'danger'],
+  ])(
+    'colours the receipt badge for a %s payment, ledger %s, as %s',
+    async (stored, ledger, tone) => {
+      await env.DATABASE.prepare(
+        'UPDATE payments SET status = ?, ledger_state = ? WHERE id = ?',
+      )
+        .bind(stored, ledger, 'pay-1')
+        .run();
+      const { html } = await render('pay-1', caller('payer-1'));
+      expect(html).toContain(`status-badge status-badge--${tone}`);
+    },
+  );
+
   it('says nothing about settling once the payment is confirmed', async () => {
     await setStatus('succeeded');
     const { html } = await render('pay-1', caller('payer-1'));
@@ -194,6 +251,9 @@ describe('the payment a homeowner returns to', () => {
     expect(status).toBe(200);
     expect(html).toContain('href="/login"');
     expect(html).not.toContain('$');
+    // A prompt has no details to list and no status to show.
+    expect(html).not.toContain('aria-label="Payment details"');
+    expect(html).not.toContain('page-band__status');
   });
 });
 

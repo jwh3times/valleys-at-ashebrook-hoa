@@ -21,6 +21,9 @@ const TEMPLATES: Record<string, string> = {
   'src/pages/announcements.astro': 'ListLayout',
   'src/pages/resolutions.astro': 'ListLayout',
   'src/pages/meetings.astro': 'ListLayout',
+  // The Detail template (#724).
+  'src/pages/meetings/[id].astro': 'DetailLayout',
+  'src/pages/lot-records/payments/[id].astro': 'DetailLayout',
 };
 
 /** The layouts a page's frontmatter imports, by file name. */

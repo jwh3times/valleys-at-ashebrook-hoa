@@ -1,8 +1,11 @@
 ---
-import BaseLayout from '../../../layouts/BaseLayout.astro';
+import DetailLayout, {
+  type DetailFact,
+} from '../../../layouts/DetailLayout.astro';
 import { env } from 'cloudflare:workers';
 import { DEFAULT_SITE_SETTINGS } from '../../../lib/types';
 import { associationDateIso, formatDate } from '../../../lib/format';
+import { formatCents } from '../../../lib/money';
 import { paymentReference } from '../../../lib/payments';
 import { paymentsReadable } from '../../../server/payments/gate';
 import { fetchMemberPayment } from '../../../server/lot-records/reads';
@@ -27,7 +30,10 @@ import PaymentStatus from '../../../components/member/PaymentStatus';
  * The status is the one island (#544): server-rendered from the stored status,
  * so without JavaScript the page still tells the truth, and with it the island
  * asks the server to check with the provider a bounded number of times while
- * the payment may still settle.
+ * the payment may still settle. On the Detail template (#724) the receipt
+ * stands where a meeting's tabs do, and the status badge is the island's, at
+ * the top of the receipt rather than in the header, so the two can never
+ * disagree once the island has checked again.
  */
 
 const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
@@ -46,46 +52,53 @@ if (ctx && !payment) {
   return Astro.rewrite('/404');
 }
 
-// Built here rather than in the markup, so no line break lands as a space
-// before the full stop.
-const startedLine = payment
-  ? 'Started ' +
-    formatDate(associationDateIso(new Date(payment.createdAt))) +
-    ' · Reference ' +
-    paymentReference(payment.id) +
-    '.'
-  : '';
+const facts: DetailFact[] = payment
+  ? [
+      { term: 'Amount', value: formatCents(payment.amountCents) },
+      {
+        term: 'Started',
+        value: formatDate(associationDateIso(new Date(payment.createdAt))),
+      },
+      { term: 'Reference', value: paymentReference(payment.id) },
+    ]
+  : [];
 
 // One household's payment, rendered into the page: never cacheable.
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 
-<BaseLayout title="Your payment" description="An online dues payment.">
-  <div class="page-section">
-    <p class="eyebrow">Lot records</p>
-    <h1 class="page-title" style="margin-bottom: 36px;">
-      Your payment
-    </h1>
-
-    {!payment ? (
-      <p class="page-lead">
-        Sign in to see this payment. <a href="/login">Sign in</a>.
+<DetailLayout
+  title="Your payment"
+  description="An online dues payment."
+  crumbs={[
+    { label: 'Lot records', href: '/lot-records' },
+    { label: 'Your payment' },
+  ]}
+  lead={payment?.address}
+  detailsLabel="Payment details"
+  facts={facts}
+>
+  {!payment ? (
+    <p class="detail-page__notice">
+      Sign in to see this payment. <a href="/login">Sign in</a>.
+    </p>
+  ) : (
+    <section class="detail-page__receipt" aria-labelledby="receipt-title">
+      <h2 id="receipt-title" class="detail-page__section-title">
+        Receipt
+      </h2>
+      <PaymentStatus
+        client:load
+        paymentId={payment.id}
+        amountCents={payment.amountCents}
+        status={payment.status}
+        ledgerState={payment.ledgerState}
+      />
+      <p class="detail-page__receipt-actions">
+        <a class="btn btn--outline" href="/lot-records">
+          Back to your lot records
+        </a>
       </p>
-    ) : (
-      <section class="lot-record">
-        <h2 class="lot-record__address">{payment.address}</h2>
-        <p class="muted">{startedLine}</p>
-        <PaymentStatus
-          client:load
-          paymentId={payment.id}
-          amountCents={payment.amountCents}
-          status={payment.status}
-          ledgerState={payment.ledgerState}
-        />
-        <p>
-          <a href="/lot-records">Back to your lot records</a>
-        </p>
-      </section>
-    )}
-  </div>
-</BaseLayout>
+    </section>
+  )}
+</DetailLayout>

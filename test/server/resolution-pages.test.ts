@@ -99,7 +99,7 @@ describe('/resolutions', () => {
     });
     const container = await makeContainer();
     const html = await renderAs(container, 'visitor');
-    expect(html).toMatch(/<h1 class="list-page__title">Resolutions<\/h1>/);
+    expect(html).toMatch(/<h1 class="page-band__title">Resolutions<\/h1>/);
     expect(html).toContain('R-2026-A');
     expect(html).toContain('Parking Rules');
     expect(html).toContain('No parking on the street overnight.');
