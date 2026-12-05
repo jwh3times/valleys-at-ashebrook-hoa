@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.12.13] - 2026-12-05
+
+### Changed
+
+- `SECURITY.md` no longer says `npm run lint:fixtures` checks the whole tracked tree. It now names
+  the two paths the lint skips, `package-lock.json` and the exported design canvas in `design/`,
+  which is checked by hand on each re-export, and says the lint catches emails and phone numbers,
+  not names. The Doc map now updates `SECURITY.md` when the lint's scope changes. No change to the
+  site itself.
+
 ## [2.12.12] - 2026-12-05
 
 ### Changed
@@ -6149,7 +6159,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.12...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.13...HEAD
+[2.12.13]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.12...v2.12.13
 [2.12.12]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.11...v2.12.12
 [2.12.11]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.10...v2.12.11
 [2.12.10]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.9...v2.12.10
