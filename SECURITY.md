@@ -391,7 +391,8 @@ nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and 
   variables are non-secret. `.env` files are git-ignored.
 - **The roster is personal data, used for verification and lot-scoped association workflows.**
   Owner names, emails, and phone numbers live only in the D1 database — never in the tracked
-  tree, which `npm run lint:fixtures` enforces in CI on every change.
+  tree. `npm run lint:fixtures` enforces that for emails and phone numbers in CI on every change,
+  everywhere but the two paths it skips (see "Synthetic-fixture gate" below).
   Contact data delivers the one-time verification code to the contact already on file and also
   contributes matching values to the AI pseudonymizer described below; it is never returned by the
   proxy holder lookup. A Tenancy invitation (ADR 0028, #294) is a 256-bit link token sent to the
@@ -572,7 +573,10 @@ nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and 
   when any phone number or email address in the tracked tree is outside the NANP fictional ranges
   or the RFC 2606 reserved domains, aside from a short allowlist of published contact addresses and
   infrastructure hosts, so test data and documentation examples cannot carry a resident's contact
-  details.
+  details. It skips two paths: `package-lock.json`, which holds no prose, and `design/`, the
+  exported design canvas, whose SVG path coordinates read as phone numbers. `design/` is checked by
+  hand on each re-export instead (`design/README.md`). The gate catches the shape of a phone number
+  or an email address, not a name or a street address.
 - **Confirmation-gated production mutations** — agents are authorized to operate the single
   production environment, but deployments, remote data writes, secret changes, destructive corpus
   imports, and equivalent high-impact operations require explicit user confirmation. Claude Code's

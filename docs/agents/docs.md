@@ -58,7 +58,9 @@ Settings the shared `docs-updater`, `end-session` and `open-pr` skills read (ins
 - `SECURITY.md` — the reporting process, consistent with the roles and visibility model. **When:**
   the auth, visibility or access model changes; what the site sends a third-party provider changes;
   what a member page or API discloses changes; `scripts/require-production-confirmation.ts` changes
-  what it prompts for ("Confirmation-gated production mutations").
+  what it prompts for ("Confirmation-gated production mutations"); `scripts/check-fixture-values.ts`
+  changes what it scans or skips ("Synthetic-fixture gate" and the roster paragraph, and `AGENTS.md`'s
+  "Fixtures and examples use reserved synthetic contact values").
 - `CONTRIBUTING.md` — the workflow and standards. **When:** the development flow or a required check
   changes.
 - `SUPPORT.md` — where to ask for help. **When:** the issue templates or the support route change.
