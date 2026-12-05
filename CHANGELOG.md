@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.12.10] - 2026-12-04
+
+### Changed
+
+- `docs/agents/verification.md` records how a React island looks in a page rendered through the
+  Astro Container API: its props are not in the HTML, its default children are static HTML React
+  never re-renders, and a named slot it does not render on the server appears as a
+  `<template data-astro-template>`, which is where the verify page's tests read its success step.
+  No change to the site itself.
+
 ## [2.12.9] - 2026-12-04
 
 ### Changed
@@ -6109,7 +6119,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.9...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.10...HEAD
+[2.12.10]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.9...v2.12.10
 [2.12.9]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.8...v2.12.9
 [2.12.8]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.7...v2.12.8
 [2.12.7]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.6...v2.12.7
