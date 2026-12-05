@@ -353,6 +353,7 @@ backfill has not been done as of this writing.
 The admin panel's **Assistant** tab lets a board member ask natural-language questions about the
 document library and get a streamed, cited answer (Cloudflare AI Search + Claude). It's optional —
 the rest of the site works without it — and only useful once documents have real content indexed.
+What it costs to run is in the [README's cost note](./README.md#tech-stack).
 
 1. In the Cloudflare dashboard, create an **AI Search** instance pointed at the same R2 bucket used
    for documents (`ashebrook-hoa-docs` in this repo's `wrangler.toml`). **Scope the instance's R2
