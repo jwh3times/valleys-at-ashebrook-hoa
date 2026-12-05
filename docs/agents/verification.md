@@ -68,6 +68,13 @@ Related:
 - **Assert spacing on collapsed whitespace** (`html.replace(/\s+/g, ' ')`). Astro's JSX glues a
   line-ending `{expr}` onto the next line's text ("HOAboard"), and drops a line break between text
   and an element, so render the page and read it.
+- **An island's props are not in Container API page HTML.** A React island rendered through the
+  Astro Container API in the Workers pool carries no `props` attribute, so assert what the island
+  renders, never what it was passed. Astro hands a React component its default children as static
+  HTML in an `astro-slot` that React never re-renders, which is how the Turnstile widget survives
+  hydration inside `VerifyPropertyForm`. A named slot the component does not render on the server
+  is emitted as `<template data-astro-template="<name>">`; `test/server/form-pages.test.ts` reads
+  `/verify-property`'s server-built success step (`slot="done"`) from there.
 - **Timeouts only in a full local run.** A jsdom test that passes alone can exceed Vitest's 5 s
   default in a full `npm test` on a loaded machine. `user.type` costs about 21 ms per keystroke in a
   big panel. Measure the file alone with `--testTimeout=1500`; where typing isn't what's tested,
