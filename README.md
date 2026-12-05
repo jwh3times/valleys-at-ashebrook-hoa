@@ -75,9 +75,24 @@ public, homeowner, and board.
 | AI doc assistant   | [Cloudflare AI Search](https://developers.cloudflare.com/ai-search/) (retrieval) + [Anthropic Claude](https://www.anthropic.com) (generation), optional, board-only | Pay-per-use |
 
 The site's one recurring cost is the Cloudflare **Workers Paid plan at $5 a month**, which
-also covers D1 and KV at this site's volume; everything else runs on free tiers (Twilio SMS
-is ~1¢ per text; the optional AI document assistant is pay-per-use against the Anthropic
-API; a custom domain is optional, ~$10–15/yr).
+also covers D1 and KV at this site's volume; everything else, apart from the optional AI document
+assistant below, runs on free tiers (Twilio SMS is ~1¢ per text; a custom domain is optional,
+~$10–15/yr).
+
+The AI document assistant is pay-per-use, in two parts:
+
+- **Generation**: the Anthropic API, for each answer and report.
+- **Retrieval**: Cloudflare AI Search, which bills from 2026-12-01. The Cloudflare account gets
+  1,000 semantic queries a month included, shared by everything on the account that uses AI
+  Search, then pays $0.75 per 1,000; indexing and storage have their own included amounts
+  ([AI Search pricing](https://developers.cloudflare.com/ai-search/platform/limits-pricing/)).
+  Every search also asks AI Search to rewrite the query, which is billed separately, by the
+  model service that rewrites it.
+
+A question makes about two searches, one across the library and one within the governing
+documents. A report makes two for each of its sub-queries, of which a template report has four
+and a freeform one up to six. A failed search is retried once. So a board asking a couple of hundred questions
+and running a few dozen reports a month stays inside the included queries.
 
 ## Getting started
 
