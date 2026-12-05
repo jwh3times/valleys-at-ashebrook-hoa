@@ -224,20 +224,51 @@ describe('/resolutions', () => {
   });
 
   it('puts the filters in a sheet a phone opens with a button, which works without JavaScript', async () => {
+    // An empty list still has its filters: another view may hold resolutions.
     const container = await makeContainer();
     const html = await renderAs(container, 'visitor');
-    const sheet = html.match(/<div[^>]*\bpopover\b[^>]*>/)?.[0] ?? '';
+    // The header's menus are popovers too, so find the List page's own.
+    const sheet =
+      html.match(/<div[^>]*class="list-page__filters"[^>]*>/)?.[0] ?? '';
+    expect(sheet).toMatch(/\bpopover\b/);
     const sheetId = sheet.match(/id="([^"]+)"/)?.[1];
     expect(sheetId).toBeTruthy();
-    expect(html).toMatch(
-      new RegExp(
-        `<button[^>]*popovertarget="${sheetId}"[^>]*>[\\s\\S]*?Filters`,
-      ),
+    // The button that opens the sheet, not the sheet's own close button,
+    // which targets it too.
+    const openers = [
+      ...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g),
+    ].filter(
+      ([button]) =>
+        button.includes(`popovertarget="${sheetId}"`) &&
+        !button.includes('popovertargetaction="hide"'),
     );
+    expect(openers).toHaveLength(1);
+    expect(openers[0][0]).toMatch(/Filters\s*<\/button>$/);
     // The sheet holds the filter links.
     expect(html).toMatch(
       new RegExp(`id="${sheetId}"[\\s\\S]*?href="/resolutions\\?status=all"`),
     );
+  });
+
+  it('marks a homeowner resolution with a Homeowners badge for a homeowner', async () => {
+    await seed('members', {
+      visibility: 'homeowner',
+      number: 'R-2026-HOME',
+      title: 'Homeowner Rule',
+    });
+    await seed('open', { number: 'R-2026-OPEN', title: 'Public Rule' });
+    const container = await makeContainer();
+    const html = await renderAs(container, 'homeowner');
+    const entry = (anchor: string) =>
+      html.match(
+        new RegExp(`<article id="${anchor}"[\\s\\S]*?</article>`),
+      )?.[0] ?? '';
+    expect(entry('r-R-2026-HOME')).toMatch(
+      /tier-badge--homeowner[^>]*>Homeowners</,
+    );
+    // A public resolution carries no tier badge.
+    expect(entry('r-R-2026-OPEN')).toContain('Public Rule');
+    expect(entry('r-R-2026-OPEN')).not.toContain('tier-badge');
   });
 
   it('renders "an earlier resolution" for a public resolution superseding a board-only one, leaking neither the hidden number nor its title', async () => {
