@@ -9,15 +9,14 @@ interface Props {
   limit?: number;
   /** Link to the full announcements page when truncated. */
   showMoreLink?: boolean;
-  /** 'list' is the compact home-page list; 'page' is the wide date column. */
-  variant?: 'list' | 'page';
 }
 
+// The home page's compact list. /announcements renders its own entries on the
+// List template (#723); home's preview is redesigned with it (#727).
 export default function AnnouncementsList({
   items,
   limit,
   showMoreLink,
-  variant = 'list',
 }: Props) {
   if (items.length === 0)
     return <p className="muted">No announcements yet. Check back soon.</p>;
@@ -25,7 +24,7 @@ export default function AnnouncementsList({
   const shown = limit ? items.slice(0, limit) : items;
 
   return (
-    <div className={variant === 'page' ? 'ann-page' : 'ann-list'}>
+    <div className="ann-list">
       {shown.map((a) => (
         <article key={a.id} className="ann">
           <div className="ann__date">

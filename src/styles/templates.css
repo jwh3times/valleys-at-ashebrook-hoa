@@ -890,6 +890,466 @@
 }
 
 /* =========================================================================
+   List (#723): announcements, resolutions and meetings, as the Documents
+   artboard draws them. A band with the breadcrumb, title and lead, and
+   canopy circles at its far end on a wide screen; then a count line and the
+   list in one card, with the filters in a column beside it. Below 900px the
+   filters are a bottom sheet, as the phone Documents artboard draws it.
+   ========================================================================= */
+.list-page__band {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-ground);
+}
+
+/* The circles sit to the right of the text only where the band is wide
+   enough to keep them clear of it. */
+.list-page__art {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.list-page__leaf--far {
+  fill: var(--color-canopy-far);
+}
+
+.list-page__leaf--back {
+  fill: var(--color-canopy-back);
+}
+
+.list-page__leaf--middle {
+  fill: var(--color-canopy-middle);
+}
+
+.list-page__leaf--front {
+  fill: var(--color-canopy-front);
+}
+
+.list-page__leaf--glint {
+  opacity: 0.6;
+  fill: var(--color-canopy-glint);
+}
+
+.list-page__band-inner {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 48px 32px 56px;
+}
+
+.list-page__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.list-page__crumb-home {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--color-text-strong);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.list-page__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: var(--font-size-h1);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.list-page__lead {
+  max-width: 620px;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 18px;
+}
+
+.list-page__body {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 32px 112px;
+}
+
+.list-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.list-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.list-page__count {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.list-page__count strong {
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.list-page__card {
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Rows that open a page of their own (meetings) ---------- */
+.list-page__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-page__row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  color: var(--color-text-strong);
+  text-decoration: none;
+  transition: background-color var(--motion-fast) ease;
+}
+
+.list-page__row:hover {
+  background: var(--color-primary-soft);
+}
+
+.list-page__row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-page__row-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.list-page__row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.list-page__row-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Entries read in full (announcements, resolutions) ---------- */
+.list-page__entry {
+  padding: 20px 18px;
+  border-radius: 16px;
+  /* Clear the sticky header when a link lands on the entry's anchor. */
+  scroll-margin-top: 96px;
+}
+
+.list-page__entry + .list-page__entry {
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+}
+
+/* The entry a search result or a shared link landed on. */
+.list-page__entry:target {
+  border-radius: 16px;
+  background: var(--color-primary-soft);
+}
+
+.list-page__entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 6px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.list-page__entry-title {
+  margin: 0 0 8px;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: var(--font-size-h3);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.list-page__entry-body {
+  max-width: 72ch;
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* An announcement is plain text whose line breaks are its paragraphs. */
+.list-page__entry-body--plain {
+  white-space: pre-wrap;
+}
+
+.list-page__entry-note {
+  margin: 10px 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* ---------- Filters: a sheet on a narrow screen ---------- */
+.list-page__filters-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Beside the Filters button, the count moves to the far end. A wide screen
+   hides the button, and the count stays at the start. */
+@media (max-width: 899px) {
+  .list-page__filters-button + .list-page__count {
+    margin-left: auto;
+  }
+}
+
+.list-page__filters {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  margin: 0;
+  padding: 8px 20px 28px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--color-text-strong);
+  transition: translate var(--motion-fast) ease-out;
+}
+
+.list-page__filters:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@starting-style {
+  .list-page__filters:popover-open {
+    translate: 0 100%;
+  }
+}
+
+.list-page__filters::backdrop {
+  background: var(--color-scrim);
+}
+
+.list-page__sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+}
+
+.list-page__sheet-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.list-page__sheet-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+.list-page__filters-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.list-page__filter-heading {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.list-page__filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-page__filter {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.list-page__filter:hover {
+  background: var(--color-surface-raised);
+}
+
+.list-page__filter[aria-current='page'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+/* ---------- Filters: a column beside the list on a wide screen ---------- */
+@media (min-width: 900px) {
+  .list-page__body--filters {
+    display: grid;
+    grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* The popover is shown in place: out of the top layer, in the grid. */
+  .list-page__filters,
+  .list-page__filters:popover-open {
+    display: block;
+    position: static;
+    width: auto;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    translate: none;
+  }
+
+  .list-page__sheet-top,
+  .list-page__filters-button {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .list-page__art {
+    display: block;
+  }
+}
+
+@media (max-width: 639px) {
+  .list-page__band-inner {
+    gap: 10px;
+    padding: 22px 16px 24px;
+  }
+
+  .list-page__title {
+    font-size: 40px;
+  }
+
+  .list-page__lead {
+    font-size: 16px;
+  }
+
+  .list-page__body {
+    padding: 16px 16px 64px;
+  }
+
+  .list-page__card {
+    padding: 0;
+    border-radius: 18px;
+  }
+
+  .list-page__row {
+    gap: 12px;
+    padding: 14px;
+    border-radius: 0;
+  }
+
+  .list-page__rows li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .list-page__row-title {
+    font-size: 16px;
+  }
+
+  .list-page__row-meta {
+    gap: 2px 8px;
+    font-size: 13px;
+  }
+
+  .list-page__entry {
+    padding: 16px 14px;
+  }
+
+  .list-page__entry-title {
+    font-size: 18px;
+  }
+}
+
+/* =========================================================================
    Form (#722): sign in, create account, reset password, verify property,
    tenant invitation and contact, as the SignIn artboard draws them. One
    card holding the form, with an optional warm panel beside it on a wide

@@ -17,6 +17,10 @@ const TEMPLATES: Record<string, string> = {
   'src/pages/verify-property.astro': 'FormLayout',
   'src/pages/tenant-invite.astro': 'FormLayout',
   'src/pages/contact.astro': 'FormLayout',
+  // The List template (#723).
+  'src/pages/announcements.astro': 'ListLayout',
+  'src/pages/resolutions.astro': 'ListLayout',
+  'src/pages/meetings.astro': 'ListLayout',
 };
 
 /** The layouts a page's frontmatter imports, by file name. */

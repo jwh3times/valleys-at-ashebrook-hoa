@@ -1,11 +1,15 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import ListLayout from '../layouts/ListLayout.astro';
+import ListFilterGroup from '../components/ListFilterGroup.astro';
 import ReportMarkdown from '../components/react/ReportMarkdown.tsx';
+import EmptyState from '../components/ui/EmptyState';
+import StatusBadge from '../components/ui/StatusBadge';
+import TierBadge from '../components/ui/TierBadge';
 import { NEIGHBORHOOD } from '../lib/site';
 import { env } from 'cloudflare:workers';
 import { fetchResolutionsFor } from '../server/content/reads';
 import { formatDate } from '../lib/format';
-import StatusBadge from '../components/ui/StatusBadge';
+import { resolutionAnchor } from '../lib/anchors';
 
 // Read tier-filtered, non-draft resolutions server-side (SEO / first paint /
 // no-JS) — fetchResolutionsFor already excludes drafts unconditionally, even
@@ -18,79 +22,74 @@ const resolutionList = await fetchResolutionsFor(env, role, {
   includeHistoric,
 });
 
-const toggleHref = includeHistoric ? '/resolutions' : '/resolutions?status=all';
-const toggleLabel = includeHistoric
-  ? 'Show in-force resolutions only'
-  : 'Show superseded and repealed resolutions too';
+const statusLinks = [
+  { href: '/resolutions', label: 'In force', current: !includeHistoric },
+  {
+    href: '/resolutions?status=all',
+    label: 'All, with superseded and repealed',
+    current: includeHistoric,
+  },
+];
+const count =
+  resolutionList.length === 0
+    ? undefined
+    : `${resolutionList.length} ${resolutionList.length === 1 ? 'resolution' : 'resolutions'}`;
 ---
 
-<BaseLayout
-  title="Residents Association Resolutions"
-  description={`Standing resolutions adopted by the residents association board at ${NEIGHBORHOOD}.`}
+<ListLayout
+  title="Resolutions"
+  crumb="Resolutions"
+  description={`Decisions the board has adopted for ${NEIGHBORHOOD}.`}
+  lead="Decisions the board has adopted, in force by default. Superseded and repealed resolutions are kept for the record."
+  count={count}
+  countContext={includeHistoric ? 'in all' : 'in force'}
 >
-  <div class="page-section">
-    <p class="eyebrow">Record</p>
-    <h1 class="page-title">Residents Association Resolutions</h1>
-    <p class="page-lead">
-      Standing rules adopted by the residents association board. In force by
-      default — superseded and repealed resolutions are kept for the record.
-    </p>
-
-    <p>
-      <a href={toggleHref}>{toggleLabel}</a>
-    </p>
-
-    {resolutionList.length === 0 ? (
-      <p class="muted">No resolutions have been recorded yet.</p>
-    ) : (
-      <div class="resolution-list">
-        {resolutionList.map((r) => (
-          <div class="resolution card">
-            <h2 class="resolution__title">
-              {r.number} — {r.title}
-            </h2>
-            {r.effectiveDate && (
-              <p class="resolution__meta">
-                Effective {formatDate(r.effectiveDate)}
-              </p>
-            )}
-
-            {r.status === 'repealed' && (
-              <p class="resolution__status">
-                <StatusBadge tone="ended">Repealed</StatusBadge>
-              </p>
-            )}
-            {r.status === 'superseded' && (
-              <p class="resolution__status">
-                <StatusBadge tone="ended">
-                  Superseded
-                  {r.supersededByNumber ? (
-                    <> by {r.supersededByNumber}</>
-                  ) : null}
-                </StatusBadge>
-              </p>
-            )}
-
-            <div class="resolution__body">
-              <ReportMarkdown text={r.bodyMd} />
-            </div>
-
-            {r.chain.length > 0 && (
-              <p class="resolution__chain">
-                Supersedes:{' '}
-                {r.chain.map((link, i) => (
-                  <>
-                    {i > 0 && ', '}
-                    {link.visible
-                      ? `${link.number} — ${link.title}`
-                      : 'an earlier resolution'}
-                  </>
-                ))}
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-    )}
-  </div>
-</BaseLayout>
+  <ListFilterGroup slot="filters" title="Status" links={statusLinks} />
+  {resolutionList.length === 0 ? (
+    <EmptyState title="No resolutions have been recorded yet." />
+  ) : (
+    resolutionList.map((r) => (
+      <article id={resolutionAnchor(r.number)} class="list-page__entry">
+        <p class="list-page__entry-meta">
+          {r.effectiveDate && (
+            <span>
+              Effective{' '}
+              <time datetime={r.effectiveDate}>
+                {formatDate(r.effectiveDate)}
+              </time>
+            </span>
+          )}
+          {r.status === 'repealed' && (
+            <StatusBadge tone="ended">Repealed</StatusBadge>
+          )}
+          {r.status === 'superseded' && (
+            <StatusBadge tone="ended">
+              Superseded
+              {r.supersededByNumber ? ` by ${r.supersededByNumber}` : null}
+            </StatusBadge>
+          )}
+          {r.visibility !== 'public' && <TierBadge tier={r.visibility} />}
+        </p>
+        <h2 class="list-page__entry-title">
+          {r.number} — {r.title}
+        </h2>
+        <div class="list-page__entry-body">
+          <ReportMarkdown text={r.bodyMd} />
+        </div>
+        {r.chain.length > 0 && (
+          <p class="list-page__entry-note">
+            Supersedes:{' '}
+            {r.chain.map((link, i) => (
+              <>
+                {i > 0 && ', '}
+                {link.visible
+                  ? `${link.number} — ${link.title}`
+                  : 'an earlier resolution'}
+              </>
+            ))}
+          </p>
+        )}
+      </article>
+    ))
+  )}
+</ListLayout>

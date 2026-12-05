@@ -161,8 +161,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `file-picker` and `data-table`, plus the classes the `src/components/ui/` wrappers emit (use the
   wrapper, not its classes). The site header and footer (`site-header`, `site-menu`,
   `site-footer`) are in `templates.css` (#719), and so are the page templates' blocks, such as the
-  Long text template's `long-text__*` (#721) and the Form template's `form-page__*` and
-  `form-aside__*` (#722). A page gets its template's classes by importing that
+  Long text template's `long-text__*` (#721), the Form template's `form-page__*` and
+  `form-aside__*` (#722) and the List template's `list-page__*` (#723). A page gets its template's classes by importing that
   template's layout from `src/layouts/` and no other; `test/unit/page-templates.test.ts` holds that
   rule for the pages it lists, so a page moved onto its template joins the list. The rest is still
   `legacy.css`: admin uses `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use

@@ -1,0 +1,143 @@
+---
+// The List template (#723), as the Documents artboard draws it: a band with
+// a breadcrumb home, the title and a lead; then the list in one card, under
+// a line counting what it holds. A page with filters fills the `filters`
+// slot (one or more `ListFilterGroup`s), which sits in a column beside the
+// list on a wide screen.
+//
+// On a narrow screen the filters move into a sheet, as the phone Documents
+// artboard draws it. The column and the sheet are the same element: a
+// native popover, opened by the Filters button with `popovertarget`, so it
+// works without JavaScript. A wide screen shows it in place instead, and the
+// button and the sheet's own heading are hidden there.
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  /** The document title and the page heading. */
+  title: string;
+  description?: string;
+  /** The breadcrumb's last step, naming this page. */
+  crumb: string;
+  lead?: string;
+  /** What the list holds, such as "3 meetings". Leave it out of an empty list. */
+  count?: string;
+  /** Read after the count: "in force", "in all". */
+  countContext?: string;
+}
+
+const { title, description, crumb, lead, count, countContext } = Astro.props;
+const hasFilters = Astro.slots.has('filters');
+---
+
+<BaseLayout title={title} description={description} sheet={false}>
+  <header class="list-page__band">
+    <svg
+      class="list-page__art"
+      aria-hidden="true"
+      viewBox="0 0 1440 360"
+      preserveAspectRatio="xMaxYMid slice"
+    >
+      <circle class="list-page__leaf--back" cx="1180" cy="70" r="120"></circle>
+      <circle
+        class="list-page__leaf--middle"
+        cx="1090"
+        cy="120"
+        r="80"
+      ></circle>
+      <circle class="list-page__leaf--far" cx="1270" cy="20" r="90"></circle>
+      <circle class="list-page__leaf--front" cx="1130" cy="10" r="60"></circle>
+      <circle class="list-page__leaf--glint" cx="1150" cy="90" r="30"></circle>
+      <circle class="list-page__leaf--far" cx="1360" cy="200" r="130"></circle>
+      <circle class="list-page__leaf--back" cx="1250" cy="250" r="80"></circle>
+      <circle
+        class="list-page__leaf--middle"
+        cx="1450"
+        cy="120"
+        r="100"
+      ></circle>
+      <circle class="list-page__leaf--front" cx="1320" cy="130" r="46"></circle>
+      <circle class="list-page__leaf--glint" cx="1300" cy="190" r="28"></circle>
+    </svg>
+    <div class="list-page__band-inner">
+      <nav aria-label="Breadcrumb" class="list-page__crumbs">
+        <a href="/" class="list-page__crumb-home">
+          Home
+        </a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{crumb}</span>
+      </nav>
+      <h1 class="list-page__title">{title}</h1>
+      {lead && <p class="list-page__lead">{lead}</p>}
+    </div>
+  </header>
+  <div
+    class={
+      hasFilters
+        ? 'list-page__body list-page__body--filters'
+        : 'list-page__body'
+    }
+  >
+    {hasFilters && (
+      <div id="list-filters" class="list-page__filters" popover>
+        <div class="list-page__sheet-top">
+          <span class="list-page__sheet-title">Filters</span>
+          <button
+            type="button"
+            class="list-page__sheet-close"
+            popovertarget="list-filters"
+            popovertargetaction="hide"
+            aria-label="Close filters"
+          >
+            <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="m3 3 8 8M11 3l-8 8"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              ></path>
+            </svg>
+          </button>
+        </div>
+        <nav aria-label="Filters" class="list-page__filters-nav">
+          <slot name="filters" />
+        </nav>
+      </div>
+    )}
+    <div class="list-page__main">
+      {(hasFilters || count) && (
+        <div class="list-page__toolbar">
+          {hasFilters && (
+            <button
+              type="button"
+              class="list-page__filters-button"
+              popovertarget="list-filters"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M7 12h10M10 18h4"></path>
+              </svg>
+              Filters
+            </button>
+          )}
+          {count && (
+            <p class="list-page__count">
+              <strong>{count}</strong>
+              {countContext && ` ${countContext}`}
+            </p>
+          )}
+        </div>
+      )}
+      <div class="list-page__card">
+        <slot />
+      </div>
+    </div>
+  </div>
+</BaseLayout>

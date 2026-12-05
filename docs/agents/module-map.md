@@ -128,6 +128,12 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   the server would render the choice, then saves it in the background. The forms work without it.
 - `src/lib/format.ts` contains shared formatting helpers, including `associationDateIso` for the
   `America/New_York` proxy cutoff, unit-tested in `format.test.ts`.
+- `src/lib/anchors.ts` (#723) builds the in-page anchors list entries carry:
+  `announcementAnchor` (`a-<id>`) and `resolutionAnchor` (`r-<number>`, each run of whitespace in
+  the free-text number turned into one dash so the `id` stays valid). The List pages build them
+  here, and so should anything that links to an entry, such as Site Search (#734). `/resolutions`
+  shows only resolutions in force, so a link to a superseded or repealed one goes to
+  `/resolutions?status=all#r-<number>`.
 - `src/lib/lot-records.ts` (#291, ADR 0024; dues vocabulary added by ADR 0025, #295 slice 4) is a
   pure module holding Lot Record display vocabulary — `LOT_VIOLATION_CATEGORY_LABELS`,
   `LOT_VIOLATION_STATUS_LABELS`, `LOT_RECORD_REASON_LABELS`, `LOT_RECORD_EVENT_LABELS`, and now

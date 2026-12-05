@@ -12,8 +12,11 @@
 //   the named exception in ADMIN_NO_JS;
 // - with JavaScript off, on `/`, the header menus in HEADER_MENUS open from
 //   their buttons and close on Esc and on a click outside (#719);
-// - the Long text band's painted colour, by day and at dusk, against the
-//   canvas's `ground` (#768);
+// - the Long text and List bands' painted colour, by day and at dusk,
+//   against the canvas's `ground` (#768);
+// - with JavaScript off, on `/resolutions`, the List template's filters: a
+//   sheet a phone opens from its Filters button, and a column on a wide
+//   screen (#723);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -432,18 +435,24 @@ export function defineHeaderMenusCheck(pass: Pass): void {
  * cascade.
  */
 const GROUND = { day: 'rgb(238, 241, 235)', dusk: 'rgb(15, 27, 24)' };
-/** The pages on the Long text template (#721), by their files. */
-const LONG_TEXT_PAGES = [
-  'src/pages/privacy.astro',
-  'src/pages/about.astro',
-  'src/pages/404.astro',
-];
-const BANDED = ROUTES.filter((route) =>
-  LONG_TEXT_PAGES.includes(route.file),
-).map((route) => route.url);
+/** The pages on a banded template, by their files, with the band's class. */
+const BAND_OF: Record<string, string> = {
+  // Long text (#721).
+  'src/pages/privacy.astro': '.long-text__band',
+  'src/pages/about.astro': '.long-text__band',
+  'src/pages/404.astro': '.long-text__band',
+  // List (#723).
+  'src/pages/announcements.astro': '.list-page__band',
+  'src/pages/resolutions.astro': '.list-page__band',
+  'src/pages/meetings.astro': '.list-page__band',
+};
+const BANDED = ROUTES.filter((route) => route.file in BAND_OF).map((route) => ({
+  url: route.url,
+  band: BAND_OF[route.file],
+}));
 
 export function defineBandColourCheck(pass: Pass): void {
-  test('the Long text band in the canvas ground', async ({
+  test('the template bands in the canvas ground', async ({
     browser,
     baseURL,
   }) => {
@@ -456,15 +465,74 @@ export function defineBandColourCheck(pass: Pass): void {
         scheme,
       );
       const page = await context.newPage();
-      for (const url of BANDED) {
+      for (const { url, band } of BANDED) {
         await page.goto(url);
-        await expect(
-          page.locator('.long-text__band'),
-          `${url} band in ${scheme}`,
-        ).toHaveCSS('background-color', GROUND[scheme]);
+        await expect(page.locator(band), `${url} band in ${scheme}`).toHaveCSS(
+          'background-color',
+          GROUND[scheme],
+        );
       }
       await context.close();
     }
+  });
+}
+
+/**
+ * The List template's filters with JavaScript off (#723), on /resolutions,
+ * the List page that has them. On a phone they are a native popover sheet
+ * the Filters button opens, whose links still work; on a wide screen the
+ * same element stands in place as a column and the button is gone.
+ */
+export function defineListFiltersCheck(pass: Pass): void {
+  test('/resolutions filters without JavaScript', async ({
+    browser,
+    baseURL,
+  }) => {
+    const phone = await openContext(browser, baseURL!, pass, 'visitor', 'day', {
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    });
+    const page = await phone.newPage();
+    await page.goto('/resolutions');
+    const sheet = page.locator('#list-filters');
+    const button = page.getByRole('button', { name: 'Filters' });
+    await expect(sheet, 'the sheet starts closed').toBeHidden();
+
+    await button.click();
+    await expect(sheet, 'Filters opens the sheet').toBeVisible();
+    if (SCREENSHOT_FILES.has('src/pages/resolutions.astro')) {
+      await page.screenshot({
+        path: join(SCREENSHOT_DIR, pass, 'list-filters--sheet--390--day.png'),
+      });
+    }
+    await page.keyboard.press('Escape');
+    await expect(sheet, 'Esc closes the sheet').toBeHidden();
+
+    await button.click();
+    await sheet
+      .getByRole('link', { name: 'All, with superseded and repealed' })
+      .click();
+    await expect(page, 'a filter link goes to its view').toHaveURL(
+      /\/resolutions\?status=all$/,
+    );
+    await phone.close();
+
+    const wide = await openContext(browser, baseURL!, pass, 'visitor', 'day', {
+      javaScriptEnabled: false,
+      viewport: { width: 1280, height: 900 },
+    });
+    const widePage = await wide.newPage();
+    await widePage.goto('/resolutions');
+    await expect(
+      widePage.locator('#list-filters'),
+      'a wide screen shows the filters in place',
+    ).toBeVisible();
+    await expect(
+      widePage.getByRole('button', { name: 'Filters' }),
+      'and hides the Filters button',
+    ).toBeHidden();
+    await wide.close();
   });
 }
 
