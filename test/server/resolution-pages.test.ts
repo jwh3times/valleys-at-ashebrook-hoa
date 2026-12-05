@@ -75,6 +75,19 @@ function renderAs(
   });
 }
 
+/** The opening tag of the filter link to `href`, or '' when there is none. */
+function filterLink(html: string, href: string): string {
+  return (
+    html
+      .match(/<a\b[^>]*>/g)
+      ?.find(
+        (tag) =>
+          tag.includes('class="list-page__filter"') &&
+          tag.includes(`href="${href}"`),
+      ) ?? ''
+  );
+}
+
 describe('/resolutions', () => {
   it('renders an in-force public resolution for a visitor', async () => {
     await seed('a', {
@@ -86,10 +99,48 @@ describe('/resolutions', () => {
     });
     const container = await makeContainer();
     const html = await renderAs(container, 'visitor');
-    expect(html).toContain('Residents Association Resolutions');
+    expect(html).toMatch(/<h1 class="list-page__title">Resolutions<\/h1>/);
     expect(html).toContain('R-2026-A');
     expect(html).toContain('Parking Rules');
     expect(html).toContain('No parking on the street overnight.');
+    // #676 §1: public copy never says "residents association".
+    expect(html).not.toMatch(/residents association/i);
+  });
+
+  it('anchors each resolution as r-<number>, so a search result or a shared link lands on it', async () => {
+    await seed('a', { number: 'R-2026-A', title: 'Parking Rules' });
+    await seed('b', { number: 'R 2026 B', title: 'Fence Rules' });
+    const container = await makeContainer();
+    const html = await renderAs(container, 'visitor');
+    expect(html).toMatch(/id="r-R-2026-A"[\s\S]*?Parking Rules/);
+    // A number with spaces still gives a valid id.
+    expect(html).toMatch(/id="r-R-2026-B"[\s\S]*?Fence Rules/);
+  });
+
+  it('counts what the view shows: in force by default, every resolution under ?status=all', async () => {
+    await seed('current', { status: 'in_force' });
+    await seed('old', { status: 'superseded' });
+    await seed('gone', { status: 'repealed' });
+    const container = await makeContainer();
+    expect(await renderAs(container, 'visitor')).toMatch(
+      /class="list-page__count"[^>]*>[\s\S]*?1 resolution<\/strong> in force/,
+    );
+    expect(
+      await renderAs(
+        container,
+        'visitor',
+        'http://localhost/resolutions?status=all',
+      ),
+    ).toMatch(
+      /class="list-page__count"[^>]*>[\s\S]*?3 resolutions<\/strong> in all/,
+    );
+  });
+
+  it('says so when no resolution is recorded', async () => {
+    const container = await makeContainer();
+    const html = await renderAs(container, 'visitor');
+    expect(html).toContain('No resolutions have been recorded yet.');
+    expect(html).not.toContain('class="list-page__count"');
   });
 
   it('never renders a draft resolution, even for a board caller', async () => {
@@ -143,11 +194,14 @@ describe('/resolutions', () => {
     expect(defaultHtml).toContain('R-2026-CURRENT');
     expect(defaultHtml).not.toContain('R-2025-OLD');
     expect(defaultHtml).not.toContain('R-2024-GONE');
-    // The plain-link, no-JS toggle to the ?status=all view — pins that the
+    // The plain-link, no-JS filter to the ?status=all view — pins that the
     // link itself exists on the default render, not just that the target
-    // URL behaves correctly once reached by hand.
-    expect(defaultHtml).toContain(
-      'Show superseded and repealed resolutions too',
+    // URL behaves correctly once reached by hand — and which view is current.
+    expect(filterLink(defaultHtml, '/resolutions')).toContain(
+      'aria-current="page"',
+    );
+    expect(filterLink(defaultHtml, '/resolutions?status=all')).not.toContain(
+      'aria-current',
     );
 
     const allHtml = await renderAs(
@@ -158,6 +212,58 @@ describe('/resolutions', () => {
     expect(allHtml).toContain('R-2026-CURRENT');
     expect(allHtml).toContain('R-2025-OLD');
     expect(allHtml).toContain('R-2024-GONE');
+    expect(filterLink(allHtml, '/resolutions?status=all')).toContain(
+      'aria-current="page"',
+    );
+    expect(filterLink(allHtml, '/resolutions')).not.toContain('aria-current');
+  });
+
+  it('puts the filters in a sheet a phone opens with a button, which works without JavaScript', async () => {
+    // An empty list still has its filters: another view may hold resolutions.
+    const container = await makeContainer();
+    const html = await renderAs(container, 'visitor');
+    // The header's menus are popovers too, so find the List page's own.
+    const sheet =
+      html.match(/<div[^>]*class="list-page__filters"[^>]*>/)?.[0] ?? '';
+    expect(sheet).toMatch(/\bpopover\b/);
+    const sheetId = sheet.match(/id="([^"]+)"/)?.[1];
+    expect(sheetId).toBeTruthy();
+    // The button that opens the sheet, not the sheet's own close button,
+    // which targets it too.
+    const openers = [
+      ...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g),
+    ].filter(
+      ([button]) =>
+        button.includes(`popovertarget="${sheetId}"`) &&
+        !button.includes('popovertargetaction="hide"'),
+    );
+    expect(openers).toHaveLength(1);
+    expect(openers[0][0]).toMatch(/Filters\s*<\/button>$/);
+    // The sheet holds the filter links.
+    expect(html).toMatch(
+      new RegExp(`id="${sheetId}"[\\s\\S]*?href="/resolutions\\?status=all"`),
+    );
+  });
+
+  it('marks a homeowner resolution with a Homeowners badge for a homeowner', async () => {
+    await seed('members', {
+      visibility: 'homeowner',
+      number: 'R-2026-HOME',
+      title: 'Homeowner Rule',
+    });
+    await seed('open', { number: 'R-2026-OPEN', title: 'Public Rule' });
+    const container = await makeContainer();
+    const html = await renderAs(container, 'homeowner');
+    const entry = (anchor: string) =>
+      html.match(
+        new RegExp(`<article id="${anchor}"[\\s\\S]*?</article>`),
+      )?.[0] ?? '';
+    expect(entry('r-R-2026-HOME')).toMatch(
+      /tier-badge--homeowner[^>]*>Homeowners</,
+    );
+    // A public resolution carries no tier badge.
+    expect(entry('r-R-2026-OPEN')).toContain('Public Rule');
+    expect(entry('r-R-2026-OPEN')).not.toContain('tier-badge');
   });
 
   it('renders "an earlier resolution" for a public resolution superseding a board-only one, leaking neither the hidden number nor its title', async () => {

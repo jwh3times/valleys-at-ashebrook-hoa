@@ -128,9 +128,39 @@ describe('/meetings', () => {
     const html = await container.renderToString(MeetingsPage, {
       request: new Request('http://localhost/meetings'),
     });
-    expect(html).toContain('Residents Association Meetings');
+    expect(html).toMatch(/<h1 class="list-page__title">Meetings<\/h1>/);
     expect(html).toContain('August Meeting');
     expect(html).not.toContain('Not Yet Public');
+    // #676 §1: public copy never says "residents association".
+    expect(html).not.toMatch(/residents association/i);
+  });
+
+  it('links each meeting row to its page and counts the meetings', async () => {
+    await seedMeeting({
+      id: 'approved1',
+      status: 'approved',
+      visibility: 'public',
+      title: 'August Meeting',
+    });
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingsPage, {
+      request: new Request('http://localhost/meetings'),
+    });
+    expect(html).toMatch(
+      /<a[^>]*href="\/meetings\/approved1"[^>]*>[\s\S]*?August Meeting/,
+    );
+    expect(html).toMatch(
+      /class="list-page__count"[^>]*>[\s\S]*?1 meeting<\/strong>/,
+    );
+  });
+
+  it('says so when no meeting is recorded', async () => {
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingsPage, {
+      request: new Request('http://localhost/meetings'),
+    });
+    expect(html).toContain('No meetings have been recorded yet.');
+    expect(html).not.toContain('class="list-page__count"');
   });
 });
 

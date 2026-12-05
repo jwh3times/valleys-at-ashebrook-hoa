@@ -91,12 +91,15 @@ Related:
 ## The `pages` check
 
 A required CI job, `pages`, beside `build` (#716, decided on #700). It holds every page to the
-redesign's quality bar and tests no behaviour but one; behaviour stays in the Container API page
-suites. The one is the header menus without JavaScript (#719): on `/`, the phone and Governance
-menus open from their buttons and close on Esc and on a click outside. Only a real browser can show
-that native popovers do it, so it is the one behaviour checked here. Beside the scans the job also
-reads one painted colour, which is quality rather than behaviour (#768): the Long text band on
-`/privacy`, `/about` and the 404 matches the canvas's `ground` by day and at dusk, which the
+redesign's quality bar and tests no behaviour but two; behaviour stays in the Container API page
+suites. Both are native popovers with JavaScript off, which only a real browser can show working.
+The header menus (#719): on `/`, the phone and Governance menus open from their buttons and close
+on Esc and on a click outside. The List template's filters (#723): on `/resolutions` at 390 px the
+Filters button opens the `#list-filters` sheet, Esc closes it, and its links still go to their
+view; at 1280 px the same element stands in place as a column and the button is hidden. Beside the
+scans the job also reads one painted colour, which is quality rather than behaviour (#768): the
+Long text band on `/privacy`, `/about` and the 404, and the List band on `/announcements`,
+`/resolutions` and `/meetings`, match the canvas's `ground` by day and at dusk, which the
 stylesheet tests cannot show through the cascade.
 Run it locally with `npm run test:pages`, the same command CI runs (after
 `npx playwright install --only-shell chromium` once):
@@ -144,7 +147,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   390 px in day and dusk land in `.wrangler/pages/screenshots/`, uploaded as the 90-day
   `pages-screenshots` artifact for the PR's Redesign check. `PAGES_SCREENSHOTS=all` takes every
   page. Whenever home is shot, the header menus check also saves each menu open, as
-  `header-menu--<id>--day.png`. Every run, filtered or not, deletes and rebuilds `.wrangler/pages/`
+  `header-menu--<id>--day.png`, and whenever `/resolutions` is, the List filters check saves the
+  open sheet as `list-filters--sheet--390--day.png`. Every run, filtered or not, deletes and rebuilds `.wrangler/pages/`
   first, so copy out any screenshot you still need before the next run.
 - **No retries.** Read a red with `/ci-triage`; never re-run it to green.
 - **The time limit.** One job while it stays under 10 minutes. Past that, split it into parallel
@@ -161,9 +165,9 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `file-picker` and `data-table`, plus the classes the `src/components/ui/` wrappers emit (use the
   wrapper, not its classes). The site header and footer (`site-header`, `site-menu`,
   `site-footer`) are in `templates.css` (#719), and so are the page templates' blocks, such as the
-  Long text template's `long-text__*` (#721) and the Form template's `form-page__*` and
-  `form-aside__*` (#722). A page gets its template's classes by importing that
-  template's layout from `src/layouts/` and no other; `test/unit/page-templates.test.ts` holds that
+  Long text template's `long-text__*` (#721), the Form template's `form-page__*` and
+  `form-aside__*` (#722) and the List template's `list-page__*` (#723). A page gets its template's
+  classes by importing that template's layout from `src/layouts/` and no other; `test/unit/page-templates.test.ts` holds that
   rule for the pages it lists, so a page moved onto its template joins the list. The rest is still
   `legacy.css`: admin uses `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use
   `page-section`, `page-lead` and their own `*-list` block.

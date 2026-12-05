@@ -1,5 +1,6 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import ListLayout from '../layouts/ListLayout.astro';
+import EmptyState from '../components/ui/EmptyState';
 import { NEIGHBORHOOD } from '../lib/site';
 import { env } from 'cloudflare:workers';
 import { fetchMeetingsFor } from '../server/content/reads';
@@ -10,10 +11,10 @@ const BODY_LABELS: Record<MeetingBody, string> = {
   board: 'Board',
   member: 'Member',
 };
-const KIND_LABELS: Record<MeetingKind, string> = {
-  regular: 'Regular',
-  special: 'Special',
-  annual: 'Annual',
+const KIND_IN_SENTENCE: Record<MeetingKind, string> = {
+  regular: 'regular',
+  special: 'special',
+  annual: 'annual',
 };
 
 // Read tier-filtered, approved-only meetings server-side (SEO / first paint /
@@ -21,36 +22,53 @@ const KIND_LABELS: Record<MeetingKind, string> = {
 // a board caller, so no extra filtering belongs here.
 const role = Astro.locals.authContext?.contentTier ?? 'visitor';
 const meetings = await fetchMeetingsFor(env, role);
+const count =
+  meetings.length === 0
+    ? undefined
+    : `${meetings.length} ${meetings.length === 1 ? 'meeting' : 'meetings'}`;
 ---
 
-<BaseLayout
-  title="Residents Association Meetings"
-  description={`Meeting record for the residents association at ${NEIGHBORHOOD} — dates, attendance, and motions.`}
+<ListLayout
+  title="Meetings"
+  crumb="Meetings"
+  description={`Board and member meetings at ${NEIGHBORHOOD}: dates, attendance and motions.`}
+  lead="Meetings the board has recorded, newest first."
+  count={count}
 >
-  <div class="page-section">
-    <p class="eyebrow">Record</p>
-    <h1 class="page-title">Residents Association Meetings</h1>
-    <p class="page-lead">
-      Meetings recorded by the residents association board, newest first.
-    </p>
-
-    {meetings.length === 0 ? (
-      <p class="muted">No meetings have been recorded yet.</p>
-    ) : (
-      <ul class="meeting-list">
-        {meetings.map((m) => (
-          <li class="meeting-list__item">
-            <a class="meeting-list__link" href={`/meetings/${m.id}`}>
-              <div class="meeting-list__title">{m.title}</div>
-              <div class="meeting-list__meta">
-                {formatDate(m.date)} · {BODY_LABELS[m.body]}{' '}
-                {KIND_LABELS[m.kind]} meeting · {m.motionCount}{' '}
-                {m.motionCount === 1 ? 'motion' : 'motions'}
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
-</BaseLayout>
+  {meetings.length === 0 ? (
+    <EmptyState title="No meetings have been recorded yet." />
+  ) : (
+    <ul class="list-page__rows">
+      {meetings.map((m) => (
+        <li>
+          <a class="list-page__row" href={`/meetings/${m.id}`}>
+            <span class="list-page__row-text">
+              <span class="list-page__row-title">{m.title}</span>
+              <span class="list-page__row-meta">
+                <time datetime={m.date}>{formatDate(m.date)}</time>
+                <span aria-hidden="true">·</span>
+                {BODY_LABELS[m.body]} {KIND_IN_SENTENCE[m.kind]} meeting
+                <span aria-hidden="true">·</span>
+                {m.motionCount} {m.motionCount === 1 ? 'motion' : 'motions'}
+              </span>
+            </span>
+            <svg
+              class="list-page__row-chevron"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 6 6 6-6 6"></path>
+            </svg>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+</ListLayout>
