@@ -14,6 +14,15 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.12.12] - 2026-12-05
+
+### Changed
+
+- `docs/agents/verification.md` records two traps in writing page tests. In a page rendered through
+  the Astro Container API, the header's menus are popovers too, so a test finds the page's own
+  popover by its class. And a test never builds a regular expression from a value: CodeQL flags it
+  as incomplete escaping and fails the PR, as it did on #780. No change to the site itself.
+
 ## [2.12.11] - 2026-12-05
 
 ### Changed
@@ -6140,7 +6149,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.11...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.12...HEAD
+[2.12.12]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.11...v2.12.12
 [2.12.11]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.10...v2.12.11
 [2.12.10]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.9...v2.12.10
 [2.12.9]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.8...v2.12.9
