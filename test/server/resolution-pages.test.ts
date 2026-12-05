@@ -77,19 +77,14 @@ function renderAs(
 
 /** The opening tag of the filter link to `href`, or '' when there is none. */
 function filterLink(html: string, href: string): string {
-  const escaped = href.replace(/[?]/g, '\\?');
   return (
-    html.match(
-      new RegExp(
-        `<a[^>]*class="list-page__filter"[^>]*href="${escaped}"[^>]*>`,
-      ),
-    )?.[0] ??
-    html.match(
-      new RegExp(
-        `<a[^>]*href="${escaped}"[^>]*class="list-page__filter"[^>]*>`,
-      ),
-    )?.[0] ??
-    ''
+    html
+      .match(/<a\b[^>]*>/g)
+      ?.find(
+        (tag) =>
+          tag.includes('class="list-page__filter"') &&
+          tag.includes(`href="${href}"`),
+      ) ?? ''
   );
 }
 
