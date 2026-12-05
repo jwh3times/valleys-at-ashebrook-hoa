@@ -37,4 +37,27 @@ export const SEED = {
 
   ledgerChargeDescription: 'Annual assessment (sample)',
   paymentId: 'pages-payment-1',
+
+  /**
+   * Seeded in the flags-on pass only: a renter on a second Lot, and a live
+   * invitation for them to claim, so `/tenant-invite` is scanned with its
+   * buttons rather than as a broken link (#722). The Lot is not the seeded
+   * homeowner's, so `/tenants` still renders without a Tenancy row until the
+   * Member dashboard slice (#725) restyles those rows. The token is
+   * invitation shaped (43 base64url characters) and opens nothing outside the
+   * harness; the runner hashes it with each run's own secret.
+   */
+  rentedLot: {
+    lotId: 'pages-lot-2',
+    address: '102 Synthetic Oak Lane',
+    ownerPersonId: 'pages-person-owner-2',
+    ownerName: 'Casey Fabricant',
+  },
+  tenant: {
+    personId: 'pages-person-tenant',
+    name: 'Jordan Placeholder',
+    email: 'tenant@pages.example.test',
+  },
+  tenancyId: 'pages-tenancy-1',
+  invitationToken: 'pages-harness-tenancy-invitation-token-0001',
 } as const;

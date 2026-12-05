@@ -1,10 +1,10 @@
 /**
  * The four steps from a new account to homeowner access, as the SignIn
  * artboard draws them above the form (#722): Account (create account), then
- * Your property, Code and Done (verify property). Rendered on the server by
+ * Your lot, Code and Done (verify property). Rendered on the server by
  * the register page and inside the verify form, which moves it on.
  */
-const STEPS = ['Account', 'Your property', 'Code', 'Done'] as const;
+const STEPS = ['Account', 'Your lot', 'Code', 'Done'] as const;
 
 export default function AccountSteps({ current }: { current: 0 | 1 | 2 | 3 }) {
   return (

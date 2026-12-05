@@ -22,7 +22,7 @@ const destination = verifiedDestination(site);
 
 <FormLayout
   title="Verify Property"
-  description="Verify your property ownership to unlock homeowner access."
+  description="Verify your property to open homeowner pages."
   heading={turnstileSiteKey ? undefined : 'Verify your property'}
   needsScript={Boolean(turnstileSiteKey)}
 >
@@ -51,7 +51,6 @@ const destination = verifiedDestination(site);
           data-theme={theme}
         />
         <div slot="done" class="form-page__form">
-          <Alert tone="success">Property verified</Alert>
           <div class="form-page__heading">
             <h1 class="form-page__title">You’re all set</h1>
             <p class="form-page__lead">{allSetLine(site)}</p>

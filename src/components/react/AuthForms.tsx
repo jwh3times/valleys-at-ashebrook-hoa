@@ -466,7 +466,7 @@ export function VerifyPropertyForm({
       </div>
       <form method="post" onSubmit={request} className="form-page__form">
         <div className="field">
-          <label htmlFor="verify-address">Property address</label>
+          <label htmlFor="verify-address">Street address</label>
           <input
             id="verify-address"
             type="text"
@@ -516,7 +516,9 @@ export function VerifyPropertyForm({
       <AccountSteps current={2} />
       <div className="form-page__heading">
         <h1 className="form-page__title">Enter the 6-digit code</h1>
-        <p className="form-page__lead">{notice}</p>
+        <p className="form-page__lead">
+          {notice} Codes expire after 10 minutes.
+        </p>
       </div>
       <form method="post" onSubmit={confirm} className="form-page__form">
         <div className="field">

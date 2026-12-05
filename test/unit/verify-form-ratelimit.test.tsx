@@ -34,7 +34,7 @@ describe('VerifyPropertyForm uniform response rendering', () => {
     (window as Win).turnstileToken = 'spent-token';
 
     render(<VerifyPropertyForm />);
-    fireEvent.change(screen.getByLabelText('Property address'), {
+    fireEvent.change(screen.getByLabelText('Street address'), {
       target: { value: '1 Test St' },
     });
     fireEvent.change(screen.getByLabelText('Name as it appears on the deed'), {

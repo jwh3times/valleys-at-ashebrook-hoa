@@ -162,7 +162,7 @@ describe('/register', () => {
     const html = await render(RegisterPage, '/register');
     expect(text(html)).toContain('Create your account');
     const steps = html.match(/<ol[^>]*aria-label="Steps"[\s\S]*?<\/ol>/)![0];
-    expect(text(steps).trim()).toBe('Account Your property Code Done');
+    expect(text(steps).trim()).toBe('Account Your lot Code Done');
     expect(steps).toMatch(/<li[^>]*aria-current="step"[^>]*>[\s\S]*?Account/);
     expect(steps.match(/aria-current="step"/g)).toHaveLength(1);
     const nav = html.match(/<nav[^>]*aria-label="Account"[\s\S]*?<\/nav>/)![0];
@@ -217,14 +217,15 @@ describe('/verify-property', () => {
   it('opens on the second account step with the kept strings and labelled fields', async () => {
     const html = await render(VerifyPropertyPage, '/verify-property');
     const steps = html.match(/<ol[^>]*aria-label="Steps"[\s\S]*?<\/ol>/)![0];
-    expect(steps).toMatch(
-      /<li[^>]*aria-current="step"[^>]*>[\s\S]*?Your property/,
-    );
+    const current = steps.match(
+      /<li[^>]*aria-current="step"[^>]*>([\s\S]*?)<\/li>/,
+    )![1];
+    expect(text(current).trim()).toBe('Your lot');
     expect(html).toMatch(/<h1[^>]*>Verify your property<\/h1>/);
     expect(text(html)).toContain(
       'We compare your address and name with the association’s owner records',
     );
-    expect(html).toMatch(/<label[^>]*>Property address<\/label>/);
+    expect(html).toMatch(/<label[^>]*>Street address<\/label>/);
     expect(html).toMatch(/<label[^>]*>Name as it appears on the deed<\/label>/);
     // The code's channel is a labelled radio group, not an unnamed select.
     const group = html.match(/<fieldset[\s\S]*?<\/fieldset>/)![0];

@@ -17,7 +17,7 @@
 // without it, the merge base with origin/main. PAGES_SCREENSHOTS=all
 // screenshots every route.
 import { spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -120,8 +120,16 @@ mkdirSync(join(HARNESS_DIR, 'auth'), { recursive: true });
 const passwordHash = await hashPassword(SEED.password);
 for (const pass of PASSES) {
   // A fresh secret per run; the values below exist only for this run.
+  const secret = randomBytes(32).toString('base64url');
+  // The seeded invitation's token, stored as the app stores one: HMAC-SHA256
+  // under the secret, in hex (`hashInvitationToken`). Should the two drift,
+  // `/tenant-invite` renders its broken-link notice and its route's
+  // main-content check fails.
+  const invitationTokenHash = createHmac('sha256', secret)
+    .update(SEED.invitationToken)
+    .digest('hex');
   const vars = [
-    `BETTER_AUTH_SECRET=${randomBytes(32).toString('base64url')}`,
+    `BETTER_AUTH_SECRET=${secret}`,
     `BETTER_AUTH_URL=${baseUrl(pass)}`,
   ];
   if (pass === 'flags') {
@@ -141,7 +149,7 @@ for (const pass of PASSES) {
   // CI=true: apply without the interactive confirmation.
   run(wrangler.replace('%s', 'migrations apply'), { CI: 'true' });
   const seedFile = join(HARNESS_DIR, `${pass}-seed.sql`);
-  writeFileSync(seedFile, seedSql(pass, passwordHash));
+  writeFileSync(seedFile, seedSql(pass, passwordHash, invitationTokenHash));
   run(`${wrangler.replace('%s', 'execute')} --file "${seedFile}"`);
 }
 

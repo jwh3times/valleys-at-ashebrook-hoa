@@ -207,10 +207,14 @@ export const ROUTES: PageRoute[] = [
   },
   {
     file: 'src/pages/tenant-invite.astro',
-    url: '/tenant-invite',
-    callers: ['visitor'],
+    // A live seeded invitation (#722): a visitor gets the Sign in and Create
+    // an account buttons, a homeowner the Claim button. Only a live one says
+    // the board approved access, so a token the app no longer recognises
+    // fails the main-content check instead of scanning the broken link.
+    url: `/tenant-invite?token=${SEED.invitationToken}`,
+    callers: ['visitor', 'homeowner'],
     passes: ['flags'],
-    main: { selector: 'main p:not(.eyebrow)' },
+    main: { text: 'The board has approved tenant access for you' },
   },
   {
     file: 'src/pages/tenants.astro',

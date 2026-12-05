@@ -18,7 +18,7 @@ const UNIFORM_MESSAGE =
   'If the information matches our records, a code has been sent.';
 
 function fillRequestForm(address = '1 Test St', name = 'Jamie Homeowner') {
-  fireEvent.change(screen.getByLabelText('Property address'), {
+  fireEvent.change(screen.getByLabelText('Street address'), {
     target: { value: address },
   });
   fireEvent.change(screen.getByLabelText('Name as it appears on the deed'), {
@@ -48,7 +48,7 @@ describe('VerifyPropertyForm request submission', () => {
     expect(nameInput).toBeRequired();
     expect(nameInput).toHaveAttribute('autoComplete', 'name');
 
-    fireEvent.change(screen.getByLabelText('Property address'), {
+    fireEvent.change(screen.getByLabelText('Street address'), {
       target: { value: '1 Test St' },
     });
     // Name left blank — the browser would block native submission, but the
@@ -93,7 +93,9 @@ describe('VerifyPropertyForm request submission', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('Code')).toBeInTheDocument(),
     );
-    expect(screen.getByText(UNIFORM_MESSAGE)).toBeInTheDocument();
+    expect(
+      screen.getByText(UNIFORM_MESSAGE, { exact: false }),
+    ).toBeInTheDocument();
   });
 
   it('resets the Turnstile widget after a successful send', async () => {
@@ -253,7 +255,7 @@ describe('VerifyPropertyForm confirm flow', () => {
       screen
         .getByRole('list', { name: 'Steps' })
         .querySelector('[aria-current="step"]');
-    expect(currentStep()).toHaveTextContent('Your property');
+    expect(currentStep()).toHaveTextContent('Your lot');
     fillRequestForm();
     fireEvent.click(screen.getByRole('button', { name: /send code/i }));
     await screen.findByLabelText('Code');
@@ -261,6 +263,20 @@ describe('VerifyPropertyForm confirm flow', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Enter the 6-digit code' }),
     ).toBeInTheDocument();
+  });
+
+  it('says how long a code lasts, never where one went', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValueOnce(
+      jsonResponse({ ok: true, message: UNIFORM_MESSAGE }),
+    );
+    render(<VerifyPropertyForm />);
+    fillRequestForm();
+    fireEvent.click(screen.getByRole('button', { name: /send code/i }));
+    await screen.findByLabelText('Code');
+    expect(
+      screen.getByText(`${UNIFORM_MESSAGE} Codes expire after 10 minutes.`),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/sent to/i)).not.toBeInTheDocument();
   });
 
   it('sends the channel the visitor picked', async () => {
