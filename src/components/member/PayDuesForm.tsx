@@ -61,28 +61,34 @@ export default function PayDuesForm({ lotId, address, balanceCents }: Props) {
 
   return (
     <form
-      className="panel-card"
+      className="dashboard-card"
+      aria-labelledby={`pay-title-${lotId}`}
       onSubmit={(e) => {
         e.preventDefault();
         void pay();
       }}
     >
+      <h3 id={`pay-title-${lotId}`} className="dashboard-card__title">
+        Pay online
+      </h3>
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="field">
         <label htmlFor={`pay-amount-${lotId}`}>Amount</label>
         <input
           id={`pay-amount-${lotId}`}
           aria-label={`Amount to pay: ${address}`}
+          aria-describedby={`pay-hint-${lotId}`}
           inputMode="decimal"
           autoComplete="off"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
         />
+        <span id={`pay-hint-${lotId}`} className="field__hint">
+          A payment counts toward this lot’s balance. You enter your bank
+          account or card on the payment provider’s secure page, not on this
+          site.
+        </span>
       </div>
-      <p className="muted">
-        A payment counts toward this lot’s balance. You enter your bank account
-        or card on the payment provider’s secure page, not on this site.
-      </p>
       <button
         type="submit"
         className="btn"

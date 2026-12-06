@@ -102,6 +102,19 @@ async function render(
   });
 }
 
+/**
+ * The page with each ledger row's running balance read as one phrase. The
+ * balance is a table cell whose "Balance" label is its own element (#725),
+ * shown when the row stacks on a phone, so the label is joined back to its
+ * figure here: "Balance $450.00". A fixed string, never a pattern built to
+ * strip markup.
+ */
+function withBalanceLabelsJoined(html: string): string {
+  return html
+    .replaceAll('<span class="data-table__label">Balance</span>', 'Balance')
+    .replace(/\s+/g, ' ');
+}
+
 /** The response rather than the HTML, so a 404 can be asserted as a STATUS. */
 async function renderResponse(
   authContext: AuthContext | null,
@@ -255,7 +268,7 @@ describe('what a reader is shown', () => {
       // per Lot carrying a balance, a ledger and the compliance records, and
       // comparing only the first list would let the two readers disagree about
       // a balance and still pass.
-      const start = html.indexOf('<section class="lot-record">');
+      const start = html.indexOf('class="dashboard-page__lot-record"');
       expect(start).toBeGreaterThan(-1);
       const end = html.lastIndexOf('</section>');
       expect(end).toBeGreaterThan(start);
@@ -391,7 +404,7 @@ describe('the dues balance a homeowner reads', () => {
       ['Check 1041', 'Balance $125.00'],
     ]) {
       expect(html).toContain(description);
-      expect(html).toContain(running);
+      expect(withBalanceLabelsJoined(html)).toContain(running);
     }
     // The payment's own amount keeps its sign, so a credit on the page cannot
     // be read as another charge.
@@ -424,8 +437,12 @@ describe('the dues balance a homeowner reads', () => {
     ].map((text) => html.indexOf(`>${text}<`));
     expect(rows.every((at) => at >= 0)).toBe(true);
     expect([...rows].sort((a, b) => a - b)).toEqual(rows);
-    expect(html.match(/Balance \$500\.00/g)).toHaveLength(2);
-    expect(html.match(/Balance \$50\.00/g)).toHaveLength(2);
+    expect(
+      withBalanceLabelsJoined(html).match(/Balance \$500\.00/g),
+    ).toHaveLength(2);
+    expect(
+      withBalanceLabelsJoined(html).match(/Balance \$50\.00/g),
+    ).toHaveLength(2);
     expect(html).toContain('$50.00 owed');
   });
 
@@ -461,8 +478,8 @@ describe('the dues balance a homeowner reads', () => {
     // Both running figures: the brought-forward line, then the itemized entry
     // carrying the balance AFTER it. Asserting only the first would pass on a
     // page that restarted the running total at each row.
-    expect(html).toContain('Balance $450.00');
-    expect(html).toContain('Balance $575.00');
+    expect(withBalanceLabelsJoined(html)).toContain('Balance $450.00');
+    expect(withBalanceLabelsJoined(html)).toContain('Balance $575.00');
   });
 
   it('shows the opening balance alone when every entry predates the reader', async () => {
@@ -499,8 +516,8 @@ describe('the dues balance a homeowner reads', () => {
     // `fetchMemberDuesLedger` DOES return a ledger for this Lot (the openings
     // statement groups a row that sums to 0), but there is no opening line to
     // draw and no entry of the reader's own yet. Branching on `ledger === null`
-    // alone renders an empty <ul class="record-list">, which has a border and
-    // no padding — a hairline box where a sentence belongs.
+    // alone renders an empty ledger table, a header row with nothing under
+    // it where a sentence belongs.
     //
     // "Nothing has been posted to this lot's account" would also be false
     // here: things were posted, they just cancel and predate this reader.
@@ -515,7 +532,7 @@ describe('the dues balance a homeowner reads', () => {
     );
     expect(html).not.toContain('Seller quarter');
     // The box with nothing in it.
-    expect(html).not.toContain('<ul class="record-list"></ul>');
+    expect(html).not.toContain('<tbody></tbody>');
   });
 
   it('does not call the balance current when a charge is dated ahead', async () => {
@@ -569,6 +586,44 @@ describe('the dues balance a homeowner reads', () => {
     // Not summed into one: $575.00 is what a merged page would print.
     expect(html).not.toContain('$575.00');
     expect(html).toContain('What the association records for your lots');
+  });
+
+  it('links a reader holding two lots to each lot’s section, and shows every lot at once', async () => {
+    // #725: the artboard's lot tabs are anchor links here, so no lot is
+    // hidden behind a choice and nothing needs JavaScript.
+    await seedLotAuthority('person-1', 'lot-a', { startDay: '2026-01-01' });
+    await seedLotAuthority('person-1', 'lot-b', { startDay: '2026-01-01' });
+
+    const html = await render(caller());
+    const lots = html.match(/<nav aria-label="Your lots"[\s\S]*?<\/nav>/)?.[0];
+    expect(lots).toBeDefined();
+    for (const [id, address] of [
+      ['lot-a', '1 Ashebrook Lane'],
+      ['lot-b', '2 Ashebrook Lane'],
+    ]) {
+      expect(lots).toContain(`href="#lot-${id}"`);
+      expect(lots).toContain(address);
+      expect(html).toContain(`id="lot-${id}"`);
+    }
+  });
+
+  it('gives a reader holding one lot no lot links', async () => {
+    await seedLotAuthority('person-1', 'lot-a', { startDay: '2026-01-01' });
+
+    const html = await render(caller());
+    expect(html).toContain('1 Ashebrook Lane');
+    expect(html).not.toContain('aria-label="Your lots"');
+  });
+
+  it('opens the Member dashboard with Lot records marked as the current page', async () => {
+    await seedLotAuthority('person-1', 'lot-a', { startDay: '2026-01-01' });
+
+    const html = await render(caller());
+    const sidebar = html.match(
+      /<nav aria-label="Your account"[\s\S]*?<\/nav>/,
+    )?.[0];
+    expect(sidebar).toBeDefined();
+    expect(sidebar).toMatch(/<a href="\/lot-records"[^>]*aria-current="page"/);
   });
 
   it('shows a former owner no balance, not a zero one', async () => {

@@ -536,6 +536,197 @@ td.data-table__actions {
   padding: 8px 12px;
 }
 
+/* A row header (`<th scope="row">`) reads as the row's title, not as a
+   column heading. */
+.data-table :where(tbody th) {
+  padding: 14px 18px;
+  border-top: 1px solid var(--color-border);
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* A cell's main line and the quieter line under it. */
+.data-table__primary {
+  display: block;
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.data-table__secondary {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.data-table__number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table__credit {
+  color: var(--color-primary);
+}
+
+/* A row's buttons, wrapping onto a second line rather than overflowing. */
+.data-table__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.data-table__note {
+  max-width: 32ch;
+  margin: 0;
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+}
+
+/* A cell's column name, written into the cell for the stacked rows below.
+   The column heading says it on a wide screen, so it is hidden there. */
+.data-table__label {
+  display: none;
+}
+
+/* Stacked rows (#725, phone Lot records): on a phone each row becomes a
+   card, its identifying cell (`data-table__title`, a description or a name,
+   never the date) the title, every other cell a label–value pair, and the
+   row's actions last. */
+@media (max-width: 639px) {
+  .data-table--stack,
+  .data-table--stack tbody {
+    display: block;
+  }
+
+  .data-table--stack thead {
+    display: none;
+  }
+
+  .data-table--stack tr {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .data-table--stack tr + tr {
+    margin-top: 8px;
+  }
+
+  .data-table--stack :is(th, td) {
+    display: block;
+    padding: 0;
+    border-top: 0;
+    text-align: left;
+  }
+
+  .data-table--stack .data-table__title {
+    order: -1;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .data-table--stack td:not(.data-table__actions) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  .data-table--stack .data-table__label {
+    display: inline;
+    color: var(--color-text-muted);
+  }
+
+  .data-table--stack .data-table__actions {
+    order: 1;
+    padding: 6px 0 0;
+    white-space: normal;
+  }
+
+  .data-table--stack td:empty {
+    display: none;
+  }
+
+  .data-table--stack .data-table__buttons {
+    justify-content: flex-start;
+  }
+
+  .data-table--stack .data-table__note {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Stat card ---------- */
+/* One figure the reader came for, on a soft fill (#725, the LotRecords
+   artboard's stat row), green by default. `--owed` turns a balance owed
+   amber; the words say it too. */
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 28px;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.stat-card--owed {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.stat-card__label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.stat-card__value {
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.stat-card__note {
+  margin: 0;
+  font-size: 15px;
+}
+
+.stat-card a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+@media (max-width: 639px) {
+  .stat-card {
+    padding: 22px;
+  }
+
+  .stat-card__value {
+    font-size: 36px;
+  }
+}
+
 /* ---------- Alerts ---------- */
 /* Alert: role="status" by default, role="alert" for a failure. */
 .alert {

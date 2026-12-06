@@ -78,8 +78,8 @@ export const ROUTES: PageRoute[] = [
     url: '/account',
     callers: ['homeowner'],
     passes: ['default'],
-    // The sign-in methods list is the page's content.
-    main: { selector: 'main form, main ul' },
+    // The sign-in methods table, rendered on the server (#725).
+    main: { selector: 'main table' },
   },
   {
     file: 'src/pages/admin/index.astro',
@@ -124,7 +124,8 @@ export const ROUTES: PageRoute[] = [
     url: '/dues',
     callers: ['visitor'],
     passes: BOTH,
-    main: { selector: 'main p:not(.eyebrow)' },
+    // The resident-mode notice, or the annual assessment in official mode.
+    main: { selector: 'main .dashboard-page__lead, main .stat-card' },
   },
   {
     file: 'src/pages/elections.astro',
@@ -221,7 +222,8 @@ export const ROUTES: PageRoute[] = [
     url: '/tenants',
     callers: ['homeowner'],
     passes: ['flags'],
-    main: { selector: 'main form' },
+    // The seeded Tenancy on the homeowner's own Lot (#725).
+    main: { text: SEED.ownTenancy.name },
   },
   {
     file: 'src/pages/verify-property.astro',

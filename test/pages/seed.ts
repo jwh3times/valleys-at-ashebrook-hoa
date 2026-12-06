@@ -413,6 +413,33 @@ export function seedSql(
         expires_at: Date.parse('2099-01-01T00:00:00Z'),
         created_at: AT,
       }),
+      // The homeowner's own Lot (#725): a Tenancy nobody has claimed, and an
+      // open request, so `/tenants` is scanned with every row action.
+      ...person(SEED.ownTenancy.personId, SEED.ownTenancy.name),
+      insert('tenancies', {
+        id: SEED.ownTenancy.tenancyId,
+        tenant_person_id: SEED.ownTenancy.personId,
+        lot_id: SEED.lotId,
+        basis_ownership_id: `${homeowner.personId}-own`,
+        start_day: '2026-01-01',
+        scheduled_end_day: '2099-01-01',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('tenancy_requests', {
+        id: SEED.ownRequest.id,
+        lot_id: SEED.lotId,
+        requested_by_account_id: homeowner.accountId,
+        requested_by_person_id: homeowner.personId,
+        basis_ownership_id: `${homeowner.personId}-own`,
+        kind: 'new',
+        tenant_name: SEED.ownRequest.tenantName,
+        channel: 'email',
+        contact_value: SEED.ownRequest.email,
+        contact_normalized: SEED.ownRequest.email,
+        scheduled_end_day: '2099-01-01',
+        created_at: AT,
+      }),
     );
   }
 

@@ -37,14 +37,14 @@ export default function TenancyActions(props: Props) {
   }
 
   return (
-    <div>
-      <div className="row-actions">
+    <div className="tenancy-actions">
+      <div className="data-table__buttons">
         {props.kind === 'tenancy' ? (
           <>
             {props.renew && (
               <button
                 type="button"
-                className="row-link"
+                className="btn btn--small btn--secondary"
                 aria-label={`Renew tenancy: ${subject}`}
                 disabled={busy}
                 onClick={() => setRenewing(true)}
@@ -55,7 +55,7 @@ export default function TenancyActions(props: Props) {
             {props.reinvite && (
               <button
                 type="button"
-                className="row-link"
+                className="btn btn--small btn--secondary"
                 aria-label={`Re-invite tenant: ${subject}`}
                 disabled={busy}
                 onClick={() =>
@@ -70,7 +70,7 @@ export default function TenancyActions(props: Props) {
             )}
             <button
               type="button"
-              className="row-link row-link--danger"
+              className="btn btn--small btn--danger"
               aria-label={`End tenancy: ${subject}`}
               disabled={busy}
               onClick={() => end(props.tenancyId)}
@@ -81,7 +81,7 @@ export default function TenancyActions(props: Props) {
         ) : (
           <button
             type="button"
-            className="row-link"
+            className="btn btn--small btn--secondary"
             aria-label={`Withdraw tenancy request: ${subject}`}
             disabled={busy}
             onClick={() =>
@@ -97,6 +97,7 @@ export default function TenancyActions(props: Props) {
       </div>
       {props.kind === 'tenancy' && props.renew && renewing && (
         <form
+          className="tenancy-actions__renew"
           onSubmit={(e) => {
             e.preventDefault();
             void run(
@@ -109,9 +110,12 @@ export default function TenancyActions(props: Props) {
             );
           }}
         >
-          <label>
-            Renew until
+          <div className="field">
+            <label htmlFor={`renew-until-${props.tenancyId}`}>
+              Renew until
+            </label>
             <input
+              id={`renew-until-${props.tenancyId}`}
               type="date"
               required
               min={props.renew.minEndDay}
@@ -119,8 +123,13 @@ export default function TenancyActions(props: Props) {
               value={renewUntil}
               onChange={(e) => setRenewUntil(e.target.value)}
             />
-          </label>
-          <button type="submit" disabled={busy}>
+          </div>
+          <button
+            type="submit"
+            className="btn btn--small"
+            aria-label={`Ask to renew: ${subject}`}
+            disabled={busy}
+          >
             Ask to renew
           </button>
         </form>

@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import DashboardLayout from '../layouts/DashboardLayout.astro';
 import ProxyManager from '../components/member/ProxyManager.tsx';
 import { env } from 'cloudflare:workers';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
@@ -40,28 +40,22 @@ const [lots, occasions] = verified
   : [[], []];
 ---
 
-<BaseLayout
+<DashboardLayout
   title="Proxies"
   description="Grant or revoke a proxy for an upcoming association meeting or election."
+  page="/proxies"
 >
-  <div class="page-section">
-    <p class="eyebrow">Members</p>
-    <h1 class="page-title" style="margin-bottom: 36px;">
-      Proxies
-    </h1>
-
-    {!ctx ? (
-      <p class="page-lead">
-        Sign in to grant or review proxies for your lot.{' '}
-        <a href="/login">Sign in</a> or <a href="/register">register</a>.
-      </p>
-    ) : !verified ? (
-      <p class="page-lead">
-        Verify your property to grant a proxy.{' '}
-        <a href="/verify-property">Verify your property</a>.
-      </p>
-    ) : (
-      <ProxyManager client:load lots={lots} occasions={occasions} />
-    )}
-  </div>
-</BaseLayout>
+  {!ctx ? (
+    <p class="dashboard-page__lead">
+      Sign in to grant or review proxies for your lot.{' '}
+      <a href="/login">Sign in</a> or <a href="/register">register</a>.
+    </p>
+  ) : !verified ? (
+    <p class="dashboard-page__lead">
+      Verify your property to grant a proxy.{' '}
+      <a href="/verify-property">Verify your property</a>.
+    </p>
+  ) : (
+    <ProxyManager client:load lots={lots} occasions={occasions} />
+  )}
+</DashboardLayout>

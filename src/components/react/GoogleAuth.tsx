@@ -50,12 +50,6 @@ export function googleLinkError(code: string): string {
   }
 }
 
-/** The `?error=` Better Auth appended to this page's URL, if any. */
-export function readErrorParam(): string {
-  if (typeof window === 'undefined') return '';
-  return new URLSearchParams(window.location.search).get('error') ?? '';
-}
-
 export function GoogleSignInButton({ label }: { label: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -108,16 +102,22 @@ export function SignInMethods({
   googleEnabled,
   email,
   methods: initialMethods,
+  errorCode = '',
 }: {
   googleEnabled: boolean;
   email: string;
   methods: SignInMethod[];
+  /**
+   * The `error` a failed Google connect sends back (`/account?error=<code>`),
+   * read by the page on the server so the island renders the same there and
+   * in the browser (#725).
+   */
+  errorCode?: string;
 }) {
   const [methods, setMethods] = useState(initialMethods);
-  const [msg, setMsg] = useState(() => {
-    const code = readErrorParam();
-    return code ? googleLinkError(code) : '';
-  });
+  const [msg, setMsg] = useState(() =>
+    errorCode ? googleLinkError(errorCode) : '',
+  );
   const [busy, setBusy] = useState(false);
 
   const google = methods.find((m) => m.providerId === 'google');
@@ -186,37 +186,84 @@ export function SignInMethods({
   }
 
   return (
-    <div className="form-stack">
-      <ul>
-        <li>Email and password: {hasPassword ? 'set up' : 'not set up'}</li>
-        <li>Google: {google ? 'connected' : 'not connected'}</li>
-      </ul>
-      {!hasPassword && (
-        <p>
-          <button type="button" onClick={sendPasswordLink} disabled={busy}>
-            Email me a link to set a password
-          </button>
-        </p>
-      )}
-      {google ? (
-        hasPassword ? (
-          <button type="button" onClick={disconnect} disabled={busy}>
-            Disconnect Google
-          </button>
-        ) : (
-          <p>
-            Google is your only way to sign in. Set a password before you
-            disconnect it.
-          </p>
-        )
-      ) : (
-        googleEnabled && (
-          <button type="button" onClick={connect} disabled={busy}>
-            Connect Google
-          </button>
-        )
-      )}
+    <section className="dashboard-card" aria-labelledby="sign-in-methods">
+      <h2 id="sign-in-methods" className="dashboard-card__title">
+        Sign-in methods
+      </h2>
       {msg && <p role="status">{msg}</p>}
-    </div>
+      <table className="data-table data-table--stack">
+        <thead>
+          <tr>
+            <th scope="col">Method</th>
+            <th scope="col">Status</th>
+            <th scope="col">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" className="data-table__title">
+              Email and password
+            </th>
+            <td>
+              <span className="data-table__label">Status</span>{' '}
+              {hasPassword ? 'Set up' : 'Not set up'}
+            </td>
+            <td className="data-table__actions">
+              {!hasPassword && (
+                <button
+                  type="button"
+                  className="btn btn--small btn--secondary"
+                  onClick={sendPasswordLink}
+                  disabled={busy}
+                >
+                  Email me a link to set a password
+                </button>
+              )}
+            </td>
+          </tr>
+          <tr>
+            <th scope="row" className="data-table__title">
+              Google
+            </th>
+            <td>
+              <span className="data-table__label">Status</span>{' '}
+              {google ? 'Connected' : 'Not connected'}
+            </td>
+            <td className="data-table__actions">
+              {google ? (
+                hasPassword ? (
+                  <button
+                    type="button"
+                    className="btn btn--small btn--secondary"
+                    onClick={disconnect}
+                    disabled={busy}
+                  >
+                    Disconnect Google
+                  </button>
+                ) : (
+                  <p className="data-table__note">
+                    Google is your only way to sign in. Set a password before
+                    you disconnect it.
+                  </p>
+                )
+              ) : (
+                googleEnabled && (
+                  <button
+                    type="button"
+                    className="btn btn--small btn--secondary"
+                    onClick={connect}
+                    disabled={busy}
+                  >
+                    Connect Google
+                  </button>
+                )
+              )}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
   );
 }

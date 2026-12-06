@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import DashboardLayout from '../layouts/DashboardLayout.astro';
 import { env } from 'cloudflare:workers';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 import { associationDateIso, formatDate } from '../lib/format';
@@ -211,8 +211,8 @@ const lots = lotIds.map((lotId) => {
      * ledger". A Lot whose pre-period entries cancel exactly produces a
      * ledger (the openings statement groups a row that sums to zero) with no
      * opening line to draw and no entry of the reader's own, and a template
-     * branching on `ledger === null` renders `<ul class="record-list">` with
-     * nothing in it — a bordered, unpadded hairline where a sentence belongs.
+     * branching on `ledger === null` renders the ledger table's header with
+     * no rows under it, where a sentence belongs.
      * That is the state a buyer lands in when the seller settled everything
      * at closing, so the empty case is decided here, once, from the lines.
      */
@@ -253,100 +253,126 @@ const plural = lots.length > 1;
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 
-<BaseLayout
+<DashboardLayout
   title="Lot records"
   description="Records the association keeps for your lot."
+  page="/lot-records"
 >
-  <div class="page-section">
-    <p class="eyebrow">Members</p>
-    <h1 class="page-title" style="margin-bottom: 36px;">
-      Lot records
-    </h1>
+  {!ctx ? (
+    <p class="dashboard-page__lead">
+      Sign in to see the records kept for your lot. <a href="/login">Sign in</a>{' '}
+      or <a href="/register">register</a>.
+    </p>
+  ) : !member ? (
+    <p class="dashboard-page__lead">
+      Verify your property to see the records kept for your lot.{' '}
+      <a href="/verify-property">Verify your property</a>.
+    </p>
+  ) : !scopable ? (
+    <p class="dashboard-page__lead">
+      Your lot&rsquo;s records are not available through this account yet.
+      Please contact the board.
+    </p>
+  ) : lots.length === 0 ? (
+    /* Not a fallback for "nothing happened yet": the LOTS come from the
+       roster, so an empty list means this reader holds none today. A page
+       that printed its per-lot lead and then no sections would read as
+       broken, and the one honest thing to say is that there is nothing —
+       the same sentence a reader with a lot and no records gets, since
+       neither is told anything about the other case. */
+    <p class="dashboard-page__lead">
+      There is nothing recorded for your lot. If you have recently bought a home
+      here, or believe this is wrong, please contact the board.
+    </p>
+  ) : (
+    <>
+      <p class="dashboard-page__lead">
+        What the association records for {plural ? 'your lots' : 'your lot'} —
+        the dues balance and any compliance records. Everyone who holds{' '}
+        {plural ? 'a lot' : 'the lot'} sees the same records, and they cover the
+        period you have held it. For anything earlier, or anything you believe
+        is wrong, contact the board.
+      </p>
 
-    {!ctx ? (
-      <p class="page-lead">
-        Sign in to see the records kept for your lot.{' '}
-        <a href="/login">Sign in</a> or <a href="/register">register</a>.
-      </p>
-    ) : !member ? (
-      <p class="page-lead">
-        Verify your property to see the records kept for your lot.{' '}
-        <a href="/verify-property">Verify your property</a>.
-      </p>
-    ) : !scopable ? (
-      <p class="page-lead">
-        Your lot&rsquo;s records are not available through this account yet.
-        Please contact the board.
-      </p>
-    ) : lots.length === 0 ? (
-      /* Not a fallback for "nothing happened yet": the LOTS come from the
-         roster, so an empty list means this reader holds none today. A page
-         that printed its per-lot lead and then no sections would read as
-         broken, and the one honest thing to say is that there is nothing —
-         the same sentence a reader with a lot and no records gets, since
-         neither is told anything about the other case. */
-      <p class="page-lead">
-        There is nothing recorded for your lot. If you have recently bought a
-        home here, or believe this is wrong, please contact the board.
-      </p>
-    ) : (
-      <>
-        <p class="page-lead">
-          What the association records for {plural ? 'your lots' : 'your lot'} —
-          the dues balance and any compliance records. Everyone who holds{' '}
-          {plural ? 'a lot' : 'the lot'} sees the same records, and they cover
-          the period you have held it. For anything earlier, or anything you
-          believe is wrong, contact the board.
-        </p>
+      {/* The artboard's lot tabs, as links to each lot's section (#725):
+          every lot still renders, so no record hides behind a choice and
+          nothing needs JavaScript. */}
+      {plural && (
+        <nav aria-label="Your lots" class="dashboard-page__lots">
+          {lots.map((lot) => (
+            <a href={`#lot-${lot.lotId}`} class="dashboard-page__lot">
+              {lot.address}
+            </a>
+          ))}
+        </nav>
+      )}
 
-        {lots.map((lot) => (
-          <section class="lot-record">
-            <h2 class="lot-record__address">{lot.address}</h2>
+      {lots.map((lot) => (
+        <section
+          id={`lot-${lot.lotId}`}
+          class="dashboard-page__lot-record"
+          aria-labelledby={`lot-${lot.lotId}-address`}
+        >
+          <h2
+            id={`lot-${lot.lotId}-address`}
+            class="dashboard-page__lot-address"
+          >
+            {lot.address}
+          </h2>
 
-            <h3 class="lot-record__heading">Dues</h3>
-            <p class="lot-record__balance">
-              {describeBalance(lot.balanceCents)}
-            </p>
-            <p class="muted lot-record__asof">
-              Read on {formatDate(today)}
-              {lot.hasFutureEntry
-                ? ', and it includes entries dated ahead of today'
-                : ''}
-              .{' '}
-              {payable ? (
-                <>
-                  Pay online below, or see{' '}
-                  <a href="/dues">Dues &amp; Assessments</a> for other ways to
-                  pay.
-                </>
-              ) : (
-                <>
-                  Payments are recorded by the board — see{' '}
-                  <a href="/dues">Dues &amp; Assessments</a> for how to pay.
-                </>
-              )}
-            </p>
-            {lot.inFlight.length > 0 && (
-              <Alert tone="info">
-                <p>
-                  {lot.inFlight.length === 1
-                    ? 'A payment is already on its way. You do not need to pay again for it.'
-                    : 'Payments are already on their way. You do not need to pay again for them.'}
-                </p>
-                <ul>
-                  {lot.inFlight.map((payment) => (
-                    <li>
-                      <a href={`/lot-records/payments/${payment.id}`}>
-                        {formatCents(payment.amountCents)}, started{' '}
-                        {startedOn(payment)}
-                      </a>{' '}
-                      &middot;{' '}
-                      {paymentStatusLabel(payment.status, payment.ledgerState)}
-                    </li>
-                  ))}
-                </ul>
-              </Alert>
-            )}
+          {lot.inFlight.length > 0 && (
+            <Alert tone="info">
+              <p>
+                {lot.inFlight.length === 1
+                  ? 'A payment is already on its way. You do not need to pay again for it.'
+                  : 'Payments are already on their way. You do not need to pay again for them.'}
+              </p>
+              <ul>
+                {lot.inFlight.map((payment) => (
+                  <li>
+                    <a href={`/lot-records/payments/${payment.id}`}>
+                      {formatCents(payment.amountCents)}, started{' '}
+                      {startedOn(payment)}
+                    </a>{' '}
+                    &middot;{' '}
+                    {paymentStatusLabel(payment.status, payment.ledgerState)}
+                  </li>
+                ))}
+              </ul>
+            </Alert>
+          )}
+
+          <div class="dashboard-page__stats">
+            <section
+              class={
+                lot.balanceCents > 0 ? 'stat-card stat-card--owed' : 'stat-card'
+              }
+              aria-label={`Dues balance: ${lot.address}`}
+            >
+              <span class="stat-card__label">Dues balance</span>
+              <span class="stat-card__value">
+                {describeBalance(lot.balanceCents)}
+              </span>
+              <p class="stat-card__note">
+                Read on {formatDate(today)}
+                {lot.hasFutureEntry
+                  ? ', and it includes entries dated ahead of today'
+                  : ''}
+                .{' '}
+                {payable ? (
+                  <>
+                    Pay online, or see{' '}
+                    <a href="/dues">Dues &amp; Assessments</a> for other ways to
+                    pay.
+                  </>
+                ) : (
+                  <>
+                    Payments are recorded by the board — see{' '}
+                    <a href="/dues">Dues &amp; Assessments</a> for how to pay.
+                  </>
+                )}
+              </p>
+            </section>
             {payable && (
               <PayDuesForm
                 client:load
@@ -355,103 +381,176 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
                 balanceCents={lot.balanceCents}
               />
             )}
+          </div>
 
+          <section
+            class="dashboard-card"
+            aria-labelledby={`lot-${lot.lotId}-history`}
+          >
+            <div class="dashboard-card__head">
+              <h3 id={`lot-${lot.lotId}-history`} class="dashboard-card__title">
+                Account history
+              </h3>
+            </div>
             {lot.lines.length === 0 ? (
-              <p>
+              <p class="dashboard-card__text">
                 {lot.everPosted
                   ? 'Nothing has been posted during the period you have held this lot.'
                   : 'Nothing has been posted to this lot’s account.'}
               </p>
             ) : (
-              <ul class="record-list">
-                {lot.lines.map((line) => (
-                  <li class="record-list__item record-list__item--ledger">
-                    <div>
-                      <p class="record-list__title">
+              <table class="data-table data-table--stack">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Description</th>
+                    <th scope="col" class="data-table__number">
+                      Amount
+                    </th>
+                    <th scope="col" class="data-table__number">
+                      Balance
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lot.lines.map((line) => (
+                    <tr>
+                      <td>
+                        <span class="data-table__label">Date</span>{' '}
                         {line.entry === null
-                          ? 'Balance brought forward'
-                          : line.entry.description}
-                      </p>
-                      <p class="record-list__meta">
+                          ? '—'
+                          : formatDate(line.entry.effectiveDay)}
+                      </td>
+                      <th scope="row" class="data-table__title">
+                        <span class="data-table__primary">
+                          {line.entry === null
+                            ? 'Balance brought forward'
+                            : line.entry.description}
+                        </span>
+                        <span class="data-table__secondary">
+                          {line.entry === null
+                            ? 'Everything recorded before the period you have held this lot'
+                            : describeEntry(line.entry)}
+                        </span>
+                      </th>
+                      <td
+                        class={
+                          line.entry !== null && line.entry.amountCents < 0
+                            ? 'data-table__number data-table__credit'
+                            : 'data-table__number'
+                        }
+                      >
+                        <span class="data-table__label">Amount</span>{' '}
                         {line.entry === null
-                          ? 'Everything recorded before the period you have held this lot'
-                          : formatDate(line.entry.effectiveDay) +
-                            ' · ' +
-                            describeEntry(line.entry)}
-                      </p>
-                    </div>
-                    <p class="record-list__amount">
-                      {line.entry === null
-                        ? ''
-                        : formatCents(line.entry.amountCents)}
-                      <span class="record-list__running">
-                        Balance {formatCents(line.runningCents)}
-                      </span>
-                    </p>
-                  </li>
-                ))}
-              </ul>
+                          ? '—'
+                          : formatCents(line.entry.amountCents)}
+                      </td>
+                      <td class="data-table__number">
+                        <span class="data-table__label">Balance</span>{' '}
+                        {formatCents(line.runningCents)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
+          </section>
 
+          <div class="dashboard-page__pair">
             {paymentsShown && (lot.payments.length > 0 || payable) && (
-              <>
-                <h3 class="lot-record__heading">Online payments</h3>
+              <section
+                class="dashboard-card"
+                aria-labelledby={`lot-${lot.lotId}-payments`}
+              >
+                <h3
+                  id={`lot-${lot.lotId}-payments`}
+                  class="dashboard-card__title"
+                >
+                  Online payments
+                </h3>
                 {lot.payments.length === 0 ? (
-                  <p>No online payments yet.</p>
+                  <p class="dashboard-card__text">No online payments yet.</p>
                 ) : (
-                  <ul class="record-list">
+                  <ul class="dashboard-card__items">
                     {lot.payments.map((payment) => (
-                      <li class="record-list__item record-list__item--ledger">
-                        <div>
-                          <p class="record-list__title">
-                            <a href={`/lot-records/payments/${payment.id}`}>
+                      <li>
+                        <a
+                          href={`/lot-records/payments/${payment.id}`}
+                          class="dashboard-item dashboard-item--link"
+                        >
+                          <span class="dashboard-item__body">
+                            <span class="dashboard-item__title">
+                              <span
+                                class={
+                                  paymentInFlight(payment.status)
+                                    ? 'dashboard-item__dot dashboard-item__dot--live'
+                                    : 'dashboard-item__dot'
+                                }
+                                aria-hidden="true"
+                              />
                               {paymentStatusLabel(
                                 payment.status,
                                 payment.ledgerState,
                               )}
-                            </a>
-                          </p>
-                          <p class="record-list__meta">
-                            Started {startedOn(payment)}
-                            {' · Reference ' + paymentReference(payment.id)}
-                          </p>
-                        </div>
-                        <p class="record-list__amount">
-                          {formatCents(payment.amountCents)}
-                        </p>
+                            </span>
+                            <span class="dashboard-item__meta">
+                              Started {startedOn(payment)}
+                              {' · Reference ' + paymentReference(payment.id)}
+                            </span>
+                          </span>
+                          <span class="dashboard-item__amount">
+                            {formatCents(payment.amountCents)}
+                          </span>
+                        </a>
                       </li>
                     ))}
                   </ul>
                 )}
-              </>
+              </section>
             )}
 
-            <h3 class="lot-record__heading">Compliance records</h3>
-            {lot.violations.length === 0 ? (
-              /* Scoped to the section. "There is nothing recorded for this
-                 lot" sits directly under a balance and a ledger and reads as
-                 contradicting them, and it is all but the sentence the
-                 hold-no-Lot state uses. */
-              <p>No compliance records for this lot.</p>
-            ) : (
-              <ul class="record-list">
-                {lot.violations.map((record) => (
-                  <li class="record-list__item">
-                    <p class="record-list__title">
-                      {LOT_VIOLATION_CATEGORY_LABELS[record.category]}
-                    </p>
-                    <p class="record-list__meta">
-                      {formatDate(record.effectiveDay)} &middot;{' '}
-                      {LOT_VIOLATION_STATUS_LABELS[record.status]}
-                    </p>
-                    <p>{record.summary}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
-      </>
-    )}
-  </div>
-</BaseLayout>
+            <section
+              class="dashboard-card"
+              aria-labelledby={`lot-${lot.lotId}-compliance`}
+            >
+              <h3
+                id={`lot-${lot.lotId}-compliance`}
+                class="dashboard-card__title"
+              >
+                Compliance records
+              </h3>
+              {lot.violations.length === 0 ? (
+                /* Scoped to the section. "There is nothing recorded for this
+                   lot" sits directly under a balance and a ledger and reads as
+                   contradicting them, and it is all but the sentence the
+                   hold-no-Lot state uses. */
+                <p class="dashboard-card__empty">
+                  No compliance records for this lot.
+                </p>
+              ) : (
+                <ul class="dashboard-card__items">
+                  {lot.violations.map((record) => (
+                    <li class="dashboard-item">
+                      <span class="dashboard-item__body">
+                        <span class="dashboard-item__title">
+                          {LOT_VIOLATION_CATEGORY_LABELS[record.category]}
+                        </span>
+                        <span class="dashboard-item__meta">
+                          {formatDate(record.effectiveDay)} &middot;{' '}
+                          {LOT_VIOLATION_STATUS_LABELS[record.status]}
+                        </span>
+                        <span class="dashboard-item__text">
+                          {record.summary}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </section>
+      ))}
+    </>
+  )}
+</DashboardLayout>

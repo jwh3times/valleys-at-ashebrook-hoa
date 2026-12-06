@@ -105,4 +105,17 @@ describe('/proxies', () => {
     expect(html).toContain('1 Oak St');
     expect(html).toContain('Distant Annual Meeting');
   });
+
+  it('opens the Member dashboard with Proxies marked as the current page', async () => {
+    const container = await makeContainer();
+    const html = await container.renderToString(ProxiesPage, {
+      request: new Request('http://localhost/proxies'),
+      locals: localsWith(true, callerContext('u1', 'homeowner', ['p1'])),
+    });
+    const sidebar = html.match(
+      /<nav aria-label="Your account"[\s\S]*?<\/nav>/,
+    )?.[0];
+    expect(sidebar).toBeDefined();
+    expect(sidebar).toMatch(/<a href="\/proxies"[^>]*aria-current="page"/);
+  });
 });

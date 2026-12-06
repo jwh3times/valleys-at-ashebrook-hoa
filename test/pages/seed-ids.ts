@@ -41,11 +41,9 @@ export const SEED = {
   /**
    * Seeded in the flags-on pass only: a renter on a second Lot, and a live
    * invitation for them to claim, so `/tenant-invite` is scanned with its
-   * buttons rather than as a broken link (#722). The Lot is not the seeded
-   * homeowner's, so `/tenants` still renders without a Tenancy row until the
-   * Member dashboard slice (#725) restyles those rows. The token is
-   * invitation shaped (43 base64url characters) and opens nothing outside the
-   * harness; the runner hashes it with each run's own secret.
+   * buttons rather than as a broken link (#722). The token is invitation
+   * shaped (43 base64url characters) and opens nothing outside the harness;
+   * the runner hashes it with each run's own secret.
    */
   rentedLot: {
     lotId: 'pages-lot-2',
@@ -60,4 +58,21 @@ export const SEED = {
   },
   tenancyId: 'pages-tenancy-1',
   invitationToken: 'pages-harness-tenancy-invitation-token-0001',
+
+  /**
+   * Seeded in the flags-on pass only, on the homeowner's own Lot (#725), so
+   * `/tenants` is scanned with its rows: a Tenancy not yet claimed, which
+   * shows Renew, Re-invite and End, and an open request, which shows
+   * Withdraw.
+   */
+  ownTenancy: {
+    tenancyId: 'pages-tenancy-own',
+    personId: 'pages-person-renter-own',
+    name: 'Quinn Mockridge',
+  },
+  ownRequest: {
+    id: 'pages-tenancy-request-own',
+    tenantName: 'Sasha Sampleton',
+    email: 'applicant@pages.example.test',
+  },
 } as const;

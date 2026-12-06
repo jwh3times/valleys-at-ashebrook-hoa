@@ -1989,3 +1989,432 @@
     font-size: 28px;
   }
 }
+
+/* =========================================================================
+   Member dashboard (#725): lot records, account, dues, proxies and tenants,
+   as the LotRecords artboard draws them. A "Your account" sidebar beside the
+   page on a wide screen; then the eyebrow and title, and the page's blocks:
+   a stat row (`stat-card`), cards (`dashboard-card`) holding data tables,
+   form controls and alerts. On a narrower screen the sidebar becomes a row
+   of chips above the title, wrapping rather than scrolling sideways, and on
+   a phone every `data-table--stack` stacks its rows (components.css).
+   ========================================================================= */
+.dashboard-page {
+  display: grid;
+  gap: 32px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 40px 32px 96px;
+}
+
+.dashboard-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.dashboard-page__head {
+  min-width: 0;
+}
+
+/* ---------- The sidebar ---------- */
+.dashboard-page__nav {
+  min-width: 0;
+}
+
+.dashboard-page__nav-title {
+  margin: 0 0 8px;
+  padding: 0 12px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dashboard-page__nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-page__nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  color: var(--color-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.dashboard-page__nav-link:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+}
+
+.dashboard-page__nav-link[aria-current='page'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.dashboard-page__nav-icon {
+  flex: none;
+}
+
+/* ---------- The page heading and lead ---------- */
+.dashboard-page__eyebrow {
+  margin: 0 0 6px;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.dashboard-page__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.dashboard-page__lead {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 17px;
+}
+
+/* A link inside a sentence is underlined, never told apart by colour
+   alone (WCAG 1.4.1). */
+.dashboard-page__lead a,
+.dashboard-card__text a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* ---------- Lot records: one section per lot ---------- */
+.dashboard-page__lots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dashboard-page__lot {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dashboard-page__lot:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.dashboard-page__lot-record {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 24px;
+}
+
+.dashboard-page__lot-record + .dashboard-page__lot-record {
+  margin-top: 16px;
+  padding-top: 32px;
+  border-top: 1px solid var(--color-border);
+}
+
+.dashboard-page__lot-address {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* The stat row, and two cards side by side; each falls to one column. */
+.dashboard-page__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.dashboard-page__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* ---------- Cards ---------- */
+.dashboard-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+/* A wide table scrolls inside its card between the phone and the desktop
+   widths, never the page. */
+.dashboard-card:has(> .data-table) {
+  overflow-x: auto;
+}
+
+.dashboard-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dashboard-card__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.dashboard-card__text {
+  margin: 0;
+  color: var(--color-text);
+}
+
+/* Text the board typed with its own line breaks. */
+.dashboard-card__text--lines {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.dashboard-card__empty {
+  margin: 0;
+  padding: 18px;
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+}
+
+.dashboard-card__items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-card__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  column-gap: 16px;
+}
+
+/* A control with its own button beside it, as Find owner sits by the
+   holder's address. */
+.dashboard-card__inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-card__inline > input {
+  flex: 1 1 200px;
+  width: auto;
+  min-width: 0;
+  max-width: 480px;
+}
+
+/* A field across the whole row of fields, for a control with a button. */
+.dashboard-card__wide {
+  grid-column: 1 / -1;
+}
+
+.dashboard-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ---------- Items in a card: payments, compliance records, ways to pay ---------- */
+.dashboard-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+}
+
+.dashboard-item--link {
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.dashboard-item--link:hover {
+  background: var(--color-primary-soft);
+}
+
+.dashboard-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dashboard-item__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dashboard-item__meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.dashboard-item__text {
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.dashboard-item__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.dashboard-item__dot--live {
+  background: var(--color-accent);
+}
+
+.dashboard-item__amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dashboard-item__action {
+  flex: none;
+}
+
+/* ---------- Tenants: a row's actions and its renewal form ---------- */
+.tenancy-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tenancy-actions__renew {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  text-align: left;
+}
+
+.tenancy-actions__renew .field {
+  margin-bottom: 0;
+}
+
+/* A wide screen holds the sidebar beside the page. */
+@media (min-width: 1000px) {
+  .dashboard-page--nav {
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* Narrower, the sidebar is a row of chips above the title. */
+@media (max-width: 999px) {
+  .dashboard-page {
+    gap: 20px;
+  }
+
+  .dashboard-page__nav-title {
+    display: none;
+  }
+
+  .dashboard-page__nav-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .dashboard-page__nav-link {
+    padding: 10px 14px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .dashboard-page__nav-link[aria-current='page'] {
+    border-color: var(--color-primary);
+  }
+
+  .dashboard-page__nav-icon {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .dashboard-page {
+    padding: 20px 16px 64px;
+  }
+
+  .dashboard-page__title {
+    font-size: 38px;
+  }
+
+  .dashboard-page__lot-address {
+    font-size: 24px;
+  }
+
+  .dashboard-card {
+    padding: 20px;
+    border-radius: 18px;
+  }
+
+  /* Stacked rows carry their own cards; the card around them steps back. */
+  .dashboard-card:has(> .data-table--stack) {
+    padding: 16px;
+  }
+}

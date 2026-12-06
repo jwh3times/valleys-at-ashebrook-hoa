@@ -78,7 +78,13 @@ describe('TenancyActions', () => {
     expect(until).toHaveAttribute('min', '2027-01-02');
     expect(until).toHaveAttribute('max', '2028-02-01');
     await user.type(until, '2028-01-01');
-    await user.click(screen.getByRole('button', { name: 'Ask to renew' }));
+    // Named for its row, like the row's own buttons (#725): two renewals can
+    // be open at once.
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Ask to renew: Tess Tenant, 100 Example Lane',
+      }),
+    );
     await waitFor(() =>
       expect(mocked.tenancyAction).toHaveBeenCalledWith({
         action: 'renew',

@@ -306,6 +306,61 @@ export function accountMenuLinks(
     : [...nav.links, ACCOUNT_LINK];
 }
 
+/** The Member dashboard's pages (#725), in the order its sidebar lists them. */
+export type DashboardPage =
+  '/account' | '/lot-records' | '/proxies' | '/tenants' | '/dues';
+
+export interface DashboardNavLink extends NavLink {
+  href: DashboardPage;
+  /** The page being read, marked `aria-current="page"`. */
+  current: boolean;
+}
+
+/**
+ * The Member dashboard's "Your account" sidebar (#725, the LotRecords
+ * artboard). Each page is listed only under its own page's test, the same
+ * gates `accountNav` uses, so the sidebar never links to a 404:
+ *
+ * | Page        | Listed when                                              |
+ * | ----------- | -------------------------------------------------------- |
+ * | Account     | signed in                                                |
+ * | Lot records | a Lot held, official mode and `lotRecordsEnabled`        |
+ * | Proxies     | a Lot held and official mode                             |
+ * | Tenants     | a Lot held, official mode and `tenantAccessEnabled`      |
+ * | Dues        | official mode                                            |
+ *
+ * The page being read is always listed: it exists, since the reader is on
+ * it (`/tenants` while a Tenancy is on file with tenant access off, `/dues`
+ * in resident mode). A signed-out reader gets no sidebar.
+ */
+export function dashboardNav(
+  auth: AccountNavAuth | null,
+  mode: VotingMode,
+  current: DashboardPage,
+): DashboardNavLink[] {
+  if (!auth) return [];
+  const holdsLot = auth.lotIds.length > 0;
+  const official = mode.officialMode;
+  const pages: [DashboardPage, string, boolean][] = [
+    ['/account', 'Account', true],
+    [
+      '/lot-records',
+      'Lot records',
+      holdsLot && official && mode.lotRecordsEnabled,
+    ],
+    ['/proxies', 'Proxies', holdsLot && official],
+    [
+      '/tenants',
+      'Tenants',
+      holdsLot && official && mode.tenantAccessEnabled === true,
+    ],
+    ['/dues', 'Dues', official],
+  ];
+  return pages
+    .filter(([href, , listed]) => listed || href === current)
+    .map(([href, label]) => ({ href, label, current: href === current }));
+}
+
 /** Name shown in titles + footer copyright: the org name in official mode, else the fixed resident brand. */
 export function displayName(s: ModeName): string {
   // Off-mode name is the fixed resident brand, NOT the stored siteName: a legacy

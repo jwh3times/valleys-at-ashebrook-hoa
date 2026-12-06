@@ -100,6 +100,17 @@ describe('/tenants', () => {
     );
   });
 
+  it('opens the Member dashboard with Tenants marked current, even with tenant access off', async () => {
+    for (const site of [flagsOn, { ...flagsOn, tenantAccessEnabled: false }]) {
+      const html = await (await render(caller(), site)).text();
+      const sidebar = html.match(
+        /<nav aria-label="Your account"[\s\S]*?<\/nav>/,
+      )?.[0];
+      expect(sidebar).toBeDefined();
+      expect(sidebar).toMatch(/<a href="\/tenants"[^>]*aria-current="page"/);
+    }
+  });
+
   it('confirms the action the page was reloaded after', async () => {
     const res = await render(
       caller(),

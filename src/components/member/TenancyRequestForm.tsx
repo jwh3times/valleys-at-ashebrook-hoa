@@ -28,7 +28,8 @@ export default function TenancyRequestForm({
 
   return (
     <form
-      className="panel-card"
+      className="dashboard-card"
+      aria-labelledby="tenancy-request-title"
       onSubmit={(e) => {
         e.preventDefault();
         void run(
@@ -44,69 +45,86 @@ export default function TenancyRequestForm({
         );
       }}
     >
-      <h2>Ask the board to approve a tenant</h2>
+      <h2 id="tenancy-request-title" className="dashboard-card__title">
+        Ask the board to approve a tenant
+      </h2>
       {error && <Alert tone="danger">{error}</Alert>}
-      {lots.length > 1 && (
-        <label>
-          Lot
-          <select value={lotId} onChange={(e) => setLotId(e.target.value)}>
-            {lots.map((l) => (
-              <option key={l.lotId} value={l.lotId}>
-                {l.address}
-              </option>
-            ))}
+      <div className="dashboard-card__fields">
+        {lots.length > 1 && (
+          <div className="field">
+            <label htmlFor="tenancy-lot">Lot</label>
+            <select
+              id="tenancy-lot"
+              value={lotId}
+              onChange={(e) => setLotId(e.target.value)}
+            >
+              {lots.map((l) => (
+                <option key={l.lotId} value={l.lotId}>
+                  {l.address}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="field">
+          <label htmlFor="tenancy-name">Tenant’s full name</label>
+          <input
+            id="tenancy-name"
+            required
+            maxLength={200}
+            value={tenantName}
+            onChange={(e) => setTenantName(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="tenancy-channel">Contact by</label>
+          <select
+            id="tenancy-channel"
+            value={channel}
+            onChange={(e) =>
+              setChannel(e.target.value === 'sms' ? 'sms' : 'email')
+            }
+          >
+            <option value="email">Email</option>
+            <option value="sms">Text message</option>
           </select>
-        </label>
-      )}
-      <label>
-        Tenant’s full name
-        <input
-          required
-          maxLength={200}
-          value={tenantName}
-          onChange={(e) => setTenantName(e.target.value)}
-        />
-      </label>
-      <label>
-        Contact by
-        <select
-          value={channel}
-          onChange={(e) =>
-            setChannel(e.target.value === 'sms' ? 'sms' : 'email')
-          }
-        >
-          <option value="email">Email</option>
-          <option value="sms">Text message</option>
-        </select>
-      </label>
-      <label>
-        {channel === 'email' ? 'Email address' : 'Mobile number'}
-        <input
-          required
-          type={channel === 'email' ? 'email' : 'tel'}
-          maxLength={CONTACT_INPUT_LIMITS[channel]}
-          value={contact}
-          onChange={(e) => setContact(e.target.value)}
-        />
-      </label>
-      <label>
-        Access ends on
-        <input
-          required
-          type="date"
-          min={minEndDay}
-          max={maxEndDay}
-          value={scheduledEndDay}
-          onChange={(e) => setScheduledEndDay(e.target.value)}
-        />
-      </label>
-      <p className="muted">
-        Any day after today, up to {maxEndDay}. The board sees the name and
-        contact you give; a refused or withdrawn request keeps neither.
-      </p>
-      <button type="submit" disabled={busy}>
-        Ask the board
-      </button>
+        </div>
+        <div className="field">
+          <label htmlFor="tenancy-contact">
+            {channel === 'email' ? 'Email address' : 'Mobile number'}
+          </label>
+          <input
+            id="tenancy-contact"
+            required
+            type={channel === 'email' ? 'email' : 'tel'}
+            maxLength={CONTACT_INPUT_LIMITS[channel]}
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="tenancy-end">Access ends on</label>
+          <input
+            id="tenancy-end"
+            required
+            type="date"
+            min={minEndDay}
+            max={maxEndDay}
+            value={scheduledEndDay}
+            onChange={(e) => setScheduledEndDay(e.target.value)}
+            aria-describedby="tenancy-end-hint"
+          />
+          <span id="tenancy-end-hint" className="field__hint">
+            Any day after today, up to {maxEndDay}. The board sees the name and
+            contact you give; a refused or withdrawn request keeps neither.
+          </span>
+        </div>
+      </div>
+      <div className="dashboard-card__actions">
+        <button type="submit" className="btn" disabled={busy}>
+          Ask the board
+        </button>
+      </div>
     </form>
   );
 }

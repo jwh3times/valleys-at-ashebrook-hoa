@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import DashboardLayout from '../layouts/DashboardLayout.astro';
 import DuesInfo from '../components/react/DuesInfo.tsx';
 import { OFFICIAL_ORG_NAME } from '../lib/site';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
@@ -17,21 +17,19 @@ const description = official
   : 'Dues are handled by the HOA — how to reach the board with questions about your dues.';
 ---
 
-<BaseLayout title="Dues" description={description}>
-  <div class="page-section">
-    <p class="eyebrow">Payments</p>
-    <h1 class="page-title" style="margin-bottom: 36px;">
-      Dues &amp; Assessments
-    </h1>
-
-    {official && dues ? (
-      <DuesInfo dues={dues} />
-    ) : (
-      <p class="page-lead">
-        Dues are handled by the {OFFICIAL_ORG_NAME}. This resident-run site does
-        not collect payments and is not involved in dues. For questions about
-        your dues or a payment, please contact the HOA board directly.
-      </p>
-    )}
-  </div>
-</BaseLayout>
+<DashboardLayout
+  title="Dues"
+  heading="Dues & Assessments"
+  description={description}
+  page="/dues"
+>
+  {official && dues ? (
+    <DuesInfo dues={dues} />
+  ) : (
+    <p class="dashboard-page__lead">
+      Dues are handled by the {OFFICIAL_ORG_NAME}. This resident-run site does
+      not collect payments and is not involved in dues. For questions about your
+      dues or a payment, please contact the HOA board directly.
+    </p>
+  )}
+</DashboardLayout>
