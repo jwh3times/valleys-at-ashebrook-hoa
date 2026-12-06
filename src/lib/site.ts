@@ -180,6 +180,32 @@ export function aboutParagraphs(s: Pick<SiteSettings, 'aboutBody'>): string[] {
     .filter(Boolean);
 }
 
+/** The home hero's built-in heading, in both modes (#676 §2). */
+export const HERO_HEADING = 'Home, in the City of Oaks.';
+
+/** The home hero's built-in lede, by mode (#676 §2). */
+export const HERO_LEDE = {
+  resident:
+    'Announcements, the community calendar and neighborhood documents for The Valleys at Ashebrook, gathered in one place by a neighbor.',
+  official:
+    'News from the board, the community calendar, governing documents and dues for every homeowner in The Valleys at Ashebrook.',
+} as const;
+
+/** The home hero's heading: the board's welcome heading, or the built-in one when blank. */
+export function heroHeading(s: Pick<SiteSettings, 'welcomeHeading'>): string {
+  return s.welcomeHeading.trim() || HERO_HEADING;
+}
+
+/** The home hero's lede: the board's welcome body, or the mode's built-in lede when blank. */
+export function heroLede(
+  s: Pick<SiteSettings, 'welcomeBody' | 'officialMode'>,
+): string {
+  return (
+    s.welcomeBody.trim() ||
+    (s.officialMode ? HERO_LEDE.official : HERO_LEDE.resident)
+  );
+}
+
 /** Minimal auth shape the header needs (structurally satisfied by AuthContext). */
 export interface AccountNavAuth {
   contentTier: 'visitor' | 'homeowner' | 'board';

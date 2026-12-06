@@ -33,6 +33,8 @@ const TEMPLATES: Record<string, string> = {
   // Elections and Vote have their own designs on BaseLayout (#726).
   'src/pages/elections.astro': 'BaseLayout',
   'src/pages/vote.astro': 'BaseLayout',
+  // Home has its own design, the seasonal hero, on BaseLayout (#727).
+  'src/pages/index.astro': 'BaseLayout',
 };
 
 /** The layouts a page's frontmatter imports, by file name. */

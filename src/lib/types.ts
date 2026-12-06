@@ -527,9 +527,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   siteName: 'The Valleys at Ashebrook Residents',
   tagline: 'Welcome to our community',
   contactEmail: '',
-  welcomeHeading: 'Welcome to the Valleys at Ashebrook',
-  welcomeBody:
-    'This is an independent, resident-run website for neighbors in The Valleys at Ashebrook. Here you can read the latest announcements, view the community calendar, and find documents.',
+  // Blank, so the home hero uses the mode's built-in copy (#727, #676 §2);
+  // `heroHeading` and `heroLede` in site.ts own the fallback.
+  welcomeHeading: '',
+  welcomeBody: '',
   officialMode: false,
   liveVotingEnabled: false,
   lotRecordsEnabled: false,

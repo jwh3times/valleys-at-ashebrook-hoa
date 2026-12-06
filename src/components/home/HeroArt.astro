@@ -1,0 +1,642 @@
+---
+// The home hero's illustration (#727), converted from HeroSeasons on Main.dc.html
+// (wide) and Mobile.dc.html (phone). Its colours are classes over the hero's
+// [data-season] palette in home.css, each colour one light-dark()
+// pair, so a scheme change repaints it without a request; its season-only
+// layers are chosen here, on the server. Photo mode is #742's.
+import type { Season } from '../../lib/season';
+
+interface Props {
+  season: Season;
+}
+
+const { season } = Astro.props;
+---
+
+<svg
+  class="home-hero__art home-hero__art--wide"
+  aria-hidden="true"
+  focusable="false"
+  viewBox="0 0 1440 900"
+>
+  <path
+    d="M560 980 C800 720 1000 640 1180 560 S1420 330 1580 250"
+    fill="none"
+    class="home-hero__street"
+    stroke-width="130"
+    stroke-linecap="round"
+  ></path>
+  <path
+    d="M560 980 C800 720 1000 640 1180 560 S1420 330 1580 250"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-opacity="0.6"
+    stroke-width="2"
+    stroke-dasharray="18 16"
+  ></path>
+  <g class="home-hero__shade">
+    <circle cx="1010" cy="640" r="60"></circle>
+    <circle cx="1120" cy="600" r="44"></circle>
+    <circle cx="1210" cy="540" r="70"></circle>
+    <circle cx="860" cy="780" r="50"></circle>
+  </g>
+  <g class="home-hero__sun">
+    <circle cx="1060" cy="610" r="12"></circle>
+    <circle cx="1150" cy="575" r="8"></circle>
+    <circle cx="960" cy="690" r="10"></circle>
+    <circle cx="1250" cy="470" r="9"></circle>
+    <circle cx="900" cy="760" r="8"></circle>
+    <circle cx="1180" cy="660" r="9"></circle>
+  </g>
+  {season === 'fall' && (
+    <Fragment>
+      <g>
+        <g transform="translate(1000 600) rotate(40) scale(1.5)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#B5542A"
+          ></path>
+        </g>
+        <g transform="translate(1070 650) rotate(110) scale(1.3)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#E3A857"
+          ></path>
+        </g>
+        <g transform="translate(1150 610) rotate(-20) scale(1.6)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#8E3B1E"
+          ></path>
+        </g>
+        <g transform="translate(1210 560) rotate(160) scale(1.4)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#D2803A"
+          ></path>
+        </g>
+        <g transform="translate(930 700) rotate(70) scale(1.2)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#E3A857"
+          ></path>
+        </g>
+        <g transform="translate(1290 500) rotate(15) scale(1.5)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#B5542A"
+          ></path>
+        </g>
+        <g transform="translate(1110 710) rotate(-60) scale(1.2)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#7C6A2E"
+          ></path>
+        </g>
+        <g transform="translate(860 760) rotate(-30) scale(1.3)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#D2803A"
+          ></path>
+        </g>
+        <g transform="translate(800 330) rotate(-50) scale(1)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#B5542A"
+            opacity="0.85"
+          ></path>
+        </g>
+      </g>
+    </Fragment>
+  )}
+  {season === 'winter' && (
+    <Fragment>
+      <g
+        fill="none"
+        class="home-hero__branch"
+        stroke-linecap="round"
+        stroke-width="5"
+      >
+        <path d="M990 170 Q1034 169 1064 163 T1139 157 M1064 163 L1113 134 M1064 163 L1117 183 M1139 157 L1162 142 M1139 157 L1171 166"></path>
+        <path d="M990 170 Q1017 205 1026 234 T1063 299 M1026 234 L1085 263 M1026 234 L1024 301 M1063 299 L1090 313 M1063 299 L1066 327"></path>
+        <path d="M990 170 Q991 221 978 255 T967 340 M978 255 L1008 316 M978 255 L944 295 M967 340 L979 381 M967 340 L947 370"></path>
+        <path d="M990 170 Q948 193 916 201 T843 233 M916 201 L884 257 M916 201 L856 190 M843 233 L823 260 M843 233 L813 227"></path>
+        <path d="M990 170 Q940 158 911 136 T833 102 M911 136 L860 144 M911 136 L878 79 M833 102 L791 103 M833 102 L809 70"></path>
+        <path d="M990 170 Q988 118 968 86 T947 2 M968 86 L919 38 M968 86 L994 22 M947 2 L921 -22 M947 2 L956 -39"></path>
+        <path d="M990 170 Q1002 123 1024 97 T1058 25 M1024 97 L1022 48 M1024 97 L1066 64 M1058 25 L1054 -4 M1058 25 L1087 1"></path>
+        <path d="M1330 410 Q1383 430 1424 427 T1519 445 M1424 427 L1490 405 M1424 427 L1480 492 M1519 445 L1557 437 M1519 445 L1555 470"></path>
+        <path d="M1330 410 Q1369 442 1380 479 T1430 548 M1380 479 L1436 502 M1380 479 L1376 548 M1430 548 L1469 566 M1430 548 L1443 593"></path>
+        <path d="M1330 410 Q1301 460 1295 501 T1261 592 M1295 501 L1307 570 M1295 501 L1246 535 M1261 592 L1262 630 M1261 592 L1235 617"></path>
+        <path d="M1330 410 Q1298 449 1265 463 T1201 516 M1265 463 L1248 511 M1265 463 L1212 468 M1201 516 L1185 549 M1201 516 L1159 530"></path>
+        <path d="M1330 410 Q1288 376 1260 352 T1191 295 M1260 352 L1205 340 M1260 352 L1233 282 M1191 295 L1145 279 M1191 295 L1178 263"></path>
+        <path d="M1330 410 Q1320 362 1313 330 T1297 250 M1313 330 L1259 286 M1313 330 L1330 275 M1297 250 L1271 223 M1297 250 L1309 218"></path>
+        <path d="M1330 410 Q1370 368 1379 327 T1428 244 M1379 327 L1369 247 M1379 327 L1438 302 M1428 244 L1431 209 M1428 244 L1459 219"></path>
+        <path d="M1410 10 Q1423 39 1433 58 T1457 107 M1433 58 L1475 77 M1433 58 L1433 98 M1457 107 L1473 120 M1457 107 L1455 135"></path>
+        <path d="M1410 10 Q1394 37 1388 58 T1367 106 M1388 58 L1394 91 M1388 58 L1357 74 M1367 106 L1367 130 M1367 106 L1343 120"></path>
+        <path d="M1410 10 Q1382 29 1364 42 T1318 74 M1364 42 L1348 75 M1364 42 L1330 41 M1318 74 L1308 92 M1318 74 L1291 79"></path>
+      </g>
+      <g class="home-hero__berry">
+        <circle cx="1113" cy="134" r="5"></circle>
+        <circle cx="1121" cy="128" r="4"></circle>
+        <circle cx="1108" cy="125" r="4"></circle>
+        <circle cx="1025" cy="301" r="5"></circle>
+        <circle cx="1033" cy="307" r="4"></circle>
+        <circle cx="884" cy="258" r="5"></circle>
+        <circle cx="876" cy="264" r="4"></circle>
+        <circle cx="891" cy="266" r="4"></circle>
+        <circle cx="919" cy="38" r="5"></circle>
+        <circle cx="927" cy="31" r="4"></circle>
+        <circle cx="1491" cy="406" r="5"></circle>
+        <circle cx="1498" cy="399" r="4"></circle>
+        <circle cx="1205" cy="340" r="5"></circle>
+        <circle cx="1197" cy="334" r="4"></circle>
+        <circle cx="1210" cy="331" r="4"></circle>
+        <circle cx="1246" cy="535" r="5"></circle>
+        <circle cx="1240" cy="543" r="4"></circle>
+      </g>
+    </Fragment>
+  )}
+  {season !== 'winter' && (
+    <g>
+      <circle cx="980" cy="160" r="150" class="home-hero__canopy-2"></circle>
+      <circle cx="880" cy="230" r="110" class="home-hero__canopy-3"></circle>
+      <circle cx="1090" cy="90" r="120" class="home-hero__canopy-1"></circle>
+      <circle cx="1060" cy="260" r="100" class="home-hero__canopy-3"></circle>
+      <circle cx="930" cy="100" r="90" class="home-hero__canopy-4"></circle>
+      <circle
+        cx="900"
+        cy="170"
+        r="40"
+        class="home-hero__canopy-5"
+        opacity="0.6"
+      ></circle>
+      <circle
+        cx="1010"
+        cy="60"
+        r="30"
+        class="home-hero__canopy-5"
+        opacity="0.5"
+      ></circle>
+      <circle cx="1340" cy="430" r="170" class="home-hero__canopy-1"></circle>
+      <circle cx="1220" cy="510" r="110" class="home-hero__canopy-2"></circle>
+      <circle cx="1430" cy="320" r="130" class="home-hero__canopy-2"></circle>
+      <circle cx="1300" cy="300" r="100" class="home-hero__canopy-3"></circle>
+      <circle cx="1250" cy="400" r="60" class="home-hero__canopy-4"></circle>
+      <circle cx="1390" cy="500" r="70" class="home-hero__canopy-3"></circle>
+      <circle
+        cx="1280"
+        cy="350"
+        r="34"
+        class="home-hero__canopy-5"
+        opacity="0.55"
+      ></circle>
+      <circle cx="1420" cy="0" r="110" class="home-hero__canopy-3"></circle>
+      <circle cx="1330" cy="30" r="70" class="home-hero__canopy-4"></circle>
+    </g>
+  )}
+  <g class="home-hero__dusk">
+    <g fill="#F2C46B">
+      <circle cx="905" cy="700" r="78" opacity="0.07"></circle>
+      <circle cx="905" cy="700" r="40" opacity="0.10"></circle>
+      <circle cx="905" cy="700" r="5" opacity="0.9"></circle>
+      <circle cx="1185" cy="560" r="78" opacity="0.07"></circle>
+      <circle cx="1185" cy="560" r="40" opacity="0.10"></circle>
+      <circle cx="1185" cy="560" r="5" opacity="0.9"></circle>
+      <circle cx="1395" cy="372" r="78" opacity="0.07"></circle>
+      <circle cx="1395" cy="372" r="40" opacity="0.10"></circle>
+      <circle cx="1395" cy="372" r="5" opacity="0.9"></circle>
+    </g>
+  </g>
+  {season === 'summer' && (
+    <g class="home-hero__dusk home-hero__fireflies">
+      <g fill="#F6E27A">
+        <circle cx="820" cy="540" r="7" opacity="0.18"></circle>
+        <circle cx="820" cy="540" r="2"></circle>
+        <circle cx="1000" cy="610" r="7" opacity="0.18"></circle>
+        <circle cx="1000" cy="610" r="2.4"></circle>
+        <circle cx="1110" cy="420" r="7" opacity="0.18"></circle>
+        <circle cx="1110" cy="420" r="2"></circle>
+        <circle cx="1180" cy="660" r="7" opacity="0.18"></circle>
+        <circle cx="1180" cy="660" r="2.2"></circle>
+        <circle cx="1260" cy="620" r="7" opacity="0.18"></circle>
+        <circle cx="1260" cy="620" r="2"></circle>
+        <circle cx="1050" cy="330" r="7" opacity="0.18"></circle>
+        <circle cx="1050" cy="330" r="2"></circle>
+      </g>
+    </g>
+  )}
+  {season === 'spring' && (
+    <Fragment>
+      <g>
+        <g transform="translate(900 120) rotate(10) scale(1.2)">
+          <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(980 200) rotate(35) scale(1.4)">
+          <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(1060 110) rotate(-15) scale(1.1)">
+          <g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(860 250) rotate(50) scale(1.2)">
+          <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(1260 360) rotate(5) scale(1.3)">
+          <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(1350 300) rotate(40) scale(1.1)">
+          <g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(1420 390) rotate(-25) scale(1.4)">
+          <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(1310 470) rotate(15) scale(1.2)">
+          <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(1220 520) rotate(60) scale(1)">
+          <g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8" opacity="0.9">
+          <path
+            d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+            transform="translate(1040 640) rotate(130)"
+          ></path>
+          <path
+            d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+            transform="translate(1160 600) rotate(-70)"
+          ></path>
+          <path
+            d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+            transform="translate(900 740) rotate(200)"
+          ></path>
+        </g>
+      </g>
+    </Fragment>
+  )}
+</svg>
+<svg
+  class="home-hero__art home-hero__art--phone"
+  aria-hidden="true"
+  focusable="false"
+  viewBox="0 0 390 300"
+>
+  <path
+    d="M-40 250 C60 200 160 170 250 150 S370 90 430 70"
+    fill="none"
+    class="home-hero__street"
+    stroke-width="62"
+    stroke-linecap="round"
+  ></path>
+  <path
+    d="M-40 250 C60 200 160 170 250 150 S370 90 430 70"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-opacity="0.55"
+    stroke-width="1.5"
+    stroke-dasharray="10 9"
+  ></path>
+  <g class="home-hero__sun">
+    <circle cx="130" cy="185" r="7"></circle>
+    <circle cx="200" cy="160" r="5"></circle>
+    <circle cx="80" cy="120" r="6"></circle>
+  </g>
+
+  {season === 'fall' && (
+    <Fragment>
+      <g>
+        <g transform="translate(80 195) rotate(30) scale(0.9)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#B5542A"
+          ></path>
+        </g>
+        <g transform="translate(150 172) rotate(100) scale(0.8)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#E3A857"
+          ></path>
+        </g>
+        <g transform="translate(205 150) rotate(-25) scale(1)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#8E3B1E"
+          ></path>
+        </g>
+        <g transform="translate(115 215) rotate(70) scale(0.8)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#D2803A"
+          ></path>
+        </g>
+        <g transform="translate(150 90) rotate(-40) scale(0.7)">
+          <path
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+            fill="#E3A857"
+            opacity="0.9"
+          ></path>
+        </g>
+      </g>
+    </Fragment>
+  )}
+
+  {season === 'winter' && (
+    <Fragment>
+      <g
+        fill="none"
+        class="home-hero__branch"
+        stroke-linecap="round"
+        stroke-width="3.5"
+      >
+        <path d="M300 60 L385 85 M345 72 L370 50 M300 60 L330 170 M315 115 L345 128 M300 60 L220 130 M258 98 L240 150 M300 60 L200 55 M248 57 L228 30 M300 60 L270 -10 M300 60 L370 -5 M335 25 L350 0"></path>
+        <path d="M30 20 L110 40 M70 30 L90 10 M30 20 L60 100 M45 60 L75 70 M30 20 L-20 90"></path>
+      </g>
+      <g class="home-hero__berry">
+        <circle cx="370" cy="50" r="4"></circle>
+        <circle cx="376" cy="45" r="3"></circle>
+        <circle cx="345" cy="128" r="4"></circle>
+        <circle cx="240" cy="150" r="4"></circle>
+        <circle cx="234" cy="146" r="3"></circle>
+        <circle cx="228" cy="30" r="4"></circle>
+        <circle cx="90" cy="10" r="4"></circle>
+        <circle cx="75" cy="70" r="4"></circle>
+        <circle cx="81" cy="66" r="3"></circle>
+      </g>
+    </Fragment>
+  )}
+
+  {season !== 'winter' && (
+    <g>
+      <circle cx="300" cy="60" r="100" class="home-hero__canopy-2"></circle>
+      <circle cx="225" cy="100" r="64" class="home-hero__canopy-3"></circle>
+      <circle cx="370" cy="130" r="70" class="home-hero__canopy-1"></circle>
+      <circle cx="270" cy="0" r="70" class="home-hero__canopy-4"></circle>
+      <circle cx="345" cy="20" r="60" class="home-hero__canopy-1"></circle>
+      <circle
+        cx="250"
+        cy="60"
+        r="24"
+        class="home-hero__canopy-5"
+        opacity="0.6"
+      ></circle>
+      <circle cx="40" cy="10" r="70" class="home-hero__canopy-3"></circle>
+      <circle cx="-10" cy="60" r="56" class="home-hero__canopy-2"></circle>
+      <circle cx="60" cy="-20" r="40" class="home-hero__canopy-4"></circle>
+    </g>
+  )}
+
+  <g class="home-hero__dusk">
+    <g fill="#F2C46B">
+      <circle cx="110" cy="205" r="44" opacity="0.07"></circle>
+      <circle cx="110" cy="205" r="22" opacity="0.1"></circle>
+      <circle cx="110" cy="205" r="3.5" opacity="0.9"></circle>
+      <circle cx="262" cy="146" r="44" opacity="0.07"></circle>
+      <circle cx="262" cy="146" r="22" opacity="0.1"></circle>
+      <circle cx="262" cy="146" r="3.5" opacity="0.9"></circle>
+    </g>
+  </g>
+  {season === 'summer' && (
+    <g class="home-hero__dusk home-hero__fireflies">
+      <g fill="#F6E27A">
+        <circle cx="150" cy="120" r="5" opacity="0.2"></circle>
+        <circle cx="150" cy="120" r="1.8"></circle>
+        <circle cx="190" cy="200" r="5" opacity="0.2"></circle>
+        <circle cx="190" cy="200" r="1.8"></circle>
+        <circle cx="60" cy="170" r="5" opacity="0.2"></circle>
+        <circle cx="60" cy="170" r="1.8"></circle>
+        <circle cx="330" cy="200" r="5" opacity="0.2"></circle>
+        <circle cx="330" cy="200" r="1.8"></circle>
+      </g>
+    </g>
+  )}
+
+  {season === 'spring' && (
+    <Fragment>
+      <g>
+        <g transform="translate(280 40) rotate(10)">
+          <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(325 95) rotate(35) scale(0.9)">
+          <g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(235 110) rotate(-20) scale(0.8)">
+          <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(360 25) rotate(50) scale(0.85)">
+          <g fill="#FFFFFF" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+        <g transform="translate(35 25) rotate(-5) scale(0.85)">
+          <g fill="#F7E4EA" stroke="#E8D3DB" stroke-width="0.8">
+            <path d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(90)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(180)"
+            ></path>
+            <path
+              d="M0 -3 C-8 -8 -9 -20 -3 -23 L0 -20 L3 -23 C9 -20 8 -8 0 -3Z"
+              transform="rotate(270)"
+            ></path>
+          </g>
+          <circle r="4" fill="#A9B85A"></circle>
+        </g>
+      </g>
+    </Fragment>
+  )}
+</svg>

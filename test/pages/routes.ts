@@ -276,7 +276,9 @@ export const HEADER_MENUS: {
     id: 'governance-menu',
     button: 'Governance',
     viewport: { width: 1280, height: 800 },
-    outside: { x: 1200, y: 700 },
+    // The hero's illustration, right of its text: home's quick links begin
+    // near the fold (#727), so the old point at y 700 followed one.
+    outside: { x: 1200, y: 300 },
   },
   {
     id: 'site-menu',

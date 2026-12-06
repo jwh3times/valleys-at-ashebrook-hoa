@@ -2,8 +2,9 @@ import type { SiteSettings } from '../../lib/types';
 import { lotRecordsVisible } from '../lot-records/gate';
 
 /**
- * What signing in and verifying open, in words (#676 §9–10, #715). The home
- * sign-in and verify lines are built from the same items, and each item shows only under the test its own page
+ * What signing in and verifying open, in words (#676 §9–10, #715). Home's For
+ * homeowners panel and the sign-in and verify lines are built from the same
+ * items, and each item shows only under the test its own page
  * uses, so no line promises a page that would answer 404:
  *
  * | Item                | Shown when                                  |
@@ -32,6 +33,21 @@ function joinItems(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 }
 
+/** "Homeowner documents" from "homeowner documents". */
+function capitalise(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
+/** Home's For homeowners list, one item a line (#727). */
+export function homeownerItemLabels(site: Flags): string[] {
+  return homeownerItems(site).map(capitalise);
+}
+
+/** The same items as one sentence, as home's panel reads on a phone (#727). */
+export function signInForLine(site: Flags): string {
+  return `Sign in for ${joinItems(homeownerItems(site))}.`;
+}
+
 /** The sign-in page's line under "Welcome back". */
 export function welcomeLine(site: Flags): string {
   return `Sign in to see ${joinItems(homeownerItems(site))}.`;
@@ -39,8 +55,7 @@ export function welcomeLine(site: Flags): string {
 
 /** The verify page's line under "You're all set". */
 export function allSetLine(site: Flags): string {
-  const items = joinItems(homeownerItems(site));
-  return `${items.charAt(0).toUpperCase()}${items.slice(1)} are now open to you.`;
+  return `${capitalise(joinItems(homeownerItems(site)))} are now open to you.`;
 }
 
 /** Where the verify page's success button goes, and what it says. */

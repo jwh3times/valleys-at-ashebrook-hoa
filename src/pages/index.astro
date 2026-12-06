@@ -1,103 +1,394 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import AnnouncementsList from '../components/react/AnnouncementsList.tsx';
-import { NEIGHBORHOOD, OFFICIAL_LEGAL_NAME } from '../lib/site';
-import { DEFAULT_SITE_SETTINGS } from '../lib/types';
+import StatusBadge from '../components/ui/StatusBadge';
+import TierBadge from '../components/ui/TierBadge';
+import { announcementAnchor, documentCategoryAnchor } from '../lib/anchors';
+import {
+  NEIGHBORHOOD,
+  OFFICIAL_LEGAL_NAME,
+  heroHeading,
+  heroLede,
+} from '../lib/site';
+import { DEFAULT_SITE_SETTINGS, DOCUMENT_CATEGORIES } from '../lib/types';
 import { env } from 'cloudflare:workers';
 import { fetchAnnouncementsFor } from '../server/content/reads';
+import {
+  homeownerItemLabels,
+  signInForLine,
+} from '../server/content/homeowner-items';
+import { associationDateIso } from '../lib/format';
+import { HERO_EYEBROW, heroSeason } from '../lib/season';
+import HeroArt from '../components/home/HeroArt.astro';
+
+// The season comes from the Association Day on every request (#727).
+const season = heroSeason(associationDateIso());
+const eyebrow = HERO_EYEBROW[season];
 
 // Astro.locals.site is set by middleware on every real request; fall back to
 // the default so this page is renderable via the Astro Container API too.
 const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
 const official = site.officialMode;
 
-// Read one extra row so the home page can render 3 while preserving "View all"
-// when more announcements exist.
+// The three newest announcements the caller may read; "See all" always shows.
 const role = Astro.locals.authContext?.contentTier ?? 'visitor';
-const announcements = await fetchAnnouncementsFor(env, role, 4);
+const preview = await fetchAnnouncementsFor(env, role, 3);
+
+// An announcement's date block: its day and short month, read from the
+// stored YYYY-MM-DD so no time zone can move it.
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+const dayOf = (iso: string) => String(Number(iso.slice(8, 10)));
+const monthOf = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1] ?? '';
 const description = official
   ? `The official website of ${OFFICIAL_LEGAL_NAME} — announcements, the community calendar, governing documents, dues and board contact.`
   : `An independent, resident-run hub for ${NEIGHBORHOOD} — announcements, the community calendar, and documents in one place.`;
+
+// The quick links Main draws, by mode: dues and the board in official mode,
+// the latest news and the site's keeper on the resident site.
+const ICONS = {
+  news: 'M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6',
+  dues: 'M3 6h18v13H3zM3 10h18M7 15h4',
+  document: 'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6',
+  calendar: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
+  contact: 'M3 5h18v14H3zM3 7l9 6 9-6',
+};
+const actions = [
+  official
+    ? {
+        href: '/dues',
+        title: 'Pay dues',
+        desc: 'Amounts, due dates and ways to pay',
+        icon: ICONS.dues,
+        accent: true,
+      }
+    : {
+        href: '/announcements',
+        title: 'Announcements',
+        desc: 'The latest from around the neighborhood',
+        icon: ICONS.news,
+        accent: true,
+      },
+  {
+    href: '/documents',
+    title: 'Find a document',
+    desc: 'Covenants, policies, forms and minutes',
+    icon: ICONS.document,
+    accent: false,
+  },
+  {
+    href: '/calendar',
+    title: 'Community calendar',
+    desc: 'Meetings and neighborhood happenings',
+    icon: ICONS.calendar,
+    accent: false,
+  },
+  official
+    ? {
+        href: '/contact',
+        title: 'Contact the board',
+        desc: 'Questions go straight to the board',
+        icon: ICONS.contact,
+        accent: false,
+      }
+    : {
+        href: '/contact',
+        title: 'Contact',
+        desc: 'Reach the resident who runs this site',
+        icon: ICONS.contact,
+        accent: false,
+      },
+];
+
+// The library's categories a resident looks for most, each card opening its
+// heading on /documents until #733 gives each its own view. Budgets are not
+// among them (#727). Typed against the library's categories, so a renamed
+// category fails the build instead of leaving a dead anchor.
+type Category = (typeof DOCUMENT_CATEGORIES)[number];
+const categoryHref = (category: Category) =>
+  `/documents#${documentCategoryAnchor(category)}`;
+const resources: Array<{ category: Category; desc: string; icon: string }> = [
+  {
+    category: 'Policies',
+    desc: 'Architectural guidelines and neighborhood rules',
+    icon: 'M6 3h9l3 3v15H6zM9 12h6M9 16h6',
+  },
+  {
+    category: 'Forms',
+    desc: 'Request forms and applications',
+    icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  },
+  {
+    category: 'FAQs & How-To',
+    desc: 'Step-by-step guides',
+    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01',
+  },
+  {
+    category: 'Maps & Deeds',
+    desc: 'Plat maps and recorded deeds',
+    icon: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
+  },
+];
+
+// The For homeowners panel is for someone not yet signed in, as Main draws
+// it; each item shows only under the test its own page uses (#727).
+const signedOut = !Astro.locals.authContext;
+const ownerItems = homeownerItemLabels(site);
+const ownerLine = signInForLine(site);
 ---
 
-<BaseLayout title="Home" description={description}>
-  <section class="hero">
-    <span class="hero__plat hero__plat--a" aria-hidden="true"></span>
-    <span class="hero__plat hero__plat--b" aria-hidden="true"></span>
-    <div class="hero__inner">
-      <p class="eyebrow eyebrow--onnavy">Raleigh, North Carolina</p>
-      <h1>A well-kept community, kept simple.</h1>
-      {official ? (
-        <p>
-          Announcements, the community calendar, governing documents, and dues —
-          all in one place for every Ashebrook homeowner.
+<BaseLayout title="Home" description={description} sheet={false}>
+  <section class="home-hero" data-season={season}>
+    <HeroArt season={season} />
+    <div class="home-hero__text">
+      <p class="home-hero__eyebrow">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            class="home-hero__leaf"
+            d="M12 2 C14 4 16 4 15 7 C18 7 19 9 16 11 C19 12 19 15 15 15 C16 18 14 20 12 19 C10 20 8 18 9 15 C5 15 5 12 8 11 C5 9 6 7 9 7 C8 4 10 4 12 2Z"
+          ></path>
+          <path class="home-hero__stem" d="M12 8 V23"></path>
+        </svg>
+        <span class="home-hero__eyebrow-day">{eyebrow.day}</span>
+        <span class="home-hero__eyebrow-dusk">{eyebrow.dusk}</span>
+      </p>
+      <h1 class="home-hero__title">{heroHeading(site)}</h1>
+      <p class="home-hero__lede">{heroLede(site)}</p>
+    </div>
+  </section>
+
+  <section class="home-actions" aria-label="Quick links">
+    {actions.map((action) => (
+      <a class="home-action" href={action.href}>
+        <span class="home-action__top">
+          <span
+            class:list={[
+              'home-action__tile',
+              { 'home-action__tile--accent': action.accent },
+            ]}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d={action.icon}></path>
+            </svg>
+          </span>
+          <svg
+            class="home-arrow"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M5 12h14M13 6l6 6-6 6"></path>
+          </svg>
+        </span>
+        <span class="home-action__title">{action.title}</span>
+        <span class="home-action__desc">{action.desc}</span>
+      </a>
+    ))}
+  </section>
+
+  <div class="home-news">
+    <section
+      class="home-section home-announcements"
+      aria-labelledby="home-announcements"
+    >
+      <div class="home-section__head">
+        <div>
+          <p class="home-section__eyebrow">What’s new</p>
+          <h2 id="home-announcements" class="home-section__title">
+            Announcements
+          </h2>
+        </div>
+        <a class="home-section__more" href="/announcements">
+          See all
+        </a>
+      </div>
+      {preview.length === 0 ? (
+        <p class="home-announcements__empty">
+          No announcements yet. Check back soon.
         </p>
       ) : (
-        <p>
-          Announcements, the community calendar, and documents — gathered in one
-          place for neighbors in {NEIGHBORHOOD}.
-        </p>
+        <ul class="home-announcements__list">
+          {preview.map((a) => (
+            <li>
+              <a
+                class="home-announcement"
+                href={`/announcements#${announcementAnchor(a.id)}`}
+              >
+                <time class="home-announcement__date" datetime={a.date}>
+                  <span class="home-announcement__day">{dayOf(a.date)}</span>
+                  <span class="home-announcement__month">
+                    {monthOf(a.date)}
+                  </span>
+                </time>
+                <span class="home-announcement__text">
+                  {(a.pinned || a.visibility !== 'public') && (
+                    <span class="home-announcement__badges">
+                      {a.pinned && (
+                        <StatusBadge tone="accent">Pinned</StatusBadge>
+                      )}
+                      {a.visibility !== 'public' && (
+                        <TierBadge tier={a.visibility} />
+                      )}
+                    </span>
+                  )}
+                  <span class="home-announcement__title">{a.title}</span>
+                  <span class="home-announcement__body">{a.body}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
-      <div class="hero__cta">
-        {official && (
-          <a class="btn btn--light" href="/dues">
-            Pay Dues
-          </a>
-        )}
-        <a
-          class={official ? 'btn btn--ghost-light' : 'btn btn--light'}
-          href="/documents"
+    </section>
+
+    <section class="home-calendar" aria-labelledby="home-calendar">
+      <p class="home-section__eyebrow">On the calendar</p>
+      <h2 id="home-calendar" class="home-calendar__title">
+        Meetings and events
+      </h2>
+      <p class="home-calendar__text">
+        Meetings and community events are on the shared Google Calendar. Open
+        any event for its details and its Google Meet link.
+      </p>
+      <a class="home-calendar__link" href="/calendar">
+        Open the calendar
+      </a>
+    </section>
+  </div>
+
+  <section class="home-section home-resources" aria-labelledby="home-resources">
+    <div class="home-section__head">
+      <div>
+        <p class="home-section__eyebrow">Resident resources</p>
+        <h2
+          id="home-resources"
+          class="home-section__title home-section__title--large"
         >
-          View Documents
-        </a>
+          Find what you need
+        </h2>
+      </div>
+      <a class="home-resources__browse" href="/documents">
+        Browse the library
+      </a>
+    </div>
+    <div class="home-resources__grid">
+      <a
+        class="home-resource home-resource--lead"
+        href={categoryHref('Governing Documents')}
+      >
+        <svg
+          class="home-resource__hills"
+          viewBox="0 0 600 300"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M0 120 C120 80 220 70 330 110 C440 150 520 90 600 80 V300 H0Z"
+            opacity="0.08"
+          ></path>
+          <path
+            d="M0 180 C140 150 260 160 380 185 C480 205 540 170 600 165 V300 H0Z"
+            opacity="0.1"
+          ></path>
+          <path
+            d="M0 240 C160 220 320 235 460 245 C530 250 570 240 600 238 V300 H0Z"
+            opacity="0.14"
+          ></path>
+        </svg>
+        <span class="home-resource__eyebrow">Start here</span>
+        <span class="home-resource__title">Governing Documents</span>
+        <span class="home-resource__desc">
+          The declaration, bylaws, articles and their amendments: the rules
+          everything else follows.
+        </span>
+        <span class="home-resource__open" aria-hidden="true">
+          Open Governing Documents
+          <svg class="home-arrow" viewBox="0 0 24 24" focusable="false">
+            <path d="M5 12h14M13 6l6 6-6 6"></path>
+          </svg>
+        </span>
+      </a>
+      <div class="home-resources__more">
+        {resources.map((r) => (
+          <a class="home-resource" href={categoryHref(r.category)}>
+            <span class="home-resource__tile">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d={r.icon}></path>
+              </svg>
+            </span>
+            <span class="home-resource__title">{r.category}</span>
+            <span class="home-resource__desc">{r.desc}</span>
+          </a>
+        ))}
       </div>
     </div>
   </section>
 
-  <div class="home-grid">
-    <div>
-      <div class="section-head">
-        <h2>Latest Announcements</h2>
-        <a class="link-more" href="/announcements">
-          View all →
+  {signedOut && (
+    <section class="home-owners" aria-labelledby="home-owners">
+      <span class="home-owners__sun" aria-hidden="true"></span>
+      <svg
+        class="home-owners__art"
+        viewBox="0 0 1200 400"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M0 250 C200 210 360 200 560 240 C760 280 900 190 1200 200 V400 H0Z"
+          opacity="0.06"
+        ></path>
+        <path
+          d="M0 310 C240 280 440 300 640 315 C840 330 1000 280 1200 290 V400 H0Z"
+          opacity="0.08"
+        ></path>
+        <path
+          d="M0 360 C300 345 600 365 900 358 C1050 354 1150 358 1200 356 V400 H0Z"
+          opacity="0.1"
+        ></path>
+      </svg>
+      <div class="home-owners__text">
+        <p class="home-owners__eyebrow">For homeowners</p>
+        <h2 id="home-owners" class="home-owners__title">
+          Own a home here? There’s more once you sign in.
+        </h2>
+        <ul class="home-owners__items">
+          {ownerItems.map((item) => (
+            <li class="home-owners__item">
+              <svg viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+                <path d="m4 9 3 3 7-7"></path>
+              </svg>
+              {item}
+            </li>
+          ))}
+        </ul>
+        <p class="home-owners__line">{ownerLine}</p>
+      </div>
+      <div class="home-owners__actions">
+        <a class="home-owners__primary" href="/register">
+          Create an account
         </a>
+        <a class="home-owners__secondary" href="/login">
+          Sign in
+        </a>
+        <p class="home-owners__note">
+          Anyone can create an account. To open homeowner pages, verify your
+          property: we send a one-time code to the phone or email the
+          association has on file.
+        </p>
       </div>
-      <AnnouncementsList items={announcements} limit={3} showMoreLink={true} />
-    </div>
-
-    <div class="upcoming">
-      <h2>Upcoming</h2>
-      <div class="cal-note">
-        <div class="cal-note__title">Meetings &amp; events</div>
-        Community events are posted on our shared Google Calendar. Open any
-        event for details and a Google Meet link.
-      </div>
-      <a class="subscribe-box" href="/calendar">
-        + Subscribe to the community calendar
-      </a>
-    </div>
-  </div>
-
-  <div class="tiles">
-    {official && (
-      <a class="tile" href="/dues">
-        <div class="tile__title">Pay Your Dues →</div>
-        <div class="tile__desc">Amounts and how to pay.</div>
-      </a>
-    )}
-    <a class="tile" href="/documents">
-      <div class="tile__title">Documents →</div>
-      <div class="tile__desc">Governing documents, minutes, and forms.</div>
-    </a>
-    <a class="tile" href="/contact">
-      <div class="tile__title">Contact →</div>
-      {official ? (
-        <div class="tile__desc">Questions go straight to our inbox.</div>
-      ) : (
-        <div class="tile__desc">
-          Reach the resident who maintains this site.
-        </div>
-      )}
-    </a>
-  </div>
+    </section>
+  )}
 </BaseLayout>
