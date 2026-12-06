@@ -173,6 +173,10 @@ every signed-in page until the table exists. Apply before the merge/deploy, as w
 `/api/member/tenancies` and `GET /api/admin/tenancies` select from `tenancy_requests`, so they fail
 until it exists. It is additive, so apply it with `npm run db:migrate:remote` before the merge.
 
+**`0047` is the same ordering as `0042`, for `announcements.category`.** `/announcements`, the
+home page's announcement preview and the admin announcement write all read or write the column, so
+each fails against a database that lacks it. Apply before the merge/deploy.
+
 ## The ledger
 
 One line per migration. The files themselves are the detail; this table exists so you can find
@@ -220,6 +224,7 @@ which migration introduced a shape without reading every file.
 | `0044`        | Creates `tenancy_requests` (an owner's Tenancy request: `new`/`renewal`, `open`/`approved`/`refused`/`withdrawn`; the tenant's name and contact live on the row only while open, enforced by a CHECK; partial unique indexes for one open request per Lot and contact and per renewed Tenancy; all FKs `RESTRICT`) (#294 slice 3, ADR 0028). Additive. **Apply before the merge/deploy**, as with `0043`.                                                                                                                                                                                                                                                                                                                                                                                       |
 | `0045`        | Creates `tenancy_invitations` (the claim credential: Tenancy, a Person's Contact Method by the composite `(id, party_kind)` reference `person_verifications` uses, the token's HMAC under a unique index, 14-day expiry, and consumed-by-Account or superseded, never both, by CHECK; FKs `RESTRICT`), and adds the nullable `tenancies.invite_contact_method_id` (FK `contact_methods(id)`), the approved contact every invitation goes to (#294 slice 4, ADR 0028). Additive. **Apply before the merge/deploy**, as with `0044`: approval writes it.                                                                                                                                                                                                                                          |
 | `0046`        | Creates the online-payment model (ADR 0025, #539): `payments`, `payment_events`, `payment_exceptions` and `payment_exception_resolutions`, all FKs `RESTRICT`. It also replaces `0036`'s partial UNIQUE `dues_ledger_entries_payment_unq` with a plain `payment_id` index (ADR 0025's 2026-11-06 amendment), so per-effect uniqueness is the deterministic `operation_key`. This drops and creates an index, with no table rebuild. Additive and **safe in either order** with the deploy: the merged code writes these tables only from the application path, which only the payment webhook calls, and that route answers `404` until a provider is configured. Apply it before the first payment route ships (#541).                                                                         |
+| `0047`        | Adds `announcements.category TEXT NOT NULL DEFAULT 'general'` with a CHECK over `meetings`/`forms`/`community`/`general`, the keys `ANNOUNCEMENT_CATEGORY_KEYS` lists (#728, spec #715). The default files every existing row under General, so no rebuild; the admin route still requires a category on every new post. **Not safe in either order**: apply before the merge/deploy, as with `0042`.                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ### `0024`-`0029`: the table-rebuild migrations
 
@@ -305,6 +310,7 @@ Dates are Association Days (America/New_York); `d1_migrations.applied_at` record
 | `0043`         | 2026-10-21 | Before the v2.8.0 merge: `deriveAccess` reads `tenancies` on every signed-in request.            |
 | `0044`         | 2026-10-25 | Before the v2.9.0 merge: the member route and the Tenants panel read `tenancy_requests`.         |
 | `0045`         | 2026-10-26 | Before the v2.10.0 merge: it creates `tenancy_invitations`, which the invitation and claim need. |
+| `0046`         | 2026-11-07 | From `main` after #539 merged, before #541's v2.10.52 merge: no route wrote the tables earlier.  |
 
 ## The drizzle-kit ALTER trap
 

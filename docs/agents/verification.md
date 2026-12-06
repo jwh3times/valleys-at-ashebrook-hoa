@@ -99,7 +99,7 @@ Related:
 ## The `pages` check
 
 A required CI job, `pages`, beside `build` (#716, decided on #700). It holds every page to the
-redesign's quality bar and tests no behaviour but four; behaviour stays in the Container API page
+redesign's quality bar and tests no behaviour but five; behaviour stays in the Container API page
 suites. Each needs a real browser to show it working. The header menus (#719): on `/`, the phone
 and Governance menus, native popovers, open from their buttons with JavaScript off and close on Esc
 and on a click outside. The List template's filters (#723): on `/resolutions` at 390 px with
@@ -110,7 +110,11 @@ JavaScript off the Summary, Documents and Motions sections all render and the na
 jumps to its section below the fold; with it the nav is a tablist whose arrow keys move between
 tabs, wrapping, and only the chosen tab's panel shows. The Elections statements (#726): on
 `/elections` at 390 px with JavaScript off, a candidate's "Read statement" disclosure, a native
-`<details>`, opens and closes on a click and opens again from the keyboard. Beside the scans the
+`<details>`, opens and closes on a click and opens again from the keyboard. Home's announcement
+category tabs (#728): on `/` at 390 px with JavaScript off, a tab is a link to
+`/?category=<key>#news`, which the server renders with that tab marked `aria-current` and "See all"
+pointing at `/announcements?category=<key>`; at 1280 px with it, once the island has hydrated, the
+same tab swaps the list in place with no navigation, and the URL and "See all" follow it. Beside the scans the
 job also reads one
 painted colour, which is quality rather than behaviour (#768): the shared page band
 (`page-band`) on the Long text pages (`/privacy`, `/about`, the 404), the List pages
@@ -198,7 +202,7 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-section`,
   `home-actions`/`home-action`, `home-news`, `home-announcements`/`home-announcement`,
-  `home-calendar`, `home-owners`, `home-resources`/`home-resource` and `home-arrow`.
+  `home-tabs` (the announcement category tabs, #728), `home-calendar`, `home-owners`, `home-resources`/`home-resource` and `home-arrow`.
   A page gets its template's classes by importing that template's layout from `src/layouts/` and
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it

@@ -283,7 +283,7 @@ _Avoid_: Sync, linked document, Drive mirror
 ## Announcements
 
 **Announcement**:
-A dated notice a board admin posts to the site for one tier to read, optionally pinned above the rest. Once Announcement Categories are built, each Announcement belongs to exactly one. Once drafts are built, an Announcement is a **Draft** until it has a Publish Day, **Scheduled** while that day is still to come, and **Published** from that day on; only a Published Announcement is read anywhere outside the admin panel, even by a board admin.
+A dated notice a board admin posts to the site for one tier to read, optionally pinned above the rest, and filed under exactly one Announcement Category. Once drafts are built, an Announcement is a **Draft** until it has a Publish Day, **Scheduled** while that day is still to come, and **Published** from that day on; only a Published Announcement is read anywhere outside the admin panel, even by a board admin.
 _Avoid_: News item, post, bulletin; unpublished, pending, live or hidden (for a Draft or Scheduled one: hidden means out of the reader's tier)
 
 **Publish Day**:
@@ -291,7 +291,7 @@ The day an Announcement goes up for its tier to read: the day a board admin publ
 _Avoid_: Post date, display date
 
 **Announcement Category**:
-The one subject an Announcement is filed under: Meetings, Forms, Community or General. It is a fixed list, changed only deliberately. It says what an announcement is about, never who may read it; that is the Announcement's tier. Planned for the redesign; not built yet.
+The one subject an Announcement is filed under: Meetings, Forms, Community or General. It is a fixed list, changed only deliberately. It says what an announcement is about, never who may read it; that is the Announcement's tier. Announcements from before categories existed are General.
 _Avoid_: Tag, topic, "Homeowners" as a category
 
 ## Meetings
