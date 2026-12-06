@@ -130,8 +130,11 @@ explicit review step that names the selection and its provenance and warns that 
 cannot change, recover, or recast it. The labeled modal moves and traps focus, supports
 Escape/cancel with focus restoration, and disables background voting controls.
 
-The exact-204 success state produces a receipt containing **only the occasion title and lot
-address** — never a selection. `src/lib/voting.ts` creates no receipt on a failed response.
+The exact-204 success state, and a lot whose `hasCast` is already set, produce a receipt containing
+**only the occasion title and the lot's name** (`formatLotName`: `Lot 12 · <address>`, or the
+address alone when the plat number is blank, #726), plus, for an election, the fixed line "Results
+appear on the Elections page after voting closes." — never a selection. `src/lib/voting.ts` creates
+no receipt on a failed response.
 
 `.oxlintrc.jsonc` disables `jsx-a11y/no-noninteractive-element-interactions` for `VoteManager.tsx`
 alone, because its `role="dialog"` element legitimately owns that focus trap.

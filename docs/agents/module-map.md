@@ -320,7 +320,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `content/` also has `ballot-receipts.ts` (`fetchPaperBallotReceipts`, #302/ADR 0026): a
   caller-specific read for `/elections`, deliberately a sibling of `voting-reads.ts` rather than an
   export of `reads.ts` (its signature fits none of the three shapes `reads-all-scoped.test.ts`
-  classifies). For each visible `recorded` election, it returns a `{ address, recorded }` row per
+  classifies). For each visible `recorded` election, it returns a
+  `{ address, platLotNumber, recorded }` row (the plat number only names the lot, #726) per
   lot the caller's Person held Lot Authority over on that election's own Association Day — never a
   selection, weight, or proxy/caster provenance, and never logged. It embeds `derive.ts`'s
   `LOT_SQL` directly as a subquery because a recorded-election receipt asks for authority on that

@@ -211,7 +211,9 @@ ever writes the other's data.
 ## Recorded plat Lot numbers
 
 The Roster panel displays a verified `platLotNumber` beside the address in Lot rows
-and selectors, and roster exports include it. Board admins may assign or correct
+and selectors, and roster exports include it. `/vote` and the paper-ballot receipt on `/elections`
+name a lot to its own holders with it, as `Lot 12 · <address>` (`formatLotName`, #726).
+Board admins may assign or correct
 it through the existing Lot create/edit forms with evidence. Leave an unverified
 number blank; never infer it from an address or generate a sequence. Duplicate
 numbers are refused even if the other Lot is retired. Edits compare the loaded

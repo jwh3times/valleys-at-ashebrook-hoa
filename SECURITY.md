@@ -240,7 +240,9 @@ to acknowledge within a few days and will coordinate a fix and disclosure timeli
   pending selection and owner/proxy provenance, moves and traps focus, supports Escape/cancel with
   focus restoration, and disables background voting controls. It warns that the homeowner cannot
   change, recover, or recast that submitted selection through `/vote`. A successful exact-204
-  response replaces the form with a receipt containing only the occasion title and lot address.
+  response replaces the form with a receipt containing only the occasion title and the lot's name
+  (its plat number, when recorded, and address), plus, for an election, a fixed line that results
+  appear on the Elections page after voting closes — never the selection.
   Only conducted-election choices are undisplayable, unrecoverable, uneditable, and irreplaceable
   throughout the supported application because they have no identity link. Member-motion votes
   remain attributable and board-visible, and the board-only correction workflow may replace them
