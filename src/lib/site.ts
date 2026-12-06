@@ -318,8 +318,11 @@ export interface DashboardNavLink extends NavLink {
 
 /**
  * The Member dashboard's "Your account" sidebar (#725, the LotRecords
- * artboard). Each page is listed only under its own page's test, the same
- * gates `accountNav` uses, so the sidebar never links to a 404:
+ * artboard). Each page is listed only when its own page would open, so the
+ * sidebar never links to a 404. Lot records and Proxies also wait for a Lot
+ * held, as the header's `accountNav` does, though they open without one to
+ * ask the reader to verify; unlike `accountNav`, the tier is not checked, so
+ * a board caller holding a Lot still sees Proxies and Dues:
  *
  * | Page        | Listed when                                              |
  * | ----------- | -------------------------------------------------------- |

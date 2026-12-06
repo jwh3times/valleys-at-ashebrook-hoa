@@ -136,7 +136,9 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   fails when a page file has no entry. A sample URL carries the query a page needs to show its form,
   such as `/reset-password`'s and `/tenant-invite`'s tokens (#722). The `flags` pass turns on
   `officialMode`, `liveVotingEnabled`, `lotRecordsEnabled` and `tenantAccessEnabled` with an open
-  seeded election, and seeds a renter's Tenancy on a second Lot with a live tenancy invitation.
+  seeded election, and seeds a renter's Tenancy on a second Lot with a live tenancy invitation,
+  plus, on the homeowner's own Lot, an unclaimed Tenancy and an open tenancy request, so
+  `/tenants` is scanned with its row actions (#725).
   `scripts/test-pages.ts` stores that invitation's token as the app does, HMAC-SHA256 under the
   run's own `BETTER_AUTH_SECRET` in hex (`hashInvitationToken`); should the two drift,
   `/tenant-invite` renders its broken-link notice and fails its main-content check.
@@ -174,13 +176,15 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 - **Check every `className` resolves** in a stylesheet under `src/styles/`. A panel once used
   class names from no stylesheet and would have rendered unstyled. The shared vocabulary is in
   `components.css` (#718): `btn` and its modifiers, `chip`, `field`, `input`, `check`, `switch`,
-  `file-picker` and `data-table`, plus the classes the `src/components/ui/` wrappers emit (use the
+  `file-picker`, `data-table` (with `data-table--stack`, whose rows stack on a phone, #725) and
+  `stat-card`, plus the classes the `src/components/ui/` wrappers emit (use the
   wrapper, not its classes). The site header and footer (`site-header`, `site-menu`,
   `site-footer`) are in `templates.css` (#719), and so are the page templates' blocks: the band
   the Long text, List and Detail templates share, `page-band__*` (`src/components/PageBand.astro`,
   #724), the Long text template's `long-text__*` (#721), the Form template's `form-page__*` and
-  `form-aside__*` (#722), the List template's `list-page__*` (#723) and the Detail template's
-  `detail-page__*` (#724). A page gets its template's
+  `form-aside__*` (#722), the List template's `list-page__*` (#723), the Detail template's
+  `detail-page__*` (#724) and the Member dashboard template's `dashboard-page__*`,
+  `dashboard-card__*` and `dashboard-item__*` (#725). A page gets its template's
   classes by importing that template's layout from `src/layouts/` and no other; `test/unit/page-templates.test.ts` holds that
   rule for the pages it lists, so a page moved onto its template joins the list. The rest is still
   `legacy.css`: admin uses `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use

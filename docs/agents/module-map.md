@@ -109,8 +109,10 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   than a stored column).
 - `src/lib/site.ts` contains branding constants and official-mode presentation logic: the header's
   `siteNav` (the neighborhood links, `GOVERNANCE_LINKS` for the Governance menu, and Contact),
-  `brandTag`, `accountNav` and `accountMenuLinks` (the signed-in caller's account menu), and the
-  footer's `footerColumns` and `footerNote` (#719). The footer disclaimer and `/about` copy are
+  `brandTag`, `accountNav` and `accountMenuLinks` (the signed-in caller's account menu), the
+  footer's `footerColumns` and `footerNote` (#719), and `dashboardNav`, the Member dashboard's
+  "Your account" sidebar (#725), which lists each member page only under that page's own gate, so
+  it never links to a 404, and always lists the page being read. The footer disclaimer and `/about` copy are
   board-editable via site settings, with `DISCLAIMER_SHORT` and `DISCLAIMER_LONG` as fallbacks.
   `disclaimer(site)` and `aboutParagraphs(site)` return overrides or built-in copy when blank; in
   official mode `footerNote` gives `OFFICIAL_FOOTER_NOTE` instead of the disclaimer, and only
