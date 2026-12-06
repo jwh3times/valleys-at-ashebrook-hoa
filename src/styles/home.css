@@ -1,0 +1,1127 @@
+/* The home page (#727), the site's first per-surface stylesheet, in the
+   `surfaces` layer. It holds the hero's season palettes (#715): `--season-1`
+   to `--season-5`, `--season-eyebrow` and the rest are light-dark() pairs in
+   [data-season] rules on the hero root, never on :root, and every use falls
+   back to a neutral token. */
+
+/* =========================================================================
+   Home (#727)
+   The home page as Main and Mobile draw it. The hero is the City of Oaks in
+   the season of the Association Day: `data-season` is set on the server, and
+   each season's palette is one light-dark() pair per colour, so day and dusk
+   need no request. Its dusk-only layers (the lamps, summer's fireflies) and
+   its dusk eyebrow follow the scheme the way the day/dusk control does.
+   Motion is opt-in: with reduced motion the page is still.
+   ========================================================================= */
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--season-ground, var(--color-ground));
+}
+
+.home-hero[data-season='spring'] {
+  --season-ground: light-dark(#f6f4ee, #0f1817);
+  --season-street: light-dark(#e7e2d6, #1a2625);
+  --season-eyebrow: light-dark(#8a3b5c, #e8a9c0);
+  --season-shade: light-dark(#4f8a6314, #0000002e);
+  --season-sun: light-dark(#f2c46b4d, #f2c46b00);
+  --season-1: light-dark(#4f8a63, #1e3a30);
+  --season-2: light-dark(#6fa67c, #28493b);
+  --season-3: light-dark(#8cbf94, #335a47);
+  --season-4: light-dark(#b3d6ae, #41705a);
+  --season-5: light-dark(#ddebc9, #5e8c73);
+}
+
+.home-hero[data-season='summer'] {
+  --season-ground: light-dark(#f1ede3, #0b1513);
+  --season-street: light-dark(#e2dccd, #16221e);
+  --season-eyebrow: light-dark(#1f5a45, #7ccba4);
+  --season-shade: light-dark(#1f5a451a, #00000033);
+  --season-sun: light-dark(#f2c46b80, #f2c46b00);
+  --season-1: light-dark(#1f5a45, #0f2c22);
+  --season-2: light-dark(#2f6b53, #163a2d);
+  --season-3: light-dark(#3f7d62, #1f4a39);
+  --season-4: light-dark(#5e9a7e, #2c5e49);
+  --season-5: light-dark(#8ebea2, #3f7a60);
+}
+
+.home-hero[data-season='fall'] {
+  --season-ground: light-dark(#f5eee3, #14100c);
+  --season-street: light-dark(#e6dccb, #221b15);
+  --season-eyebrow: light-dark(#9a4a1c, #f0b27a);
+  --season-shade: light-dark(#8e3b1e14, #00000033);
+  --season-sun: light-dark(#f2c46b59, #f2c46b00);
+  --season-1: light-dark(#8e3b1e, #4a2414);
+  --season-2: light-dark(#b5542a, #64321a);
+  --season-3: light-dark(#d2803a, #7e4420);
+  --season-4: light-dark(#e3a857, #9a5a28);
+  --season-5: light-dark(#f0cb86, #b87a3c);
+}
+
+/* Winter's oaks are bare: no canopy, branches with berries instead. */
+.home-hero[data-season='winter'] {
+  --season-ground: light-dark(#eef1f2, #0d1317);
+  --season-street: light-dark(#e2e6e7, #1a2227);
+  --season-eyebrow: light-dark(#7e211b, #f29a90);
+  --season-shade: light-dark(#5e534b0d, #00000000);
+  --season-sun: light-dark(#f2c46b00, #f2c46b00);
+  --season-branch: light-dark(#5e534b, #7b8287);
+  --season-berry: light-dark(#b3261e, #d6453b);
+}
+
+.home-hero__art {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  pointer-events: none;
+}
+
+/* The illustration's colours: each season's, else a neutral token. */
+.home-hero__street {
+  stroke: var(--season-street, var(--color-border));
+}
+
+.home-hero__shade {
+  fill: var(--season-shade, transparent);
+}
+
+.home-hero__sun {
+  fill: var(--season-sun, transparent);
+}
+
+.home-hero__canopy-1 {
+  fill: var(--season-1, var(--color-canopy-far));
+}
+
+.home-hero__canopy-2 {
+  fill: var(--season-2, var(--color-canopy-back));
+}
+
+.home-hero__canopy-3 {
+  fill: var(--season-3, var(--color-canopy-middle));
+}
+
+.home-hero__canopy-4 {
+  fill: var(--season-4, var(--color-canopy-front));
+}
+
+.home-hero__canopy-5 {
+  fill: var(--season-5, var(--color-canopy-glint));
+}
+
+.home-hero__branch {
+  stroke: var(--season-branch, var(--color-border-strong));
+}
+
+.home-hero__berry {
+  fill: var(--season-berry, var(--color-danger));
+}
+
+.home-hero__art--wide {
+  width: 1440px;
+  height: 900px;
+  margin-left: -720px;
+}
+
+.home-hero__art--phone {
+  display: none;
+  width: 390px;
+  height: 300px;
+  margin-left: -195px;
+}
+
+/* The lamps and fireflies light only at dusk. */
+.home-hero__dusk,
+.home-hero__eyebrow-dusk,
+:root[data-color-scheme='dark'] .home-hero__eyebrow-day {
+  display: none;
+}
+
+:root[data-color-scheme='dark'] .home-hero__dusk,
+:root[data-color-scheme='dark'] .home-hero__eyebrow-dusk {
+  display: inline;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme]) .home-hero__dusk,
+  :root:not([data-color-scheme]) .home-hero__eyebrow-dusk {
+    display: inline;
+  }
+
+  :root:not([data-color-scheme]) .home-hero__eyebrow-day {
+    display: none;
+  }
+}
+
+.home-hero__text {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 100px 32px 220px;
+}
+
+.home-hero__text > * {
+  max-width: 620px;
+}
+
+.home-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--season-eyebrow, var(--color-primary));
+  font-size: var(--font-size-eyebrow);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.home-hero__eyebrow svg {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.home-hero__leaf {
+  fill: var(--season-eyebrow, var(--color-primary));
+}
+
+.home-hero__stem {
+  fill: none;
+  stroke: var(--season-eyebrow, var(--color-primary));
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.home-hero__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: clamp(46px, 7vw, var(--font-size-display));
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  line-height: 0.96;
+}
+
+.home-hero__lede {
+  max-width: 540px;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 20px;
+}
+
+/* ---------- Quick links, overlapping the hero's foot ---------- */
+.home-actions {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  max-width: 1240px;
+  margin: -110px auto 0;
+  padding: 0 32px;
+}
+
+.home-action {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.home-action__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-action__tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.home-action__tile--accent {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.home-action__tile svg,
+.home-resource__tile svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.home-arrow {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.home-action .home-arrow {
+  color: var(--color-text-muted);
+}
+
+.home-action__title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h3);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.home-action__desc {
+  margin-top: -16px;
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+/* ---------- Sections below ---------- */
+.home-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.home-section__eyebrow {
+  margin: 0 0 6px;
+  color: var(--color-primary);
+  font-size: var(--font-size-eyebrow);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-section__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: var(--font-size-h2);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.home-section__title--large {
+  font-size: 52px;
+  letter-spacing: -0.04em;
+}
+
+.home-section__more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primary);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-section__more:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Announcements, with the calendar beside them ---------- */
+.home-news {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 48px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 104px 32px 0;
+}
+
+.home-announcements {
+  flex: 999 1 600px;
+  min-width: 0;
+}
+
+.home-announcements__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-announcement {
+  display: flex;
+  gap: 22px;
+  padding: 22px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.home-announcement__date {
+  display: flex;
+  flex: 0 0 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 68px;
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  line-height: 1;
+}
+
+.home-announcement__day {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 750;
+}
+
+.home-announcement__month {
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-announcement__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.home-announcement__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.home-announcement__title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h3);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.home-announcement__body {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 15px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.home-announcements__empty {
+  margin: 0;
+  padding: 32px;
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: 20px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.home-calendar {
+  display: flex;
+  flex: 1 1 340px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: 26px;
+  background: var(--color-surface);
+}
+
+.home-calendar__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.home-calendar__text {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.home-calendar__link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 12px 22px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ---------- Resources ---------- */
+.home-resources {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 112px 32px 0;
+}
+
+.home-resources .home-section__head {
+  margin-bottom: 28px;
+}
+
+.home-resources__browse {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-resources__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.home-resources__more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.home-resource {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 172px;
+  padding: 26px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.home-resource__tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+  color: var(--color-primary);
+}
+
+.home-resource__tile svg {
+  width: 22px;
+  height: 22px;
+}
+
+.home-resource__title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.home-resource__desc {
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.home-resource--lead {
+  position: relative;
+  gap: 12px;
+  overflow: hidden;
+  min-height: 360px;
+  padding: 36px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.home-resource--lead > :not(svg) {
+  position: relative;
+}
+
+.home-resource__hills {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 55%;
+  fill: var(--color-on-primary);
+}
+
+.home-resource__eyebrow {
+  font-size: var(--font-size-eyebrow);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-resource--lead .home-resource__title {
+  max-width: 420px;
+  font-size: 40px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+.home-resource--lead .home-resource__desc {
+  max-width: 400px;
+  color: inherit;
+  font-size: 17px;
+}
+
+.home-resource__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font-weight: 600;
+}
+
+.home-resource__open .home-arrow {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+/* ---------- For homeowners ---------- */
+.home-owners {
+  display: flex;
+  position: relative;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  overflow: hidden;
+  max-width: 1176px;
+  margin: 112px auto 0;
+  padding: 64px 56px;
+  border-radius: 32px;
+  background: light-dark(#1f5a45, #173a2f);
+  color: #ffffff;
+}
+
+/* The panel sits in the page's 32px gutter until the screen is wider. */
+@media (max-width: 1239px) {
+  .home-owners {
+    margin-right: 32px;
+    margin-left: 32px;
+  }
+}
+
+.home-owners__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #ffffff;
+}
+
+/* The sun rises from the panel's top edge, clear of its text and buttons. */
+.home-owners__sun {
+  position: absolute;
+  top: -54px;
+  right: 120px;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: #e8a33d;
+  opacity: 0.9;
+}
+
+.home-owners__text {
+  display: flex;
+  position: relative;
+  flex: 1 1 520px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.home-owners__eyebrow {
+  margin: 0;
+  color: #f2c46b;
+  font-size: var(--font-size-eyebrow);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-owners__title {
+  max-width: 620px;
+  margin: 0;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+
+.home-owners__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 6px 0 0;
+  padding: 0;
+  color: #e3eee8;
+  font-size: 16px;
+  list-style: none;
+}
+
+/* A phone reads the items as one sentence (Mobile); a wider screen lists them. */
+.home-owners__line {
+  display: none;
+  margin: 0;
+  color: #e3eee8;
+  font-size: 15px;
+}
+
+.home-owners__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-owners__item svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #f2c46b;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.home-owners__actions {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 260px;
+}
+
+.home-owners__primary,
+.home-owners__secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: var(--radius-pill);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-owners__primary {
+  background: #ffffff;
+  color: #10201b;
+}
+
+.home-owners__secondary {
+  border: 1px solid rgb(255 255 255 / 40%);
+  color: #ffffff;
+}
+
+.home-owners__note {
+  max-width: 300px;
+  margin: 0;
+  color: #cfe0d6;
+  font-size: 13px;
+  text-align: center;
+}
+
+.home-owners :focus-visible {
+  outline-color: #f2c46b;
+}
+
+/* The page's foot: the last section keeps its distance from the footer. */
+.home-resources:last-child,
+.home-owners:last-child {
+  margin-bottom: 112px;
+}
+
+/* ---------- Motion, only where it is wanted ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero__text {
+    animation: home-rise 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+
+  .home-hero__art {
+    animation: home-fade 0.6s ease-out both;
+  }
+
+  .home-hero__fireflies circle {
+    animation: home-twinkle 3.2s ease-in-out infinite alternate;
+  }
+
+  .home-hero__fireflies circle:nth-child(3n) {
+    animation-delay: -1.1s;
+  }
+
+  .home-hero__fireflies circle:nth-child(3n + 1) {
+    animation-delay: -2.2s;
+  }
+
+  .home-action,
+  .home-announcement,
+  .home-resource {
+    transition:
+      transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1),
+      box-shadow 0.22s ease;
+  }
+
+  .home-action:hover,
+  .home-announcement:hover,
+  .home-resource:hover {
+    transform: translateY(-4px);
+  }
+
+  .home-arrow {
+    transition: transform 0.22s ease;
+  }
+
+  .home-action:hover .home-arrow,
+  .home-resource:hover .home-arrow {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes home-rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes home-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes home-twinkle {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- A narrower screen ---------- */
+@media (max-width: 899px) {
+  .home-resources__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-resource--lead {
+    min-height: 260px;
+  }
+
+  .home-owners {
+    padding: 48px 32px;
+  }
+
+  .home-owners__title {
+    font-size: 38px;
+  }
+}
+
+/* ---------- The phone, as Mobile draws it ---------- */
+@media (max-width: 639px) {
+  .home-hero__art--wide {
+    display: none;
+  }
+
+  .home-hero__art--phone {
+    display: block;
+  }
+
+  .home-hero__text {
+    gap: 14px;
+    padding: 214px 20px 28px;
+  }
+
+  .home-hero__eyebrow {
+    gap: 8px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+  }
+
+  .home-hero__eyebrow svg {
+    flex-basis: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  .home-hero__title {
+    font-size: 46px;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+  }
+
+  .home-hero__lede {
+    font-size: 16px;
+  }
+
+  .home-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+    padding: 0 16px;
+  }
+
+  .home-action {
+    gap: 14px;
+    min-height: 120px;
+    padding: 18px;
+    border-radius: 20px;
+    box-shadow: none;
+  }
+
+  .home-action__tile {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .home-action__tile svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .home-action .home-arrow,
+  .home-action__desc {
+    display: none;
+  }
+
+  .home-action__title {
+    font-size: 17px;
+    letter-spacing: -0.015em;
+  }
+
+  .home-section__title,
+  .home-section__title--large {
+    font-size: 30px;
+  }
+
+  .home-section__eyebrow {
+    display: none;
+  }
+
+  .home-section__head {
+    align-items: baseline;
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+
+  .home-news {
+    gap: 32px;
+    padding: 40px 16px 0;
+  }
+
+  .home-announcement {
+    gap: 14px;
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .home-announcement__date {
+    flex-basis: 52px;
+    height: 56px;
+  }
+
+  .home-announcement__day {
+    font-size: 22px;
+  }
+
+  .home-announcement__title {
+    font-size: 18px;
+  }
+
+  .home-announcement__body {
+    display: none;
+  }
+
+  .home-calendar {
+    padding: 20px;
+    border-radius: 22px;
+  }
+
+  .home-resources {
+    padding: 40px 16px 0;
+  }
+
+  .home-resources .home-section__head {
+    margin-bottom: 12px;
+  }
+
+  .home-resources__browse {
+    display: none;
+  }
+
+  .home-resources__grid {
+    gap: 10px;
+  }
+
+  .home-resource--lead {
+    min-height: 150px;
+    padding: 22px;
+    border-radius: 22px;
+  }
+
+  .home-resource--lead .home-resource__title {
+    margin-top: auto;
+    font-size: 26px;
+  }
+
+  .home-resource--lead .home-resource__desc {
+    font-size: 14px;
+  }
+
+  .home-resource__open,
+  .home-resource__hills {
+    display: none;
+  }
+
+  /* The other four are rows of one list. */
+  .home-resources__more {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+    background: var(--color-surface);
+  }
+
+  .home-resource:not(.home-resource--lead) {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 2px 14px;
+    min-height: 0;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .home-resource:not(.home-resource--lead) + .home-resource {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .home-resource:not(.home-resource--lead) .home-resource__tile {
+    grid-row: span 2;
+    margin: 0;
+  }
+
+  .home-resource:not(.home-resource--lead) .home-resource__title {
+    font-size: 17px;
+  }
+
+  .home-resource:not(.home-resource--lead) .home-resource__desc {
+    font-size: 14px;
+  }
+
+  .home-owners__sun {
+    display: none;
+  }
+
+  .home-owners {
+    margin: 32px 16px 0;
+    padding: 28px 22px;
+    border-radius: 26px;
+  }
+
+  .home-owners__title {
+    font-size: 28px;
+  }
+
+  .home-owners__items {
+    display: none;
+  }
+
+  .home-owners__line {
+    display: block;
+  }
+
+  .home-owners__actions {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .home-owners__note {
+    max-width: none;
+  }
+
+  .home-resources:last-child,
+  .home-owners:last-child {
+    margin-bottom: 48px;
+  }
+}
+
+/* Paper is day: the dusk layers and label stay off the page. */
+@media print {
+  .home-hero__dusk,
+  .home-hero__eyebrow-dusk {
+    display: none !important;
+  }
+
+  .home-hero__eyebrow-day {
+    display: inline !important;
+  }
+}

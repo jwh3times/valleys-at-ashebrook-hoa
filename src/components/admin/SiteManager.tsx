@@ -6,6 +6,7 @@ import {
   type SiteGateKey,
   type SiteSettings,
 } from '../../lib/types';
+import { HERO_HEADING } from '../../lib/site';
 import { useAdminResource } from './useAdminResource';
 
 /**
@@ -143,6 +144,7 @@ export default function SiteManager() {
             id="site-welcome-heading"
             type="text"
             value={site.welcomeHeading}
+            placeholder={`Leave blank for “${HERO_HEADING}”`}
             onChange={(e) =>
               setSite({ ...site, welcomeHeading: e.target.value })
             }
@@ -153,6 +155,7 @@ export default function SiteManager() {
           <textarea
             id="site-welcome-body"
             value={site.welcomeBody}
+            placeholder="Leave blank to use the built-in introduction for the site’s mode."
             onChange={(e) => setSite({ ...site, welcomeBody: e.target.value })}
           />
         </div>

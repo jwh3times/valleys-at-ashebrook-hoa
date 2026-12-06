@@ -40,4 +40,37 @@ describe('DocumentsList', () => {
       screen.getByText(/No documents have been posted yet/i),
     ).toBeInTheDocument();
   });
+
+  it('anchors each category heading, so home’s resource cards land on it (#727)', () => {
+    render(
+      <DocumentsList
+        docs={[
+          ...docs,
+          {
+            id: 'c',
+            title: 'Fence request',
+            category: 'FAQs & How-To',
+            updatedAt: '2026-02-01',
+            visibility: 'public',
+          },
+          {
+            id: 'd',
+            title: '2019 minutes',
+            category: '(Archived) Minutes?',
+            updatedAt: '2026-02-02',
+            visibility: 'public',
+          },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByRole('heading', { name: '(Archived) Minutes?' }).id,
+    ).toBe('c-archived-minutes');
+    expect(
+      screen.getByRole('heading', { name: 'Governing Documents' }).id,
+    ).toBe('c-governing-documents');
+    expect(screen.getByRole('heading', { name: 'FAQs & How-To' }).id).toBe(
+      'c-faqs-how-to',
+    );
+  });
 });

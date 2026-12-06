@@ -273,7 +273,8 @@ describe('site footer', () => {
   );
 });
 
-describe('home page dues tile', () => {
+// #727 redrew the tile as home's first quick link, "Pay dues".
+describe('home page dues link', () => {
   async function renderHome(site: Partial<SiteSettings>) {
     const container = await makeContainer();
     return container.renderToString(HomePage, {
@@ -285,8 +286,7 @@ describe('home page dues tile', () => {
   it('names no payment method in official mode, and still links to /dues', async () => {
     const html = await renderHome({ officialMode: true });
     expect(html).not.toMatch(/paypal|venmo|zelle/i);
-    expect(html).toContain('Pay Your Dues');
-    expect(html).toContain('Pay Dues');
+    expect(html).toContain('Pay dues');
     expect(html).toContain('href="/dues"');
   });
 
@@ -300,9 +300,9 @@ describe('home page dues tile', () => {
     );
   });
 
-  it('has no dues tile when official mode is off', async () => {
+  it('has no dues link when official mode is off', async () => {
     const html = await renderHome({ officialMode: false });
-    expect(html).not.toContain('Pay Your Dues');
+    expect(html).not.toContain('Pay dues');
     expect(html).not.toContain('href="/dues"');
   });
 });

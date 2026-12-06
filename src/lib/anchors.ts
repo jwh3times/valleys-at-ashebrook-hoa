@@ -3,6 +3,19 @@
 // anything that links to an entry, such as Site Search (#734), so the two
 // cannot drift. A link puts the anchor through `encodeURIComponent`.
 
+/**
+ * `/documents#c-<category>`: a library category's heading (#727), until #733
+ * gives each category a view of its own. Lower case, with each run of other
+ * characters one dash: "FAQs & How-To" is `c-faqs-how-to`.
+ */
+export function documentCategoryAnchor(category: string): string {
+  const slug = category
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `c-${slug}`;
+}
+
 /** `/announcements#a-<id>`. */
 export function announcementAnchor(id: string): string {
   return `a-${id}`;

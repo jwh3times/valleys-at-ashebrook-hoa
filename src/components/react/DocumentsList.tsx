@@ -1,3 +1,4 @@
+import { documentCategoryAnchor } from '../../lib/anchors';
 import { groupDocumentsByCategory } from '../../lib/content';
 import { formatDate } from '../../lib/format';
 import type { DocumentItem } from '../../lib/types';
@@ -21,7 +22,12 @@ export default function DocumentsList({ docs }: Props) {
     <div className="doc-groups">
       {Object.entries(groups).map(([category, items]) => (
         <section key={category}>
-          <h2 className="doc-group__label">{category}</h2>
+          <h2
+            id={documentCategoryAnchor(category)}
+            className="doc-group__label"
+          >
+            {category}
+          </h2>
           <ul className="doc-list">
             {items.map((d) => (
               <li key={d.id}>

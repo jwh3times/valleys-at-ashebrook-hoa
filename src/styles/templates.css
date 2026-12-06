@@ -3201,3 +3201,9 @@
     padding: 20px;
   }
 }
+
+/* A resource card lands on its category's heading in the library (#727),
+   clear of the sticky header. */
+.doc-group__label {
+  scroll-margin-top: 96px;
+}

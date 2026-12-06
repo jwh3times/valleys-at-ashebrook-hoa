@@ -8,3 +8,4 @@
 @import './tokens.css' layer(tokens);
 @import './components.css' layer(components);
 @import './templates.css' layer(templates);
+@import './home.css' layer(surfaces);

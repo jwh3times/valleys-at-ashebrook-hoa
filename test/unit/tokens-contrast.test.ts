@@ -7,6 +7,7 @@ import { THEME_COLOR } from '../../src/lib/color-scheme';
 
 const TOKENS = readFileSync('src/styles/tokens.css', 'utf8');
 const TEMPLATES = readFileSync('src/styles/templates.css', 'utf8');
+const HOME = readFileSync('src/styles/home.css', 'utf8');
 
 type Pair = { day: string; dusk: string };
 
@@ -164,6 +165,89 @@ describe('colour tokens', () => {
   it('computes contrast the way WCAG defines it', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
     expect(contrast('#777777', '#FFFFFF')).toBeCloseTo(4.48, 2);
+  });
+});
+
+describe('the home hero (#727)', () => {
+  /** Each season's `--season-*` light-dark pairs, from its `[data-season]` rule. */
+  function seasonPalettes(css: string): Map<string, Map<string, Pair>> {
+    const palettes = new Map<string, Map<string, Pair>>();
+    const rule = /\.home-hero\[data-season='([a-z]+)'\]\s*\{([^}]*)\}/g;
+    const pair =
+      /--season-([a-z0-9-]+)\s*:\s*light-dark\(\s*(#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)\s*,\s*(#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)\s*\)/g;
+    for (const [, season, body] of css.matchAll(rule)) {
+      const colours = new Map<string, Pair>();
+      for (const [, name, day, dusk] of body.matchAll(pair)) {
+        colours.set(name, { day, dusk });
+      }
+      palettes.set(season, colours);
+    }
+    return palettes;
+  }
+
+  const palettes = seasonPalettes(HOME);
+  /** What the hero's text can sit on: the ground, and on a phone the street. */
+  const STOPS = ['ground', 'street'];
+
+  it('paints every season, each with an opaque eyebrow and stops', () => {
+    expect([...palettes.keys()].sort()).toEqual([
+      'fall',
+      'spring',
+      'summer',
+      'winter',
+    ]);
+    for (const colours of palettes.values()) {
+      for (const name of ['eyebrow', ...STOPS]) {
+        const { day, dusk } = colours.get(name) ?? { day: '', dusk: '' };
+        expect(day).toMatch(/^#[0-9a-fA-F]{6}$/);
+        expect(dusk).toMatch(/^#[0-9a-fA-F]{6}$/);
+      }
+    }
+  });
+
+  it('keeps each season’s eyebrow, heading and lede at 4.5:1 on its stops in day and dusk', () => {
+    const failures: string[] = [];
+    for (const [season, colours] of palettes) {
+      const text: Array<[string, Pair | undefined]> = [
+        ['eyebrow', colours.get('eyebrow')],
+        ['heading', tokens.get('--color-text-strong')],
+        ['lede', tokens.get('--color-text')],
+      ];
+      for (const stop of STOPS) {
+        const bg = colours.get(stop);
+        for (const [name, fg] of text) {
+          if (!fg || !bg) {
+            failures.push(`${season} ${name} on ${stop}: colour missing`);
+            continue;
+          }
+          for (const side of ['day', 'dusk'] as const) {
+            const ratio = contrast(fg[side], bg[side]);
+            if (ratio < 4.5) {
+              failures.push(
+                `${season} ${name} on ${stop} (${side}): ${ratio.toFixed(2)}:1`,
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it('declares the palettes only on the hero, and falls back to a neutral token at every use (#715)', () => {
+    const declared = [...HOME.matchAll(/(--season-[a-z0-9-]+)\s*:/g)].length;
+    const inRules = [...palettes.values()].reduce(
+      (sum, colours) => sum + colours.size,
+      0,
+    );
+    expect(declared).toBeGreaterThan(0);
+    expect(declared).toBe(inRules);
+    for (const css of [TOKENS, TEMPLATES]) {
+      expect(css).not.toContain('--season-');
+    }
+    const uses = [...HOME.matchAll(/var\(--season-[a-z0-9-]+([,)])/g)];
+    expect(uses.length).toBeGreaterThan(0);
+    expect(uses.filter(([, next]) => next !== ',')).toEqual([]);
   });
 });
 
