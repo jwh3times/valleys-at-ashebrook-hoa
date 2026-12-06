@@ -358,6 +358,7 @@ describe('fetchOpenVotingFor', () => {
       {
         propertyId: 'property-own',
         address: '1 Ashebrook Lane',
+        platLotNumber: null,
         weight: 7,
         hasCast: true,
         personOptions: [
@@ -375,6 +376,7 @@ describe('fetchOpenVotingFor', () => {
       {
         propertyId: 'property-held',
         address: '2 Ashebrook Lane',
+        platLotNumber: null,
         weight: 3,
         hasCast: false,
         personOptions: [],
@@ -394,6 +396,7 @@ describe('fetchOpenVotingFor', () => {
       {
         propertyId: 'property-meeting',
         address: '3 Ashebrook Lane',
+        platLotNumber: null,
         weight: 4,
         hasCast: true,
         personOptions: [],

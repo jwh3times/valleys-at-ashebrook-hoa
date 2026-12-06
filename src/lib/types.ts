@@ -1427,6 +1427,8 @@ export interface VotingProxyOption {
 export interface VotingLot {
   propertyId: string;
   address: string;
+  /** The plat's lot number, to name the lot on its ballot (#726). */
+  platLotNumber: string | null;
   weight: number;
   hasCast: boolean;
   personOptions: VotingPersonOption[];

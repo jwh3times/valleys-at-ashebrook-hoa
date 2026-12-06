@@ -1,6 +1,8 @@
 ---
 import { env } from 'cloudflare:workers';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageBand from '../components/PageBand.astro';
+import EmptyState from '../components/ui/EmptyState';
 import VoteManager from '../components/member/VoteManager.tsx';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 import { fetchOpenVotingFor } from '../server/content/voting-reads';
@@ -23,23 +25,31 @@ const items = verified ? await fetchOpenVotingFor(env, ctx) : [];
   title="Vote"
   description="Cast your final ballot for open association voting."
 >
-  <div class="page-section vote-page">
-    <p class="eyebrow">Member voting</p>
-    <h1 class="page-title">Open ballots</h1>
+  <PageBand
+    template="vote"
+    eyebrow="Member voting"
+    title="Open ballots"
+    lead="Each lot you can vote for gets its own ballot. Every ballot is final once cast."
+  />
+  <div class="vote-page">
     {!ctx ? (
-      <p class="page-lead">
-        Sign in to review and cast ballots for your verified property.{' '}
-        <a href="/login">Sign in</a> or <a href="/register">register</a>.
-      </p>
+      <EmptyState title="Sign in to see the ballots for your lots.">
+        <a slot="action" href="/login" class="btn">
+          Sign in
+        </a>
+      </EmptyState>
     ) : !verified ? (
-      <p class="page-lead">
-        Verify your property before you can vote.{' '}
-        <a href="/verify-property">Verify your property</a>.
-      </p>
+      <EmptyState title="Verify your property before you can vote.">
+        <a slot="action" href="/verify-property" class="btn">
+          Verify your property
+        </a>
+      </EmptyState>
     ) : items.length === 0 ? (
-      <p class="page-lead">
-        There are no open ballots for your verified properties.
-      </p>
+      <EmptyState title="There are no open ballots for your lots.">
+        <a slot="action" href="/elections" class="btn">
+          See elections
+        </a>
+      </EmptyState>
     ) : (
       <VoteManager client:load items={items} />
     )}

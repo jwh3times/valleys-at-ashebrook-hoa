@@ -2,6 +2,7 @@
 import {
   defineBandColourCheck,
   defineDetailTabsCheck,
+  defineElectionStatementsCheck,
   defineFollowDeviceScan,
   defineHeaderMenusCheck,
   defineListFiltersCheck,
@@ -14,3 +15,4 @@ defineHeaderMenusCheck('default');
 defineBandColourCheck('default');
 defineListFiltersCheck('default');
 defineDetailTabsCheck('default');
+defineElectionStatementsCheck('default');

@@ -2,6 +2,5 @@
   { "page": "/", "rule": "target-size" },
   { "page": "/admin", "rule": "no-js-main-content" },
   { "page": "/admin", "rule": "target-size" },
-  { "page": "/documents", "rule": "target-size" },
-  { "page": "/vote", "rule": "target-size" }
+  { "page": "/documents", "rule": "target-size" }
 ]

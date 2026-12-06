@@ -31,6 +31,7 @@ const election: OpenVotingItem = {
     {
       propertyId: 'p1',
       address: '101 Example Street',
+      platLotNumber: null,
       weight: 1,
       hasCast: false,
       personOptions: [{ id: 'o1', fullName: 'Owner One' }],
@@ -52,6 +53,7 @@ const motion: OpenVotingItem = {
     {
       propertyId: 'p1',
       address: '101 Example Street',
+      platLotNumber: null,
       weight: 1,
       hasCast: false,
       personOptions: [{ id: 'o1', fullName: 'Owner One' }],
@@ -69,6 +71,57 @@ beforeEach(() => {
 });
 
 describe('VoteManager', () => {
+  it('heads each lot’s ballot with its lot number and address', () => {
+    render(
+      <VoteManager
+        items={[
+          {
+            ...election,
+            lots: [{ ...election.lots[0], platLotNumber: '12' }],
+          },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'Lot 12 · 101 Example Street',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('Not yet cast')).toBeVisible();
+    // A Review button repeats per lot, so its name says which lot.
+    expect(
+      screen.getByRole('button', {
+        name: 'Review ballot: Lot 12 · 101 Example Street',
+      }),
+    ).toBeVisible();
+  });
+
+  it('marks each occasion open and says how many candidates to choose', () => {
+    render(<VoteManager items={[election, motion]} />);
+    expect(screen.getAllByText('Voting open')).toHaveLength(2);
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Board election' }),
+    ).toBeVisible();
+    expect(screen.getByText('Choose up to 1 candidate')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Member motion' }),
+    ).toBeVisible();
+    expect(screen.getByText('Approve the landscaping contract.')).toBeVisible();
+  });
+
+  it('says where an election’s results appear once its ballot is cast', async () => {
+    render(<VoteManager items={[election]} />);
+    fireEvent.click(screen.getByLabelText('Candidate One'));
+    fireEvent.click(screen.getByRole('button', { name: /review ballot/i }));
+    fireEvent.click(screen.getByRole('button', { name: /cast final ballot/i }));
+    expect(
+      await screen.findByText(
+        'Results appear on the Elections page after voting closes.',
+      ),
+    ).toBeVisible();
+  });
+
   it('requires a final confirmation and replaces a successful ballot with a private receipt', async () => {
     render(<VoteManager items={[election]} />);
 
@@ -77,7 +130,9 @@ describe('VoteManager', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Review ballot' });
     expect(
-      within(dialog).getByText(/ballot cannot be changed or recovered/i),
+      within(dialog).getByText(
+        'This is final. Your ballot cannot be changed or recovered after it is cast, and the site will not show your choices again.',
+      ),
     ).toBeVisible();
     expect(within(dialog).queryByText(/board can correct/i)).toBeNull();
     expect(mocked.castBallot).not.toHaveBeenCalled();
@@ -234,6 +289,8 @@ describe('VoteManager', () => {
     expect(within(receipt!).getByText('101 Example Street')).toBeVisible();
     expect(within(receipt!).getByText('Member meeting')).toBeVisible();
     expect(within(receipt!).queryByText(/^(yes|no|abstain)$/i)).toBeNull();
+    // Only an election's results appear on the Elections page.
+    expect(within(receipt!).queryByText(/Results appear/)).toBeNull();
   });
 
   it('shows a server failure and keeps the form available for correction', async () => {
@@ -256,7 +313,9 @@ describe('VoteManager', () => {
     fireEvent.click(review);
 
     const dialog = screen.getByRole('dialog', { name: 'Review ballot' });
-    const goBack = within(dialog).getByRole('button', { name: 'Go back' });
+    const goBack = within(dialog).getByRole('button', {
+      name: 'Change choices',
+    });
     const cast = within(dialog).getByRole('button', {
       name: 'Cast final ballot',
     });

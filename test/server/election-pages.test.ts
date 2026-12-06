@@ -240,8 +240,10 @@ describe('/elections', () => {
 
     const container = await makeContainer();
     const html = await renderAs(container, 'visitor');
-    expect(html).toContain('1 of 2 lots');
-    expect(html).toContain('1 of 4 vote weight');
+    // #726: each figure sits under its own label, so the weight's unit is
+    // the label rather than a trailing "vote weight".
+    expect(html).toMatch(/Lots that voted<\/span>\s*<span[^>]*>1 of 2 lots</);
+    expect(html).toMatch(/Vote weight cast<\/span>\s*<span[^>]*>1 of 4</);
   });
 
   it('renders a null tally as "not recorded", never as zero', async () => {
@@ -260,11 +262,12 @@ describe('/elections', () => {
     const container = await makeContainer();
     const html = await renderAs(container, 'visitor');
     expect(html).toContain('No Tally Yet');
-    expect(html).toContain('not recorded');
+    expect(html).toContain('Not recorded');
     expect(html).toContain('Recorded Zero');
     // The zero-vote candidate must show an actual 0, not fall into the same
-    // "not recorded" bucket as the null one.
-    expect(html).not.toMatch(/Recorded Zero[\s\S]{0,80}not recorded/);
+    // "Not recorded" bucket as the null one.
+    expect(html).toMatch(/Recorded Zero[\s\S]{0,400}0 votes/);
+    expect(html).not.toMatch(/Recorded Zero[\s\S]{0,400}Not recorded/);
   });
 
   it('marks winners', async () => {
@@ -290,7 +293,7 @@ describe('/elections', () => {
     // the winning candidate's name than to the losing one's.
     const wonIdx = html.indexOf('Winning Candidate');
     const lostIdx = html.indexOf('Losing Candidate');
-    const badgeIdx = html.indexOf('Winner', wonIdx);
+    const badgeIdx = html.indexOf('Elected', wonIdx);
     expect(badgeIdx).toBeGreaterThan(-1);
     expect(badgeIdx).toBeLessThan(lostIdx);
   });
@@ -476,4 +479,108 @@ describe('/elections paper ballot receipt', () => {
       expect(html).not.toContain("Your lot's ballot");
     });
   }
+
+  it('names a lot by its plat number and address, and says how to dispute a missing ballot', async () => {
+    await seedProperty('lot-2');
+    await seedProperty('lot-1', { platLotNumber: '12' });
+    await fx.seedLotAuthority('per-1', 'lot-1', { startDay: '2025-01-01' });
+    await linkAccount('acct-1', 'per-1');
+    await seedElection('e1', {
+      electionDate: ELECTION_DAY,
+      status: 'closed',
+      visibility: 'public',
+    });
+    await seedBallot('b2', 'e1', 'lot-2');
+
+    const container = await makeContainer();
+    const html = await renderAs(container, 'homeowner');
+    expect(html).toContain(
+      'No ballot is recorded for Lot 12 · lot-1 Ashebrook Lane. If you returned one, let us know through the',
+    );
+    expect(html).toContain('<a href="/contact">Contact page</a>.');
+  });
+
+  it('names a recorded lot by its plat number too', async () => {
+    await seedHeldLotElection();
+    await getDb(env).run(
+      sql.raw(`UPDATE lots SET plat_lot_number = '7' WHERE id = 'lot-1'`),
+    );
+    const container = await makeContainer();
+    const html = await renderAs(container, 'homeowner');
+    expect(html).toContain(
+      'Your ballot for Lot 7 · lot-1 Ashebrook Lane is recorded as returned.',
+    );
+  });
+});
+
+/** #726: the page as the Elections artboard draws it. */
+describe('/elections redesign', () => {
+  it('opens with the record lede and no "Held" label on the date', async () => {
+    await seedElection('e1', {
+      status: 'certified',
+      visibility: 'public',
+      electionDate: '2026-03-10',
+      seats: 1,
+    });
+    const container = await makeContainer();
+    const html = await renderAs(container, 'visitor');
+    expect(html).toContain(
+      'The association’s board elections, newest first: candidates, results and turnout, never how any lot voted.',
+    );
+    expect(html).toContain('<h1 class="page-band__title">Elections</h1>');
+    expect(html).toContain('aria-label="Breadcrumb"');
+    expect(html).toContain('March 10, 2026 · 1 seat ·');
+    expect(html).not.toContain('Held ');
+  });
+
+  it('anchors each election as e-<id> and badges its status', async () => {
+    await seedElection('e1', { status: 'certified', visibility: 'public' });
+    await seedElection('e2', {
+      status: 'closed',
+      visibility: 'public',
+      electionDate: '2025-09-14',
+    });
+    const container = await makeContainer();
+    const html = await renderAs(container, 'visitor');
+    // Each election's own card, so a badge counts only where it sits.
+    const card = (id: string) => {
+      const start = html.indexOf(`id="e-${id}"`);
+      expect(start, `the card for ${id}`).toBeGreaterThan(-1);
+      return html.slice(start, html.indexOf('</article>', start));
+    };
+    expect(card('e1')).toContain('Certified');
+    expect(card('e1')).not.toContain('Closed');
+    expect(card('e2')).toContain('Closed');
+    expect(card('e2')).not.toContain('Certified');
+  });
+
+  it('says "seats" for an election with more than one', async () => {
+    await seedElection('e1', {
+      status: 'certified',
+      visibility: 'public',
+      electionDate: '2026-03-10',
+      seats: 3,
+    });
+    const container = await makeContainer();
+    const html = await renderAs(container, 'visitor');
+    expect(html).toContain('March 10, 2026 · 3 seats ·');
+  });
+
+  it('puts a candidate statement behind a native "Read statement" disclosure', async () => {
+    await seedElection('e1', { status: 'certified', visibility: 'public' });
+    await seedCandidate('c-1', 'e1', {
+      sequence: 1,
+      fullName: 'Statement Writer',
+      statementMd: 'I will keep the pool open longer.',
+    });
+    await seedCandidate('c-2', 'e1', { sequence: 2, fullName: 'No Statement' });
+    const container = await makeContainer();
+    const html = await renderAs(container, 'visitor');
+    // Each summary is named for its candidate (AGENTS.md, repeated controls).
+    expect(html).toMatch(
+      /<details[^>]*>\s*<summary[^>]*>Read statement<span class="sr-only">: Statement Writer<\/span><\/summary>[\s\S]*I will keep the pool open longer\.[\s\S]*<\/details>/,
+    );
+    // One disclosure: a candidate with no statement gets none.
+    expect(html.split('Read statement').length).toBe(2);
+  });
 });
