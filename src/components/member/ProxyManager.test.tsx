@@ -251,9 +251,37 @@ describe('ProxyManager', () => {
     expect(await screen.findByText(/John Roe/)).toBeInTheDocument();
     expect(screen.getByText(/2 Oak St/)).toBeInTheDocument();
     await user.click(
-      screen.getByRole('button', { name: 'Revoke proxy for 1 Oak St' }),
+      screen.getByRole('button', {
+        name: 'Revoke proxy: 1 Oak St, Annual meeting',
+      }),
     );
     await waitFor(() => expect(mocked.revokeProxy).toHaveBeenCalledWith('px1'));
+  });
+
+  it('names each Revoke by its lot and occasion, so two proxies on one lot stay apart', async () => {
+    const user = userEvent.setup();
+    mocked.fetchMyProxies.mockResolvedValue({
+      granted: [
+        proxyDetail(),
+        proxyDetail({
+          id: 'px3',
+          meetingId: null,
+          electionId: 'e1',
+          occasionTitle: 'Board election',
+          occasionDate: '2026-10-01',
+        }),
+      ],
+      held: [],
+    });
+    mocked.revokeProxy.mockResolvedValue();
+    window.confirm = vi.fn(() => true);
+    render(<ProxyManager lots={lots} occasions={occasions} />);
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Revoke proxy: 1 Oak St, Board election',
+      }),
+    );
+    await waitFor(() => expect(mocked.revokeProxy).toHaveBeenCalledWith('px3'));
   });
 
   it('grants an election proxy with only electionId set', async () => {

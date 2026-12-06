@@ -83,11 +83,47 @@ describe('account page', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain(`Signed in as ${email}`);
-    // The sign-in methods island is mounted (client-only, so it has no SSR
-    // body), and nothing on the page carries a provider token.
-    expect(html).toContain('&quot;SignInMethods&quot;');
+    // The methods render on the server (#725), so the page shows them with
+    // JavaScript off, and nothing on the page carries a provider token.
+    expect(html).toContain('Email and password');
+    expect(html).toContain('Set up');
+    expect(html).toContain('Not connected');
     expect(html).not.toMatch(/access_?token|refresh_?token/i);
     // The shared header offers the page to a signed-in caller.
     expect(html).toContain('href="/account"');
+  });
+
+  it('opens the Member dashboard with Account marked as the current page', async () => {
+    const user = await signedInPasswordUser('account-dashboard@example.com');
+    const container = await makeContainer();
+    const html = await container.renderToString(AccountPage, {
+      request: new Request('http://localhost/account', {
+        headers: { cookie: user.cookie },
+      }),
+      locals: {
+        authContext: callerContext(user.id, 'visitor', []),
+      } as App.Locals,
+    });
+
+    const sidebar = html.match(
+      /<nav aria-label="Your account"[\s\S]*?<\/nav>/,
+    )?.[0];
+    expect(sidebar).toBeDefined();
+    expect(sidebar).toMatch(/<a href="\/account"[^>]*aria-current="page"/);
+  });
+
+  it('shows the error a failed Google connect sends back, from the server', async () => {
+    const user = await signedInPasswordUser('account-error@example.com');
+    const container = await makeContainer();
+    const html = await container.renderToString(AccountPage, {
+      request: new Request('http://localhost/account?error=access_denied', {
+        headers: { cookie: user.cookie },
+      }),
+      locals: {
+        authContext: callerContext(user.id, 'visitor', []),
+      } as App.Locals,
+    });
+
+    expect(html).toContain('Connecting Google was cancelled.');
   });
 });

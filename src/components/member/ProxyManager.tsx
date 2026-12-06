@@ -167,136 +167,143 @@ export default function ProxyManager({ lots, occasions }: Props) {
   }
 
   return (
-    <div>
+    <>
       {msg && (
         <Alert tone={/granted\.|revoked\./.test(msg) ? 'success' : 'danger'}>
           {msg}
         </Alert>
       )}
 
-      <form className="card" onSubmit={submit} style={{ marginBottom: '26px' }}>
-        <h2 className="side-h2">Grant a proxy</h2>
+      <form className="dashboard-card" onSubmit={submit}>
+        <h2 className="dashboard-card__title">Grant a proxy</h2>
         {occasions.length === 0 ? (
-          <p className="muted">
+          <p className="dashboard-card__text">
             There are no upcoming meetings or elections to grant a proxy for
             right now.
           </p>
         ) : (
           <>
-            <div className="field">
-              <label htmlFor="pm-lot">Your lot</label>
-              <select
-                id="pm-lot"
-                value={form.propertyId}
-                required
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    propertyId: e.target.value,
-                    grantorPersonId: '',
-                  })
-                }
-              >
-                <option value="">— choose —</option>
-                {lots.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.address}
-                    {l.unit ? ` ${l.unit}` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="pm-grantor">You are</label>
-              <select
-                id="pm-grantor"
-                value={form.grantorPersonId}
-                required
-                disabled={!form.propertyId}
-                onChange={(e) =>
-                  setForm({ ...form, grantorPersonId: e.target.value })
-                }
-              >
-                <option value="">— choose your name —</option>
-                {grantorOptions.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.fullName}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="pm-occasion">Occasion</label>
-              <select
-                id="pm-occasion"
-                value={form.occasionKey}
-                required
-                onChange={(e) =>
-                  setForm({ ...form, occasionKey: e.target.value })
-                }
-              >
-                <option value="">— choose —</option>
-                {occasions.map((o) => (
-                  <option key={`${o.kind}:${o.id}`} value={`${o.kind}:${o.id}`}>
-                    {o.date} — {o.title}
-                    {o.kind === 'election' ? ' (election)' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              {/* &#39; renders a plain apostrophe, so getByLabelText("Holder's
-                  street address") in the tests matches exactly (a &rsquo; here
-                  would be U+2019 and silently break the accessible-name match). */}
-              <label htmlFor="pm-holder-address">
-                Holder&#39;s street address
-              </label>
-              <input
-                id="pm-holder-address"
-                type="text"
-                value={form.holderAddress}
-                onChange={(e) => {
-                  lookupRequestId.current += 1;
-                  setHolderResult(null);
-                  setForm((f) => ({
-                    ...f,
-                    holderAddress: e.target.value,
-                    holderPersonId: '',
-                  }));
-                }}
-              />
-              <button
-                className="btn btn--small btn--outline"
-                type="button"
-                disabled={busy || form.holderAddress.trim() === ''}
-                onClick={runLookup}
-              >
-                Find owner
-              </button>
-            </div>
-            {holderResult && (
+            <div className="dashboard-card__fields">
               <div className="field">
-                <label htmlFor="pm-holder">Proxy holder</label>
+                <label htmlFor="pm-lot">Your lot</label>
                 <select
-                  id="pm-holder"
-                  value={form.holderPersonId}
+                  id="pm-lot"
+                  value={form.propertyId}
                   required
                   onChange={(e) =>
-                    setForm({ ...form, holderPersonId: e.target.value })
+                    setForm({
+                      ...form,
+                      propertyId: e.target.value,
+                      grantorPersonId: '',
+                    })
                   }
                 >
                   <option value="">— choose —</option>
-                  {holderResult.persons.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.fullName} — {holderResult.address}
+                  {lots.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.address}
+                      {l.unit ? ` ${l.unit}` : ''}
                     </option>
                   ))}
                 </select>
               </div>
-            )}
-            <div className="btn-row">
+              <div className="field">
+                <label htmlFor="pm-grantor">You are</label>
+                <select
+                  id="pm-grantor"
+                  value={form.grantorPersonId}
+                  required
+                  disabled={!form.propertyId}
+                  onChange={(e) =>
+                    setForm({ ...form, grantorPersonId: e.target.value })
+                  }
+                >
+                  <option value="">— choose your name —</option>
+                  {grantorOptions.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.fullName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="pm-occasion">Occasion</label>
+                <select
+                  id="pm-occasion"
+                  value={form.occasionKey}
+                  required
+                  onChange={(e) =>
+                    setForm({ ...form, occasionKey: e.target.value })
+                  }
+                >
+                  <option value="">— choose —</option>
+                  {occasions.map((o) => (
+                    <option
+                      key={`${o.kind}:${o.id}`}
+                      value={`${o.kind}:${o.id}`}
+                    >
+                      {o.date} — {o.title}
+                      {o.kind === 'election' ? ' (election)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field dashboard-card__wide">
+                {/* &#39; renders a plain apostrophe, so getByLabelText("Holder's
+                    street address") in the tests matches exactly (a &rsquo; here
+                    would be U+2019 and silently break the accessible-name match). */}
+                <label htmlFor="pm-holder-address">
+                  Holder&#39;s street address
+                </label>
+                <div className="dashboard-card__inline">
+                  <input
+                    id="pm-holder-address"
+                    type="text"
+                    value={form.holderAddress}
+                    onChange={(e) => {
+                      lookupRequestId.current += 1;
+                      setHolderResult(null);
+                      setForm((f) => ({
+                        ...f,
+                        holderAddress: e.target.value,
+                        holderPersonId: '',
+                      }));
+                    }}
+                  />
+                  <button
+                    className="btn btn--small btn--secondary"
+                    type="button"
+                    disabled={busy || form.holderAddress.trim() === ''}
+                    onClick={runLookup}
+                  >
+                    Find owner
+                  </button>
+                </div>
+              </div>
+              {holderResult && (
+                <div className="field">
+                  <label htmlFor="pm-holder">Proxy holder</label>
+                  <select
+                    id="pm-holder"
+                    value={form.holderPersonId}
+                    required
+                    onChange={(e) =>
+                      setForm({ ...form, holderPersonId: e.target.value })
+                    }
+                  >
+                    <option value="">— choose —</option>
+                    {holderResult.persons.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.fullName} — {holderResult.address}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+            <div className="dashboard-card__actions">
               <button
-                className="btn btn--small"
+                className="btn"
                 type="submit"
                 disabled={busy || !holderSelectionIsCurrent}
               >
@@ -307,60 +314,113 @@ export default function ProxyManager({ lots, occasions }: Props) {
         )}
       </form>
 
-      <h2 className="side-h2">Proxies you have granted</h2>
-      {loading ? (
-        <p className="loading">Loading…</p>
-      ) : loadError ? (
-        <Alert tone="danger">{loadError}</Alert>
-      ) : lists.granted.length === 0 ? (
-        <p className="muted">No proxies granted.</p>
-      ) : (
-        lists.granted.map((px) => (
-          <div className="card" key={px.id} style={{ marginBottom: '12px' }}>
-            <p>
-              {px.address}: {px.grantorName} → {px.holderName}
-              {px.occasionTitle && (
-                <>
-                  {' '}
-                  · {px.occasionDate} — {px.occasionTitle}
-                </>
-              )}
-            </p>
-            <button
-              className="btn btn--small btn--outline"
-              type="button"
-              disabled={busy}
-              aria-label={`Revoke proxy for ${px.address}`}
-              onClick={() => revoke(px)}
-            >
-              Revoke
-            </button>
-          </div>
-        ))
-      )}
+      <section className="dashboard-card" aria-labelledby="pm-granted">
+        <h2 id="pm-granted" className="dashboard-card__title">
+          Proxies you have granted
+        </h2>
+        {loading ? (
+          <p className="dashboard-card__text">Loading…</p>
+        ) : loadError ? (
+          <Alert tone="danger">{loadError}</Alert>
+        ) : lists.granted.length === 0 ? (
+          <p className="dashboard-card__text">No proxies granted.</p>
+        ) : (
+          <table className="data-table data-table--stack">
+            <thead>
+              <tr>
+                <th scope="col">Lot</th>
+                <th scope="col">Granted by</th>
+                <th scope="col">Holder</th>
+                <th scope="col">Occasion</th>
+                <th scope="col">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {lists.granted.map((px) => (
+                <tr key={px.id}>
+                  <th scope="row" className="data-table__title">
+                    {px.address}
+                  </th>
+                  <td>
+                    <span className="data-table__label">Granted by</span>{' '}
+                    {px.grantorName}
+                  </td>
+                  <td>
+                    <span className="data-table__label">Holder</span>{' '}
+                    {px.holderName}
+                  </td>
+                  <td>
+                    <span className="data-table__label">Occasion</span>{' '}
+                    {occasionOf(px)}
+                  </td>
+                  <td className="data-table__actions">
+                    <button
+                      className="btn btn--small btn--secondary"
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Revoke proxy: ${px.address}${
+                        px.occasionTitle ? `, ${px.occasionTitle}` : ''
+                      }`}
+                      onClick={() => revoke(px)}
+                    >
+                      Revoke
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
 
-      <h2 className="side-h2">Proxies you hold</h2>
-      {loading ? (
-        <p className="loading">Loading…</p>
-      ) : loadError ? (
-        <Alert tone="danger">{loadError}</Alert>
-      ) : lists.held.length === 0 ? (
-        <p className="muted">You are not holding any proxies.</p>
-      ) : (
-        lists.held.map((px) => (
-          <div className="card" key={px.id} style={{ marginBottom: '12px' }}>
-            <p>
-              {px.address}: {px.grantorName} → you
-              {px.occasionTitle && (
-                <>
-                  {' '}
-                  · {px.occasionDate} — {px.occasionTitle}
-                </>
-              )}
-            </p>
-          </div>
-        ))
-      )}
-    </div>
+      <section className="dashboard-card" aria-labelledby="pm-held">
+        <h2 id="pm-held" className="dashboard-card__title">
+          Proxies you hold
+        </h2>
+        {loading ? (
+          <p className="dashboard-card__text">Loading…</p>
+        ) : loadError ? (
+          <Alert tone="danger">{loadError}</Alert>
+        ) : lists.held.length === 0 ? (
+          <p className="dashboard-card__text">
+            You are not holding any proxies.
+          </p>
+        ) : (
+          <table className="data-table data-table--stack">
+            <thead>
+              <tr>
+                <th scope="col">Lot</th>
+                <th scope="col">Granted by</th>
+                <th scope="col">Occasion</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lists.held.map((px) => (
+                <tr key={px.id}>
+                  <th scope="row" className="data-table__title">
+                    {px.address}
+                  </th>
+                  <td>
+                    <span className="data-table__label">Granted by</span>{' '}
+                    {px.grantorName}
+                  </td>
+                  <td>
+                    <span className="data-table__label">Occasion</span>{' '}
+                    {occasionOf(px)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </>
   );
+}
+
+/** The occasion a proxy is for, as its row reads it. */
+function occasionOf(px: MemberProxyDetail): string {
+  return px.occasionTitle ? `${px.occasionDate} — ${px.occasionTitle}` : '—';
 }

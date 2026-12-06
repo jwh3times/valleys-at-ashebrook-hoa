@@ -12,6 +12,7 @@ import {
   DISCLAIMER_SHORT,
   DISCLAIMER_LONG,
   accountMenuLinks,
+  dashboardNav,
 } from '../../src/lib/site';
 import {
   normalizeSiteSettings,
@@ -451,5 +452,75 @@ describe('accountMenuLinks', () => {
 
   it('has no links for a visitor, who gets Sign in and Create account instead', () => {
     expect(hrefs(null)).toEqual([]);
+  });
+});
+
+// #725: the Member dashboard's "Your account" sidebar. Each page shows only
+// under its own page's test, so the sidebar never links to a 404.
+describe('dashboardNav', () => {
+  const allOn = {
+    officialMode: true,
+    liveVotingEnabled: false,
+    lotRecordsEnabled: true,
+    tenantAccessEnabled: true,
+  };
+  const homeowner = { contentTier: 'homeowner' as const, lotIds: ['p1'] };
+  const hrefs = (...args: Parameters<typeof dashboardNav>) =>
+    dashboardNav(...args).map((l) => l.href);
+
+  it('lists every member page, in the drawn order, for a homeowner with every gate on', () => {
+    expect(hrefs(homeowner, allOn, '/account')).toEqual([
+      '/account',
+      '/lot-records',
+      '/proxies',
+      '/tenants',
+      '/dues',
+    ]);
+  });
+
+  it('marks only the page being read as current', () => {
+    expect(
+      dashboardNav(homeowner, allOn, '/proxies')
+        .filter((l) => l.current)
+        .map((l) => l.href),
+    ).toEqual(['/proxies']);
+  });
+
+  it('gives a signed-out reader no sidebar', () => {
+    expect(hrefs(null, allOn, '/dues')).toEqual([]);
+  });
+
+  it('leaves out the official-mode pages in resident mode', () => {
+    expect(
+      hrefs(homeowner, { ...allOn, officialMode: false }, '/account'),
+    ).toEqual(['/account']);
+  });
+
+  it('leaves out lot records and tenants while their own flags are off', () => {
+    expect(
+      hrefs(
+        homeowner,
+        { ...allOn, lotRecordsEnabled: false, tenantAccessEnabled: false },
+        '/account',
+      ),
+    ).toEqual(['/account', '/proxies', '/dues']);
+  });
+
+  it('gives an account that holds no lot only Account and Dues', () => {
+    expect(
+      hrefs({ contentTier: 'visitor', lotIds: [] }, allOn, '/account'),
+    ).toEqual(['/account', '/dues']);
+  });
+
+  it('still lists the page being read when its link would be hidden', () => {
+    // `/tenants` stays open with tenant access off while a Tenancy is on file,
+    // and `/dues` renders in resident mode: the reader is on the page, so it
+    // exists.
+    expect(
+      hrefs(homeowner, { ...allOn, tenantAccessEnabled: false }, '/tenants'),
+    ).toEqual(['/account', '/lot-records', '/proxies', '/tenants', '/dues']);
+    expect(
+      hrefs(homeowner, { ...allOn, officialMode: false }, '/dues'),
+    ).toEqual(['/account', '/dues']);
   });
 });

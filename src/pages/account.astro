@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import DashboardLayout from '../layouts/DashboardLayout.astro';
 import { SignInMethods } from '../components/react/GoogleAuth';
 import { env } from 'cloudflare:workers';
 import { createAuth, isGoogleSignInConfigured } from '../server/auth';
@@ -23,25 +23,26 @@ const accounts = await auth.api.listUserAccounts({
 });
 const methods = accounts.map((a) => ({ id: a.id, providerId: a.providerId }));
 const googleEnabled = isGoogleSignInConfigured(env);
+// A failed Google connect comes back as `/account?error=<code>`. Read here so
+// the island renders its message on the server too (#725).
+const errorCode = Astro.url.searchParams.get('error') ?? '';
 ---
 
-<BaseLayout
+<DashboardLayout
   title="Account"
   description="Manage how you sign in to your resident account."
+  page="/account"
 >
-  <div class="page-section">
-    <p class="eyebrow">Member access</p>
-    <h1 class="page-title">Account</h1>
-    <p class="page-lead">
-      Signed in as {session.user.email}. Choose how you sign in. Homeowner
-      access comes from <a href="/verify-property">verifying your property</a>,
-      not from the way you sign in.
-    </p>
-    <SignInMethods
-      client:only="react"
-      googleEnabled={googleEnabled}
-      email={session.user.email}
-      methods={methods}
-    />
-  </div>
-</BaseLayout>
+  <p class="dashboard-page__lead">
+    Signed in as {session.user.email}. Choose how you sign in. Homeowner access
+    comes from <a href="/verify-property">verifying your property</a>, not from
+    the way you sign in.
+  </p>
+  <SignInMethods
+    client:load
+    googleEnabled={googleEnabled}
+    email={session.user.email}
+    methods={methods}
+    errorCode={errorCode}
+  />
+</DashboardLayout>

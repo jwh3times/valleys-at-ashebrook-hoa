@@ -1,12 +1,7 @@
 [
   { "page": "/", "rule": "target-size" },
-  { "page": "/account", "rule": "link-in-text-block" },
-  { "page": "/account", "rule": "no-js-main-content" },
   { "page": "/admin", "rule": "no-js-main-content" },
   { "page": "/admin", "rule": "target-size" },
   { "page": "/documents", "rule": "target-size" },
-  { "page": "/lot-records", "rule": "link-in-text-block" },
-  { "page": "/lot-records", "rule": "target-size" },
-  { "page": "/tenants", "rule": "target-size" },
   { "page": "/vote", "rule": "target-size" }
 ]

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const auth = vi.hoisted(() => ({
@@ -142,6 +142,11 @@ describe('googleSignInError', () => {
 const PASSWORD = { id: 'acct-row-password', providerId: 'credential' };
 const GOOGLE = { id: 'acct-row-google', providerId: 'google' };
 
+/** The Google row of the sign-in methods table. */
+function googleStatus() {
+  return within(screen.getByRole('row', { name: /^Google/ }));
+}
+
 describe('SignInMethods', () => {
   it('connects Google from the signed-in Account', async () => {
     auth.linkSocial.mockResolvedValue({ error: null });
@@ -152,7 +157,7 @@ describe('SignInMethods', () => {
         methods={[PASSWORD]}
       />,
     );
-    expect(screen.getByText('Google: not connected')).toBeInTheDocument();
+    expect(googleStatus().getByText('Not connected')).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole('button', { name: 'Connect Google' }),
     );
@@ -194,12 +199,12 @@ describe('SignInMethods', () => {
   });
 
   it('explains a Google account with a different email', () => {
-    window.history.replaceState({}, '', '/account?error=email_does_not_match');
     render(
       <SignInMethods
         googleEnabled
         email="resident@example.test"
         methods={[PASSWORD]}
+        errorCode="email_does_not_match"
       />,
     );
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -208,16 +213,12 @@ describe('SignInMethods', () => {
   });
 
   it('explains a Google account already connected elsewhere', () => {
-    window.history.replaceState(
-      {},
-      '',
-      '/account?error=account_already_linked_to_different_user',
-    );
     render(
       <SignInMethods
         googleEnabled
         email="resident@example.test"
         methods={[PASSWORD]}
+        errorCode="account_already_linked_to_different_user"
       />,
     );
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -241,7 +242,7 @@ describe('SignInMethods', () => {
       accountId: 'acct-row-google',
     });
     expect(
-      await screen.findByText('Google: not connected'),
+      await googleStatus().findByText('Not connected'),
     ).toBeInTheDocument();
   });
 
@@ -262,7 +263,7 @@ describe('SignInMethods', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       /sign out and sign in again/,
     );
-    expect(screen.getByText('Google: connected')).toBeInTheDocument();
+    expect(googleStatus().getByText('Connected')).toBeInTheDocument();
   });
 
   it('will not offer to remove the only sign-in method, and offers a password instead', async () => {
