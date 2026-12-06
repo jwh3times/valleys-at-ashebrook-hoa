@@ -91,3 +91,17 @@ export function formatLotLabel(lot: {
   const address = lot.unit ? `${lot.address} ${lot.unit}` : lot.address;
   return lot.platLotNumber ? `${address} - Lot ${lot.platLotNumber}` : address;
 }
+
+/**
+ * A Lot as the voting pages name it to its own holders (#726): "Lot 12 · 101
+ * Oak Lane", number first as the Elections and Vote artboards draw it, or
+ * the address alone when the plat number is blank.
+ */
+export function formatLotName(lot: {
+  address: string;
+  platLotNumber: string | null;
+}): string {
+  return lot.platLotNumber
+    ? `Lot ${lot.platLotNumber} · ${lot.address}`
+    : lot.address;
+}

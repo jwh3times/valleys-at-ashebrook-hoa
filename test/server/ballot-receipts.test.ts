@@ -181,7 +181,7 @@ describe('fetchPaperBallotReceipts', () => {
     ]);
 
     expect(receipts.get('e1')).toEqual([
-      { address: 'lot-1 Ashebrook Lane', recorded: true },
+      { address: 'lot-1 Ashebrook Lane', platLotNumber: null, recorded: true },
     ]);
   });
 
@@ -201,7 +201,7 @@ describe('fetchPaperBallotReceipts', () => {
 
     // Absence is a real state the homeowner can dispute, not an error.
     expect(receipts.get('e1')).toEqual([
-      { address: 'lot-1 Ashebrook Lane', recorded: false },
+      { address: 'lot-1 Ashebrook Lane', platLotNumber: null, recorded: false },
     ]);
   });
 
@@ -224,8 +224,13 @@ describe('fetchPaperBallotReceipts', () => {
     ).get('e1')!;
 
     expect(rows.map((r) => r.address)).toEqual(['lot-1 Ashebrook Lane']);
-    // No lot id, weight, proxy or caster provenance, or recording time.
-    expect(Object.keys(rows[0]).sort()).toEqual(['address', 'recorded']);
+    // No lot id, weight, proxy or caster provenance, or recording time: the
+    // plat number only names the lot (#726).
+    expect(Object.keys(rows[0]).sort()).toEqual([
+      'address',
+      'platLotNumber',
+      'recorded',
+    ]);
   });
 
   describe('lot authority is read on the election day, not today', () => {
@@ -291,6 +296,7 @@ describe('fetchPaperBallotReceipts', () => {
       // The ballot was their act.
       expect(rows).toContainEqual({
         address: 'lot-1 Ashebrook Lane',
+        platLotNumber: null,
         recorded: true,
       });
     });
@@ -310,7 +316,11 @@ describe('fetchPaperBallotReceipts', () => {
         await fetchPaperBallotReceipts(env, memberCtx(), [electionArg('e1')])
       ).get('e1')!;
       expect(rows).toEqual([
-        { address: 'lot-1 Ashebrook Lane', recorded: true },
+        {
+          address: 'lot-1 Ashebrook Lane',
+          platLotNumber: null,
+          recorded: true,
+        },
       ]);
     });
   });
@@ -334,6 +344,7 @@ describe('fetchPaperBallotReceipts', () => {
       ).get('e1')!;
       expect(rows).toContainEqual({
         address: 'lot-1 Ashebrook Lane',
+        platLotNumber: null,
         recorded: true,
       });
     });
@@ -355,6 +366,7 @@ describe('fetchPaperBallotReceipts', () => {
       ).get('e1')!;
       expect(rows).toContainEqual({
         address: 'lot-1 Ashebrook Lane',
+        platLotNumber: null,
         recorded: false,
       });
     });
@@ -489,7 +501,11 @@ describe('fetchPaperBallotReceipts', () => {
         await fetchPaperBallotReceipts(env, memberCtx(), [electionArg('e1')])
       ).get('e1')!;
       expect(rows).toEqual([
-        { address: 'lot-1 Ashebrook Lane', recorded: true },
+        {
+          address: 'lot-1 Ashebrook Lane',
+          platLotNumber: null,
+          recorded: true,
+        },
       ]);
     });
   });
@@ -532,7 +548,9 @@ describe('fetchPaperBallotReceipts', () => {
         [electionArg('e1')],
       )
     ).get('e1')!;
-    expect(rows).toEqual([{ address: 'lot-1 Ashebrook Lane', recorded: true }]);
+    expect(rows).toEqual([
+      { address: 'lot-1 Ashebrook Lane', platLotNumber: null, recorded: true },
+    ]);
   });
 
   it('returns nothing when the election date moved under the read', async () => {

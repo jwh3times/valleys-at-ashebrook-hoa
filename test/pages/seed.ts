@@ -118,6 +118,8 @@ export function seedSql(
       id: SEED.lotId,
       address: SEED.lotAddress,
       address_normalized: SEED.lotAddress.toLowerCase(),
+      // The voting pages name a lot "Lot 12 · <address>" (#726).
+      plat_lot_number: SEED.lotPlatNumber,
       status: 'active',
       vote_weight: 1,
       created_at: AT_SECONDS,
@@ -263,6 +265,8 @@ export function seedSql(
       id: 'pages-candidate-1',
       election_id: 'pages-election-recorded',
       full_name: 'Jordan Exampleton',
+      // Scans the Elections page's "Read statement" disclosure (#726).
+      statement_md: 'I will keep the reserve fund healthy.',
       sequence: 0,
       votes: 41,
       won: 1,
@@ -381,6 +385,46 @@ export function seedSql(
         start_day: null,
         created_at: AT,
         updated_at: AT,
+      }),
+      // The neighbour returned a paper ballot and the homeowner did not, so
+      // the homeowner's receipt on /elections says so, with its Contact page
+      // link (#726). The default pass has no ballot, so it scans the
+      // "register not entered yet" line instead.
+      insert('ballots', {
+        id: 'pages-ballot-neighbour',
+        election_id: 'pages-election-recorded',
+        property_id: SEED.rentedLot.lotId,
+        weight: 1,
+        recorded_at: AT_SECONDS,
+      }),
+      // A member motion open to a vote, so /vote scans a motion ballot too.
+      insert('meetings', {
+        id: SEED.voteMeeting.id,
+        body: 'member',
+        kind: 'special',
+        date: '2026-12-20',
+        title: SEED.voteMeeting.title,
+        status: 'draft',
+        visibility: 'homeowner',
+        created_by: board.accountId,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      insert('motions', {
+        id: 'pages-motion-open',
+        meeting_id: SEED.voteMeeting.id,
+        sequence: 1,
+        text: SEED.voteMeeting.motionText,
+        voting_state: 'open',
+        outcome: 'passed',
+        created_by: board.accountId,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      insert('motion_eligibility', {
+        motion_id: 'pages-motion-open',
+        property_id: SEED.lotId,
+        weight: 1,
       }),
       ...person(SEED.tenant.personId, SEED.tenant.name),
       insert('contact_methods', {

@@ -21,6 +21,8 @@ export const SEED = {
 
   lotId: 'pages-lot-1',
   lotAddress: '101 Synthetic Oak Lane',
+  /** The homeowner's Lot on the plat, so the voting pages name "Lot 12". */
+  lotPlatNumber: '12',
 
   announcementPublicTitle: 'Pool opens for the season on Saturday',
   announcementHomeownerTitle: 'Draft budget ready for homeowner comment',
@@ -34,6 +36,15 @@ export const SEED = {
   electionRecordedTitle: 'Board Election (sample, recorded)',
   /** Seeded in the flags-on pass only, open for the homeowner's Lot. */
   electionOpenTitle: 'Board Election (sample, open)',
+  /**
+   * Seeded in the flags-on pass only: an upcoming member meeting with one
+   * motion open to a vote, eligible for the homeowner's Lot (#726).
+   */
+  voteMeeting: {
+    id: 'pages-meeting-vote',
+    title: 'Special Meeting of the Members (sample)',
+    motionText: 'That the association repaint the clubhouse.',
+  },
 
   ledgerChargeDescription: 'Annual assessment (sample)',
   paymentId: 'pages-payment-1',

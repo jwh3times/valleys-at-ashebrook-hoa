@@ -148,11 +148,19 @@ export async function fetchOpenVotingFor(
     ...new Set([...callerLotIds, ...proxyRows.map((row) => row.propertyId)]),
   ];
   const propertyRows = await db
-    .select({ id: lotsTable.id, address: lotsTable.address })
+    .select({
+      id: lotsTable.id,
+      address: lotsTable.address,
+      platLotNumber: lotsTable.platLotNumber,
+    })
     .from(lotsTable)
     .where(inArray(lotsTable.id, targetPropertyIds));
   const addressByProperty = new Map(
     propertyRows.map((row) => [row.id, row.address]),
+  );
+  // Only names the lot on its ballot (#726); nothing here reads it.
+  const platLotNumberByProperty = new Map(
+    propertyRows.map((row) => [row.id, row.platLotNumber]),
   );
 
   let electionEligibilityRows: Array<EligibilityRow & { electionId: string }> =
@@ -285,6 +293,7 @@ export async function fetchOpenVotingFor(
           {
             propertyId: row.propertyId,
             address,
+            platLotNumber: platLotNumberByProperty.get(row.propertyId) ?? null,
             weight: row.weight,
             hasCast: receipts.has(receiptKey(row.propertyId)),
             personOptions: ownPropertyIds.has(row.propertyId)

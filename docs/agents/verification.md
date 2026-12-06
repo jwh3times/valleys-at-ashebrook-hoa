@@ -99,7 +99,7 @@ Related:
 ## The `pages` check
 
 A required CI job, `pages`, beside `build` (#716, decided on #700). It holds every page to the
-redesign's quality bar and tests no behaviour but three; behaviour stays in the Container API page
+redesign's quality bar and tests no behaviour but four; behaviour stays in the Container API page
 suites. Each needs a real browser to show it working. The header menus (#719): on `/`, the phone
 and Governance menus, native popovers, open from their buttons with JavaScript off and close on Esc
 and on a click outside. The List template's filters (#723): on `/resolutions` at 390 px with
@@ -108,7 +108,10 @@ links still go to their view; at 1280 px the same element stands in place as a c
 button is hidden. The Detail template's record (#724): on the seeded `/meetings/<id>`, with
 JavaScript off the Summary, Documents and Motions sections all render and the nav's Motions link
 jumps to its section below the fold; with it the nav is a tablist whose arrow keys move between
-tabs, wrapping, and only the chosen tab's panel shows. Beside the scans the job also reads one
+tabs, wrapping, and only the chosen tab's panel shows. The Elections statements (#726): on
+`/elections` at 390 px with JavaScript off, a candidate's "Read statement" disclosure, a native
+`<details>`, opens and closes on a click and opens again from the keyboard. Beside the scans the
+job also reads one
 painted colour, which is quality rather than behaviour (#768): the shared page band
 (`page-band`) on the Long text pages (`/privacy`, `/about`, the 404), the List pages
 (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -136,7 +139,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   fails when a page file has no entry. A sample URL carries the query a page needs to show its form,
   such as `/reset-password`'s and `/tenant-invite`'s tokens (#722). The `flags` pass turns on
   `officialMode`, `liveVotingEnabled`, `lotRecordsEnabled` and `tenantAccessEnabled` with an open
-  seeded election, and seeds a renter's Tenancy on a second Lot with a live tenancy invitation,
+  seeded election and an open member motion on the homeowner's Lot (so `/vote` is scanned with both
+  ballots, #726), a paper ballot recorded for the rented Lot below and none for the homeowner's (so the
+  `/elections` receipt says so), and seeds a renter's Tenancy on a second Lot with a live tenancy
+  invitation,
   plus, on the homeowner's own Lot, an unclaimed Tenancy and an open tenancy request, so
   `/tenants` is scanned with its row actions (#725).
   `scripts/test-pages.ts` stores that invitation's token as the app does, HMAC-SHA256 under the
@@ -180,13 +186,19 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `stat-card`, plus the classes the `src/components/ui/` wrappers emit (use the
   wrapper, not its classes). The site header and footer (`site-header`, `site-menu`,
   `site-footer`) are in `templates.css` (#719), and so are the page templates' blocks: the band
-  the Long text, List and Detail templates share, `page-band__*` (`src/components/PageBand.astro`,
-  #724), the Long text template's `long-text__*` (#721), the Form template's `form-page__*` and
-  `form-aside__*` (#722), the List template's `list-page__*` (#723), the Detail template's
-  `detail-page__*` (#724) and the Member dashboard template's `dashboard-page__*`,
-  `dashboard-card__*` and `dashboard-item__*` (#725). A page gets its template's
-  classes by importing that template's layout from `src/layouts/` and no other; `test/unit/page-templates.test.ts` holds that
-  rule for the pages it lists, so a page moved onto its template joins the list. The rest is still
+  the Long text, List, Detail, Elections and Vote pages share, `page-band__*`
+  (`src/components/PageBand.astro`, #724, with its `page-band--elections` and `page-band--vote`
+  modifiers, #726), the Long text template's `long-text__*` (#721), the Form template's
+  `form-page__*` and `form-aside__*` (#722), the List template's `list-page__*` (#723), the Detail
+  template's `detail-page__*` (#724), the Member dashboard template's `dashboard-page__*`,
+  `dashboard-card__*` and `dashboard-item__*` (#725), and the Elections and Vote pages' own blocks
+  (#726): `record-note`, `elections-page`, `election-card`, `candidate-row`, `turnout` and
+  `election-receipt`, and `vote-page`, `vote-occasion`, `vote-card`, `vote-candidate`,
+  `vote-option`, `vote-mark`, `vote-choice`, `vote-provenance`, `vote-receipt` and `vote-dialog`.
+  A page gets its template's classes by importing that template's layout from `src/layouts/` and
+  no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
+  moved onto its template joins the list (Elections and Vote have their own designs, and it holds
+  them on `BaseLayout`). The rest is still
   `legacy.css`: admin uses `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use
   `page-section`, `page-lead` and their own `*-list` block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries

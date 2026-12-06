@@ -284,8 +284,9 @@ meetingId: election.meetingId, associationDay: election.electionDate }` so a pro
   an unknown id or one whose Party is consolidated with a readable `400`) before it can reach the
   FK, the same avoid-a-raw-D1-error pattern `setBallots`'s `castByPersonId` check uses.
   The homeowner cast path is `POST /api/vote`, reached only through the feature-gated `/vote` page
-  for verified callers. The page renders selection-free receipts that contain only the item title
-  and lot address. Its labeled review modal summarizes the pending selection and provenance, moves
+  for verified callers. The page renders selection-free receipts, whose contents
+  [`voting-and-ballots.md`](./voting-and-ballots.md#the-homeowner-surface) lists. Its labeled
+  review modal summarizes the pending selection and provenance, moves
   and traps focus, supports Escape/cancel with focus restoration, and disables every background
   voting control. The admin Elections panel separates draft/open Active records from
   closed/certified/void History, exposes conducted Open/Close and count/weight turnout monitoring,

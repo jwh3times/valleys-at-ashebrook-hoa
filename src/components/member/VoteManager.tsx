@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import Alert from '../ui/Alert';
+import StatusBadge from '../ui/StatusBadge';
 import ReportMarkdown from '../react/ReportMarkdown';
+import { formatDate, formatLotName } from '../../lib/format';
 import { handleModalKeyDown } from '../react/modalKeyDown';
 import { castBallot, castMotionVote } from '../../lib/voting';
 import type {
@@ -15,49 +17,70 @@ export default function VoteManager({ items }: { items: OpenVotingItem[] }) {
   return (
     <div className="vote-manager">
       {items.map((item) => (
-        <section className="vote-item" key={`${item.kind}:${item.id}`}>
-          <div className="vote-item__heading">
-            <p className="eyebrow">
-              {item.kind === 'election' ? 'Election ballot' : 'Member motion'}
+        <section
+          className="vote-occasion"
+          key={`${item.kind}:${item.id}`}
+          aria-labelledby={`vote-${item.kind}-${item.id}`}
+        >
+          <div className="vote-occasion__head">
+            <StatusBadge tone="accent">Voting open</StatusBadge>
+            <h2
+              className="vote-occasion__title"
+              id={`vote-${item.kind}-${item.id}`}
+            >
+              {item.kind === 'election' ? item.title : 'Member motion'}
+            </h2>
+            <p className="vote-occasion__meta">
+              {item.kind === 'election'
+                ? `Choose up to ${item.seats} candidate${item.seats === 1 ? '' : 's'}`
+                : `From ${item.meetingTitle}, ${formatDate(item.meetingDate)}`}
             </p>
-            <h2>{item.kind === 'election' ? item.title : item.meetingTitle}</h2>
-            {item.kind === 'motion' && (
-              <p className="vote-item__motion">{item.text}</p>
-            )}
           </div>
-          {item.lots.map((lot) => {
-            const reviewKey = `${item.kind}:${item.id}:${lot.propertyId}`;
-            const reviewBlocked =
-              activeReview !== null && activeReview !== reviewKey;
-            const onReviewingChange = (reviewing: boolean) =>
-              setActiveReview(reviewing ? reviewKey : null);
-            return lot.hasCast ? (
-              <Receipt
-                key={lot.propertyId}
-                item={item}
-                address={lot.address}
-                recorded
-              />
-            ) : item.kind === 'election' ? (
-              <ElectionBallot
-                key={lot.propertyId}
-                item={item}
-                lot={lot}
-                reviewBlocked={reviewBlocked}
-                onReviewingChange={onReviewingChange}
-              />
-            ) : (
-              <MotionBallot
-                key={lot.propertyId}
-                item={item}
-                lot={lot}
-                reviewBlocked={reviewBlocked}
-                onReviewingChange={onReviewingChange}
-              />
-            );
-          })}
+          <div className="vote-occasion__body">
+            {item.kind === 'motion' && (
+              <blockquote className="vote-occasion__motion">
+                {item.text}
+              </blockquote>
+            )}
+            {item.lots.map((lot) => {
+              const reviewKey = `${item.kind}:${item.id}:${lot.propertyId}`;
+              const reviewBlocked =
+                activeReview !== null && activeReview !== reviewKey;
+              const onReviewingChange = (reviewing: boolean) =>
+                setActiveReview(reviewing ? reviewKey : null);
+              return lot.hasCast ? (
+                <Receipt key={lot.propertyId} item={item} lot={lot} recorded />
+              ) : item.kind === 'election' ? (
+                <ElectionBallot
+                  key={lot.propertyId}
+                  item={item}
+                  lot={lot}
+                  reviewBlocked={reviewBlocked}
+                  onReviewingChange={onReviewingChange}
+                />
+              ) : (
+                <MotionBallot
+                  key={lot.propertyId}
+                  item={item}
+                  lot={lot}
+                  reviewBlocked={reviewBlocked}
+                  onReviewingChange={onReviewingChange}
+                />
+              );
+            })}
+          </div>
         </section>
       ))}
+    </div>
+  );
+}
+
+/** A lot's ballot heading: "Lot 12 · 101 Oak Lane", and where it stands. */
+function LotHeading({ lot }: { lot: VotingLot }) {
+  return (
+    <div className="vote-card__head">
+      <h3 className="vote-card__lot">{formatLotName(lot)}</h3>
+      <span className="vote-card__state">Not yet cast</span>
     </div>
   );
 }
@@ -102,9 +125,9 @@ function ProvenancePicker({
   const selectingPerson = value.castByPersonId !== null;
   return (
     <fieldset className="vote-provenance" disabled={disabled}>
-      <legend>Voting authority</legend>
+      <legend className="vote-card__legend">Voting authority</legend>
       {lot.personOptions.length > 0 && (
-        <label>
+        <label className="vote-option">
           <input
             type="radio"
             name={`${id}-authority`}
@@ -116,6 +139,7 @@ function ProvenancePicker({
               })
             }
           />
+          <span className="vote-mark" aria-hidden="true" />
           Vote as an owner or representative
         </label>
       )}
@@ -127,6 +151,7 @@ function ProvenancePicker({
       {lot.personOptions.length > 1 && selectingPerson && (
         <select
           id={`${id}-person`}
+          className="input vote-provenance__person"
           value={value.castByPersonId ?? ''}
           onChange={(event) =>
             onChange({ castByPersonId: event.target.value, proxyId: null })
@@ -140,7 +165,7 @@ function ProvenancePicker({
         </select>
       )}
       {lot.proxyOptions.map((proxy) => (
-        <label key={proxy.id}>
+        <label className="vote-option" key={proxy.id}>
           <input
             type="radio"
             name={`${id}-authority`}
@@ -149,6 +174,7 @@ function ProvenancePicker({
               onChange({ castByPersonId: null, proxyId: proxy.id })
             }
           />
+          <span className="vote-mark" aria-hidden="true" />
           Vote by proxy for {proxy.grantingAddress}
         </label>
       ))}
@@ -214,25 +240,26 @@ function ElectionBallot({
       setBusy(false);
     }
   };
-  if (received) return <Receipt item={item} address={lot.address} />;
+  if (received) return <Receipt item={item} lot={lot} />;
   return (
     <article className="vote-card">
       <div
+        className="vote-card__body"
         inert={backgroundBlocked}
         aria-hidden={backgroundBlocked ? 'true' : undefined}
       >
-        <p className="vote-card__lot">
-          Ballot for <strong>{lot.address}</strong>
-        </p>
-        <p className="vote-card__instruction">
-          Choose up to {item.seats} candidate{item.seats === 1 ? '' : 's'}.
-        </p>
+        <LotHeading lot={lot} />
         {error && <Alert tone="danger">{error}</Alert>}
         <fieldset
           className="vote-candidates"
           disabled={busy || backgroundBlocked}
         >
-          <legend className="sr-only">Candidates</legend>
+          <legend className="vote-card__legend">
+            Candidates{' '}
+            <span className="vote-card__count">
+              · {candidateIds.length} of {item.seats} chosen
+            </span>
+          </legend>
           {item.candidates.map((candidate) => {
             const inputId = `${candidateGroupId}-${candidate.id}`;
             const statementId = `${inputId}-statement`;
@@ -251,6 +278,10 @@ function ElectionBallot({
                     candidateIds.length >= item.seats
                   }
                   onChange={() => toggleCandidate(candidate.id)}
+                />
+                <span
+                  className="vote-mark vote-mark--check"
+                  aria-hidden="true"
                 />
                 <div className="vote-candidate__content">
                   <label htmlFor={inputId}>
@@ -272,20 +303,24 @@ function ElectionBallot({
           onChange={setProvenance}
           disabled={busy || backgroundBlocked}
         />
-        <button
-          ref={reviewButtonRef}
-          className="btn vote-card__review"
-          type="button"
-          disabled={
-            busy ||
-            backgroundBlocked ||
-            candidateIds.length === 0 ||
-            (provenance.proxyId === null && provenance.castByPersonId === null)
-          }
-          onClick={openReview}
-        >
-          Review ballot
-        </button>
+        <div className="vote-card__actions">
+          <button
+            ref={reviewButtonRef}
+            className="btn"
+            type="button"
+            disabled={
+              busy ||
+              backgroundBlocked ||
+              candidateIds.length === 0 ||
+              (provenance.proxyId === null &&
+                provenance.castByPersonId === null)
+            }
+            onClick={openReview}
+          >
+            Review ballot
+            <span className="sr-only">: {formatLotName(lot)}</span>
+          </button>
+        </div>
       </div>
       {reviewing && (
         <FinalityDialog
@@ -296,7 +331,10 @@ function ElectionBallot({
           confirmLabel="Cast final ballot"
           returnFocusRef={reviewButtonRef}
         >
-          <p>Your ballot cannot be changed or recovered after it is cast.</p>
+          <p>
+            This is final. Your ballot cannot be changed or recovered after it
+            is cast, and the site will not show your choices again.
+          </p>
           <p>
             {candidateIds
               .map(
@@ -364,31 +402,32 @@ function MotionBallot({
       setBusy(false);
     }
   };
-  if (received) return <Receipt item={item} address={lot.address} />;
+  if (received) return <Receipt item={item} lot={lot} />;
   return (
     <article className="vote-card">
       <div
+        className="vote-card__body"
         inert={backgroundBlocked}
         aria-hidden={backgroundBlocked ? 'true' : undefined}
       >
-        <p className="vote-card__lot">
-          Vote for <strong>{lot.address}</strong>
-        </p>
-        <p className="vote-card__motion-text">{item.text}</p>
+        <LotHeading lot={lot} />
         {error && <Alert tone="danger">{error}</Alert>}
         <fieldset className="vote-choices" disabled={busy || backgroundBlocked}>
-          <legend>Your vote</legend>
-          {(['yes', 'no', 'abstain'] as const).map((value) => (
-            <label key={value}>
-              <input
-                type="radio"
-                name={`${id}-choice`}
-                checked={choice === value}
-                onChange={() => setChoice(value)}
-              />
-              {value[0].toUpperCase() + value.slice(1)}
-            </label>
-          ))}
+          <legend className="vote-card__legend">Your vote</legend>
+          <div className="vote-choices__options">
+            {(['yes', 'no', 'abstain'] as const).map((value) => (
+              <label className="vote-choice" key={value}>
+                <input
+                  type="radio"
+                  name={`${id}-choice`}
+                  checked={choice === value}
+                  onChange={() => setChoice(value)}
+                />
+                <span className="vote-mark" aria-hidden="true" />
+                {value[0].toUpperCase() + value.slice(1)}
+              </label>
+            ))}
+          </div>
         </fieldset>
         <ProvenancePicker
           lot={lot}
@@ -396,20 +435,24 @@ function MotionBallot({
           onChange={setProvenance}
           disabled={busy || backgroundBlocked}
         />
-        <button
-          ref={reviewButtonRef}
-          className="btn vote-card__review"
-          type="button"
-          disabled={
-            busy ||
-            backgroundBlocked ||
-            choice === null ||
-            (provenance.proxyId === null && provenance.castByPersonId === null)
-          }
-          onClick={openReview}
-        >
-          Review vote
-        </button>
+        <div className="vote-card__actions">
+          <button
+            ref={reviewButtonRef}
+            className="btn"
+            type="button"
+            disabled={
+              busy ||
+              backgroundBlocked ||
+              choice === null ||
+              (provenance.proxyId === null &&
+                provenance.castByPersonId === null)
+            }
+            onClick={openReview}
+          >
+            Review vote
+            <span className="sr-only">: {formatLotName(lot)}</span>
+          </button>
+        </div>
       </div>
       {reviewing && (
         <FinalityDialog
@@ -482,7 +525,7 @@ function FinalityDialog({
             onClick={onCancel}
             disabled={busy}
           >
-            Go back
+            Change choices
           </button>
           <button
             type="button"
@@ -500,26 +543,39 @@ function FinalityDialog({
 
 function Receipt({
   item,
-  address,
+  lot,
   recorded = false,
 }: {
   item: OpenVotingItem;
-  address: string;
+  lot: VotingLot;
   recorded?: boolean;
 }) {
   const title = item.kind === 'election' ? item.title : item.meetingTitle;
   const receiptKind = item.kind === 'election' ? 'Ballot' : 'Vote';
+  const name = formatLotName(lot);
   return (
     <article className="vote-receipt" aria-live="polite">
-      <span aria-hidden="true">✓</span>
-      <div>
-        <h3>
+      <svg
+        className="vote-receipt__icon"
+        width="36"
+        height="36"
+        viewBox="0 0 56 56"
+        aria-hidden="true"
+      >
+        <circle cx="28" cy="28" r="28" />
+        <path d="M18 29l7 7 14-15" />
+      </svg>
+      <div className="vote-receipt__text">
+        <h3 className="vote-receipt__title">
           {recorded
             ? `${receiptKind} recorded`
-            : `${receiptKind} received for ${address}`}
+            : `${receiptKind} received for ${name}`}
         </h3>
         <p>{title}</p>
-        {recorded && <p>{address}</p>}
+        {recorded && <p>{name}</p>}
+        {item.kind === 'election' && (
+          <p>Results appear on the Elections page after voting closes.</p>
+        )}
       </div>
     </article>
   );

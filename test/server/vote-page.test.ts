@@ -123,9 +123,58 @@ describe('/vote', () => {
         personId: 'person-u1',
       }),
     });
-    expect(html).toContain(
-      'There are no open ballots for your verified properties.',
+    expect(html).toContain('There are no open ballots for your lots.');
+    expect(html).toMatch(
+      /<a href="\/elections" class="btn">See elections<\/a>/,
     );
+  });
+});
+
+/** #726: the page as the Vote artboard draws it. */
+describe('/vote redesign', () => {
+  function render(authContext: unknown) {
+    return makeContainer().then((container) =>
+      container.renderToString(VotePage, {
+        request: new Request('http://localhost/vote'),
+        locals: localsWith(true, true, authContext),
+      }),
+    );
+  }
+
+  it('opens with the Open ballots band', async () => {
+    const html = await render(null);
+    expect(html).toContain('<p class="page-band__eyebrow">Member voting</p>');
+    expect(html).toContain('<h1 class="page-band__title">Open ballots</h1>');
+    // The eyebrow stands where the breadcrumb would; /elections has one.
+    expect(html).not.toContain('aria-label="Breadcrumb"');
+    expect(html).toContain(
+      'Each lot you can vote for gets its own ballot. Every ballot is final once cast.',
+    );
+  });
+
+  it('asks a signed-out visitor to sign in, with one button', async () => {
+    const html = await render(null);
+    expect(html).toContain('Sign in to see the ballots for your lots.');
+    expect(html).toMatch(/<a href="\/login" class="btn">Sign in<\/a>/);
+  });
+
+  it('asks an account with no verified lot to verify one', async () => {
+    const html = await render(callerContext('u1', 'visitor', []));
+    expect(html).toContain('Verify your property before you can vote.');
+    expect(html).toMatch(
+      /<a href="\/verify-property" class="btn">Verify your property<\/a>/,
+    );
+    expect(html).not.toContain('Sign in to see the ballots');
+  });
+
+  it('heads each ballot with the lot number and address', async () => {
+    await insertOpenElection();
+    await getDb(env).update(lots).set({ platLotNumber: '12' });
+    const html = await render({
+      ...callerContext('u1', 'homeowner', ['p1']),
+      personId: 'person-u1',
+    });
+    expect(html).toContain('Lot 12 · 101 Example Street');
   });
 });
 

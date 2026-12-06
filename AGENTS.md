@@ -384,10 +384,11 @@ intentionally static.
   mostly invoke handlers directly.
 
 - **`npm run test:pages`** is the required `pages` CI job: Playwright and axe against the built
-  Worker under local `wrangler dev`, for the redesign's quality bar, never behaviour, but for three
+  Worker under local `wrangler dev`, for the redesign's quality bar, never behaviour, but for four
   checks: the header menus (#719) and the List template's filters sheet (#723) open and close
-  without JavaScript, and the Detail template's record (#724) jumps between sections without it
-  and works as keyboard tabs with it. Its route
+  without JavaScript, the Detail template's record (#724) jumps between sections without it
+  and works as keyboard tabs with it, and a candidate's statement on `/elections` (#726) opens
+  without it and from the keyboard. Its route
   list must name every page file, and its known-violations list may only shrink; see
   [`verification.md`](./docs/agents/verification.md#the-pages-check).
 

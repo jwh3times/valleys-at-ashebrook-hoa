@@ -30,6 +30,9 @@ const TEMPLATES: Record<string, string> = {
   'src/pages/dues.astro': 'DashboardLayout',
   'src/pages/proxies.astro': 'DashboardLayout',
   'src/pages/tenants.astro': 'DashboardLayout',
+  // Elections and Vote have their own designs on BaseLayout (#726).
+  'src/pages/elections.astro': 'BaseLayout',
+  'src/pages/vote.astro': 'BaseLayout',
 };
 
 /** The layouts a page's frontmatter imports, by file name. */

@@ -625,6 +625,45 @@ export function defineDetailTabsCheck(pass: Pass): void {
 }
 
 /**
+ * A candidate's statement on /elections (#726) is a native <details>, so
+ * "Read statement" opens it with JavaScript off, and opens it again with the
+ * keyboard.
+ */
+export function defineElectionStatementsCheck(pass: Pass): void {
+  test('/elections statements without JavaScript', async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      {
+        javaScriptEnabled: false,
+        viewport: { width: 390, height: 844 },
+      },
+    );
+    const page = await context.newPage();
+    await page.goto('/elections');
+    const statement = page.getByText('I will keep the reserve fund healthy.');
+    const summary = page.getByText('Read statement: Jordan Exampleton');
+    await expect(statement, 'the statement starts closed').toBeHidden();
+
+    await summary.click();
+    await expect(statement, 'Read statement opens it').toBeVisible();
+    await summary.click();
+    await expect(statement, 'and closes it again').toBeHidden();
+
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(statement, 'Enter opens it from the keyboard').toBeVisible();
+    await context.close();
+  });
+}
+
+/**
  * "Follow device": home with an emulated dark preference and no cookie, so
  * the default that follows `prefers-color-scheme` is scanned too.
  */

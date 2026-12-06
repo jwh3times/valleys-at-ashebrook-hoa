@@ -1402,99 +1402,6 @@ body.body--bare {
   margin: 4px 0 20px;
 }
 
-/* Homeowner live voting: a quiet, paper-ballot treatment that keeps the
-   irreversible action visually singular. */
-.vote-page {
-  max-width: 860px;
-}
-.vote-manager {
-  display: grid;
-  gap: 32px;
-}
-.vote-item {
-  border-top: 3px solid var(--navy);
-  padding-top: 20px;
-}
-.vote-item__heading h2 {
-  margin: 0 0 8px;
-}
-.vote-item__motion {
-  font-size: 18px;
-  font-weight: 600;
-  margin: 0;
-}
-.vote-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-card);
-  margin-top: 16px;
-  padding: 22px;
-}
-.vote-card__lot {
-  color: var(--navy);
-  margin: 0 0 8px;
-}
-.vote-card__instruction,
-.vote-card__motion-text {
-  margin: 0 0 18px;
-}
-.vote-candidates,
-.vote-choices,
-.vote-provenance {
-  border: 0;
-  margin: 18px 0;
-  padding: 0;
-}
-.vote-candidates {
-  display: grid;
-  gap: 10px;
-}
-.vote-candidate {
-  align-items: start;
-  border: 1px solid var(--color-border-strong);
-  display: flex;
-  gap: 11px;
-  padding: 14px;
-}
-.vote-candidate:has(input:checked) {
-  background: var(--color-primary-soft);
-  border-color: var(--navy);
-}
-.vote-candidate input {
-  margin-top: 4px;
-}
-.vote-candidate__content {
-  flex: 1;
-  min-width: 0;
-}
-.vote-candidate__statement {
-  color: var(--text-muted);
-  display: block;
-  font-size: 14px;
-  margin-top: 5px;
-}
-.vote-choices label,
-.vote-provenance label {
-  display: block;
-  margin: 9px 0;
-}
-.vote-choices input,
-.vote-provenance input {
-  margin-right: 8px;
-}
-.vote-provenance {
-  border-top: 1px solid var(--color-border);
-  padding-top: 14px;
-}
-.vote-provenance legend {
-  color: var(--navy);
-  font-size: 14px;
-  font-weight: 700;
-}
-.vote-card__review {
-  margin-top: 6px;
-}
-.vote-dialog-backdrop,
 .queue-dialog-backdrop {
   align-items: center;
   background: rgb(14 29 45 / 58%);
@@ -1505,7 +1412,6 @@ body.body--bare {
   position: fixed;
   z-index: 30;
 }
-.vote-dialog,
 .queue-dialog {
   background: var(--color-surface);
   border-top: 5px solid var(--navy);
@@ -1514,54 +1420,15 @@ body.body--bare {
   padding: 28px;
   width: 100%;
 }
-.vote-dialog h3,
 .queue-dialog h3 {
   margin-top: 0;
 }
-.vote-receipt {
-  align-items: flex-start;
-  background: var(--color-primary-soft);
-  border: 1px solid var(--color-primary);
-  color: var(--color-primary);
-  display: flex;
-  gap: 13px;
-  margin-top: 16px;
-  padding: 20px;
-}
-.vote-receipt > span {
-  align-items: center;
-  background: var(--color-primary);
-  border-radius: 50%;
-  color: var(--color-on-primary);
-  display: inline-flex;
-  font-weight: 800;
-  height: 24px;
-  justify-content: center;
-  width: 24px;
-}
-.vote-receipt h3,
-.vote-receipt p {
-  margin: 0;
-}
-.vote-receipt p {
-  margin-top: 4px;
-}
 @media (max-width: 560px) {
-  .vote-card,
-  .vote-dialog,
   .queue-dialog {
     padding: 18px;
   }
-  .vote-dialog-backdrop,
   .queue-dialog-backdrop {
     align-items: end;
     padding: 10px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vote-card,
-  .vote-dialog,
-  .vote-receipt {
-    transition: none;
   }
 }

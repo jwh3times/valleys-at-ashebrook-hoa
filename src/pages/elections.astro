@@ -1,12 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageBand from '../components/PageBand.astro';
 import ReportMarkdown from '../components/react/ReportMarkdown.tsx';
+import EmptyState from '../components/ui/EmptyState';
+import StatusBadge from '../components/ui/StatusBadge';
 import { NEIGHBORHOOD } from '../lib/site';
 import { env } from 'cloudflare:workers';
 import { fetchElectionsFor } from '../server/content/reads';
 import { fetchPaperBallotReceipts } from '../server/content/ballot-receipts';
-import { formatDate } from '../lib/format';
-import StatusBadge from '../components/ui/StatusBadge';
+import { formatDate, formatLotName } from '../lib/format';
 
 // Read tier-filtered, recorded-only (closed/certified) elections server-side
 // (SEO / first paint / no-JS) — fetchElectionsFor already excludes drafts and
@@ -40,71 +42,194 @@ const receipts =
 // renders that actually carry a receipt.
 if (receipts !== null)
   Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+/** A share as a bar width, `0%` when there is nothing to divide by. */
+function percent(part: number, whole: number): string {
+  return whole > 0 ? `${Math.round((part / whole) * 100)}%` : '0%';
+}
 ---
 
 <BaseLayout
   title="Residents Association Elections"
   description={`Board election record for the residents association at ${NEIGHBORHOOD} — candidates, results, and turnout.`}
 >
-  <div class="page-section">
-    <p class="eyebrow">Record</p>
-    <h1 class="page-title">Residents Association Elections</h1>
-    <p class="page-lead">
-      Board elections recorded by the residents association, newest first.
-      Ballots are secret by construction — this record shows candidates,
-      results, and turnout, never how any individual lot voted.
-    </p>
+  <PageBand
+    template="elections"
+    title="Elections"
+    crumbs={[{ label: 'Elections' }]}
+    lead="The association’s board elections, newest first: candidates, results and turnout, never how any lot voted."
+  >
+    <div slot="aside" class="record-note">
+      <svg
+        class="record-note__icon"
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"></path>
+        <path d="M9 12l2 2 4-4"></path>
+      </svg>
+      <p class="record-note__text">
+        <strong class="record-note__title">What this record shows</strong>
+        Online ballot choices are stored apart from who cast them. This page
+        shows candidates, results and turnout, never how any individual lot
+        voted.
+      </p>
+    </div>
+  </PageBand>
 
+  <div class="elections-page">
     {electionList.length === 0 ? (
-      <p class="muted">No elections have been recorded yet.</p>
+      <EmptyState title="No elections have been recorded yet." />
     ) : (
-      <div class="election-list">
-        {electionList.map((e) => (
-          <div class="election card">
-            <h2 class="election__title">{e.title}</h2>
-            <p class="election__meta">
-              {formatDate(e.electionDate)} · {e.seats}{' '}
-              {e.seats === 1 ? 'seat' : 'seats'}
-            </p>
+      electionList.map((e) => {
+        const tallied = e.candidates.filter((c) => c.votes !== null);
+        const most = Math.max(1, ...tallied.map((c) => c.votes ?? 0));
+        const lots = receipts?.get(e.id);
+        const allRecorded =
+          lots !== undefined &&
+          lots.length > 0 &&
+          lots.every((lot) => lot.recorded);
+        return (
+          <article
+            class="election-card"
+            id={`e-${e.id}`}
+            aria-labelledby={`e-${e.id}-title`}
+          >
+            <div class="election-card__head">
+              <div>
+                <h2 class="election-card__title" id={`e-${e.id}-title`}>
+                  {e.title}
+                </h2>
+                <p class="election-card__meta">
+                  {formatDate(e.electionDate)} · {e.seats}{' '}
+                  {e.seats === 1 ? 'seat' : 'seats'} ·{' '}
+                  {e.source === 'conducted'
+                    ? 'Conducted online'
+                    : 'Paper ballots'}
+                </p>
+              </div>
+              {e.status === 'certified' ? (
+                <StatusBadge tone="success">Certified</StatusBadge>
+              ) : (
+                <StatusBadge tone="ended">Closed</StatusBadge>
+              )}
+            </div>
 
-            <ul class="election__candidates">
+            <ul class="election-card__candidates">
               {e.candidates.map((c) => (
-                <li class="candidate">
-                  <span class="candidate__name">{c.fullName}</span>{' '}
-                  {c.won && <StatusBadge tone="success">Winner</StatusBadge>}
-                  {c.withdrawn && (
-                    <StatusBadge tone="ended">Withdrawn</StatusBadge>
-                  )}{' '}
-                  <span class="candidate__votes">
-                    {c.votes === null ? 'not recorded' : `${c.votes} votes`}
-                  </span>
-                  {c.statementMd && (
-                    <div class="candidate__statement">
-                      <ReportMarkdown text={c.statementMd} />
+                <li class="candidate-row">
+                  <div class="candidate-row__head">
+                    <span class="candidate-row__name">{c.fullName}</span>
+                    {c.won && <StatusBadge tone="success">Elected</StatusBadge>}
+                    {c.withdrawn && (
+                      <StatusBadge tone="ended">Withdrawn</StatusBadge>
+                    )}
+                    <span class="candidate-row__votes">
+                      {c.votes === null
+                        ? 'Not recorded'
+                        : `${c.votes} ${c.votes === 1 ? 'vote' : 'votes'}`}
+                    </span>
+                  </div>
+                  {c.votes !== null && (
+                    <div class="candidate-row__bar" aria-hidden="true">
+                      <span
+                        class={
+                          c.won
+                            ? 'candidate-row__fill candidate-row__fill--won'
+                            : 'candidate-row__fill'
+                        }
+                        style={`width: ${percent(c.votes, most)}`}
+                      />
                     </div>
+                  )}
+                  {c.statementMd && (
+                    <details class="candidate-row__statement">
+                      <summary class="candidate-row__toggle">
+                        Read statement
+                        <span class="sr-only">: {c.fullName}</span>
+                      </summary>
+                      <div class="candidate-row__statement-text">
+                        <ReportMarkdown text={c.statementMd} />
+                      </div>
+                    </details>
                   )}
                 </li>
               ))}
             </ul>
 
-            <p class="election__turnout">
-              Turnout: {e.turnout.ballotsCast} of {e.turnout.eligibleCount}{' '}
-              lots, {e.turnout.weightCast} of {e.turnout.eligibleWeight} vote
-              weight
-            </p>
+            <div class="turnout">
+              <div class="turnout__item">
+                <span class="turnout__label">Lots that voted</span>
+                <span class="turnout__value">
+                  {e.turnout.ballotsCast} of {e.turnout.eligibleCount} lots
+                </span>
+                <div class="turnout__bar" aria-hidden="true">
+                  <span
+                    class="turnout__fill"
+                    style={`width: ${percent(e.turnout.ballotsCast, e.turnout.eligibleCount)}`}
+                  />
+                </div>
+              </div>
+              <div class="turnout__item">
+                <span class="turnout__label">Vote weight cast</span>
+                <span class="turnout__value">
+                  {e.turnout.weightCast} of {e.turnout.eligibleWeight}
+                </span>
+                <div class="turnout__bar" aria-hidden="true">
+                  <span
+                    class="turnout__fill"
+                    style={`width: ${percent(e.turnout.weightCast, e.turnout.eligibleWeight)}`}
+                  />
+                </div>
+              </div>
+            </div>
 
-            {receipts?.has(e.id) && (
-              <div class="election__receipt">
-                <h3 class="election__receipt-title">Your lot's ballot</h3>
-                {receipts.get(e.id)!.length === 0 ? (
-                  <p class="muted">You held no lot on this election's date.</p>
+            {lots !== undefined && (
+              <section
+                class={
+                  allRecorded
+                    ? 'election-receipt election-receipt--recorded'
+                    : 'election-receipt'
+                }
+                aria-labelledby={`e-${e.id}-receipt`}
+              >
+                <h3 class="election-receipt__title" id={`e-${e.id}-receipt`}>
+                  Your lot's ballot
+                </h3>
+                {lots.length === 0 ? (
+                  <p class="election-receipt__line">
+                    You held no lot on this election's date.
+                  </p>
                 ) : (
-                  <ul class="election__receipt-list">
-                    {receipts.get(e.id)!.map((lot) => (
-                      <li class="election__receipt-lot">
+                  <ul class="election-receipt__lots">
+                    {lots.map((lot) => (
+                      <li
+                        class={
+                          lot.recorded
+                            ? 'election-receipt__line election-receipt__line--recorded'
+                            : 'election-receipt__line'
+                        }
+                      >
+                        <svg
+                          class="election-receipt__icon"
+                          width="22"
+                          height="22"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d={
+                              lot.recorded
+                                ? 'M5 12l4 4 10-10'
+                                : 'M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'
+                            }
+                          />
+                        </svg>
                         {lot.recorded ? (
                           <span>
-                            Your ballot for {lot.address} is recorded as
+                            Your ballot for {formatLotName(lot)} is recorded as
                             returned.
                           </span>
                         ) : e.turnout.ballotsCast === 0 ? (
@@ -114,9 +239,9 @@ if (receipts !== null)
                           </span>
                         ) : (
                           <span>
-                            No ballot is recorded for {lot.address}. If you
-                            returned one,{' '}
-                            <a href="/contact">contact the board</a>.
+                            No ballot is recorded for {formatLotName(lot)}. If
+                            you returned one, let us know through the{' '}
+                            <a href="/contact">Contact page</a>.
                             {e.status === 'certified' && (
                               <>
                                 {' '}
@@ -130,11 +255,11 @@ if (receipts !== null)
                     ))}
                   </ul>
                 )}
-              </div>
+              </section>
             )}
-          </div>
-        ))}
-      </div>
+          </article>
+        );
+      })
     )}
   </div>
 </BaseLayout>

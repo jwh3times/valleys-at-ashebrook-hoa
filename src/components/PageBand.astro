@@ -2,8 +2,10 @@
 // The band a template page opens with, on the canvas ground: a breadcrumb
 // from home, the title and a lead. Long text (#721), List (#723) and Detail
 // (#724) all draw it; the List band adds canopy circles at its far end, and
-// the Detail band a status line above the title. Each template's own spacing
-// hangs off its modifier class in `src/styles/templates.css`.
+// the Detail band a status line above the title. Elections and Vote (#726)
+// draw it too: Elections with a card beside the text (the `aside` slot), and
+// Vote with an eyebrow in place of the breadcrumb. Each template's own
+// spacing hangs off its modifier class in `src/styles/templates.css`.
 export interface Crumb {
   label: string;
   /** Left out for the last step, which names this page. */
@@ -11,16 +13,19 @@ export interface Crumb {
 }
 
 interface Props {
-  template: 'long-text' | 'list' | 'detail';
+  template: 'long-text' | 'list' | 'detail' | 'elections' | 'vote';
   /** The page heading. */
   title: string;
-  /** The steps after Home; the last names this page. */
-  crumbs: Crumb[];
+  /** The steps after Home; the last names this page. Left out for none. */
+  crumbs?: Crumb[];
+  /** A short label above the title, for a band with no breadcrumb. */
+  eyebrow?: string;
   lead?: string;
 }
 
-const { template, title, crumbs, lead } = Astro.props;
+const { template, title, crumbs = [], eyebrow, lead } = Astro.props;
 const hasStatus = Astro.slots.has('status');
+const hasAside = Astro.slots.has('aside');
 ---
 
 <header class={`page-band page-band--${template}`}>
@@ -54,29 +59,39 @@ const hasStatus = Astro.slots.has('status');
     </svg>
   )}
   <div class="page-band__inner">
-    <nav aria-label="Breadcrumb" class="page-band__crumbs">
-      <a href="/" class="page-band__crumb-link">
-        Home
-      </a>
-      {crumbs.map(({ label, href }) => (
-        <>
-          <span aria-hidden="true">/</span>
-          {href ? (
-            <a href={href} class="page-band__crumb-link">
-              {label}
-            </a>
-          ) : (
-            <span aria-current="page">{label}</span>
-          )}
-        </>
-      ))}
-    </nav>
-    {hasStatus && (
-      <div class="page-band__status">
-        <slot name="status" />
+    <div class="page-band__text">
+      {crumbs.length > 0 && (
+        <nav aria-label="Breadcrumb" class="page-band__crumbs">
+          <a href="/" class="page-band__crumb-link">
+            Home
+          </a>
+          {crumbs.map(({ label, href }) => (
+            <>
+              <span aria-hidden="true">/</span>
+              {href ? (
+                <a href={href} class="page-band__crumb-link">
+                  {label}
+                </a>
+              ) : (
+                <span aria-current="page">{label}</span>
+              )}
+            </>
+          ))}
+        </nav>
+      )}
+      {eyebrow && <p class="page-band__eyebrow">{eyebrow}</p>}
+      {hasStatus && (
+        <div class="page-band__status">
+          <slot name="status" />
+        </div>
+      )}
+      <h1 class="page-band__title">{title}</h1>
+      {lead && <p class="page-band__lead">{lead}</p>}
+    </div>
+    {hasAside && (
+      <div class="page-band__aside">
+        <slot name="aside" />
       </div>
     )}
-    <h1 class="page-band__title">{title}</h1>
-    {lead && <p class="page-band__lead">{lead}</p>}
   </div>
 </header>

@@ -25,6 +25,8 @@ import type { AuthContext } from '../authz/guards';
 
 export interface PaperBallotReceiptLot {
   address: string;
+  /** The plat's lot number, or null when the roster has none (#726). */
+  platLotNumber: string | null;
   recorded: boolean;
 }
 
@@ -70,8 +72,9 @@ function visibilityPredicate(
  * - `recorded` is an EXISTS for that single (election, lot) pair. The query
  *   never selects a `ballots` column and never lists another lot.
  *
- * Only `address` and `recorded` come back: no lot id, weight, `proxy_id`,
- * `cast_by_person_id`, or `recorded_at`. Results are never logged.
+ * Only `address`, `plat_lot_number` (to name the lot, #726) and `recorded`
+ * come back: no lot id, weight, `proxy_id`, `cast_by_person_id`, or
+ * `recorded_at`. Results are never logged.
  */
 export async function fetchPaperBallotReceipts(
   env: Env,
@@ -91,6 +94,7 @@ export async function fetchPaperBallotReceipts(
   const statements = recorded.map((election) =>
     env.DATABASE.prepare(
       `SELECT p.address AS address,
+              p.plat_lot_number AS platLotNumber,
               EXISTS (
                 SELECT 1 FROM ballots b
                 WHERE b.election_id = e.id AND b.property_id = p.id
@@ -108,6 +112,7 @@ export async function fetchPaperBallotReceipts(
 
   const results = await env.DATABASE.batch<{
     address: string;
+    platLotNumber: string | null;
     recorded: number;
   }>(statements);
 
@@ -117,6 +122,7 @@ export async function fetchPaperBallotReceipts(
       recorded[index].id,
       result.results.map((row) => ({
         address: row.address,
+        platLotNumber: row.platLotNumber,
         recorded: row.recorded === 1,
       })),
     );
