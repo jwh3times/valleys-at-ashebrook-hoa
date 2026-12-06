@@ -311,6 +311,7 @@ Dates are Association Days (America/New_York); `d1_migrations.applied_at` record
 | `0044`         | 2026-10-25 | Before the v2.9.0 merge: the member route and the Tenants panel read `tenancy_requests`.         |
 | `0045`         | 2026-10-26 | Before the v2.10.0 merge: it creates `tenancy_invitations`, which the invitation and claim need. |
 | `0046`         | 2026-11-07 | From `main` after #539 merged, before #541's v2.10.52 merge: no route wrote the tables earlier.  |
+| `0047`         | 2026-12-06 | From #793's branch, before its merge: announcement pages and the admin write read the column.    |
 
 ## The drizzle-kit ALTER trap
 
