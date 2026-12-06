@@ -1,6 +1,7 @@
 // The default settings pass: resident mode, every flag off.
 import {
   defineBandColourCheck,
+  defineDetailTabsCheck,
   defineFollowDeviceScan,
   defineHeaderMenusCheck,
   defineListFiltersCheck,
@@ -12,3 +13,4 @@ defineFollowDeviceScan('default');
 defineHeaderMenusCheck('default');
 defineBandColourCheck('default');
 defineListFiltersCheck('default');
+defineDetailTabsCheck('default');

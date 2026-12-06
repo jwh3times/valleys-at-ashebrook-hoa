@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { formatCents } from '../../lib/money';
 import { paymentInFlight, paymentStatusLabel } from '../../lib/payments';
 import { refreshDuesPayment } from '../../lib/member';
+import StatusBadge, { type StatusTone } from '../ui/StatusBadge';
 import type {
   PaymentLedgerState,
   PaymentStatus as Status,
@@ -33,6 +34,19 @@ interface Props {
   amountCents: number;
   status: Status;
   ledgerState: PaymentLedgerState;
+}
+
+/** The badge's tone: settling is accent, money on the account success, money
+ * taken back or never taken danger, and a canceled payment ended. */
+function statusTone(
+  status: Status,
+  ledgerState: PaymentLedgerState,
+): StatusTone {
+  if (ledgerState === 'withdrawn') return 'danger';
+  if (status === 'succeeded') return 'success';
+  if (status === 'failed') return 'danger';
+  if (paymentInFlight(status)) return 'accent';
+  return 'ended';
 }
 
 function explanation(status: Status, ledgerState: PaymentLedgerState): string {
@@ -89,9 +103,13 @@ export default function PaymentStatus({
 
   return (
     <>
-      <p className="lot-record__balance">
-        {formatCents(amountCents)} &middot;{' '}
-        {paymentStatusLabel(state.status, state.ledgerState)}
+      {/* The amount and its status, read together: the badge first, as the
+          Detail template's header draws a status. */}
+      <p className="payment-status__head">
+        <StatusBadge tone={statusTone(state.status, state.ledgerState)}>
+          {paymentStatusLabel(state.status, state.ledgerState)}
+        </StatusBadge>{' '}
+        {formatCents(amountCents)}
       </p>
       <p role="status">{explanation(state.status, state.ledgerState)}</p>
       {inFlight && (

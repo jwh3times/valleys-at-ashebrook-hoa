@@ -54,7 +54,7 @@ describe('/announcements', () => {
     expect(html).toMatch(
       /<nav[^>]*aria-label="Breadcrumb"[^>]*>[\s\S]*?href="\/"[\s\S]*?Announcements[\s\S]*?<\/nav>/,
     );
-    expect(html).toMatch(/<h1 class="list-page__title">Announcements<\/h1>/);
+    expect(html).toMatch(/<h1 class="page-band__title">Announcements<\/h1>/);
   });
 
   it('anchors each announcement as a-<id>, so a search result or a shared link lands on it', async () => {

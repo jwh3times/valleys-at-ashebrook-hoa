@@ -60,6 +60,7 @@ import {
   type Pass,
   type PageRoute,
 } from './routes.ts';
+import { SEED } from './seed-ids.ts';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -435,21 +436,23 @@ export function defineHeaderMenusCheck(pass: Pass): void {
  * cascade.
  */
 const GROUND = { day: 'rgb(238, 241, 235)', dusk: 'rgb(15, 27, 24)' };
-/** The pages on a banded template, by their files, with the band's class. */
-const BAND_OF: Record<string, string> = {
+/** The pages on a banded template, by their files. */
+const BANDED_FILES = new Set([
   // Long text (#721).
-  'src/pages/privacy.astro': '.long-text__band',
-  'src/pages/about.astro': '.long-text__band',
-  'src/pages/404.astro': '.long-text__band',
+  'src/pages/privacy.astro',
+  'src/pages/about.astro',
+  'src/pages/404.astro',
   // List (#723).
-  'src/pages/announcements.astro': '.list-page__band',
-  'src/pages/resolutions.astro': '.list-page__band',
-  'src/pages/meetings.astro': '.list-page__band',
-};
-const BANDED = ROUTES.filter((route) => route.file in BAND_OF).map((route) => ({
-  url: route.url,
-  band: BAND_OF[route.file],
-}));
+  'src/pages/announcements.astro',
+  'src/pages/resolutions.astro',
+  'src/pages/meetings.astro',
+  // Detail (#724). The payment page is left out: this check reads as a
+  // visitor, who sees it only as a sign-in prompt.
+  'src/pages/meetings/[id].astro',
+]);
+const BANDED = ROUTES.filter((route) => BANDED_FILES.has(route.file)).map(
+  (route) => ({ url: route.url, band: '.page-band' }),
+);
 
 export function defineBandColourCheck(pass: Pass): void {
   test('the template bands in the canvas ground', async ({
@@ -533,6 +536,91 @@ export function defineListFiltersCheck(pass: Pass): void {
       'and hides the Filters button',
     ).toBeHidden();
     await wide.close();
+  });
+}
+
+/**
+ * The Detail template's record (#724): without JavaScript a meeting's
+ * Summary, Documents and Motions are stacked sections under an in-page nav
+ * whose links jump to them; with it the nav is a tablist, the arrow keys
+ * move between its tabs, and only the chosen tab's panel shows.
+ */
+export function defineDetailTabsCheck(pass: Pass): void {
+  const url = `/meetings/${SEED.meetingId}`;
+  const SECTIONS = ['Summary', 'Documents', 'Motions'];
+
+  test(`${url} record without JavaScript`, async ({ browser, baseURL }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      {
+        javaScriptEnabled: false,
+        viewport: { width: 390, height: 844 },
+        reducedMotion: 'reduce',
+      },
+    );
+    const page = await context.newPage();
+    await page.goto(url);
+    const nav = page.getByRole('navigation', { name: 'Meeting record' });
+    for (const name of SECTIONS) {
+      await expect(
+        page.getByRole('heading', { level: 2, name }),
+        `${name} renders without JavaScript`,
+      ).toBeVisible();
+    }
+    const motionsTop = async () =>
+      (await page.locator('#motions').boundingBox())!.y;
+    const before = await motionsTop();
+    await nav.getByRole('link', { name: 'Motions' }).click();
+    await expect(page, 'the link names its section').toHaveURL(/#motions$/);
+    // The section lands at the top, clear of the sticky header, so the
+    // page scrolled to it rather than it being on screen already.
+    await expect
+      .poll(motionsTop, { message: 'and the page jumps to it' })
+      .toBeLessThan(120);
+    expect(before, 'Motions started further down').toBeGreaterThan(200);
+    await context.close();
+  });
+
+  test(`${url} record as tabs`, async ({ browser, baseURL }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      {
+        viewport: { width: 1280, height: 900 },
+      },
+    );
+    const page = await context.newPage();
+    await page.goto(url);
+    const tablist = page.getByRole('tablist', { name: 'Meeting record' });
+    const tab = (name: string) => tablist.getByRole('tab', { name });
+    const panel = (id: string) => page.locator(`#${id}`);
+
+    await expect(tab('Summary'), 'the first tab starts chosen').toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(panel('documents'), 'other panels start hidden').toBeHidden();
+
+    await tab('Summary').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab('Documents'), 'ArrowRight moves on').toBeFocused();
+    await expect(tab('Documents')).toHaveAttribute('aria-selected', 'true');
+    await expect(panel('documents')).toBeVisible();
+    await expect(panel('summary'), 'and hides the panel it left').toBeHidden();
+
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tab('Motions'), 'ArrowLeft wraps to the end').toBeFocused();
+    await expect(panel('motions')).toBeVisible();
+    await expect(panel('summary')).toBeHidden();
+    await context.close();
   });
 }
 

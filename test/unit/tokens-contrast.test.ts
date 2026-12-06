@@ -188,12 +188,12 @@ describe('schemes and motion', () => {
 
   // The artboards paint a page's band in their own `ground`, which by day is
   // the sheet's surface2 and at dusk a step above the page (#768).
-  it('paints the Long text band in the canvas ground on both sides (#768)', () => {
+  it('paints the page band in the canvas ground on both sides (#768)', () => {
     expect(tokens.get('--color-ground')).toEqual({
       day: '#eef1eb',
       dusk: '#0f1b18',
     });
-    const band = TEMPLATES.match(/\.long-text__band\s*\{([^}]*)\}/)?.[1];
+    const band = TEMPLATES.match(/\.page-band\s*\{([^}]*)\}/)?.[1];
     expect(band).toMatch(/background:\s*var\(--color-ground\);/);
   });
 

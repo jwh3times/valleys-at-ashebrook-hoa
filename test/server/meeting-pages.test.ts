@@ -23,6 +23,7 @@ import {
   lots,
   memberAttendance,
   memberVotes,
+  documents,
 } from '../../src/server/db/schema';
 import { parties, people, ownerships } from '../../src/server/db/roster-schema';
 import MeetingsPage from '../../src/pages/meetings.astro';
@@ -45,6 +46,7 @@ beforeEach(async () => {
   await db.delete(boardAttendance);
   await db.delete(motions);
   await db.delete(meetings);
+  await db.delete(documents);
   // #248 part 2: ownerships reference both parties and lots with
   // RESTRICT, so the roster goes before the lots it points at.
   await db.delete(ownerships);
@@ -78,6 +80,10 @@ async function seedMeeting(opts: {
   title?: string;
   quorumRequired?: number | null;
   body?: 'board' | 'member';
+  summaryMd?: string;
+  documentId?: string;
+  startTime?: string;
+  location?: string;
 }) {
   await getDb(env)
     .insert(meetings)
@@ -90,6 +96,10 @@ async function seedMeeting(opts: {
       status: opts.status,
       visibility: opts.visibility,
       quorumRequired: opts.quorumRequired ?? null,
+      summaryMd: opts.summaryMd ?? null,
+      documentId: opts.documentId ?? null,
+      startTime: opts.startTime ?? null,
+      location: opts.location ?? null,
       createdBy: 'u1',
       createdAt: now,
       updatedAt: now,
@@ -128,7 +138,7 @@ describe('/meetings', () => {
     const html = await container.renderToString(MeetingsPage, {
       request: new Request('http://localhost/meetings'),
     });
-    expect(html).toMatch(/<h1 class="list-page__title">Meetings<\/h1>/);
+    expect(html).toMatch(/<h1 class="page-band__title">Meetings<\/h1>/);
     expect(html).toContain('August Meeting');
     expect(html).not.toContain('Not Yet Public');
     // #676 §1: public copy never says "residents association".
@@ -243,6 +253,159 @@ describe('/meetings/[id]', () => {
     // No roll call was recorded for this motion — must never render a
     // fabricated 0-0 tally.
     expect(html).toContain('Vote not recorded');
+  });
+
+  it('lists the date, the type and the approved minutes in a Details card, leaving out what was never recorded', async () => {
+    await seedMeeting({ id: 'det1', status: 'approved', visibility: 'public' });
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'det1' },
+      request: new Request('http://localhost/meetings/det1'),
+    });
+
+    const details = html.match(
+      /<aside[^>]*aria-label="Meeting details"[^>]*>([\s\S]*?)<\/aside>/,
+    );
+    expect(details, 'a details card').not.toBeNull();
+    expect(details![1]).toContain('<dt>Date</dt><dd>September 14, 2026</dd>');
+    expect(details![1]).toContain(
+      '<dt>Type</dt><dd>Board regular meeting</dd>',
+    );
+    expect(details![1]).toContain('<dt>Minutes</dt><dd>Approved</dd>');
+    // No start time, place or attendance was recorded for this meeting.
+    expect(details![1]).not.toContain('<dt>Time</dt>');
+    expect(details![1]).not.toContain('<dt>Where</dt>');
+    expect(details![1]).not.toContain('<dt>Attendance</dt>');
+  });
+
+  it('lists the start time and the place in the Details card when they were recorded', async () => {
+    await seedMeeting({
+      id: 'det2',
+      status: 'approved',
+      visibility: 'public',
+      startTime: '7:00 PM',
+      location: 'Community room',
+    });
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'det2' },
+      request: new Request('http://localhost/meetings/det2'),
+    });
+
+    const details = html.match(
+      /<aside[^>]*aria-label="Meeting details"[^>]*>([\s\S]*?)<\/aside>/,
+    );
+    expect(details, 'a details card').not.toBeNull();
+    expect(details![1]).toContain('<dt>Time</dt><dd>7:00 PM</dd>');
+    expect(details![1]).toContain('<dt>Where</dt><dd>Community room</dd>');
+  });
+
+  it('lays the record out as Summary, Documents and Motions sections, in that order, each reached by an in-page link', async () => {
+    await seedMeeting({
+      id: 'rec1',
+      status: 'approved',
+      visibility: 'public',
+      title: 'November Meeting',
+      summaryMd: 'The board adopted the new request form.',
+    });
+    await getDb(env).insert(motions).values({
+      id: 'mo-rec1',
+      meetingId: 'rec1',
+      sequence: 1,
+      text: 'Adopt the request form',
+      moverPersonId: null,
+      secondPersonId: null,
+      outcome: 'passed',
+      createdBy: 'u1',
+      createdAt: now,
+      updatedAt: now,
+    });
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'rec1' },
+      request: new Request('http://localhost/meetings/rec1'),
+    });
+
+    const nav = html.match(
+      /<nav[^>]*aria-label="Meeting record"[^>]*>([\s\S]*?)<\/nav>/,
+    );
+    expect(nav, 'an in-page nav names the record').not.toBeNull();
+    expect([...nav![1].matchAll(/href="(#[a-z]+)"/g)].map((m) => m[1])).toEqual(
+      ['#summary', '#documents', '#motions'],
+    );
+
+    const sections = [
+      ...html.matchAll(
+        /<section[^>]*\bid="([a-z]+)"[^>]*>([\s\S]*?)<\/section>/g,
+      ),
+    ].map(([, id, inner]) => ({ id, inner }));
+    expect(sections.map((s) => s.id)).toEqual([
+      'summary',
+      'documents',
+      'motions',
+    ]);
+    expect(sections[0].inner).toMatch(/<h2[^>]*>Summary<\/h2>/);
+    expect(sections[0].inner).toContain(
+      'The board adopted the new request form.',
+    );
+    expect(sections[1].inner).toMatch(/<h2[^>]*>Documents<\/h2>/);
+    expect(sections[2].inner).toMatch(/<h2[^>]*>Motions<\/h2>/);
+    expect(sections[2].inner).toContain('Adopt the request form');
+    // The band's status line says where the record stands.
+    expect(html).toMatch(
+      /<div class="page-band__status">[\s\S]*?Minutes approved[\s\S]*?<\/div>/,
+    );
+  });
+
+  it('says so in the Summary and Documents sections when a meeting has neither', async () => {
+    await seedMeeting({
+      id: 'rec2',
+      status: 'approved',
+      visibility: 'public',
+      title: 'Bare Meeting',
+    });
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'rec2' },
+      request: new Request('http://localhost/meetings/rec2'),
+    });
+    expect(html).toContain('No summary was written for this meeting.');
+    expect(html).toContain('No documents are attached to this meeting.');
+    expect(html).toContain('No motions were recorded at this meeting.');
+  });
+
+  it('lists the minutes under Documents, linking to the file', async () => {
+    await getDb(env).insert(documents).values({
+      id: 'doc-min1',
+      title: 'Minutes, November 2026',
+      category: 'Minutes',
+      visibility: 'public',
+      r2Key: 'documents/doc-min1/minutes.pdf',
+      filename: 'minutes.pdf',
+      sizeBytes: 1024,
+      contentType: 'application/pdf',
+      uploadedAt: now,
+      updatedAt: now,
+    });
+    await seedMeeting({
+      id: 'rec3',
+      status: 'approved',
+      visibility: 'public',
+      title: 'Minuted Meeting',
+      documentId: 'doc-min1',
+    });
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'rec3' },
+      request: new Request('http://localhost/meetings/rec3'),
+    });
+    const documentsSection = html.match(
+      /<section[^>]*\bid="documents"[^>]*>([\s\S]*?)<\/section>/,
+    );
+    expect(documentsSection![1]).toMatch(
+      /<a[^>]*href="\/api\/files\/doc-min1"[^>]*>[\s\S]*Minutes[\s\S]*<\/a>/,
+    );
+    expect(html).not.toContain('No documents are attached to this meeting.');
   });
 
   it('renders a recorded tally instead of "Vote not recorded" once votes exist', async () => {
