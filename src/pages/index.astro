@@ -1,8 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import StatusBadge from '../components/ui/StatusBadge';
-import TierBadge from '../components/ui/TierBadge';
-import { announcementAnchor, documentCategoryAnchor } from '../lib/anchors';
+import AnnouncementPreview, {
+  type PreviewAnnouncement,
+  type PreviewKey,
+} from '../components/react/AnnouncementPreview';
+import { documentCategoryAnchor } from '../lib/anchors';
+import { categoriesIn, chosenCategory, inCategory } from '../lib/announcements';
 import {
   NEIGHBORHOOD,
   OFFICIAL_LEGAL_NAME,
@@ -29,28 +32,30 @@ const eyebrow = HERO_EYEBROW[season];
 const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
 const official = site.officialMode;
 
-// The three newest announcements the caller may read; "See all" always shows.
+// The announcements preview (#728): the three newest the caller may read, for
+// All and for each category with something in it, filtered before the limit.
+// The server renders the tab `?category=` names (All for an unknown one); the
+// island swaps between the rest from these props without a fetch.
 const role = Astro.locals.authContext?.contentTier ?? 'visitor';
-const preview = await fetchAnnouncementsFor(env, role, 3);
-
-// An announcement's date block: its day and short month, read from the
-// stored YYYY-MM-DD so no time zone can move it.
-const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-const dayOf = (iso: string) => String(Number(iso.slice(8, 10)));
-const monthOf = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1] ?? '';
+// Only the fields a card shows go into the island's props.
+const readable = (await fetchAnnouncementsFor(env, role)).map(
+  (a): PreviewAnnouncement => ({
+    id: a.id,
+    title: a.title,
+    body: a.body,
+    date: a.date,
+    pinned: a.pinned,
+    visibility: a.visibility,
+    category: a.category,
+  }),
+);
+const previewLists: Partial<Record<PreviewKey, PreviewAnnouncement[]>> = {};
+if (readable.length > 0) previewLists.all = readable.slice(0, 3);
+for (const key of categoriesIn(readable)) {
+  previewLists[key] = inCategory(readable, key).slice(0, 3);
+}
+const previewTab: PreviewKey =
+  chosenCategory(Astro.url.searchParams.get('category'), readable) ?? 'all';
 const description = official
   ? `The official website of ${OFFICIAL_LEGAL_NAME} — announcements, the community calendar, governing documents, dues and board contact.`
   : `An independent, resident-run hub for ${NEIGHBORHOOD} — announcements, the community calendar, and documents in one place.`;
@@ -148,7 +153,7 @@ const ownerItems = homeownerItemLabels(site);
 const ownerLine = signInForLine(site);
 ---
 
-<BaseLayout title="Home" description={description} sheet={false}>
+<BaseLayout title="Home" description={description} sheet={false} canonical="/">
   <section class="home-hero" data-season={season}>
     <HeroArt season={season} />
     <div class="home-hero__text">
@@ -198,59 +203,11 @@ const ownerLine = signInForLine(site);
   </section>
 
   <div class="home-news">
-    <section
-      class="home-section home-announcements"
-      aria-labelledby="home-announcements"
-    >
-      <div class="home-section__head">
-        <div>
-          <p class="home-section__eyebrow">What’s new</p>
-          <h2 id="home-announcements" class="home-section__title">
-            Announcements
-          </h2>
-        </div>
-        <a class="home-section__more" href="/announcements">
-          See all
-        </a>
-      </div>
-      {preview.length === 0 ? (
-        <p class="home-announcements__empty">
-          No announcements yet. Check back soon.
-        </p>
-      ) : (
-        <ul class="home-announcements__list">
-          {preview.map((a) => (
-            <li>
-              <a
-                class="home-announcement"
-                href={`/announcements#${announcementAnchor(a.id)}`}
-              >
-                <time class="home-announcement__date" datetime={a.date}>
-                  <span class="home-announcement__day">{dayOf(a.date)}</span>
-                  <span class="home-announcement__month">
-                    {monthOf(a.date)}
-                  </span>
-                </time>
-                <span class="home-announcement__text">
-                  {(a.pinned || a.visibility !== 'public') && (
-                    <span class="home-announcement__badges">
-                      {a.pinned && (
-                        <StatusBadge tone="accent">Pinned</StatusBadge>
-                      )}
-                      {a.visibility !== 'public' && (
-                        <TierBadge tier={a.visibility} />
-                      )}
-                    </span>
-                  )}
-                  <span class="home-announcement__title">{a.title}</span>
-                  <span class="home-announcement__body">{a.body}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <AnnouncementPreview
+      client:idle
+      lists={previewLists}
+      initial={previewTab}
+    />
 
     <section class="home-calendar" aria-labelledby="home-calendar">
       <p class="home-section__eyebrow">On the calendar</p>

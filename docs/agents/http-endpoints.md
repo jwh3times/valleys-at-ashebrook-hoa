@@ -72,7 +72,9 @@ API routes live under `src/pages/api/`:
   choices; an occasion still open resumes when both flags return true.
 - Board-only writes: `/api/admin/{documents,announcements,dues,site}`. `dues` is a read/write pair
   rather than a write-only module: it carries the board's `GET` for the dues blob as well as the
-  `PUT` (#364). `/api/admin/board-people` and
+  `PUT` (#364). `POST /api/admin/announcements` requires a `category` (#728) and answers `400` for
+  a missing one or one outside `ANNOUNCEMENT_CATEGORY_KEYS`; `PATCH` checks it only when the body
+  carries it. `/api/admin/board-people` and
   `/api/admin/board-terms` were **retired by phase 3b (#218), not ported**: the identity layer
   moved to the party roster and `board_terms` (see the ADR 0022 roster routes below), and
   porting the legacy routes would have kept two identity layers alive. The legacy tables are removed by `0037`;

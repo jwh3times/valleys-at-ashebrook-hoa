@@ -14,6 +14,7 @@ describe('normalizeAnnouncementInput', () => {
         date: '2026-02-02',
         pinned: true,
         visibility: 'homeowner',
+        category: 'forms',
         evil: 'x',
         id: 'should-be-ignored',
       },
@@ -27,6 +28,7 @@ describe('normalizeAnnouncementInput', () => {
       date: '2026-02-02',
       pinned: true,
       visibility: 'homeowner',
+      category: 'forms',
     });
     expect('evil' in r.value).toBe(false);
     expect('id' in r.value).toBe(false);

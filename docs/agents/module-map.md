@@ -89,7 +89,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
 - `src/lib/document-types.ts` is the single document upload allowlist (extension to content type),
   shared by the store, the search-twin builder (`ai/twin.ts`), and the upload form's file picker.
 - `src/lib/types.ts` contains shared shapes, `DEFAULT_*` fallbacks, `DOCUMENT_CATEGORIES`, the
-  `Visibility` type, fail-closed `SiteSettings.liveVotingEnabled`, admin-write input normalizers
+  Announcement Category vocabulary (#728: `ANNOUNCEMENT_CATEGORY_KEYS` in tab order, the same keys
+  migration `0047`'s CHECK holds, with `ANNOUNCEMENT_CATEGORIES`, `announcementCategoryLabel` and
+  `parseAnnouncementCategory`), the `Visibility` type, fail-closed `SiteSettings.liveVotingEnabled`, admin-write input normalizers
   (`normalize{Announcement,Property,Owner,Resolution,Election,Candidate,Proxy}Input`,
   `INPUT_LIMITS`, and the per-channel `CONTACT_INPUT_LIMITS` built from it) that trim, cap,
   validate, and reject on write, the resolution shapes
@@ -138,6 +140,12 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `SEASONS` by month, and `HERO_EYEBROW` holds each season's day and dusk eyebrow. The home page
   sets the result as the hero's `data-season`, which selects that season's palette in
   `src/styles/home.css` and its art layers in `src/components/home/HeroArt.astro`.
+- `src/lib/announcements.ts` (#728) is Announcement Categories as readers see them, shared by home's
+  `AnnouncementPreview` island and `/announcements`. Every helper takes only the announcements the
+  caller may already read, so a category with nothing readable in it never becomes a tab:
+  `categoriesIn` (the tabs, in order), `inCategory`, `chosenCategory` (what a `?category=` value
+  picks; an unknown key or an empty category shows All) and `announcementsHref`. A category becomes
+  a badge only through `src/components/ui/CategoryBadge.tsx`.
 - `src/lib/anchors.ts` (#723) builds the in-page anchors list entries carry:
   `announcementAnchor` (`a-<id>`) and `resolutionAnchor` (`r-<number>`, each run of whitespace in
   the free-text number turned into one dash so the `id` stays valid). The List pages build them

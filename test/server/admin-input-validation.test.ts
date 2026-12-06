@@ -101,6 +101,7 @@ describe('announcements write validation', () => {
         title: '  Trimmed Notice  ',
         body: '  hello  ',
         date: '2026-03-03',
+        category: 'general',
         sneaky: 'ignored',
       }),
     } as never);

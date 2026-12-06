@@ -32,7 +32,10 @@ performs guarded atomic increments through the Drizzle adapter. Expired counters
 are pruned opportunistically when an existing bucket starts a new window.
 These are operational counters, not account or roster records.
 
-D1 tables are defined in `src/server/db/schema.ts`. They include `announcements`,
+D1 tables are defined in `src/server/db/schema.ts`. They include `announcements` (with
+`category`, migration `0047`, #728: one of `ANNOUNCEMENT_CATEGORY_KEYS` in `src/lib/types.ts`,
+CHECK-bounded, `NOT NULL DEFAULT 'general'` so rows written before it read as General; the admin
+route still requires one on every new post, see [`http-endpoints.md`](./http-endpoints.md)),
 `documents` (metadata including nullable indexed `content_hash`, plus nullable `keep_verified_at`
 and `keep_verified_by`, set when a board member explicitly keeps a document during duplicate
 review, and nullable `uploaded_by` (migration `0039`, #290: the acting Account id, plain text with

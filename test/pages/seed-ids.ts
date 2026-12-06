@@ -26,6 +26,8 @@ export const SEED = {
 
   announcementPublicTitle: 'Pool opens for the season on Saturday',
   announcementHomeownerTitle: 'Draft budget ready for homeowner comment',
+  /** A second public category, so home's tabs have something to swap (#728). */
+  announcementMeetingsTitle: 'Board meeting moves to Thursday',
   documentPublicTitle: 'Community Guidelines (sample)',
   documentHomeownerTitle: 'Homeowner Directory Notes (sample)',
 

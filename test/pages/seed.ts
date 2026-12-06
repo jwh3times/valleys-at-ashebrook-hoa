@@ -164,6 +164,16 @@ export function seedSql(
       date: '2026-05-20',
       pinned: 1,
       visibility: 'public',
+      category: 'community',
+    }),
+    insert('announcements', {
+      id: 'pages-ann-meetings',
+      title: SEED.announcementMeetingsTitle,
+      body: 'Same room and time; the agenda is in the document library.',
+      date: '2026-05-19',
+      pinned: 0,
+      visibility: 'public',
+      category: 'meetings',
     }),
     insert('announcements', {
       id: 'pages-ann-homeowner',
@@ -172,6 +182,7 @@ export function seedSql(
       date: '2026-05-18',
       pinned: 0,
       visibility: 'homeowner',
+      category: 'general',
     }),
     insert('documents', {
       id: 'pages-doc-public',

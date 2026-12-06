@@ -20,9 +20,23 @@ interface Props {
    * goes when the last page leaves the `legacy` layer (#755).
    */
   sheet?: boolean;
+  /**
+   * The path search engines should index this page under, for a page whose
+   * filters only narrow it (#728): `/announcements?category=forms` names
+   * `/announcements`. Resolved against the configured site.
+   */
+  canonical?: string;
 }
 
-const { title, description, bare = false, sheet = true } = Astro.props;
+const {
+  title,
+  description,
+  bare = false,
+  sheet = true,
+  canonical,
+} = Astro.props;
+const canonicalHref =
+  canonical && new URL(canonical, Astro.site ?? Astro.url).href;
 // Astro.locals.site is set by middleware on every real request; the Astro
 // Container API (used in page tests) does not run middleware, so fall back
 // to the default settings to keep the chrome renderable there.
@@ -48,6 +62,7 @@ const scheme = colorSchemeFromCookies(Astro.cookies);
     ))}
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
+    {canonicalHref && <link rel="canonical" href={canonicalHref} />}
     <meta name="generator" content={Astro.generator} />
     <meta name="color-scheme" content="light dark" />
     {/* Served from the site (#717). Only body and display are preloaded. */}

@@ -29,6 +29,7 @@ afterEach(() => {
 async function renderHome(
   site: Partial<SiteSettings> = {},
   authContext: unknown = null,
+  search = '',
 ) {
   const container = await AstroContainer.create();
   container.addServerRenderer({
@@ -40,7 +41,7 @@ async function renderHome(
       site: { ...DEFAULT_SITE_SETTINGS, ...site },
       authContext,
     } as unknown as App.Locals,
-    request: new Request('http://localhost/'),
+    request: new Request(`http://localhost/${search}`),
   });
 }
 
@@ -138,6 +139,7 @@ describe('the announcements preview', () => {
         body: 'Bring your fob.',
         date: '2026-05-20',
         visibility: 'public',
+        category: 'community',
       },
       {
         id: 'ann-trees',
@@ -145,6 +147,7 @@ describe('the announcements preview', () => {
         body: 'Expect noise on Tuesday.',
         date: '2026-05-18',
         visibility: 'public',
+        category: 'general',
       },
       {
         id: 'ann-budget',
@@ -152,6 +155,7 @@ describe('the announcements preview', () => {
         body: 'Comments by June 1.',
         date: '2026-05-22',
         visibility: 'homeowner',
+        category: 'meetings',
       },
       {
         id: 'ann-old',
@@ -159,8 +163,109 @@ describe('the announcements preview', () => {
         body: 'Thanks to everyone who came.',
         date: '2026-04-02',
         visibility: 'public',
+        category: 'community',
+      },
+      {
+        id: 'ann-board',
+        title: 'Retreat expense form',
+        body: 'For board members only.',
+        date: '2026-05-25',
+        visibility: 'board',
+        category: 'forms',
       },
     ]);
+  });
+
+  /** The category tabs, in order, with the current one starred. */
+  function tabs(html: string): string[] {
+    const start = html.indexOf('aria-label="Announcement categories"');
+    if (start < 0) return [];
+    const nav = html.slice(start, html.indexOf('</nav>', start));
+    return [...nav.matchAll(/<a [^>]*href="([^"]*)"([^>]*)>([^<]*)<\/a>/g)].map(
+      ([, href, attrs, label]) =>
+        `${label} ${href}${attrs.includes('aria-current="page"') ? ' *' : ''}`,
+    );
+  }
+
+  it('offers each caller a tab only for each category with something they can read', async () => {
+    expect(tabs(await renderHome())).toEqual([
+      'All /#news *',
+      'Community /?category=community#news',
+      'General /?category=general#news',
+    ]);
+    expect(
+      tabs(
+        await renderHome({}, callerContext('u-owner', 'homeowner', ['lot-1'])),
+      ),
+    ).toEqual([
+      'All /#news *',
+      'Meetings /?category=meetings#news',
+      'Community /?category=community#news',
+      'General /?category=general#news',
+    ]);
+    const board = await renderHome(
+      {},
+      callerContext('u-board', 'board', []),
+      '?category=forms',
+    );
+    expect(tabs(board)).toEqual([
+      'All /#news',
+      'Meetings /?category=meetings#news',
+      'Forms /?category=forms#news *',
+      'Community /?category=community#news',
+      'General /?category=general#news',
+    ]);
+    expect(region(board, 'Announcements')).toContain(
+      'href="/announcements#a-ann-board"',
+    );
+  });
+
+  it('renders the category the URL names, with See all following it', async () => {
+    const section = region(
+      await renderHome({}, null, '?category=community'),
+      'Announcements',
+    );
+    expect(tabs(section)).toContain('Community /?category=community#news *');
+    expect(section).toContain('href="/announcements#a-ann-pool"');
+    expect(section).toContain('href="/announcements#a-ann-old"');
+    expect(section).not.toContain('Tree crews on Oak Hollow Lane');
+    expect(section).toContain(
+      'href="/announcements?category=community">See all</a>',
+    );
+    expect(section).toContain('class="badge category-badge">Community<');
+  });
+
+  it('filters a category before taking its three newest', async () => {
+    // A homeowner reads four, and the spring yard sale is the oldest: it
+    // falls outside All's three, but is one of Community's two.
+    const section = region(
+      await renderHome(
+        {},
+        callerContext('u-owner', 'homeowner', ['lot-1']),
+        '?category=community',
+      ),
+      'Announcements',
+    );
+    expect(section).toContain('href="/announcements#a-ann-pool"');
+    expect(section).toContain('href="/announcements#a-ann-old"');
+  });
+
+  it('shows All for an unknown category, or one the caller can read nothing in', async () => {
+    for (const search of ['?category=events', '?category=meetings']) {
+      const section = region(
+        await renderHome({}, null, search),
+        'Announcements',
+      );
+      expect(tabs(section)[0]).toBe('All /#news *');
+      expect(section).not.toContain('Draft budget for owners');
+      expect(section).toContain('href="/announcements">See all</a>');
+    }
+  });
+
+  it('names the bare home page as canonical for a filtered view', async () => {
+    expect(await renderHome({}, null, '?category=community')).toMatch(
+      /<link rel="canonical" href="[^"]*\/">/,
+    );
   });
 
   it('shows a visitor the three newest public announcements, each opening its entry', async () => {

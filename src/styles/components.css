@@ -183,7 +183,9 @@
   vertical-align: middle;
 }
 
-.tier-badge--public {
+/* An announcement's category (#728) wears the public tier badge's colours. */
+.tier-badge--public,
+.category-badge {
   background: var(--color-primary-soft);
   color: var(--color-primary);
 }

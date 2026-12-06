@@ -5,6 +5,7 @@ import {
   defineElectionStatementsCheck,
   defineFollowDeviceScan,
   defineHeaderMenusCheck,
+  defineHomeTabsCheck,
   defineListFiltersCheck,
   defineScans,
 } from './scans.ts';
@@ -16,3 +17,4 @@ defineBandColourCheck('default');
 defineListFiltersCheck('default');
 defineDetailTabsCheck('default');
 defineElectionStatementsCheck('default');
+defineHomeTabsCheck('default');
