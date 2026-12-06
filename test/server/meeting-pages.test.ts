@@ -82,6 +82,8 @@ async function seedMeeting(opts: {
   body?: 'board' | 'member';
   summaryMd?: string;
   documentId?: string;
+  startTime?: string;
+  location?: string;
 }) {
   await getDb(env)
     .insert(meetings)
@@ -96,6 +98,8 @@ async function seedMeeting(opts: {
       quorumRequired: opts.quorumRequired ?? null,
       summaryMd: opts.summaryMd ?? null,
       documentId: opts.documentId ?? null,
+      startTime: opts.startTime ?? null,
+      location: opts.location ?? null,
       createdBy: 'u1',
       createdAt: now,
       updatedAt: now,
@@ -272,6 +276,28 @@ describe('/meetings/[id]', () => {
     expect(details![1]).not.toContain('<dt>Time</dt>');
     expect(details![1]).not.toContain('<dt>Where</dt>');
     expect(details![1]).not.toContain('<dt>Attendance</dt>');
+  });
+
+  it('lists the start time and the place in the Details card when they were recorded', async () => {
+    await seedMeeting({
+      id: 'det2',
+      status: 'approved',
+      visibility: 'public',
+      startTime: '7:00 PM',
+      location: 'Community room',
+    });
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'det2' },
+      request: new Request('http://localhost/meetings/det2'),
+    });
+
+    const details = html.match(
+      /<aside[^>]*aria-label="Meeting details"[^>]*>([\s\S]*?)<\/aside>/,
+    );
+    expect(details, 'a details card').not.toBeNull();
+    expect(details![1]).toContain('<dt>Time</dt><dd>7:00 PM</dd>');
+    expect(details![1]).toContain('<dt>Where</dt><dd>Community room</dd>');
   });
 
   it('lays the record out as Summary, Documents and Motions sections, in that order, each reached by an in-page link', async () => {
