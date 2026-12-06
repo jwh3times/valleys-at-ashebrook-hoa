@@ -138,6 +138,18 @@
       },
     },
     {
+      // The rule looks two levels into a control for its text by default.
+      // Home's announcement cards (#728) are links named by their whole text,
+      // whose title sits three levels down (a > text > title), as SC 2.5.3
+      // wants: a shorter aria-label there is what axe's
+      // label-content-name-mismatch rejects. So this file searches one level
+      // deeper, and every other file keeps the default.
+      "files": ["src/components/react/AnnouncementPreview.tsx"],
+      "rules": {
+        "jsx-a11y/control-has-associated-label": ["error", { "depth": 3 }],
+      },
+    },
+    {
       // Keep the remaining native Vitest correctness rules enabled while legacy tests are improved.
       "files": ["**/*.test.ts", "**/*.test.tsx"],
       "rules": {

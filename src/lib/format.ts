@@ -12,6 +12,33 @@ export function formatDate(iso: string): string {
   });
 }
 
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/**
+ * A date block's two lines, "20" and "Nov", read from the stored YYYY-MM-DD
+ * so no time zone can move them (home's announcement preview, #727).
+ */
+export function dayOfMonth(iso: string): string {
+  return String(Number(iso.slice(8, 10)));
+}
+
+export function shortMonth(iso: string): string {
+  return SHORT_MONTHS[Number(iso.slice(5, 7)) - 1] ?? '';
+}
+
 /** Today's date as an ISO YYYY-MM-DD string (local time). */
 export function todayIso(): string {
   const now = new Date();

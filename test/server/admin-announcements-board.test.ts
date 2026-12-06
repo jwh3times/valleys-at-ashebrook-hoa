@@ -28,6 +28,7 @@ describe('admin announcements — board', () => {
           date: '2026-02-02',
           pinned: true,
           visibility: 'homeowner',
+          category: 'general',
         }),
       }),
     } as never);

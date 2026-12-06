@@ -2,6 +2,44 @@
 
 export type Visibility = 'public' | 'homeowner' | 'board';
 
+/**
+ * The Announcement Categories (#728), in tab order. Migration 0047's CHECK
+ * holds the same keys. "Homeowners" is the tier badge, not a category.
+ */
+export const ANNOUNCEMENT_CATEGORY_KEYS = [
+  'meetings',
+  'forms',
+  'community',
+  'general',
+] as const;
+
+export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORY_KEYS)[number];
+
+// Keyed by the union, so a category added to the list fails the build here
+// until it has a label.
+const ANNOUNCEMENT_CATEGORY_LABELS: Record<AnnouncementCategory, string> = {
+  meetings: 'Meetings',
+  forms: 'Forms',
+  community: 'Community',
+  general: 'General',
+};
+
+export const ANNOUNCEMENT_CATEGORIES = ANNOUNCEMENT_CATEGORY_KEYS.map(
+  (key) => ({ key, label: ANNOUNCEMENT_CATEGORY_LABELS[key] }),
+);
+
+/** A category's label, as readers see it. */
+export function announcementCategoryLabel(key: AnnouncementCategory): string {
+  return ANNOUNCEMENT_CATEGORY_LABELS[key];
+}
+
+/** The category a `?category=` value names, or undefined (All) for any other. */
+export function parseAnnouncementCategory(
+  value: string | null | undefined,
+): AnnouncementCategory | undefined {
+  return ANNOUNCEMENT_CATEGORY_KEYS.find((k) => k === value);
+}
+
 export interface Announcement {
   id: string;
   title: string;
@@ -10,6 +48,7 @@ export interface Announcement {
   date: string;
   pinned?: boolean;
   visibility: Visibility;
+  category: AnnouncementCategory;
 }
 
 export interface DocumentItem {
@@ -703,6 +742,7 @@ export interface AnnouncementInput {
   date?: string;
   pinned?: boolean;
   visibility?: Visibility;
+  category?: AnnouncementCategory;
 }
 
 export interface PropertyInput {
@@ -893,6 +933,10 @@ export function normalizeAnnouncementInput(
   const visibility = visibilityField(r, 'visibility');
   if (!visibility.ok) return visibility;
   if (visibility.value !== undefined) out.visibility = visibility.value;
+  // Required on create (#728): nothing lands in General by default.
+  const category = enumField(r, 'category', ANNOUNCEMENT_CATEGORY_KEYS, mode);
+  if (!category.ok) return category;
+  if (category.value !== undefined) out.category = category.value;
   return { ok: true, value: out };
 }
 

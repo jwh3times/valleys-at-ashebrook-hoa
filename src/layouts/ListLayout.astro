@@ -24,13 +24,21 @@ interface Props {
   count?: string;
   /** Read after the count: "in force", "in all". */
   countContext?: string;
+  /** The bare path a filtered view names as canonical; see BaseLayout. */
+  canonical?: string;
 }
 
-const { title, description, crumb, lead, count, countContext } = Astro.props;
+const { title, description, crumb, lead, count, countContext, canonical } =
+  Astro.props;
 const hasFilters = Astro.slots.has('filters');
 ---
 
-<BaseLayout title={title} description={description} sheet={false}>
+<BaseLayout
+  title={title}
+  description={description}
+  sheet={false}
+  canonical={canonical}
+>
   <PageBand
     template="list"
     title={title}

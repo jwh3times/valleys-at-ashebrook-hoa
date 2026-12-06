@@ -36,6 +36,7 @@ import {
   PAYMENT_ORIGINS,
   PAYMENT_RESOLUTIONS,
   PAYMENT_STATUSES,
+  ANNOUNCEMENT_CATEGORY_KEYS,
 } from '../../lib/types';
 
 // Re-export the Better-Auth-generated tables so one schema covers everything.
@@ -393,6 +394,11 @@ export const announcements = sqliteTable(
     visibility: text('visibility', { enum: ['public', 'homeowner', 'board'] })
       .notNull()
       .default('public'),
+    // #728: one Announcement Category, CHECK-bounded by migration 0047. The
+    // default only files rows written before it; the admin route requires one.
+    category: text('category', { enum: ANNOUNCEMENT_CATEGORY_KEYS })
+      .notNull()
+      .default('general'),
   },
   // Public/tier reads filter by visibility and order by date.
   (t) => [index('announcements_visibility_date_idx').on(t.visibility, t.date)],

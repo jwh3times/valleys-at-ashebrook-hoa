@@ -31,14 +31,14 @@ async function seed(id: string, overrides: Record<string, unknown> = {}) {
     });
 }
 
-async function renderAs(role: 'visitor' | 'homeowner' | 'board') {
+async function renderAs(role: 'visitor' | 'homeowner' | 'board', search = '') {
   const container = await AstroContainer.create();
   container.addServerRenderer({
     renderer: reactServerRenderer,
     name: '@astrojs/react',
   });
   return container.renderToString(AnnouncementsPage, {
-    request: new Request('http://localhost/announcements'),
+    request: new Request(`http://localhost/announcements${search}`),
     locals:
       role === 'visitor'
         ? undefined
@@ -106,5 +106,114 @@ describe('/announcements', () => {
     const html = await renderAs('visitor');
     expect(html).toContain('No announcements yet');
     expect(html).not.toContain('class="list-page__count"');
+    // No filter to offer: a Category group would hold only All.
+    expect(html).not.toContain('>Category</p>');
+  });
+
+  it('names each announcement’s category', async () => {
+    await seed('form', { category: 'forms', title: 'New fence form' });
+    expect(await renderAs('visitor')).toMatch(
+      /id="a-form"[\s\S]*?class="badge category-badge">Forms</,
+    );
+  });
+});
+
+describe('/announcements?category=', () => {
+  beforeEach(async () => {
+    await seed('minutes-old', {
+      category: 'meetings',
+      date: '2026-01-05',
+      pinned: true,
+      title: 'Annual meeting minutes',
+    });
+    await seed('minutes-new', {
+      category: 'meetings',
+      date: '2026-11-25',
+      title: 'November board minutes',
+    });
+    await seed('form', {
+      category: 'forms',
+      date: '2026-11-28',
+      title: 'New fence form',
+    });
+    await seed('owners', {
+      category: 'community',
+      visibility: 'homeowner',
+      title: 'Owners’ picnic sign-up',
+    });
+    await seed('board', {
+      category: 'general',
+      visibility: 'board',
+      title: 'Board-only notice',
+    });
+  });
+
+  /** The Category filter's links, in order, with the current one starred. */
+  function categoryLinks(html: string): string[] {
+    const start = html.indexOf('>Category</p>');
+    const group = html.slice(start, html.indexOf('</ul>', start));
+    return [
+      ...group.matchAll(/<a [^>]*href="([^"]*)"([^>]*)>([^<]*)<\/a>/g),
+    ].map(
+      ([, href, attrs, label]) =>
+        `${label.trim()} ${href}${attrs.includes('aria-current="page"') ? ' *' : ''}`,
+    );
+  }
+
+  it('shows only that category, pinned first, with the filter marked', async () => {
+    const html = await renderAs('visitor', '?category=meetings');
+    expect(html).toMatch(/id="a-minutes-old"[\s\S]*?id="a-minutes-new"/);
+    expect(html).not.toContain('New fence form');
+    expect(html).toMatch(
+      /class="list-page__count"[^>]*>[\s\S]*?2 announcements/,
+    );
+    expect(categoryLinks(html)).toEqual([
+      'All /announcements',
+      'Meetings /announcements?category=meetings *',
+      'Forms /announcements?category=forms',
+    ]);
+  });
+
+  it('shows All for a category it does not know', async () => {
+    const html = await renderAs('visitor', '?category=events');
+    expect(html).toContain('New fence form');
+    expect(html).toContain('November board minutes');
+    expect(categoryLinks(html)[0]).toBe('All /announcements *');
+  });
+
+  it('points every filtered view’s canonical link at the bare page', async () => {
+    for (const search of ['', '?category=forms', '?category=events']) {
+      expect(await renderAs('visitor', search)).toMatch(
+        /<link rel="canonical" href="[^"]*\/announcements">/,
+      );
+    }
+  });
+
+  it('offers each caller only the categories they can read', async () => {
+    expect(categoryLinks(await renderAs('visitor'))).toEqual([
+      'All /announcements *',
+      'Meetings /announcements?category=meetings',
+      'Forms /announcements?category=forms',
+    ]);
+    expect(categoryLinks(await renderAs('homeowner'))).toEqual([
+      'All /announcements *',
+      'Meetings /announcements?category=meetings',
+      'Forms /announcements?category=forms',
+      'Community /announcements?category=community',
+    ]);
+    expect(categoryLinks(await renderAs('board'))).toEqual([
+      'All /announcements *',
+      'Meetings /announcements?category=meetings',
+      'Forms /announcements?category=forms',
+      'Community /announcements?category=community',
+      'General /announcements?category=general',
+    ]);
+  });
+
+  it('shows All to a caller who opens a category they can read nothing in', async () => {
+    const html = await renderAs('visitor', '?category=community');
+    expect(html).not.toContain('Owners’ picnic sign-up');
+    expect(html).toContain('New fence form');
+    expect(categoryLinks(html)[0]).toBe('All /announcements *');
   });
 });

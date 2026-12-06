@@ -27,6 +27,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       date: input.date!,
       pinned: input.pinned ?? false,
       visibility: input.visibility ?? 'public',
+      category: input.category!,
     });
   return new Response(null, { status: 201 });
 };

@@ -664,6 +664,97 @@ export function defineElectionStatementsCheck(pass: Pass): void {
 }
 
 /**
+ * Home's announcement category tabs (#728). Without JavaScript each tab is a
+ * link to `/?category=<key>#news`, which the server renders with that tab
+ * marked; with it the island swaps the list in place, with no navigation,
+ * and the URL and "See all" follow the tab.
+ */
+export function defineHomeTabsCheck(pass: Pass): void {
+  const tabs = (page: Page) =>
+    page.getByRole('navigation', { name: 'Announcement categories' });
+  const list = (page: Page) =>
+    page.getByRole('list', { name: 'Latest announcements' });
+
+  test('/ announcement tabs without JavaScript', async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      {
+        javaScriptEnabled: false,
+        viewport: { width: 390, height: 844 },
+        reducedMotion: 'reduce',
+      },
+    );
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(
+      tabs(page).getByRole('link', { name: 'All' }),
+      'All starts marked',
+    ).toHaveAttribute('aria-current', 'page');
+    await tabs(page).getByRole('link', { name: 'Meetings' }).click();
+    await expect(page, 'a tab is a link to its view').toHaveURL(
+      /\/\?category=meetings#news$/,
+    );
+    await expect(
+      tabs(page).getByRole('link', { name: 'Meetings' }),
+      'which the server renders with the tab marked',
+    ).toHaveAttribute('aria-current', 'page');
+    await expect(list(page)).toContainText(SEED.announcementMeetingsTitle);
+    await expect(list(page)).not.toContainText(SEED.announcementPublicTitle);
+    await expect(
+      page.getByRole('link', { name: 'See all' }),
+      'See all follows the tab',
+    ).toHaveAttribute('href', '/announcements?category=meetings');
+    await context.close();
+  });
+
+  test('/ announcement tabs swap in place', async ({ browser, baseURL }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      { viewport: { width: 1280, height: 900 } },
+    );
+    const page = await context.newPage();
+    await page.goto('/');
+    // Wait for the island: Astro drops `ssr` from it once it has hydrated.
+    await expect(
+      page.locator('astro-island:has(#news)'),
+      'the island hydrates',
+    ).not.toHaveAttribute('ssr', '');
+    // A navigation would lose this.
+    await page.evaluate(() => {
+      (window as unknown as { tabsMarker: boolean }).tabsMarker = true;
+    });
+    await tabs(page).getByRole('link', { name: 'Meetings' }).click();
+    await expect(list(page)).not.toContainText(SEED.announcementPublicTitle);
+    await expect(list(page)).toContainText(SEED.announcementMeetingsTitle);
+    await expect(page, 'the URL follows the tab').toHaveURL(
+      /\/\?category=meetings#news$/,
+    );
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { tabsMarker?: boolean }).tabsMarker,
+      ),
+      'with no navigation',
+    ).toBe(true);
+    await expect(page.getByRole('link', { name: 'See all' })).toHaveAttribute(
+      'href',
+      '/announcements?category=meetings',
+    );
+    await context.close();
+  });
+}
+
+/**
  * "Follow device": home with an emulated dark preference and no cookie, so
  * the default that follows `prefers-color-scheme` is scanned too.
  */
