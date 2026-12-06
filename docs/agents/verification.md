@@ -195,10 +195,14 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   (#726): `record-note`, `elections-page`, `election-card`, `candidate-row`, `turnout` and
   `election-receipt`, and `vote-page`, `vote-occasion`, `vote-card`, `vote-candidate`,
   `vote-option`, `vote-mark`, `vote-choice`, `vote-provenance`, `vote-receipt` and `vote-dialog`.
+  Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
+  `home-hero` (whose `[data-season]` rules hold the season palettes), `home-section`,
+  `home-actions`/`home-action`, `home-news`, `home-announcements`/`home-announcement`,
+  `home-calendar`, `home-owners`, `home-resources`/`home-resource` and `home-arrow`.
   A page gets its template's classes by importing that template's layout from `src/layouts/` and
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
-  moved onto its template joins the list (Elections and Vote have their own designs, and it holds
-  them on `BaseLayout`). The rest is still
+  moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
+  holds them on `BaseLayout`). The rest is still
   `legacy.css`: admin uses `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use
   `page-section`, `page-lead` and their own `*-list` block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries

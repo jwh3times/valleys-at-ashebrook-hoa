@@ -114,7 +114,10 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   "Your account" sidebar (#725), which lists each member page only under that page's own gate, so
   it never links to a 404, and always lists the page being read. The footer disclaimer and `/about` copy are
   board-editable via site settings, with `DISCLAIMER_SHORT` and `DISCLAIMER_LONG` as fallbacks.
-  `disclaimer(site)` and `aboutParagraphs(site)` return overrides or built-in copy when blank; in
+  `disclaimer(site)` and `aboutParagraphs(site)` return overrides or built-in copy when blank, and
+  so do `heroHeading(site)` and `heroLede(site)` for the home hero (#727): the board's
+  `welcomeHeading` and `welcomeBody`, else `HERO_HEADING` and the mode's `HERO_LEDE` (both ship
+  blank in `DEFAULT_SITE_SETTINGS`, so a fresh site shows the built-in copy); in
   official mode `footerNote` gives `OFFICIAL_FOOTER_NOTE` instead of the disclaimer, and only
   resident mode shows `RESIDENT_TAGLINE`. `hasAboutPage(site)` is the one rule for whether `/about`
   exists: in official mode the page, its sitemap entry and the footer's About link (in the "This
@@ -130,12 +133,19 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   the server would render the choice, then saves it in the background. The forms work without it.
 - `src/lib/format.ts` contains shared formatting helpers, including `associationDateIso` for the
   `America/New_York` proxy cutoff, unit-tested in `format.test.ts`.
+- `src/lib/season.ts` (#727) is the home hero's season: `heroSeason(day)` maps an Association Day
+  (`associationDateIso()`, so the hero turns on the right day in `America/New_York`) to one of
+  `SEASONS` by month, and `HERO_EYEBROW` holds each season's day and dusk eyebrow. The home page
+  sets the result as the hero's `data-season`, which selects that season's palette in
+  `src/styles/home.css` and its art layers in `src/components/home/HeroArt.astro`.
 - `src/lib/anchors.ts` (#723) builds the in-page anchors list entries carry:
   `announcementAnchor` (`a-<id>`) and `resolutionAnchor` (`r-<number>`, each run of whitespace in
   the free-text number turned into one dash so the `id` stays valid). The List pages build them
   here, and so should anything that links to an entry, such as Site Search (#734). `/resolutions`
   shows only resolutions in force, so a link to a superseded or repealed one goes to
-  `/resolutions?status=all#r-<number>`.
+  `/resolutions?status=all#r-<number>`. `documentCategoryAnchor` (`c-<slug>`, #727) is the `id` of
+  each category heading on `/documents`, which `DocumentsList` sets and home's resource cards link
+  to.
 - `src/lib/lot-records.ts` (#291, ADR 0024; dues vocabulary added by ADR 0025, #295 slice 4) is a
   pure module holding Lot Record display vocabulary — `LOT_VIOLATION_CATEGORY_LABELS`,
   `LOT_VIOLATION_STATUS_LABELS`, `LOT_RECORD_REASON_LABELS`, `LOT_RECORD_EVENT_LABELS`, and now
@@ -314,7 +324,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   and held-row tier redaction); these are not a public or complete tier-gated proxy register.
   `content/` also has `homeowner-items.ts` (#722): the copy that says what signing in and verifying
   open — `welcomeLine` (`/login`), `allSetLine` and `verifiedDestination` (`/verify-property`'s
-  success step) — built from the site flags, each item shown only under the rule its own page
+  success step), and home's For homeowners panel, shown to signed-out visitors, as a list
+  (`homeownerItemLabels`) and as one phone-width sentence (`signInForLine`, #727) — built from the
+  site flags, each item shown only under the rule its own page
   uses (`lotRecordsVisible`, official mode, official mode with live voting), so no line names a
   page that would answer 404.
   `content/` also has `ballot-receipts.ts` (`fetchPaperBallotReceipts`, #302/ADR 0026): a
