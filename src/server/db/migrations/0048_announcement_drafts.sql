@@ -11,18 +11,19 @@
 -- `category` keeps 0047's CHECK for every non-null value; `ANNOUNCEMENT_CATEGORY_KEYS`
 -- in src/lib/types.ts lists the same keys in the same order.
 --
--- `date` stays, nullable and unread, so this is SAFE IN EITHER ORDER with the
--- deploy: the Worker before #729 still selects and orders by `date` and finds
--- it, and the Worker after never names it. A follow-up migration drops it once
--- the #729 Worker is live. A post the old Worker writes in between gets no
--- Publish Day, so it waits as a draft rather than going out unseen.
+-- `date` stays, nullable and unread, so applying this EARLY is harmless: the
+-- Worker before #729 still selects and orders by `date` and finds it. A post it
+-- writes in between gets no Publish Day, so it waits as a draft rather than
+-- going out unseen. The reverse is not safe: the #729 Worker reads
+-- `publish_on`, so it fails until this runs. A follow-up migration drops `date`
+-- once the #729 Worker is live.
 --
 -- SQLite cannot loosen NOT NULL or add a CHECK in place, so this is the
 -- `__new` copy-and-rename rebuild. No foreign-key PRAGMA: `announcements` has no
 -- foreign key and nothing references it. No view reads it, so the RENAME
 -- reparse hazard of 0024/0025 does not apply.
 --
--- Apply before merging the code that reads `publish_on`, per spec #715.
+-- Apply BEFORE merging the code that reads `publish_on`, per spec #715.
 CREATE TABLE `__new_announcements` (
 	`id` text PRIMARY KEY NOT NULL,
 	`title` text NOT NULL,

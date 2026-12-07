@@ -69,8 +69,8 @@ describe('migration 0048', () => {
     });
   });
 
-  // Safe in either order with the deploy: the Worker before #729 reads and
-  // writes `date`, so it must keep working once this is applied.
+  // Safe to apply before the deploy: the Worker before #729 reads and writes
+  // `date`, so it must keep working once this is applied.
   it('still answers the read and the write of the Worker before it', async () => {
     const { results } = await env.DATABASE.prepare(
       `SELECT id, title, body, date, pinned, visibility, category

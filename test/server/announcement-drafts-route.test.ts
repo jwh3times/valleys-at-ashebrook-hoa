@@ -311,7 +311,7 @@ describe('an existing post', () => {
     ['Publish now', 'published', 'publish', TODAY],
     ['Back to draft', 'published', 'draft', TODAY],
   ])(
-    'refuses %s on a %s post with 409 and changes nothing',
+    'refuses %s on a %s post (%s, Publish Day %s) with 409 and changes nothing',
     async (_label, state, action, publishOn) => {
       await seed('wrong', publishOn);
       const res = await send('PATCH', {

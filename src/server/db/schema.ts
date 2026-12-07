@@ -394,8 +394,8 @@ export const announcements = sqliteTable(
     // The Publish Day, an Association Day: none is a Draft, a later day is
     // Scheduled, today or earlier is Published. Replaces the hand-typed date;
     // the table still holds a nullable `date` column, deliberately absent here
-    // and never read, so 0048 is safe in either order. A later migration drops
-    // it.
+    // and never read, so 0048 can be applied before the #729 Worker deploys.
+    // A later migration drops it.
     publishOn: text('publish_on'),
     pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
     // No default: a blank tier never falls back to `public`.

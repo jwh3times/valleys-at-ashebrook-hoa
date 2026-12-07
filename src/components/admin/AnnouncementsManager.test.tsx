@@ -176,15 +176,24 @@ describe('AnnouncementsManager', () => {
     ]);
   });
 
-  it.each(['Publish now', 'Schedule'])(
-    'sends nothing on %s while a field is blank, and says what is missing',
-    async (button) => {
+  it.each([
+    ['Publish now', 'Message'],
+    ['Publish now', 'Visibility'],
+    ['Publish now', 'Category'],
+    ['Schedule', 'Message'],
+    ['Schedule', 'Visibility'],
+    ['Schedule', 'Category'],
+  ])(
+    'sends nothing on %s while the %s is blank, and says what is missing',
+    async (button, blank) => {
       await openEditor();
-      type('Title', 'Pool reopens');
-      type('Message', 'Tomorrow at ten.');
-      fireEvent.change(screen.getByRole('combobox', { name: 'Visibility' }), {
-        target: { value: 'public' },
-      });
+      fillComplete();
+      // Back to blank: the selects' blank option is disabled, so set it directly.
+      if (blank === 'Message') type('Message', '');
+      else
+        fireEvent.change(screen.getByRole('combobox', { name: blank }), {
+          target: { value: '' },
+        });
       type('Schedule for', '2026-12-20');
       fireEvent.click(screen.getByRole('button', { name: button }));
       await new Promise((resolve) => setTimeout(resolve, 0));
