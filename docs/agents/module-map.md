@@ -258,8 +258,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   point for every request.
 - `content/`: `visibility.ts` (`tierAllows`, `visibleTiers`, and `documentVisibleTo(reader)`, the one
   SQL condition for "may this reader see this document" (#294): the tier rule, plus Tenant-Visible
-  documents for a caller holding the `tenant` capability while both gates are on. `fetchDocumentsFor`
-  and `GET /api/files/[id]` both filter with it so the list and the download cannot disagree;
+  documents for a caller holding the `tenant` capability while both gates are on. `fetchDocumentsFor`,
+  `GET /api/files/[id]` and the meeting pages' attachment reads all filter with it so the list, the
+  download and a meeting's documents cannot disagree;
   `fetchDocumentsFor(env, reader)` takes an `AuthContext`-shaped reader or `null`, not a role), `reads.ts` (per-role reads for
   announcements, documents, and meetings — `fetchAnnouncementsFor` returns Published
   announcements only, a board caller's included, so a Draft or Scheduled post is reachable only

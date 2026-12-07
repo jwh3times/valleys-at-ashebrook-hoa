@@ -76,7 +76,7 @@ after 90 days or any authorized roster name/contact redaction, `topic`, `content
 a qualifying Lot, and optional election, with `start_day`, `scheduled_end_day`, and separate
 actual-end, cancellation, and void state. Offices are assignments within a term, not a `title`
 column on the term). `board_people` and the old term shape were dropped by migration `0037`.
-Meetings live in `meetings`,
+Meetings live in `meetings`, `meeting_documents`,
 `board_attendance`, `motions`, `board_votes`, `member_attendance`, and `member_votes` (board and
 member meetings; proxies may be board-recorded or granted online by homeowners,
 with the default-off live-voting lifecycle foundation described in ADR 0020 — per
