@@ -6,20 +6,26 @@
 import { env, applyD1Migrations } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 
-const MIGRATION = '0048_'; // names carry their .sql extension
+// Names carry their .sql extension, so compare by prefix. The test stops at
+// 0048 as shipped: 0049 (#795) later drops the `date` column it still reads.
+const MIGRATION = '0048_';
+const NEXT = '0049_';
 
 beforeAll(async () => {
   const all = env.MIGRATIONS!;
   // Rows written before the migration, as production holds them.
   await applyD1Migrations(
     env.DATABASE,
-    all.filter((m) => !m.name.startsWith(MIGRATION)),
+    all.filter((m) => m.name < MIGRATION),
   );
   await env.DATABASE.prepare(
     `INSERT INTO announcements (id, title, body, date, pinned, visibility, category)
      VALUES ('before', 'Pool opens Saturday', 'Bring a towel.', '2026-05-20', 1, 'homeowner', 'community')`,
   ).run();
-  await applyD1Migrations(env.DATABASE, all);
+  await applyD1Migrations(
+    env.DATABASE,
+    all.filter((m) => m.name < NEXT),
+  );
 });
 
 type Row = {
