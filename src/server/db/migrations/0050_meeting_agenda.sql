@@ -4,7 +4,8 @@
 -- NULL, never an empty string (the admin route turns a blank field into NULL).
 -- Additive, so no rebuild; nothing references the column yet.
 -- Apply BEFORE merging the code that uses it, as with 0042 and 0047: the
--- meeting pages, the admin meeting list and editor select `agenda`, so each
--- fails against a database that lacks it. The Worker before #730 does not name
+-- meeting pages and the admin meeting editor (open, create, save) name
+-- `agenda`, so each fails against a database that lacks it; the /meetings list
+-- and the admin list select named columns without it. The Worker before #730 does not name
 -- the column, so applying it early is harmless.
 ALTER TABLE meetings ADD COLUMN agenda TEXT;

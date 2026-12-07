@@ -199,6 +199,7 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   (#726): `record-note`, `elections-page`, `election-card`, `candidate-row`, `turnout` and
   `election-receipt`, and `vote-page`, `vote-occasion`, `vote-card`, `vote-candidate`,
   `vote-option`, `vote-mark`, `vote-choice`, `vote-provenance`, `vote-receipt` and `vote-dialog`.
+  A meeting's previous and next links are `meeting-steps` (#730), in `templates.css` too.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-section`,
   `home-actions`/`home-action`, `home-news`, `home-announcements`/`home-announcement`,

@@ -284,8 +284,8 @@ refresh. Runtime bindings and secrets come from `import { env } from 'cloudflare
 build-time `PUBLIC_*` vars are inlined by Astro from `.env`.
 
 **A hidden record renders 404, never 403.** When a read helper returns `null` for a draft or
-out-of-tier record, the page renders the generic 404 — e.g. `/meetings/[id]` — so the response
-never confirms such a record exists.
+out-of-tier record, the page renders the generic 404 — e.g. `/meetings/[id]` for a meeting above
+the caller's tier — so the response never confirms such a record exists.
 
 **Cloudflare bindings.** `wrangler.toml` defines `DATABASE` (D1), `KV` (app KV), `SESSION` (KV for
 Astro sessions, required by the adapter — the adapter enables Astro sessions against it by default

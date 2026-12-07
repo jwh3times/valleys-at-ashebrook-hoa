@@ -121,7 +121,7 @@ to acknowledge within a few days and will coordinate a fix and disclosure timeli
   `requireBoard`-gated. See [ADR 0018](./docs/adr/0018-proxies-record-via-proxy-consolidation.md)
   and [ADR 0019](./docs/adr/0019-homeowner-writes-official-mode-gate.md).
   **No resident name is ever published**: `castByName` and `representedByName` are present on the
-  `fetchMeetingFor` payload for the admin panel's use, but the public template never interpolates
+  `fetchMeetingRecordFor` payload for the admin panel's use, but the public template never interpolates
   them, and a test (`test/server/meeting-pages.test.ts`) pins that a name on the payload does not
   reach the rendered HTML. This is a deliberate data-contract decision, not an oversight: which lot
   voted which way is the kind of detail a member meeting's minutes traditionally record, and the

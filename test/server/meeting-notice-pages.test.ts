@@ -303,10 +303,10 @@ describe('/meetings/[id] previous and next', () => {
     await seedBoardRun();
     const { html } = await meetingPage('nov');
     expect(html).toMatch(
-      /<a[^>]*href="\/meetings\/oct"[^>]*>[\s\S]*?Previous: Oct 14<\/a>/,
+      /<a[^>]*href="\/meetings\/oct"[^>]*> ?<span aria-hidden="true">←<\/span> Previous: Oct 14 ?<\/a>/,
     );
     expect(html).toMatch(
-      /<a[^>]*href="\/meetings\/dec"[^>]*>Next: Dec 9[\s\S]*?<\/a>/,
+      /<a[^>]*href="\/meetings\/dec"[^>]*> ?Next: Dec 9 <span aria-hidden="true">→<\/span> ?<\/a>/,
     );
     expect(html).not.toContain('/meetings/member-nov');
   });

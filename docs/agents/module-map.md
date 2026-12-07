@@ -325,7 +325,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   exclusion at the mutation boundary). `reads.ts` also
   has the resolutions book — `fetchResolutionsFor(env, role, { includeHistoric? })` filters
   `status != 'draft'` UNCONDITIONALLY, including for a board caller, the same rule ADR 0014 sets for
-  meetings, so a draft resolution is reachable only through the board-only `fetchAdminResolutions`;
+  a meeting's record, so a draft resolution is reachable only through the board-only `fetchAdminResolutions`;
   by default it returns only `in_force`, and `includeHistoric` adds `superseded` and `repealed`.
   Both share a chain-walk helper that follows `supersedesId` backwards and re-applies the caller's
   tier filter at every step, masking an out-of-tier predecessor/successor to
@@ -335,7 +335,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   first open, then frozen totals from `motion_eligibility`. `reads.ts` also has the elections record
   — `fetchElectionsFor(env, role)` filters
   `status IN ('closed', 'certified')` UNCONDITIONALLY, including for a board caller, the same rule
-  ADR 0014 sets for meetings, so a draft or void election is reachable only through the board-only
+  ADR 0014 sets for a meeting's record, so a draft or void election is reachable only through the board-only
   `fetchAdminElections`; both share `assembleElectionDetail`, which always computes aggregate
   turnout (`ballotsCast`, `weightCast`, `eligibleCount`, `eligibleWeight`, `eligibilityFrozen`),
   using current active properties before first open and `election_eligibility` afterward, but
