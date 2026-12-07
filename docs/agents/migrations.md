@@ -320,6 +320,7 @@ Dates are Association Days (America/New_York); `d1_migrations.applied_at` record
 | `0045`         | 2026-10-26 | Before the v2.10.0 merge: it creates `tenancy_invitations`, which the invitation and claim need. |
 | `0046`         | 2026-11-07 | From `main` after #539 merged, before #541's v2.10.52 merge: no route wrote the tables earlier.  |
 | `0047`         | 2026-12-06 | From #793's branch, before its merge: announcement pages and the admin write read the column.    |
+| `0048`         | 2026-12-06 | From #796's branch, before its merge: every announcement read and write names `publish_on`.      |
 
 ## The drizzle-kit ALTER trap
 
