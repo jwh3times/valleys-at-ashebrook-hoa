@@ -13,7 +13,7 @@ import {
 } from '../../src/server/db/schema';
 import {
   fetchMeetingsFor,
-  fetchMeetingFor,
+  fetchMeetingRecordFor,
   fetchAdminMeetings,
   fetchAdminMeeting,
 } from '../../src/server/content/reads';
@@ -46,16 +46,25 @@ async function seed(
 }
 
 describe('meeting read helpers', () => {
-  it('hides drafts from a visitor', async () => {
-    await seed('m1', 'draft', 'public');
-    expect((await fetchMeetingsFor(env, 'visitor')).length).toBe(0);
+  // ADR 0031: the list shows every meeting at the caller's tier, whatever its
+  // status; only the record's motion count waits for approval.
+  it('lists a draft meeting at its tier as Held, with no motion count', async () => {
+    await seed('m1', 'draft', 'public', '2026-01-10');
+    await fx.seedMotion('mo1', 'm1');
+    expect(await fetchMeetingsFor(env, 'visitor')).toMatchObject([
+      { id: 'm1', state: 'held', motionCount: null },
+    ]);
   });
 
-  it('hides drafts from a BOARD caller too', async () => {
-    await seed('m1', 'draft', 'board');
-    await seed('m2', 'approved', 'board');
-    const rows = await fetchMeetingsFor(env, 'board');
-    expect(rows.map((r) => r.id)).toEqual(['m2']);
+  it("withholds a draft's motion count from a BOARD caller too", async () => {
+    await seed('m1', 'draft', 'board', '2026-01-10');
+    await seed('m2', 'approved', 'board', '2026-01-09');
+    await fx.seedMotion('mo1', 'm1');
+    await fx.seedMotion('mo2', 'm2');
+    expect(await fetchMeetingsFor(env, 'board')).toMatchObject([
+      { id: 'm1', state: 'held', motionCount: null },
+      { id: 'm2', state: 'approved', motionCount: 1 },
+    ]);
   });
 
   it('applies the visibility tier to approved meetings', async () => {
@@ -80,14 +89,14 @@ describe('meeting read helpers', () => {
     ]);
   });
 
-  it('returns null from the detail read for a draft, even for board', async () => {
+  it('returns null from the record read for a draft, even for board', async () => {
     await seed('m1', 'draft', 'board');
-    expect(await fetchMeetingFor(env, 'board', 'm1')).toBeNull();
+    expect(await fetchMeetingRecordFor(env, 'board', 'm1')).toBeNull();
   });
 
-  it('returns null from the detail read for an out-of-tier meeting', async () => {
+  it('returns null from the record read for an out-of-tier meeting', async () => {
     await seed('m1', 'approved', 'board');
-    expect(await fetchMeetingFor(env, 'homeowner', 'm1')).toBeNull();
+    expect(await fetchMeetingRecordFor(env, 'homeowner', 'm1')).toBeNull();
   });
 
   it('nests attendance and motions with derived tallies', async () => {
@@ -144,7 +153,7 @@ describe('meeting read helpers', () => {
       { id: 'v2', motionId: 'mo1', personId: 'p2', choice: 'no' },
     ]);
 
-    const detail = await fetchMeetingFor(env, 'visitor', 'm1');
+    const detail = await fetchMeetingRecordFor(env, 'visitor', 'm1');
     expect(detail).not.toBeNull();
     if (!detail) return;
     // Sequence order, not insertion order.
@@ -256,7 +265,11 @@ describe('meeting read helpers', () => {
       .set({ voteWeight: 22, status: 'inactive' })
       .where(eq(lots.id, 'property-b'));
 
-    const detail = await fetchMeetingFor(env, 'visitor', 'member-meeting');
+    const detail = await fetchMeetingRecordFor(
+      env,
+      'visitor',
+      'member-meeting',
+    );
     expect(detail).not.toBeNull();
     if (!detail) return;
     expect(detail.motions[0]).toMatchObject({
@@ -333,7 +346,7 @@ describe('meeting read helpers', () => {
       { id: 'v2', motionId: 'm2-mo', personId: 'p2', choice: 'no' },
     ]);
 
-    const detail = await fetchMeetingFor(env, 'visitor', 'm1');
+    const detail = await fetchMeetingRecordFor(env, 'visitor', 'm1');
     expect(detail).not.toBeNull();
     if (!detail) return;
     expect(detail.motions.map((m) => m.id)).toEqual(['m1-mo']);
@@ -369,7 +382,7 @@ describe('meeting read helpers', () => {
 
     // No motions inserted at all — this must not throw when the vote query's
     // empty-motions guard is exercised for real, not just read as correct.
-    const detail = await fetchMeetingFor(env, 'visitor', 'm1');
+    const detail = await fetchMeetingRecordFor(env, 'visitor', 'm1');
     expect(detail).not.toBeNull();
     if (!detail) return;
     expect(detail.motions).toEqual([]);
@@ -549,12 +562,12 @@ describe('meeting read helpers', () => {
     });
   });
 
-  // The shared-assembly extraction behind fetchMeetingFor/fetchAdminMeeting is
+  // The shared-assembly extraction behind fetchMeetingRecordFor/fetchAdminMeeting is
   // exactly the kind of refactor that could leak the public gate — this must
   // keep failing a draft/board-tier request after that change, not just once
   // before it.
-  it('fetchMeetingFor still hides drafts after the shared-assembly refactor', async () => {
+  it('fetchMeetingRecordFor still hides drafts after the shared-assembly refactor', async () => {
     await seed('m1', 'draft', 'board');
-    expect(await fetchMeetingFor(env, 'board', 'm1')).toBeNull();
+    expect(await fetchMeetingRecordFor(env, 'board', 'm1')).toBeNull();
   });
 });

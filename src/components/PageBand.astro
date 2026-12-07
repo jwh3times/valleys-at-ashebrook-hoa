@@ -24,8 +24,16 @@ interface Props {
 }
 
 const { template, title, crumbs = [], eyebrow, lead } = Astro.props;
-const hasStatus = Astro.slots.has('status');
-const hasAside = Astro.slots.has('aside');
+// Each optional part is drawn only when its slot renders something. A slot
+// forwarded by a layout (DetailLayout), or filled by an expression that came
+// out false, still counts as present, so presence alone would draw an empty
+// status line or aside.
+const status = Astro.slots.has('status')
+  ? (await Astro.slots.render('status')).trim()
+  : '';
+const aside = Astro.slots.has('aside')
+  ? (await Astro.slots.render('aside')).trim()
+  : '';
 ---
 
 <header class={`page-band page-band--${template}`}>
@@ -80,18 +88,10 @@ const hasAside = Astro.slots.has('aside');
         </nav>
       )}
       {eyebrow && <p class="page-band__eyebrow">{eyebrow}</p>}
-      {hasStatus && (
-        <div class="page-band__status">
-          <slot name="status" />
-        </div>
-      )}
+      {status && <div class="page-band__status" set:html={status} />}
       <h1 class="page-band__title">{title}</h1>
       {lead && <p class="page-band__lead">{lead}</p>}
     </div>
-    {hasAside && (
-      <div class="page-band__aside">
-        <slot name="aside" />
-      </div>
-    )}
+    {aside && <div class="page-band__aside" set:html={aside} />}
   </div>
 </header>

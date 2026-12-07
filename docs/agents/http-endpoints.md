@@ -144,7 +144,7 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   a `setting_changes` INSERT gated on `changes() = 1` from that `UPDATE`. The admin Site Settings
   panel (`SiteManager`) calls this per-toggle with the value it loaded as `expected`, shows the
   `409` message, and reloads either way so the checkbox settles to what is actually stored.
-- Board-only meeting record (board and member meetings — proxies recorded by the board or granted
+- Board-only meeting administration (board and member meetings — proxies recorded by the board or granted
   online by a homeowner attach to member attendance/votes and election ballots):
   `/api/admin/meetings` supports `GET`/`POST`/`PATCH`/`DELETE`.
   `GET` lists every

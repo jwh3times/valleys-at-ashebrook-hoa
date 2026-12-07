@@ -2,7 +2,8 @@ import { env, applyD1Migrations } from 'cloudflare:test';
 import { beforeAll, beforeEach, expect, it } from 'vitest';
 import {
   fetchAdminMeeting,
-  fetchMeetingFor,
+  fetchMeetingNoticeFor,
+  fetchMeetingRecordFor,
 } from '../../src/server/content/reads';
 import { getDb } from '../../src/server/db/client';
 import {
@@ -153,7 +154,7 @@ it('reads a populated meeting in two D1 calls and transfers only its referenced 
     .values({ motionId: 'shown-motion', propertyId: 'voting-lot', weight: 3 });
 
   const observed = observeReads();
-  const detail = await fetchMeetingFor(observed.env, 'visitor', 'shown');
+  const detail = await fetchMeetingRecordFor(observed.env, 'visitor', 'shown');
   expect(observed.roundTrips()).toBeLessThanOrEqual(2);
   expect(detail?.attendance[0].fullName).toBe('Person attendee');
   expect(detail?.memberAttendance[0]).toMatchObject({
@@ -207,7 +208,9 @@ it('keeps the D1 call bound for an empty meeting and returns empty detail with z
 it('does not assemble a hidden meeting or query its related rows', async () => {
   await fx.seedMeeting('hidden', { status: 'draft', visibility: 'board' });
   const observed = observeReads();
-  expect(await fetchMeetingFor(observed.env, 'board', 'hidden')).toBeNull();
+  expect(
+    await fetchMeetingRecordFor(observed.env, 'board', 'hidden'),
+  ).toBeNull();
   expect(observed.roundTrips()).toBe(1);
   expect(observed.reads).toHaveLength(1);
 });
@@ -221,7 +224,11 @@ it('keeps the call budget when a meeting has more motions than D1 permits scalar
     await fx.seedMotion(`motion-${sequence}`, 'long-meeting', { sequence });
   }
   const observed = observeReads();
-  const detail = await fetchMeetingFor(observed.env, 'visitor', 'long-meeting');
+  const detail = await fetchMeetingRecordFor(
+    observed.env,
+    'visitor',
+    'long-meeting',
+  );
   expect(observed.roundTrips()).toBeLessThanOrEqual(2);
   expect(detail?.motions).toHaveLength(105);
   expect(detail?.motions[104]).toMatchObject({
@@ -230,4 +237,33 @@ it('keeps the call budget when a meeting has more motions than D1 permits scalar
     eligibleWeight: 0,
     eligibilityFrozen: false,
   });
+});
+
+it("reads a meeting's notice in two D1 calls without selecting any Meeting Record column", async () => {
+  await fx.seedMeeting('notice', {
+    status: 'draft',
+    visibility: 'public',
+    summaryMd: 'record text',
+  });
+  await fx.seedMeeting('before', {
+    body: 'member',
+    date: '2026-01-01',
+    visibility: 'public',
+  });
+  const observed = observeReads();
+  const notice = await fetchMeetingNoticeFor(observed.env, 'visitor', 'notice');
+  expect(notice).toMatchObject({ id: 'notice', previous: { id: 'before' } });
+  expect(observed.roundTrips()).toBeLessThanOrEqual(2);
+  expect(observed.reads.length).toBeGreaterThan(0);
+  for (const { sql } of observed.reads)
+    expect(sql).not.toMatch(/summary_md|quorum_required|document_id/);
+});
+
+it('does not look past a hidden meeting for its neighbors', async () => {
+  await fx.seedMeeting('hidden', { status: 'draft', visibility: 'board' });
+  const observed = observeReads();
+  expect(
+    await fetchMeetingNoticeFor(observed.env, 'homeowner', 'hidden'),
+  ).toBeNull();
+  expect(observed.roundTrips()).toBe(1);
 });

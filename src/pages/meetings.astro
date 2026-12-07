@@ -1,11 +1,13 @@
 ---
 import ListLayout from '../layouts/ListLayout.astro';
 import EmptyState from '../components/ui/EmptyState';
+import StatusBadge from '../components/ui/StatusBadge';
 import { NEIGHBORHOOD } from '../lib/site';
 import { env } from 'cloudflare:workers';
 import { fetchMeetingsFor } from '../server/content/reads';
 import { formatDate } from '../lib/format';
-import type { MeetingBody, MeetingKind } from '../lib/types';
+import { MEETING_STATE_LABELS } from '../lib/meetings';
+import type { MeetingBody, MeetingKind, MeetingListItem } from '../lib/types';
 
 const BODY_LABELS: Record<MeetingBody, string> = {
   board: 'Board',
@@ -17,11 +19,19 @@ const KIND_IN_SENTENCE: Record<MeetingKind, string> = {
   annual: 'annual',
 };
 
-// Read tier-filtered, approved-only meetings server-side (SEO / first paint /
-// no-JS) — fetchMeetingsFor already excludes drafts unconditionally, even for
-// a board caller, so no extra filtering belongs here.
+// Every meeting at the caller's tier, whatever its status (ADR 0031), read
+// server-side (SEO / first paint / no-JS). fetchMeetingsFor filters by tier,
+// gives each meeting its state, and leaves the motion count, which is Meeting
+// Record, null until the minutes are approved. It returns newest first, so the
+// Upcoming group is reversed to run soonest first.
 const role = Astro.locals.authContext?.contentTier ?? 'visitor';
 const meetings = await fetchMeetingsFor(env, role);
+const upcoming = meetings.filter((m) => m.state === 'upcoming').reverse();
+const past = meetings.filter((m) => m.state !== 'upcoming');
+const groups: { heading: string; rows: MeetingListItem[] }[] = [
+  { heading: 'Upcoming', rows: upcoming },
+  { heading: 'Past meetings', rows: past },
+].filter((g) => g.rows.length > 0);
 const count =
   meetings.length === 0
     ? undefined
@@ -31,44 +41,61 @@ const count =
 <ListLayout
   title="Meetings"
   crumb="Meetings"
-  description={`Board and member meetings at ${NEIGHBORHOOD}: dates, attendance and motions.`}
-  lead="Meetings the board has recorded, newest first."
+  description={`Board and member meetings at ${NEIGHBORHOOD}: agendas before, minutes after.`}
+  lead="Agendas before each meeting, minutes once they are approved."
   count={count}
 >
   {meetings.length === 0 ? (
-    <EmptyState title="No meetings have been recorded yet." />
+    <EmptyState title="No meetings have been scheduled yet." />
   ) : (
-    <ul class="list-page__rows">
-      {meetings.map((m) => (
-        <li>
-          <a class="list-page__row" href={`/meetings/${m.id}`}>
-            <span class="list-page__row-text">
-              <span class="list-page__row-title">{m.title}</span>
-              <span class="list-page__row-meta">
-                <time datetime={m.date}>{formatDate(m.date)}</time>
-                <span aria-hidden="true">·</span>
-                {BODY_LABELS[m.body]} {KIND_IN_SENTENCE[m.kind]} meeting
-                <span aria-hidden="true">·</span>
-                {m.motionCount} {m.motionCount === 1 ? 'motion' : 'motions'}
-              </span>
-            </span>
-            <svg
-              class="list-page__row-chevron"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m9 6 6 6-6 6"></path>
-            </svg>
-          </a>
-        </li>
-      ))}
-    </ul>
+    groups.map((group) => (
+      <section class="list-page__group">
+        <h2 class="list-page__group-title">{group.heading}</h2>
+        <ul class="list-page__rows">
+          {group.rows.map((m) => (
+            <li>
+              <a class="list-page__row" href={`/meetings/${m.id}`}>
+                <span class="list-page__row-text">
+                  <span class="list-page__row-title">{m.title}</span>
+                  <span class="list-page__row-meta">
+                    <time datetime={m.date}>{formatDate(m.date)}</time>
+                    <span aria-hidden="true">·</span>
+                    {BODY_LABELS[m.body]} {KIND_IN_SENTENCE[m.kind]} meeting
+                    {m.motionCount !== null && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        {m.motionCount}{' '}
+                        {m.motionCount === 1 ? 'motion' : 'motions'}
+                      </>
+                    )}
+                    {m.state !== 'upcoming' && (
+                      <StatusBadge
+                        tone={m.state === 'approved' ? 'success' : 'neutral'}
+                      >
+                        {MEETING_STATE_LABELS[m.state]}
+                      </StatusBadge>
+                    )}
+                  </span>
+                </span>
+                <svg
+                  class="list-page__row-chevron"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 6 6 6-6 6"></path>
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
   )}
 </ListLayout>

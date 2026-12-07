@@ -14,7 +14,7 @@ import {
 import { parties, people, ownerships } from '../../src/server/db/roster-schema';
 import {
   fetchAdminMeeting,
-  fetchMeetingFor,
+  fetchMeetingRecordFor,
   fetchUpcomingOccasionsFor,
   fetchMemberLots,
   fetchMemberProxies,
@@ -357,10 +357,10 @@ describe('member meeting assembly', () => {
       representedByPersonId: null,
     });
     // seedMeeting always creates a 'draft' meeting — the member-assembly
-    // additions in this file must not have loosened fetchMeetingFor's
+    // additions in this file must not have loosened fetchMeetingRecordFor's
     // status/tier gate, even though the meeting now has member rows to
     // assemble.
-    expect(await fetchMeetingFor(env, 'board', 'm1')).toBeNull();
+    expect(await fetchMeetingRecordFor(env, 'board', 'm1')).toBeNull();
   });
 });
 

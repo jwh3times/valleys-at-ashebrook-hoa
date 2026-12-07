@@ -568,6 +568,39 @@ describe('meetings admin route — board', () => {
     expect(list.find((m) => m.id === id)?.title).toBe('Rescheduled meeting');
   });
 
+  it('stores the agenda on create, replaces it on PATCH, and clears a blank one', async () => {
+    const id = await createMeeting({ agenda: 'Call to order\nAdjournment' });
+    const agendaOf = async () =>
+      (
+        (await (await GET(req(`${url}?id=${id}`, 'GET'))).json()) as {
+          agenda: string | null;
+        }
+      ).agenda;
+    expect(await agendaOf()).toBe('Call to order\nAdjournment');
+    expect(
+      (await PATCH(req(url, 'PATCH', { id, agenda: 'Budget review' }))).status,
+    ).toBe(204);
+    expect(await agendaOf()).toBe('Budget review');
+    expect((await PATCH(req(url, 'PATCH', { id, agenda: '   ' }))).status).toBe(
+      204,
+    );
+    expect(await agendaOf()).toBeNull();
+  });
+
+  it('rejects an agenda over 5,000 characters with 400 and keeps the old one', async () => {
+    const id = await createMeeting({ agenda: 'Call to order' });
+    const res = await PATCH(
+      req(url, 'PATCH', { id, agenda: 'x'.repeat(5001) }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.text()).toBe('agenda must be 5000 characters or fewer');
+    const [row] = await getDb(env)
+      .select({ agenda: meetings.agenda })
+      .from(meetings)
+      .where(eq(meetings.id, id));
+    expect(row.agenda).toBe('Call to order');
+  });
+
   it('GET ?id= returns the detail for a DRAFT meeting', async () => {
     const id = await createMeeting();
     const res = await GET(req(`${url}?id=${id}`, 'GET'));

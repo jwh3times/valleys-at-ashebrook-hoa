@@ -757,6 +757,7 @@ export const INPUT_LIMITS = {
   motionText: 2_000,
   meetingLocation: 200,
   summaryMd: 20_000,
+  meetingAgenda: 5_000,
   resolutionNumber: 40,
   resolutionBody: 20_000,
   candidateStatement: 4_000,
@@ -1030,6 +1031,12 @@ export function normalizePropertyInput(
 export type MeetingBody = 'board' | 'member';
 export type MeetingKind = 'regular' | 'special' | 'annual';
 export type MeetingStatus = 'draft' | 'approved';
+/**
+ * Where a meeting stands on its page (ADR 0031), counted by Association Day
+ * with the start time ignored: Upcoming through the end of its date, Held from
+ * the next day until its minutes are approved, then Minutes approved.
+ */
+export type MeetingState = 'upcoming' | 'held' | 'approved';
 export type MotionOutcome = 'passed' | 'failed' | 'withdrawn' | 'tabled';
 export type MotionVotingState = 'none' | 'open' | 'closed';
 
@@ -1135,6 +1142,7 @@ export interface MeetingDetail extends MeetingSummary {
   startTime: string | null;
   location: string | null;
   summaryMd: string | null;
+  agenda: string | null;
   documentId: string | null;
   quorumRequired: number | null;
   attendance: AttendanceRow[];
@@ -1149,6 +1157,51 @@ export interface MeetingDetail extends MeetingSummary {
    */
   totalActiveWeight: number;
   motions: MotionDetail[];
+}
+
+/**
+ * One row of the public `/meetings` list (ADR 0031): every meeting at the
+ * caller's tier, whatever its status. `motionCount` belongs to the Meeting
+ * Record, so it is null until the minutes are approved.
+ */
+export interface MeetingListItem {
+  id: string;
+  body: MeetingBody;
+  kind: MeetingKind;
+  date: string;
+  title: string;
+  state: MeetingState;
+  motionCount: number | null;
+}
+
+/** A meeting that previous or next links to: one that renders for the caller. */
+export interface MeetingNeighbor {
+  id: string;
+  date: string;
+}
+
+/**
+ * A meeting's Meeting Notice (ADR 0031): what its page shows in every state,
+ * at the meeting's tier. It carries nothing from the Meeting Record (summary,
+ * motions, votes, attendance, minutes), which the record read returns only
+ * once the minutes are approved.
+ */
+export interface MeetingNotice {
+  id: string;
+  body: MeetingBody;
+  kind: MeetingKind;
+  date: string;
+  title: string;
+  startTime: string | null;
+  location: string | null;
+  agenda: string | null;
+  state: MeetingState;
+  /** The Association Day the minutes were approved, for the details card. */
+  minutesApprovedOn: string | null;
+  /** The meeting whose motion approved the minutes, when it renders for the caller. */
+  approvingMeeting: MeetingNeighbor | null;
+  previous: MeetingNeighbor | null;
+  next: MeetingNeighbor | null;
 }
 
 /**
@@ -1177,6 +1230,7 @@ export interface MeetingInput {
   startTime?: string | null;
   location?: string | null;
   summaryMd?: string | null;
+  agenda?: string | null;
   documentId?: string | null;
   quorumRequired?: number | null;
   visibility?: Visibility;
@@ -1318,6 +1372,16 @@ export function normalizeMeetingInput(
   );
   if (!summaryMd.ok) return summaryMd;
   if (summaryMd.value !== undefined) out.summaryMd = summaryMd.value;
+
+  // Part of the Meeting Notice (ADR 0031), live at the meeting's tier on save.
+  const agenda = nullableString(
+    r,
+    'agenda',
+    INPUT_LIMITS.meetingAgenda,
+    'agenda',
+  );
+  if (!agenda.ok) return agenda;
+  if (agenda.value !== undefined) out.agenda = agenda.value;
 
   const documentId = nullableString(
     r,

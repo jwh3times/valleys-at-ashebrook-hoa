@@ -218,6 +218,10 @@ export function seedSql(
       title: SEED.meetingTitle,
       summary_md:
         'The members heard the annual report and elected two directors.',
+      // The agenda (#730) is scanned as the notice's numbered list.
+      agenda: ['Call to order', 'Annual report', 'Election of directors'].join(
+        '\n',
+      ),
       // The minutes, and the motions below, fill the record's Documents and
       // Motions sections, so they are scanned too and the page is tall
       // enough for its in-page links to have somewhere to jump.

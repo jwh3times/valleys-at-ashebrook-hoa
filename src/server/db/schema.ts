@@ -108,6 +108,10 @@ export const meetings = sqliteTable(
     location: text('location'),
     title: text('title').notNull(),
     summaryMd: text('summary_md'),
+    // The agenda (#730, ADR 0031): plain text, one item per line. Part of the
+    // Meeting Notice, so it shows at the meeting's tier in every state, unlike
+    // summaryMd, which is the Meeting Record and waits for approval.
+    agenda: text('agenda'),
     documentId: text('document_id').references(() => documents.id, {
       onDelete: 'set null',
     }),

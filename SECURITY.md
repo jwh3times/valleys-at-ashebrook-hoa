@@ -100,10 +100,11 @@ to acknowledge within a few days and will coordinate a fix and disclosure timeli
   counterpart) only ever links an EXISTING Person to an account — it never creates a Person and
   never grants access on its own — keeping identity and authority as separate decisions.
 - **A public member meeting publishes each represented property's address alongside its vote,
-  gated only by the meeting's own visibility tier.** The meeting record's public pages
-  (`/meetings`, `/meetings/[id]`, rendered server-side via `fetchMeetingsFor`/`fetchMeetingFor` —
-  there is no `/api/content/meetings` JSON endpoint) render, for a `public`-visibility member
-  meeting, a per-motion roll call listing each property's street address next to its
+  gated only by the meeting's own visibility tier.** The public meeting pages (`/meetings`,
+  `/meetings/[id]`, rendered server-side via `fetchMeetingsFor`, `fetchMeetingNoticeFor` and
+  `fetchMeetingRecordFor` — there is no `/api/content/meetings` JSON endpoint) render, for a
+  `public`-visibility member meeting whose minutes are approved, a per-motion roll call listing
+  each property's street address next to its
   `yes`/`no`/`abstain` choice, weight, and a derived `viaProxy` flag; the attendance summary above
   the motions (the "N of M votes represented" line) is aggregate-only and names no property.
   **Who held a lot's proxy is absent from public meeting and election reads.** `viaProxy`

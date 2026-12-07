@@ -30,7 +30,7 @@ import {
 import { users } from '../../src/server/db/auth-schema';
 import {
   fetchElectionsFor,
-  fetchMeetingFor,
+  fetchMeetingRecordFor,
 } from '../../src/server/content/reads';
 import { fetchOpenVotingFor } from '../../src/server/content/voting-reads';
 import { callerContext } from './caller-context';
@@ -449,7 +449,9 @@ describe('fetchOpenVotingFor', () => {
     expect(json).not.toContain('"choice"');
 
     expect(await fetchElectionsFor(env, 'board')).toEqual([]);
-    expect(await fetchMeetingFor(env, 'board', 'meeting-visible')).toBeNull();
+    expect(
+      await fetchMeetingRecordFor(env, 'board', 'meeting-visible'),
+    ).toBeNull();
   });
 
   it('keeps a lot votable after it is deactivated mid-occasion, and keeps the proxies held for other lots', async () => {

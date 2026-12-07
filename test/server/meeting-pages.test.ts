@@ -121,7 +121,9 @@ async function seedPersonFor(id: string, propertyId: string, fullName: string) {
 }
 
 describe('/meetings', () => {
-  it('lists an approved meeting and hides a draft', async () => {
+  // Drafts are listed at their tier since ADR 0031; meeting-notice-pages
+  // covers the states and the groups.
+  it('lists a meeting at its tier and hides one above it', async () => {
     await seedMeeting({
       id: 'approved1',
       status: 'approved',
@@ -129,10 +131,10 @@ describe('/meetings', () => {
       title: 'August Meeting',
     });
     await seedMeeting({
-      id: 'draft1',
-      status: 'draft',
-      visibility: 'public',
-      title: 'Not Yet Public',
+      id: 'board1',
+      status: 'approved',
+      visibility: 'board',
+      title: 'Board-Only Session',
     });
     const container = await makeContainer();
     const html = await container.renderToString(MeetingsPage, {
@@ -140,7 +142,7 @@ describe('/meetings', () => {
     });
     expect(html).toMatch(/<h1 class="page-band__title">Meetings<\/h1>/);
     expect(html).toContain('August Meeting');
-    expect(html).not.toContain('Not Yet Public');
+    expect(html).not.toContain('Board-Only Session');
     // #676 §1: public copy never says "residents association".
     expect(html).not.toMatch(/residents association/i);
   });
@@ -164,22 +166,24 @@ describe('/meetings', () => {
     );
   });
 
-  it('says so when no meeting is recorded', async () => {
+  it('says so when no meeting is scheduled', async () => {
     const container = await makeContainer();
     const html = await container.renderToString(MeetingsPage, {
       request: new Request('http://localhost/meetings'),
     });
-    expect(html).toContain('No meetings have been recorded yet.');
+    expect(html).toContain('No meetings have been scheduled yet.');
     expect(html).not.toContain('class="list-page__count"');
   });
 });
 
 describe('/meetings/[id]', () => {
-  it("404s a draft meeting's detail URL for a board caller", async () => {
+  // A draft has a page at its tier since ADR 0031, so the tier alone decides
+  // the 404 here; meeting-notice-pages covers every state and caller class.
+  it("404s a homeowner-tier draft meeting's detail URL for a signed-in caller who is not a homeowner", async () => {
     await seedMeeting({
       id: 'draft1',
       status: 'draft',
-      visibility: 'board',
+      visibility: 'homeowner',
       title: 'Secret Draft Meeting',
     });
     const container = await makeContainer();
@@ -192,7 +196,7 @@ describe('/meetings/[id]', () => {
     const res = await container.renderToResponse(MeetingDetailPage, {
       params: { id: 'draft1' },
       locals: {
-        authContext: callerContext('b', 'board', []),
+        authContext: callerContext('u', 'visitor', []),
       } as unknown as App.Locals,
       request: new Request('http://localhost/meetings/draft1'),
     });
@@ -470,7 +474,7 @@ describe('/meetings/[id]', () => {
   it('derives the present/total count from real seeded attendance rows, pinning both quorum branches', async () => {
     // Every other test in this file leaves board_attendance empty, so
     // `attendance.filter(a => a.present).length` — the page's one piece of
-    // unique computation, not exercised anywhere in the fetchMeetingFor
+    // unique computation, not exercised anywhere in the fetchMeetingRecordFor
     // helper tests either — was otherwise untested. Two of three present,
     // checked against two different quorum thresholds so both the "met" and
     // "not met" comparison branches are pinned, not just one.
@@ -743,7 +747,7 @@ describe('/meetings/[id]', () => {
     // A representedByName on the same p2 row, from a different owner, so
     // this test also pins that this attendance-side name never leaks —
     // castByName and representedByName are both on the payload
-    // fetchMeetingFor returns; only the template not interpolating them
+    // fetchMeetingRecordFor returns; only the template not interpolating them
     // keeps them off the page, and that's the invariant this test exists
     // to guard.
     await db.insert(memberAttendance).values([
@@ -771,7 +775,7 @@ describe('/meetings/[id]', () => {
     // No resident names published — the whole privacy story this branch
     // rests on. castByName ('A. Reyes', cast on p1's vote) and
     // representedByName ('B. Ortiz', representing p2's attendance) are
-    // both present on the fetchMeetingFor payload; neither may reach the
+    // both present on the fetchMeetingRecordFor payload; neither may reach the
     // rendered HTML.
     expect(html).not.toContain('A. Reyes');
     expect(html).not.toContain('B. Ortiz');

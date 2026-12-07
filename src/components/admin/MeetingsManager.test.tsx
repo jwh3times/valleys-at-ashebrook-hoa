@@ -76,6 +76,7 @@ function meetingDetail(
     startTime: null,
     location: null,
     summaryMd: null,
+    agenda: null,
     documentId: null,
     quorumRequired: null,
     attendance: [],
@@ -177,6 +178,7 @@ describe('MeetingsManager', () => {
           startTime: null,
           location: null,
           summaryMd: null,
+          agenda: null,
           documentId: null,
           quorumRequired: null,
           visibility: 'board',
@@ -187,13 +189,14 @@ describe('MeetingsManager', () => {
     expect(await screen.findByText(/meeting added/i)).toBeInTheDocument();
   });
 
-  it('editing an existing meeting round-trips a changed summaryMd and quorumRequired', async () => {
+  it('editing an existing meeting round-trips a changed summaryMd, agenda and quorumRequired', async () => {
     mocked.fetchMeetings.mockResolvedValue([meeting]);
     mocked.fetchMeeting.mockResolvedValue(
       meetingDetail({
         startTime: '7:00 PM',
         location: 'Clubhouse',
         summaryMd: 'Old minutes.',
+        agenda: 'Call to order',
         documentId: 'doc-1',
         quorumRequired: 3,
       }),
@@ -214,6 +217,10 @@ describe('MeetingsManager', () => {
     await userEvent.clear(quorum);
     await userEvent.type(quorum, '5');
 
+    const agenda = screen.getByLabelText(/^agenda/i);
+    expect(agenda).toHaveValue('Call to order');
+    await userEvent.type(agenda, '{Enter}Budget review');
+
     await userEvent.click(
       screen.getByRole('button', { name: /save meeting/i }),
     );
@@ -227,6 +234,7 @@ describe('MeetingsManager', () => {
           startTime: '7:00 PM',
           location: 'Clubhouse',
           summaryMd: 'Approved minutes for September.',
+          agenda: 'Call to order\nBudget review',
           documentId: 'doc-1',
           quorumRequired: 5,
           visibility: 'board',

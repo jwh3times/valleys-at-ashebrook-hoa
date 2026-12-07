@@ -12,6 +12,8 @@ import {
   or,
   isNotNull,
   lte,
+  lt,
+  gt,
 } from 'drizzle-orm';
 import { getDb } from '../db/client';
 import type { Db } from '../db/client';
@@ -46,11 +48,14 @@ import {
 import type { Role } from '../authz/guards';
 import { tallyVotes } from '../../lib/types';
 import { announcementState } from '../../lib/announcements';
+import { meetingState } from '../../lib/meetings';
 import type {
   AdminAnnouncement,
   Announcement,
   MeetingSummary,
   MeetingDetail,
+  MeetingListItem,
+  MeetingNotice,
   ResolutionDetail,
   ResolutionChainLink,
   ResolutionStatus,
@@ -184,19 +189,20 @@ export async function fetchAdminAnnouncements(
 }
 
 /**
- * Approved meetings visible to `role`, newest first.
+ * Every meeting visible to `role`, whatever its status, newest first, each
+ * with its state by Association Day (ADR 0031, amending ADR 0014).
  *
- * The status filter is UNCONDITIONAL and is deliberately NOT relaxed for a
- * board caller: a board member browsing /meetings sees exactly what a homeowner
- * sees, and drafts are reachable only through the admin panel. This is stricter
- * than visibleTiers alone and removes a whole class of accidental-publish bug.
+ * The tier filter is the whole gate on this list: an Upcoming or Held meeting
+ * is listed at its tier, because its Meeting Notice is public at that tier. The
+ * motion count is Meeting Record, so it is counted only for meetings whose
+ * minutes are approved, and is null for the rest, a board caller's included.
  */
 export async function fetchMeetingsFor(
   env: Env,
   role: Role,
-): Promise<MeetingSummary[]> {
-  const db = getDb(env);
-  const rows = await db
+): Promise<MeetingListItem[]> {
+  const today = associationDateIso();
+  const rows = await getDb(env)
     .select({
       id: meetings.id,
       body: meetings.body,
@@ -204,17 +210,22 @@ export async function fetchMeetingsFor(
       date: meetings.date,
       title: meetings.title,
       status: meetings.status,
-      visibility: meetings.visibility,
     })
     .from(meetings)
-    .where(
-      and(
-        eq(meetings.status, 'approved'),
-        inArray(meetings.visibility, visibleTiers(role)),
-      ),
-    )
+    .where(inArray(meetings.visibility, visibleTiers(role)))
     .orderBy(desc(meetings.date), desc(meetings.createdAt));
-  return withMotionCounts(env, rows);
+  const counts = await motionCountsFor(
+    env,
+    rows.filter((r) => r.status === 'approved').map((r) => r.id),
+  );
+  return rows.map(({ status, ...row }) => {
+    const state = meetingState({ date: row.date, status }, today);
+    return {
+      ...row,
+      state,
+      motionCount: state === 'approved' ? (counts.get(row.id) ?? 0) : null,
+    };
+  });
 }
 
 /** Board-only: every meeting including drafts, newest first. */
@@ -238,30 +249,38 @@ async function withMotionCounts(
   env: Env,
   rows: Omit<MeetingSummary, 'motionCount'>[],
 ): Promise<MeetingSummary[]> {
-  if (rows.length === 0) return [];
-  // Scoped to the meetings already selected by the caller's tier/status
-  // filter — an unscoped read would pull every motion in the archive,
-  // including ones that belong to draft or out-of-tier meetings. Counted in
+  const byMeeting = await motionCountsFor(
+    env,
+    rows.map((r) => r.id),
+  );
+  return rows.map((r) => ({ ...r, motionCount: byMeeting.get(r.id) ?? 0 }));
+}
+
+async function motionCountsFor(
+  env: Env,
+  ids: string[],
+): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map();
+  // Scoped to the meetings the caller already selected — an unscoped read
+  // would pull every motion in the archive, including ones that belong to
+  // draft or out-of-tier meetings. Counted in
   // SQL with GROUP BY rather than selecting every motion row and tallying in
   // JS, so a meeting with many motions doesn't ship one row per motion over
   // the wire just to be counted client-side. Also the shape PR 3 needs when
   // this COUNT(*) becomes a SUM(weight) over property-weighted member votes.
   //
-  // Chunked: this binds one parameter per approved in-tier meeting, so an
+  // Chunked: this binds one parameter per meeting counted, so an
   // archive past D1's limit would otherwise fail the public /meetings page
   // outright. Batch order doesn't matter — the rows become a Map below.
   const db = getDb(env);
-  const counts = await chunkedIn(
-    rows.map((r) => r.id),
-    (meetingIds) =>
-      db
-        .select({ meetingId: motions.meetingId, motionCount: count() })
-        .from(motions)
-        .where(inArray(motions.meetingId, meetingIds))
-        .groupBy(motions.meetingId),
+  const counts = await chunkedIn(ids, (meetingIds) =>
+    db
+      .select({ meetingId: motions.meetingId, motionCount: count() })
+      .from(motions)
+      .where(inArray(motions.meetingId, meetingIds))
+      .groupBy(motions.meetingId),
   );
-  const byMeeting = new Map(counts.map((c) => [c.meetingId, c.motionCount]));
-  return rows.map((r) => ({ ...r, motionCount: byMeeting.get(r.id) ?? 0 }));
+  return new Map(counts.map((c) => [c.meetingId, c.motionCount]));
 }
 
 /**
@@ -285,7 +304,7 @@ async function personNameMap(db: Db): Promise<Map<string, string>> {
 
 /**
  * Assembles the MeetingDetail body (attendance, motions, roll calls, derived
- * tallies) for one already-selected meeting row. Shared by fetchMeetingFor
+ * tallies) for one already-selected meeting row. Shared by fetchMeetingRecordFor
  * (public, status/tier-gated) and fetchAdminMeeting (board-only, no gate) so
  * the two cannot drift apart. Deliberately carries NO access control of its
  * own — the status filter and visibleTiers(role) check happen in the two
@@ -459,6 +478,7 @@ async function assembleMeetingDetail(
     startTime: m.startTime,
     location: m.location,
     summaryMd: m.summaryMd,
+    agenda: m.agenda,
     documentId: m.documentId,
     quorumRequired: m.quorumRequired,
     motionCount: motionRows.length,
@@ -523,13 +543,137 @@ async function assembleMeetingDetail(
 }
 
 /**
- * One approved, in-tier meeting with attendance, motions, and roll calls.
- * The status AND tier gate here is the public read path's whole invariant —
- * it stays in this function, not in the shared assembler, and is NOT relaxed
- * for a board caller: a board member browsing /meetings sees exactly what a
- * homeowner sees. Drafts are reachable only through fetchAdminMeeting.
+ * One in-tier meeting's Meeting Notice (ADR 0031): what `/meetings/[id]`
+ * shows in every state. Null when the meeting is missing or above the
+ * caller's tier, so the page renders 404.
+ *
+ * The tier filter is the only gate, because the notice is public at the
+ * meeting's tier whatever its status. Nothing from the Meeting Record is
+ * selected into the result: that is fetchMeetingRecordFor's, behind its own
+ * status gate. Previous and next, and the approving meeting, are chosen only
+ * among meetings that would themselves render for the caller, so no link here
+ * leads to a 404.
  */
-export async function fetchMeetingFor(
+export async function fetchMeetingNoticeFor(
+  env: Env,
+  role: Role,
+  id: string,
+): Promise<MeetingNotice | null> {
+  const db = getDb(env);
+  const tiers = visibleTiers(role);
+  const found = await db
+    .select({
+      id: meetings.id,
+      body: meetings.body,
+      kind: meetings.kind,
+      date: meetings.date,
+      title: meetings.title,
+      startTime: meetings.startTime,
+      location: meetings.location,
+      agenda: meetings.agenda,
+      status: meetings.status,
+      approvedAt: meetings.approvedAt,
+      approvedByMotionId: meetings.approvedByMotionId,
+      createdAt: meetings.createdAt,
+    })
+    .from(meetings)
+    .where(and(eq(meetings.id, id), inArray(meetings.visibility, tiers)))
+    .limit(1);
+  if (found.length === 0) return null;
+  const m = found[0];
+  const state = meetingState(m, associationDateIso());
+
+  // The nearest meeting of the same body in each direction, by date, then
+  // creation time, then id so two rows created in the same instant still
+  // order. Among the meetings that render for this caller only.
+  const sameBody = and(
+    eq(meetings.body, m.body),
+    inArray(meetings.visibility, tiers),
+  );
+  const neighbor = { id: meetings.id, date: meetings.date };
+  const [previous, next, approving] = await db.batch([
+    db
+      .select(neighbor)
+      .from(meetings)
+      .where(
+        and(
+          sameBody,
+          or(
+            lt(meetings.date, m.date),
+            and(eq(meetings.date, m.date), lt(meetings.createdAt, m.createdAt)),
+            and(
+              eq(meetings.date, m.date),
+              eq(meetings.createdAt, m.createdAt),
+              lt(meetings.id, m.id),
+            ),
+          ),
+        ),
+      )
+      .orderBy(desc(meetings.date), desc(meetings.createdAt), desc(meetings.id))
+      .limit(1),
+    db
+      .select(neighbor)
+      .from(meetings)
+      .where(
+        and(
+          sameBody,
+          or(
+            gt(meetings.date, m.date),
+            and(eq(meetings.date, m.date), gt(meetings.createdAt, m.createdAt)),
+            and(
+              eq(meetings.date, m.date),
+              eq(meetings.createdAt, m.createdAt),
+              gt(meetings.id, m.id),
+            ),
+          ),
+        ),
+      )
+      .orderBy(asc(meetings.date), asc(meetings.createdAt), asc(meetings.id))
+      .limit(1),
+    // The meeting whose motion approved these minutes, linked only when it
+    // renders for the caller. An unset motion id matches no row.
+    db
+      .select(neighbor)
+      .from(motions)
+      .innerJoin(meetings, eq(motions.meetingId, meetings.id))
+      .where(
+        and(
+          eq(motions.id, m.approvedByMotionId ?? ''),
+          inArray(meetings.visibility, tiers),
+        ),
+      )
+      .limit(1),
+  ]);
+
+  const approved = state === 'approved';
+  return {
+    id: m.id,
+    body: m.body,
+    kind: m.kind,
+    date: m.date,
+    title: m.title,
+    startTime: m.startTime,
+    location: m.location,
+    agenda: m.agenda,
+    state,
+    minutesApprovedOn:
+      approved && m.approvedAt ? associationDateIso(m.approvedAt) : null,
+    approvingMeeting: approved ? (approving[0] ?? null) : null,
+    previous: previous[0] ?? null,
+    next: next[0] ?? null,
+  };
+}
+
+/**
+ * One approved, in-tier meeting's Meeting Record: attendance, motions, roll
+ * calls, the summary and the minutes. The status AND tier gate here is the
+ * record's whole invariant (ADR 0014, kept by ADR 0031) — it stays in this
+ * function, not in the shared assembler, and is NOT relaxed for a board
+ * caller: a board member sees a meeting's record on its page only once the
+ * minutes are approved, exactly as a homeowner does. Drafts' records are
+ * reachable only through fetchAdminMeeting.
+ */
+export async function fetchMeetingRecordFor(
   env: Env,
   role: Role,
   id: string,
