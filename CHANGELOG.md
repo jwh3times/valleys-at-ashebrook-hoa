@@ -14,6 +14,14 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.14.1] - 2026-12-07
+
+### Removed
+
+- The announcements table's old `date` column (#795). Since 2.14.0 an announcement's date is its
+  Publish Day, and the old column was kept, unread, only so that release's migration could be
+  applied before its code deployed. Migration `0049` drops it; nothing on the site changes.
+
 ## [2.14.0] - 2026-12-06
 
 ### Added
@@ -6317,7 +6325,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.0...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.1...HEAD
+[2.14.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.0...v2.14.1
 [2.14.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.19...v2.13.0
 [2.12.19]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.18...v2.12.19
