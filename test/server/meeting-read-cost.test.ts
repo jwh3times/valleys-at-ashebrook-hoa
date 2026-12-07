@@ -255,8 +255,16 @@ it("reads a meeting's notice in two D1 calls without selecting any Meeting Recor
   expect(notice).toMatchObject({ id: 'notice', previous: { id: 'before' } });
   expect(observed.roundTrips()).toBeLessThanOrEqual(2);
   expect(observed.reads.length).toBeGreaterThan(0);
+  // The minutes link is a Minutes attachment now (#731): the notice reads
+  // `meeting_documents` for the other roles only, which the attachment read
+  // tests pin, so only the old meetings column is named here.
   for (const { sql } of observed.reads)
-    expect(sql).not.toMatch(/summary_md|quorum_required|document_id/);
+    // Drizzle leaves the table off a single-table select, so the old column
+    // would read as a bare "document_id"; only the attachment join's own
+    // column, which it qualifies, is allowed.
+    expect(sql).not.toMatch(
+      /summary_md|quorum_required|(?<!"meeting_documents"\.)"document_id"/,
+    );
 });
 
 it('does not look past a hidden meeting for its neighbors', async () => {

@@ -301,15 +301,15 @@ A gathering of the Board or of the Association Members, held on one Association 
 _Avoid_: Draft meeting (for an Upcoming or Held one), event
 
 **Meeting Notice**:
-What anyone at a Meeting's tier may know about it, whether it is Upcoming, Held or has approved minutes: when and where it happens, which body meets and what kind of meeting it is, its agenda, and its Meeting Attachments other than the minutes. Meeting Attachments are planned for the redesign; the rest shows on the Meeting's page today.
+What anyone at a Meeting's tier may know about it, whether it is Upcoming, Held or has approved minutes: when and where it happens, which body meets and what kind of meeting it is, its agenda, and its Meeting Attachments other than the minutes.
 _Avoid_: Announcement, Calendar Entry, scheduled existence
 
 **Meeting Record**:
-What becomes visible at a Meeting's tier only once its minutes are approved: the summary, the motions and their votes, attendance, and the minutes file.
+What becomes visible at a Meeting's tier only once its minutes are approved: the summary, the motions and their votes, attendance, and the Minutes attachment.
 _Avoid_: Minutes (for the whole record), meeting page
 
 **Meeting Attachment**:
-A library document attached to a Meeting in one role: Agenda, Minutes, Treasurer's report or Supporting. It keeps its own tier, so a caller who may not read the document never sees it on the Meeting, and a Meeting has at most one Minutes attachment. Planned for the redesign; today a Meeting links to a single minutes file.
+A library document attached to a Meeting in one role: Agenda, Minutes, Treasurer's report or Supporting. It keeps its own tier, so a caller who may not read the document never sees it on the Meeting, and a Meeting has at most one Minutes attachment. A board admin picks a Meeting's attachments from the library, each with its role, in the order the page lists them.
 _Avoid_: Meeting document, linked file
 
 ## Finding things

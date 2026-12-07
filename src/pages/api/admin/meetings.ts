@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { env } from 'cloudflare:workers';
 import {
   requireBoard,
@@ -10,6 +10,8 @@ import { getDb } from '../../../server/db/client';
 import type { Db } from '../../../server/db/client';
 import {
   meetings,
+  meetingDocuments,
+  documents,
   boardAttendance,
   motions,
   motionEligibility,
@@ -22,7 +24,10 @@ import {
 import { people, parties } from '../../../server/db/roster-schema';
 import { associationDateIso, personDisplayLabel } from '../../../lib/format';
 import { fetchLotAuthorityHistory } from '../../../server/roster/authority';
-import { normalizeMeetingInput } from '../../../lib/types';
+import {
+  normalizeMeetingInput,
+  type MeetingAttachmentInput,
+} from '../../../lib/types';
 import {
   proxyUseError,
   proxyUsesValidAtMutation,
@@ -429,6 +434,83 @@ async function unapproveMeeting(db: Db, body: unknown): Promise<Response> {
   return new Response(null, { status: 204 });
 }
 
+/**
+ * A 400 naming the first problem when an attachment set names a document that
+ * does not exist. Checked before the write so the board gets a readable
+ * answer rather than the batch's raw FOREIGN KEY error (#234's reasoning).
+ */
+async function attachmentDocumentError(
+  db: Db,
+  attachments: MeetingAttachmentInput[],
+): Promise<Response | null> {
+  if (attachments.length === 0) return null;
+  const ids = attachments.map((a) => a.documentId);
+  const rows = await db
+    .select({ id: documents.id })
+    .from(documents)
+    .where(
+      sql`${documents.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
+    );
+  if (rows.length === ids.length) return null;
+  return new Response('Unknown documentId in attachments', { status: 400 });
+}
+
+// Four binds a row, so one insert stays within D1's bound-parameter ceiling.
+const ATTACHMENT_ROWS_PER_INSERT = Math.floor(D1_MAX_BOUND_PARAMS / 4);
+
+/**
+ * The statements that replace a meeting's whole attachment set (#731): the
+ * old rows go, and the new ones take their positions from the list's order.
+ * The normalizer already refused a repeated document or a second Minutes.
+ */
+function replaceAttachments(
+  db: Db,
+  meetingId: string,
+  attachments: MeetingAttachmentInput[],
+) {
+  const rows = attachments.map((a, position) => ({
+    meetingId,
+    documentId: a.documentId,
+    role: a.role,
+    position,
+  }));
+  const inserts = [];
+  for (let i = 0; i < rows.length; i += ATTACHMENT_ROWS_PER_INSERT)
+    inserts.push(
+      db
+        .insert(meetingDocuments)
+        .values(rows.slice(i, i + ATTACHMENT_ROWS_PER_INSERT)),
+    );
+  return [
+    db
+      .delete(meetingDocuments)
+      .where(eq(meetingDocuments.meetingId, meetingId)),
+    ...inserts,
+  ];
+}
+
+/**
+ * Runs a meeting write and its attachment statements as one batch. A document
+ * deleted (or a meeting deleted) after the preflight fails the batch on its
+ * foreign key, which rolls the whole write back: that race is a 409, not a
+ * partial write and not a 500.
+ */
+async function runMeetingWrite(
+  db: Db,
+  statements: unknown[],
+): Promise<Response | null> {
+  try {
+    await db.batch(statements as never);
+    return null;
+  } catch (err) {
+    if (!/FOREIGN KEY constraint failed/.test(String(err))) throw err;
+    return new Response(
+      'A document or the meeting was removed while saving; reload and try again',
+      { status: 409 },
+    );
+  }
+}
+
 export const GET: APIRoute = async ({ request, locals }) => {
   const denied = await requireBoard(locals, request, env);
   if (denied) return denied;
@@ -557,27 +639,35 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const result = normalizeMeetingInput(parsed.value, 'create');
   if (!result.ok) return new Response(result.error, { status: 400 });
+  const { attachments = [], ...fields } = result.value;
+  const unknown = await attachmentDocumentError(db, attachments);
+  if (unknown) return unknown;
   const ctx = await resolveAuthContext(locals, request, env);
   const now = new Date();
   const id = crypto.randomUUID();
-  await db.insert(meetings).values({
+  const insertMeeting = db.insert(meetings).values({
     id,
     // create mode guarantees body, kind, date, and title are present
-    body: result.value.body!,
-    kind: result.value.kind!,
-    date: result.value.date!,
-    title: result.value.title!,
-    startTime: result.value.startTime ?? null,
-    location: result.value.location ?? null,
-    summaryMd: result.value.summaryMd ?? null,
-    agenda: result.value.agenda ?? null,
-    documentId: result.value.documentId ?? null,
-    quorumRequired: result.value.quorumRequired ?? null,
-    visibility: result.value.visibility ?? 'board',
+    body: fields.body!,
+    kind: fields.kind!,
+    date: fields.date!,
+    title: fields.title!,
+    startTime: fields.startTime ?? null,
+    location: fields.location ?? null,
+    summaryMd: fields.summaryMd ?? null,
+    agenda: fields.agenda ?? null,
+    quorumRequired: fields.quorumRequired ?? null,
+    visibility: fields.visibility ?? 'board',
     createdBy: ctx?.userId ?? 'unknown',
     createdAt: now,
     updatedAt: now,
   });
+  // The meeting and its attachments land together or not at all.
+  const written = await runMeetingWrite(db, [
+    insertMeeting,
+    ...replaceAttachments(db, id, attachments),
+  ]);
+  if (written) return written;
   return Response.json({ id }, { status: 201 });
 };
 
@@ -602,10 +692,21 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
     .limit(1);
   if (existing.length === 0)
     return new Response('Meeting not found', { status: 404 });
-  await db
-    .update(meetings)
-    .set({ ...result.value, updatedAt: new Date() })
-    .where(eq(meetings.id, id));
+  const { attachments, ...fields } = result.value;
+  if (attachments) {
+    const unknown = await attachmentDocumentError(db, attachments);
+    if (unknown) return unknown;
+  }
+  // An edit without `attachments` leaves the set as it is; with them, the
+  // fields and the whole replacement set land together or not at all.
+  const written = await runMeetingWrite(db, [
+    db
+      .update(meetings)
+      .set({ ...fields, updatedAt: new Date() })
+      .where(eq(meetings.id, id)),
+    ...(attachments ? replaceAttachments(db, id, attachments) : []),
+  ]);
+  if (written) return written;
   return new Response(null, { status: 204 });
 };
 

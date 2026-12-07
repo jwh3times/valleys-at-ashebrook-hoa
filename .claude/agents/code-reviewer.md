@@ -23,8 +23,11 @@ correctness bug, not a preference):
    tier whatever its status, and must select nothing from the Meeting Record (summary,
    motions and votes, attendance, minutes, motion counts); `fetchMeetingRecordFor` keeps
    the unconditional `status = 'approved'` filter, a board caller included, and the page
-   asks for it only in the approved state. Flag a notice read that selects a record column,
-   or a record read without its status filter. Previous/next and any other link a reader
+   asks for it only in the approved state. Meeting Attachments keep their document's own
+   tier: the notice reads the non-Minutes ones and the record the Minutes one, each filtered
+   with `documentVisibleTo` in the same query. Flag a notice read that selects a record
+   column or a Minutes attachment, a record read without its status filter, or an attachment
+   read without the document filter. Previous/next and any other link a reader
    returns must be chosen among records that render for the same caller.
    A hidden record answers `404`, never `403`, so the response cannot confirm it exists.
 2. **Two-layer API gating.** Three gated namespaces, each guarded in `src/middleware.ts`

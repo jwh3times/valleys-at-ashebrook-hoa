@@ -164,14 +164,21 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   motion vote is open, with the open-vote check in the conditional status update so approval
   cannot win that race;
   `unapprove` clears `approved_at`/`approved_by`/`approved_by_motion_id`); `PATCH` updates a meeting's fields but
-  cannot write `status`; `DELETE` returns `409` on an approved meeting (unapprove first), `409` if
+  cannot write `status`. The create and `PATCH` take an optional `attachments` list, the meeting's
+  whole set of Meeting Attachments in order (#731): `400` for a repeated document, a second Minutes,
+  an unknown role, more than 50 attachments or a document that does not exist, and on `PATCH` an
+  omitted `attachments`
+  leaves the set as it is. The meeting write and the replacement set run in one batch, so a
+  document or the meeting deleted after the preflight fails it on a foreign key and answers `409`
+  with nothing written; `DELETE` returns `409` on an approved meeting (unapprove first), `409` if
   any motion belonging to it is cited as a resolution's adopting motion (see the resolutions
   bullet below), `409` if an election records it as where it was held (see the elections bullet
   below), `409` if an election ballot cites a proxy scoped to this meeting (closes a raw-D1-error
   path that opens once an election's `meetingId` is detached from a meeting after ballots were
   recorded against a meeting-scoped proxy — the meeting-still-linked check above can't catch that
   case), and `409` if any child motion has a live-voting state or eligibility snapshot, otherwise
-  cascading its attendance, motions, votes, and proxies. `/api/admin/motions`
+  cascading its attendance, motions, votes, proxies, and Meeting Attachments (the documents stay
+  in the library). `/api/admin/motions`
   supports `POST`/`PATCH`/`DELETE`. `POST` creates a motion with a server-assigned `sequence`
   (unique per meeting), or with `{ action: 'setVotes' }` fully replaces a board motion's roll-call
   vote set, or with `{ action: 'setMemberVotes' }` fully replaces a member motion's per-property

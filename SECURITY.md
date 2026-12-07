@@ -46,7 +46,8 @@ to acknowledge within a few days and will coordinate a fix and disclosure timeli
   the server before the R2 object is served. A homeowner-tier document the board marks Tenant-Visible
   (`documents.tenant_visible`, ADR 0028, #294) is additionally readable by a caller holding the
   `tenant` capability, and only while `officialMode` and `tenantAccessEnabled` are both literally on,
-  checked inside the query. The list and the download share one predicate, so they cannot disagree.
+  checked inside the query. The list, the download and a meeting page's attached documents share
+  one predicate, so they cannot disagree.
   The capability is derived per request from a current Tenancy (unvoided, within its dates, on a
   still-current basis Ownership); it is read-only, never raises the content tier, and ends with its
   basis Ownership. A Tenancy is never Lot Authority.

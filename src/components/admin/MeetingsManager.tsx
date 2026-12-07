@@ -18,6 +18,7 @@ import {
   fetchLots,
   fetchLotPeople,
   fetchProxies,
+  fetchAdminDocuments,
 } from '../../lib/admin';
 import type { LotPeople } from '../../lib/admin';
 import { fetchSiteSettings } from '../../lib/content';
@@ -27,6 +28,8 @@ import {
   MOTION_OUTCOMES,
   VOTE_CHOICES,
   MEMBER_VOTE_CHOICES,
+  MEETING_ATTACHMENT_ROLES,
+  MEETING_ATTACHMENT_ROLE_LABELS,
   tallyVotes,
 } from '../../lib/types';
 
@@ -46,6 +49,9 @@ import type {
   LotSummary,
   MotionDetail,
   ProxyDetail,
+  AdminDocumentItem,
+  MeetingAttachment,
+  MeetingAttachmentRole,
 } from '../../lib/types';
 import { useAdminResource } from './useAdminResource';
 import ProxyPicker, { proxiesForOccasion } from './ProxyPicker';
@@ -87,7 +93,8 @@ const emptyMeeting = {
   location: '',
   summaryMd: '',
   agenda: '',
-  documentId: '',
+  // The whole attachment set, in order (#731); its titles label the rows.
+  attachments: [] as MeetingAttachment[],
   quorumRequired: '',
   visibility: 'board' as Visibility,
 };
@@ -225,6 +232,23 @@ export default function MeetingsManager() {
       .catch(() => {});
   }, []);
 
+  // The document library backs the meeting editor's attachment picker
+  // (#731), loaded once alongside the rosters.
+  const [library, setLibrary] = useState<AdminDocumentItem[]>([]);
+  useEffect(() => {
+    fetchAdminDocuments()
+      .then(setLibrary)
+      .catch((err: unknown) => {
+        const message =
+          (err as { message?: string } | null)?.message ??
+          'could not load the document library.';
+        setMsg('Error: ' + message);
+      });
+  }, [setMsg]);
+  const [attachDocumentId, setAttachDocumentId] = useState('');
+  const [attachRole, setAttachRole] =
+    useState<MeetingAttachmentRole>('supporting');
+
   // The member attendance and vote editors offer only active properties —
   // ADR 0015 makes `status = 'inactive'` the sanctioned way to pull a lot
   // out of voting, and totalActiveWeight (the public quorum denominator) is
@@ -237,7 +261,7 @@ export default function MeetingsManager() {
   const [editingMeetingId, setEditingMeetingId] = useState<string | null>(null);
   // Set while startEditMeeting's detail fetch is in flight, so the "Edit"
   // button can show feedback without flashing blank fields into edit mode
-  // before the meeting's real startTime/location/summaryMd/documentId/
+  // before the meeting's real startTime/location/summaryMd/attachments/
   // quorumRequired — which MeetingSummary doesn't carry — have loaded.
   const [editDetailLoadingId, setEditDetailLoadingId] = useState<string | null>(
     null,
@@ -338,6 +362,47 @@ export default function MeetingsManager() {
   function resetMeeting() {
     setEditingMeetingId(null);
     setMeetingForm(emptyMeeting);
+    setAttachDocumentId('');
+    setAttachRole('supporting');
+  }
+
+  // Meeting Attachments (#731). A meeting has at most one Minutes attachment,
+  // so Minutes is offered only while no other row holds it; the server
+  // refuses a second one either way.
+  const attachedIds = new Set(meetingForm.attachments.map((a) => a.documentId));
+  const minutesHolder = meetingForm.attachments.find(
+    (a) => a.role === 'minutes',
+  )?.documentId;
+  const attachable = library.filter((d) => !attachedIds.has(d.id));
+  // Minutes chosen in the picker while another row already holds them: Add
+  // waits for a different role rather than changing the choice unseen.
+  const minutesTaken = attachRole === 'minutes' && minutesHolder !== undefined;
+
+  function setAttachments(attachments: MeetingAttachment[]) {
+    setMeetingForm({ ...meetingForm, attachments });
+  }
+
+  function addAttachment() {
+    const doc = library.find((d) => d.id === attachDocumentId);
+    if (!doc || attachedIds.has(doc.id) || minutesTaken) return;
+    setAttachments([
+      ...meetingForm.attachments,
+      // The position is the list's order; the save sends the list as it is.
+      {
+        documentId: doc.id,
+        title: doc.title,
+        role: attachRole,
+        position: meetingForm.attachments.length,
+      },
+    ]);
+    setAttachDocumentId('');
+  }
+
+  function moveAttachment(index: number, by: -1 | 1) {
+    const next = [...meetingForm.attachments];
+    const [moved] = next.splice(index, 1);
+    next.splice(index + by, 0, moved);
+    setAttachments(next);
   }
   function toTop() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -348,7 +413,7 @@ export default function MeetingsManager() {
     setEditDetailLoadingId(m.id);
     try {
       // Prefill from the real MeetingDetail, not the summary row, so
-      // startTime/location/summaryMd/documentId/quorumRequired — none of
+      // startTime/location/summaryMd/attachments/quorumRequired — none of
       // which MeetingSummary carries — round-trip correctly on save instead
       // of being silently cleared.
       const full = await fetchMeeting(m.id);
@@ -362,7 +427,7 @@ export default function MeetingsManager() {
         location: full.location ?? '',
         summaryMd: full.summaryMd ?? '',
         agenda: full.agenda ?? '',
-        documentId: full.documentId ?? '',
+        attachments: full.attachments,
         quorumRequired:
           full.quorumRequired === null ? '' : String(full.quorumRequired),
         visibility: full.visibility,
@@ -453,7 +518,10 @@ export default function MeetingsManager() {
           location: meetingForm.location || null,
           summaryMd: meetingForm.summaryMd || null,
           agenda: meetingForm.agenda || null,
-          documentId: meetingForm.documentId || null,
+          attachments: meetingForm.attachments.map((a) => ({
+            documentId: a.documentId,
+            role: a.role,
+          })),
           quorumRequired: meetingForm.quorumRequired
             ? Number(meetingForm.quorumRequired)
             : null,
@@ -813,23 +881,6 @@ export default function MeetingsManager() {
         </div>
         <div className="field-grid" style={{ marginBottom: '16px' }}>
           <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="meeting-document">
-              Linked minutes document ID (optional)
-            </label>
-            <input
-              id="meeting-document"
-              type="text"
-              value={meetingForm.documentId}
-              onChange={(e) =>
-                setMeetingForm({
-                  ...meetingForm,
-                  documentId: e.target.value,
-                })
-              }
-              placeholder="From the Documents tab"
-            />
-          </div>
-          <div className="field" style={{ margin: 0 }}>
             <label htmlFor="meeting-quorum">Quorum required (optional)</label>
             <input
               id="meeting-quorum"
@@ -846,6 +897,138 @@ export default function MeetingsManager() {
             />
           </div>
         </div>
+        <fieldset className="field" style={{ marginBottom: '16px' }}>
+          <legend>Attachments</legend>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Library documents for this meeting, in the order the page lists
+            them. Each keeps its own visibility: a visitor never sees one above
+            their tier. Minutes show only once the minutes are approved.
+          </p>
+          {meetingForm.attachments.length === 0 ? (
+            <p className="muted">No documents attached.</p>
+          ) : (
+            <ol style={{ paddingLeft: '20px' }}>
+              {meetingForm.attachments.map((a, index) => (
+                <li key={a.documentId} style={{ marginBottom: '8px' }}>
+                  <div className="btn-row" style={{ alignItems: 'center' }}>
+                    <span style={{ flex: 1, minWidth: 0 }}>{a.title}</span>
+                    <select
+                      aria-label={`Role: ${a.title}`}
+                      value={a.role}
+                      onChange={(e) =>
+                        setAttachments(
+                          meetingForm.attachments.map((row) =>
+                            row.documentId === a.documentId
+                              ? {
+                                  ...row,
+                                  role: e.target.value as MeetingAttachmentRole,
+                                }
+                              : row,
+                          ),
+                        )
+                      }
+                    >
+                      {MEETING_ATTACHMENT_ROLES.map((role) => (
+                        <option
+                          key={role}
+                          value={role}
+                          disabled={
+                            role === 'minutes' &&
+                            minutesHolder !== undefined &&
+                            minutesHolder !== a.documentId
+                          }
+                        >
+                          {MEETING_ATTACHMENT_ROLE_LABELS[role]}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="btn btn--outline btn--small"
+                      aria-label={`Move up: ${a.title}`}
+                      disabled={index === 0}
+                      onClick={() => moveAttachment(index, -1)}
+                    >
+                      Up
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--outline btn--small"
+                      aria-label={`Move down: ${a.title}`}
+                      disabled={index === meetingForm.attachments.length - 1}
+                      onClick={() => moveAttachment(index, 1)}
+                    >
+                      Down
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--outline btn--small"
+                      aria-label={`Remove attachment: ${a.title}`}
+                      onClick={() =>
+                        setAttachments(
+                          meetingForm.attachments.filter(
+                            (row) => row.documentId !== a.documentId,
+                          ),
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="field-grid">
+            <div className="field" style={{ margin: 0 }}>
+              <label htmlFor="meeting-attach-document">
+                Document to attach
+              </label>
+              <select
+                id="meeting-attach-document"
+                value={attachDocumentId}
+                onChange={(e) => setAttachDocumentId(e.target.value)}
+              >
+                <option value="">Choose a library document</option>
+                {attachable.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field" style={{ margin: 0 }}>
+              <label htmlFor="meeting-attach-role">Attach as</label>
+              <select
+                id="meeting-attach-role"
+                value={attachRole}
+                onChange={(e) =>
+                  setAttachRole(e.target.value as MeetingAttachmentRole)
+                }
+              >
+                {MEETING_ATTACHMENT_ROLES.map((role) => (
+                  <option
+                    key={role}
+                    value={role}
+                    disabled={role === 'minutes' && minutesHolder !== undefined}
+                  >
+                    {MEETING_ATTACHMENT_ROLE_LABELS[role]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="btn-row" style={{ marginTop: '8px' }}>
+            <button
+              type="button"
+              className="btn btn--outline btn--small"
+              disabled={!attachDocumentId || minutesTaken}
+              onClick={addAttachment}
+            >
+              Add attachment
+            </button>
+          </div>
+        </fieldset>
         <div className="field" style={{ marginBottom: '16px' }}>
           <label htmlFor="meeting-visibility">Visibility</label>
           <select

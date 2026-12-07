@@ -1,7 +1,13 @@
 import ReportMarkdown from './ReportMarkdown';
 import Tabs from '../ui/Tabs';
 import StatusBadge, { type StatusTone } from '../ui/StatusBadge';
-import type { MeetingDetail, MotionOutcome, VoteChoice } from '../../lib/types';
+import MeetingDocumentList from './MeetingDocumentList';
+import type {
+  MeetingAttachment,
+  MeetingDetail,
+  MotionOutcome,
+  VoteChoice,
+} from '../../lib/types';
 
 // A meeting's record on `/meetings/[id]` (#724): Summary, Documents and
 // Motions, through the `Tabs` wrapper's server markup, so without JavaScript
@@ -44,27 +50,14 @@ function Summary({ meeting }: { meeting: MeetingDetail }) {
   );
 }
 
-function Documents({ meeting }: { meeting: MeetingDetail }) {
+function Documents({ documents }: { documents: MeetingAttachment[] }) {
   return (
     <>
       <h2 className="detail-page__section-title">Documents</h2>
-      {meeting.documentId ? (
-        <ul className="detail-page__docs">
-          <li>
-            <a
-              className="detail-page__doc"
-              href={`/api/files/${meeting.documentId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span className="detail-page__doc-title">Minutes</span>
-              <span className="detail-page__doc-action">Open</span>
-            </a>
-          </li>
-        </ul>
-      ) : (
-        <p className="muted">No documents are attached to this meeting.</p>
-      )}
+      <MeetingDocumentList
+        documents={documents}
+        empty="No documents are attached to this meeting."
+      />
     </>
   );
 }
@@ -136,7 +129,17 @@ function Motions({ meeting }: { meeting: MeetingDetail }) {
   );
 }
 
-export default function MeetingRecord({ meeting }: { meeting: MeetingDetail }) {
+/**
+ * `documents` is every attachment the caller may open once the minutes are
+ * approved: the record's Minutes attachment and the notice's others (#731).
+ */
+export default function MeetingRecord({
+  meeting,
+  documents,
+}: {
+  meeting: MeetingDetail;
+  documents: MeetingAttachment[];
+}) {
   return (
     <Tabs
       label="Meeting record"
@@ -149,7 +152,7 @@ export default function MeetingRecord({ meeting }: { meeting: MeetingDetail }) {
         {
           id: 'documents',
           label: 'Documents',
-          content: <Documents meeting={meeting} />,
+          content: <Documents documents={documents} />,
         },
         {
           id: 'motions',
