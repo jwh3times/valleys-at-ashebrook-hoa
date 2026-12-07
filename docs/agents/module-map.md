@@ -91,7 +91,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
 - `src/lib/types.ts` contains shared shapes, `DEFAULT_*` fallbacks, `DOCUMENT_CATEGORIES`, the
   Announcement Category vocabulary (#728: `ANNOUNCEMENT_CATEGORY_KEYS` in tab order, the same keys
   migration `0047`'s CHECK holds, with `ANNOUNCEMENT_CATEGORIES`, `announcementCategoryLabel` and
-  `parseAnnouncementCategory`), the `Visibility` type, fail-closed `SiteSettings.liveVotingEnabled`, admin-write input normalizers
+  `parseAnnouncementCategory`), the announcement state and action vocabulary (#729:
+  `AnnouncementState`, `AdminAnnouncement`, `ANNOUNCEMENT_ACTIONS`), the `Visibility` type, fail-closed `SiteSettings.liveVotingEnabled`, admin-write input normalizers
   (`normalize{Announcement,Property,Owner,Resolution,Election,Candidate,Proxy}Input`,
   `INPUT_LIMITS`, and the per-channel `CONTACT_INPUT_LIMITS` built from it) that trim, cap,
   validate, and reject on write, the resolution shapes
@@ -145,7 +146,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   caller may already read, so a category with nothing readable in it never becomes a tab:
   `categoriesIn` (the tabs, in order), `inCategory`, `chosenCategory` (what a `?category=` value
   picks; an unknown key or an empty category shows All) and `announcementsHref`. A category becomes
-  a badge only through `src/components/ui/CategoryBadge.tsx`.
+  a badge only through `src/components/ui/CategoryBadge.tsx`. It is also the one home of an
+  announcement's Draft / Scheduled / Published state (#729), shared by the admin route, the
+  board-only reader and the admin editor: `announcementState` derives it from the Publish Day and
+  today's Association Day, `ACTIONS_OFFERED` is each state's actions (the route's `409` check and
+  the editor's buttons read the same table), `needsEveryField` says whether an action leaves the
+  post needing every field, `INCOMPLETE_ANNOUNCEMENT` is the message for that gap, and
+  `announcementStateLabel` is the admin list's "Draft" / "Scheduled · Dec 5" / "Published".
 - `src/lib/anchors.ts` (#723) builds the in-page anchors list entries carry:
   `announcementAnchor` (`a-<id>`) and `resolutionAnchor` (`r-<number>`, each run of whitespace in
   the free-text number turned into one dash so the `id` stays valid). The List pages build them
@@ -249,7 +256,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   documents for a caller holding the `tenant` capability while both gates are on. `fetchDocumentsFor`
   and `GET /api/files/[id]` both filter with it so the list and the download cannot disagree;
   `fetchDocumentsFor(env, reader)` takes an `AuthContext`-shaped reader or `null`, not a role), `reads.ts` (per-role reads for
-  announcements, documents, and now the meeting record — `fetchMeetingsFor`/`fetchMeetingFor`
+  announcements, documents, and now the meeting record — `fetchAnnouncementsFor` returns Published
+  announcements only, a board caller's included, so a Draft or Scheduled post is reachable only
+  through the board-only `fetchAdminAnnouncements` (#729); `fetchMeetingsFor`/`fetchMeetingFor`
   filter `status = 'approved'` UNCONDITIONALLY, including for a board caller, so a draft meeting is
   reachable only through the board-only `fetchAdminMeetings`/`fetchAdminMeeting`; a shared
   `assembleMeetingDetail` builds the attendance/motions/roll-call body for both pairs and carries no

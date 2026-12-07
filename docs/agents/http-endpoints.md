@@ -34,7 +34,10 @@ Two rules govern this whole surface and are stated once here rather than repeate
 
 API routes live under `src/pages/api/`:
 
-- Public tier-filtered reads: `GET /api/content/{announcements,documents,site}`. The dues
+- Public tier-filtered reads: `GET /api/content/{announcements,documents,site}`. Announcements are
+  Published ones only, a board caller's included: `fetchAnnouncementsFor` keeps a post whose
+  Publish Day (`publishOn` in the JSON) is today's Association Day or earlier, so a Scheduled post
+  appears on its day with no write (#729). The dues
   blob's read is **not** here: it is `GET /api/admin/dues`, board-only beside the `PUT` it
   mirrors, because the board's Dues panel is its only caller and `/dues` reads
   `getDuesSettings` in its own frontmatter (#364).
@@ -72,9 +75,21 @@ API routes live under `src/pages/api/`:
   choices; an occasion still open resumes when both flags return true.
 - Board-only writes: `/api/admin/{documents,announcements,dues,site}`. `dues` is a read/write pair
   rather than a write-only module: it carries the board's `GET` for the dues blob as well as the
-  `PUT` (#364). `POST /api/admin/announcements` requires a `category` (#728) and answers `400` for
-  a missing one or one outside `ANNOUNCEMENT_CATEGORY_KEYS`; `PATCH` checks it only when the body
-  carries it. `/api/admin/board-people` and
+  `PUT` (#364). `/api/admin/announcements` (#729) also carries the board's `GET`
+  (`fetchAdminAnnouncements`): every post, drafts and scheduled ones included, each with its derived
+  `state`, drafts first. Its `POST` and `PATCH` (`PATCH` by `id`) each name an `action` from
+  `ANNOUNCEMENT_ACTIONS`, and the client never sends a free Publish Day: `save` keeps the stored day
+  (a new post saves as a Draft), `publish` sets today's Association Day on the server, `schedule`
+  sets `publishOn`, which must be a real day after today (`400` otherwise), and `draft` (Back to
+  draft) and `unpublish` clear it. An unknown action answers `400`, and `POST` accepts only `save`,
+  `publish` and `schedule`. Each action is taken only in the states `ACTIONS_OFFERED`
+  (`src/lib/announcements.ts`) offers it from, a check made in the `UPDATE`'s `WHERE`, so a post
+  that has since changed state answers `409` and an unknown `id` `404`. Only the title is required,
+  and a blank `body`, `visibility` or `category` is stored as `null`; a write that would leave a
+  Scheduled or Published post with a blank is refused by migration `0048`'s
+  `announcements_complete_unless_draft` CHECK and answers `400` with `INCOMPLETE_ANNOUNCEMENT`. A
+  category, when sent, must be one of `ANNOUNCEMENT_CATEGORY_KEYS` (#728). The writes are not
+  audited. `/api/admin/board-people` and
   `/api/admin/board-terms` were **retired by phase 3b (#218), not ported**: the identity layer
   moved to the party roster and `board_terms` (see the ADR 0022 roster routes below), and
   porting the legacy routes would have kept two identity layers alive. The legacy tables are removed by `0037`;
