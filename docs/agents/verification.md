@@ -82,7 +82,10 @@ Related:
 - **Never build a `RegExp` from a value in a test.** CodeQL's `js/incomplete-sanitization` (high)
   fires on test code too, and the `CodeQL` check fails the PR: on #780 a helper escaped only `?` in
   an href before `new RegExp(…)`. Find the tags with a fixed pattern (`/<a\b[^>]*>/g`) and compare
-  attributes with `includes`, as `test/server/resolution-pages.test.ts` does.
+  attributes with `includes`, as `test/server/resolution-pages.test.ts` does. Never strip tags with
+  `.replace(/<[^>]*>/g, '')` either: on #801 that tripped `js/incomplete-multi-character-sanitization`
+  (high), so join the text nodes instead (``[...`>${s}<`.matchAll(/>([^<]*)</g)]``), as
+  `test/server/meeting-notice-pages.test.ts` does.
 - **Timeouts only in a full local run.** A jsdom test that passes alone can exceed Vitest's 5 s
   default in a full `npm test` on a loaded machine. `user.type` costs about 21 ms per keystroke in a
   big panel. Measure the file alone with `--testTimeout=1500`; where typing isn't what's tested,
