@@ -1,6 +1,9 @@
 // Admin-only client helpers: the board's reads and writes against /api/admin/*.
 import type {
-  Announcement,
+  AdminAnnouncement,
+  AnnouncementAction,
+  AnnouncementCategory,
+  Visibility,
   AdminDocumentItem,
   DuesSettings,
   SiteSettings,
@@ -407,22 +410,47 @@ export async function exportProviderEntries(range: {
 }
 
 // ---------- Announcements ----------
+/** Every announcement with its state (#729), drafts and scheduled included. */
+export async function fetchAdminAnnouncements(): Promise<AdminAnnouncement[]> {
+  return adminRequest<AdminAnnouncement[]>(
+    '/api/admin/announcements',
+    'GET',
+    undefined,
+    'Could not load announcements',
+  );
+}
+
+/**
+ * The editor's fields as it sends them. A blank select is `''`, which the
+ * route stores as blank; `publishOn` is read only by Schedule.
+ */
+export interface AnnouncementFields {
+  title: string;
+  body: string;
+  pinned: boolean;
+  visibility: Visibility | '';
+  category: AnnouncementCategory | '';
+  publishOn?: string;
+}
+
+/** One of the route's explicit actions, on a new post or the post `id`. */
 export async function saveAnnouncement(
-  data: Omit<Announcement, 'id'>,
+  action: AnnouncementAction,
+  fields: AnnouncementFields,
   id?: string,
 ): Promise<void> {
   if (id) {
     await adminRequest(
       '/api/admin/announcements',
       'PATCH',
-      { id, ...data },
+      { id, action, ...fields },
       'Update failed',
     );
   } else {
     await adminRequest(
       '/api/admin/announcements',
       'POST',
-      data,
+      { action, ...fields },
       'Create failed',
     );
   }

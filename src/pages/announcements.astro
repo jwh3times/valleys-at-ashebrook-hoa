@@ -65,7 +65,7 @@ const count =
     items.map((a) => (
       <article id={announcementAnchor(a.id)} class="list-page__entry">
         <p class="list-page__entry-meta">
-          <time datetime={a.date}>{formatDate(a.date)}</time>
+          <time datetime={a.publishOn}>{formatDate(a.publishOn)}</time>
           <CategoryBadge category={a.category} />
           {a.pinned && <StatusBadge tone="accent">Pinned</StatusBadge>}
           {a.visibility !== 'public' && <TierBadge tier={a.visibility} />}

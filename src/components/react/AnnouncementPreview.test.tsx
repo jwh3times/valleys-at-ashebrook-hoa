@@ -13,7 +13,7 @@ function post(
     id,
     title,
     body: `${title}, in full.`,
-    date: '2026-11-20',
+    publishOn: '2026-11-20',
     pinned: false,
     visibility: 'public',
     category,

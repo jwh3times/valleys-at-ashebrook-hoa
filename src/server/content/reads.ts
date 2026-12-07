@@ -10,6 +10,8 @@ import {
   gte,
   notInArray,
   or,
+  isNotNull,
+  lte,
 } from 'drizzle-orm';
 import { getDb } from '../db/client';
 import type { Db } from '../db/client';
@@ -43,7 +45,10 @@ import {
 } from './visibility';
 import type { Role } from '../authz/guards';
 import { tallyVotes } from '../../lib/types';
+import { announcementState } from '../../lib/announcements';
 import type {
+  AdminAnnouncement,
+  Announcement,
   MeetingSummary,
   MeetingDetail,
   ResolutionDetail,
@@ -106,17 +111,76 @@ export async function fetchAdminDocuments(env: Env) {
     .orderBy(desc(documents.updatedAt));
 }
 
+/**
+ * The reader predicate (#729): Published only, a Publish Day of today's
+ * Association Day or earlier. Drafts and Scheduled posts are absent from every
+ * reader, a board caller's included; only the admin list returns them.
+ */
+function publishedBy(today: string) {
+  return and(
+    isNotNull(announcements.publishOn),
+    lte(announcements.publishOn, today),
+  );
+}
+
+type AnnouncementRow = typeof announcements.$inferSelect;
+
+/** A published row has every field (migration 0048's CHECK). */
+function isComplete(
+  row: AnnouncementRow,
+): row is AnnouncementRow & Omit<Announcement, 'pinned'> {
+  return (
+    row.publishOn !== null &&
+    row.body !== null &&
+    row.visibility !== null &&
+    row.category !== null
+  );
+}
+
+/**
+ * Published announcements at `role`'s tier, pinned first, then newest Publish
+ * Day first. A scheduled post appears on its day with no write.
+ */
 export async function fetchAnnouncementsFor(
   env: Env,
   role: Role,
   limit?: number,
-) {
+): Promise<Announcement[]> {
   const query = getDb(env)
     .select()
     .from(announcements)
-    .where(inArray(announcements.visibility, visibleTiers(role)))
-    .orderBy(desc(announcements.pinned), desc(announcements.date));
-  return typeof limit === 'number' ? query.limit(limit) : query;
+    .where(
+      and(
+        inArray(announcements.visibility, visibleTiers(role)),
+        publishedBy(associationDateIso()),
+      ),
+    )
+    .orderBy(desc(announcements.pinned), desc(announcements.publishOn));
+  const rows = await (typeof limit === 'number' ? query.limit(limit) : query);
+  return rows.filter(isComplete);
+}
+
+/**
+ * Every announcement with its derived state, for the board's admin list:
+ * drafts first, then newest Publish Day first, so Scheduled posts sit above
+ * Published ones.
+ */
+export async function fetchAdminAnnouncements(
+  env: Env,
+): Promise<AdminAnnouncement[]> {
+  const today = associationDateIso();
+  const rows = await getDb(env)
+    .select()
+    .from(announcements)
+    .orderBy(
+      sql`${announcements.publishOn} IS NOT NULL`,
+      desc(announcements.publishOn),
+      asc(announcements.title),
+    );
+  return rows.map((row) => ({
+    ...row,
+    state: announcementState(row.publishOn, today),
+  }));
 }
 
 /**

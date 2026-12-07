@@ -283,11 +283,11 @@ _Avoid_: Sync, linked document, Drive mirror
 ## Announcements
 
 **Announcement**:
-A dated notice a board admin posts to the site for one tier to read, optionally pinned above the rest, and filed under exactly one Announcement Category. Once drafts are built, an Announcement is a **Draft** until it has a Publish Day, **Scheduled** while that day is still to come, and **Published** from that day on; only a Published Announcement is read anywhere outside the admin panel, even by a board admin.
+A dated notice a board admin posts to the site for one tier to read, optionally pinned above the rest, and filed under exactly one Announcement Category. An Announcement is a **Draft** until it has a Publish Day, **Scheduled** while that day is still to come, and **Published** from that day on; only a Published Announcement is read anywhere outside the admin panel, even by a board admin. A Draft needs only a title, and may not yet have its message, its tier or its category; it cannot be Scheduled or Published until it has all three.
 _Avoid_: News item, post, bulletin; unpublished, pending, live or hidden (for a Draft or Scheduled one: hidden means out of the reader's tier)
 
 **Publish Day**:
-The day an Announcement goes up for its tier to read: the day a board admin publishes it, or a later day they schedule it for. It is the date the Announcement shows and is ordered by. Planned for the redesign; not built yet.
+The day an Announcement goes up for its tier to read: the day a board admin publishes it, or a later day they schedule it for (scheduling it for today is publishing it). It is the date the Announcement shows and is ordered by. Unpublishing an Announcement takes its Publish Day away, so publishing it again gives it a new one. Announcements from before Publish Days existed keep the date they were posted under as theirs.
 _Avoid_: Post date, display date
 
 **Announcement Category**:

@@ -24,9 +24,10 @@ async function seed(id: string, overrides: Record<string, unknown> = {}) {
       id,
       title: `Announcement ${id}`,
       body: `Body text for ${id}.`,
-      date: '2026-11-20',
+      publishOn: '2026-11-20',
       pinned: false,
       visibility: 'public',
+      category: 'general',
       ...overrides,
     });
 }
@@ -92,9 +93,9 @@ describe('/announcements', () => {
   });
 
   it('marks a pinned post, and puts it first', async () => {
-    await seed('newer', { date: '2026-11-30', title: 'Newer post' });
+    await seed('newer', { publishOn: '2026-11-30', title: 'Newer post' });
     await seed('pinned', {
-      date: '2026-01-02',
+      publishOn: '2026-01-02',
       pinned: true,
       title: 'Pinned post',
     });
@@ -122,18 +123,18 @@ describe('/announcements?category=', () => {
   beforeEach(async () => {
     await seed('minutes-old', {
       category: 'meetings',
-      date: '2026-01-05',
+      publishOn: '2026-01-05',
       pinned: true,
       title: 'Annual meeting minutes',
     });
     await seed('minutes-new', {
       category: 'meetings',
-      date: '2026-11-25',
+      publishOn: '2026-11-25',
       title: 'November board minutes',
     });
     await seed('form', {
       category: 'forms',
-      date: '2026-11-28',
+      publishOn: '2026-11-28',
       title: 'New fence form',
     });
     await seed('owners', {

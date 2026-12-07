@@ -34,8 +34,15 @@ These are operational counters, not account or roster records.
 
 D1 tables are defined in `src/server/db/schema.ts`. They include `announcements` (with
 `category`, migration `0047`, #728: one of `ANNOUNCEMENT_CATEGORY_KEYS` in `src/lib/types.ts`,
-CHECK-bounded, `NOT NULL DEFAULT 'general'` so rows written before it read as General; the admin
-route still requires one on every new post, see [`http-endpoints.md`](./http-endpoints.md)),
+CHECK-bounded; and the nullable `publish_on`, migration `0048`, #729: the Publish Day, an
+Association Day. An announcement's Draft, Scheduled or Published state is derived from it and never
+stored: no day is a Draft, a later day is Scheduled, today or earlier is Published. Only `title` is
+required: `body`, `visibility` and `category` are nullable with no defaults, so a draft may leave
+them blank and a blank tier never falls back to `public`, and the
+`announcements_complete_unless_draft` CHECK requires all three once `publish_on` is set. The table
+still holds a nullable `date` column that the schema omits and nothing reads, kept so `0048` does
+not break the Worker before #729; see [`migrations.md`](./migrations.md#deployment-ordering) and,
+for the actions that set the day, [`http-endpoints.md`](./http-endpoints.md)),
 `documents` (metadata including nullable indexed `content_hash`, plus nullable `keep_verified_at`
 and `keep_verified_by`, set when a board member explicitly keeps a document during duplicate
 review, and nullable `uploaded_by` (migration `0039`, #290: the acting Account id, plain text with

@@ -388,20 +388,28 @@ export const announcements = sqliteTable(
   {
     id: text('id').primaryKey(),
     title: text('title').notNull(),
-    body: text('body').notNull(),
-    date: text('date').notNull(),
+    // #729: a draft may leave its body, tier and category blank; migration
+    // 0048's CHECK requires all three once `publish_on` is set.
+    body: text('body'),
+    // The Publish Day, an Association Day: none is a Draft, a later day is
+    // Scheduled, today or earlier is Published. Replaces the hand-typed date;
+    // the table still holds a nullable `date` column, deliberately absent here
+    // and never read, so 0048 can be applied before the #729 Worker deploys.
+    // A later migration drops it.
+    publishOn: text('publish_on'),
     pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
-    visibility: text('visibility', { enum: ['public', 'homeowner', 'board'] })
-      .notNull()
-      .default('public'),
-    // #728: one Announcement Category, CHECK-bounded by migration 0047. The
-    // default only files rows written before it; the admin route requires one.
-    category: text('category', { enum: ANNOUNCEMENT_CATEGORY_KEYS })
-      .notNull()
-      .default('general'),
+    // No default: a blank tier never falls back to `public`.
+    visibility: text('visibility', { enum: ['public', 'homeowner', 'board'] }),
+    // #728: one Announcement Category, CHECK-bounded by migrations 0047/0048.
+    category: text('category', { enum: ANNOUNCEMENT_CATEGORY_KEYS }),
   },
-  // Public/tier reads filter by visibility and order by date.
-  (t) => [index('announcements_visibility_date_idx').on(t.visibility, t.date)],
+  // Readers filter by tier and Publish Day, and sort by the day.
+  (t) => [
+    index('announcements_visibility_publish_on_idx').on(
+      t.visibility,
+      t.publishOn,
+    ),
+  ],
 );
 
 export const settings = sqliteTable('settings', {
