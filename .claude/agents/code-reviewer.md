@@ -17,8 +17,15 @@ correctness bug, not a preference):
    tier server-side via `tierAllows`/`visibleTiers`. Anonymous maps to `visitor`;
    unknown/missing state maps to the most restrictive tier. Client-side filtering is never
    the boundary. Draft/out-of-tier records are filtered UNCONDITIONALLY — including for a
-   board caller — on the public readers (`fetchMeetingsFor`, `fetchResolutionsFor`,
-   `fetchElectionsFor`); board access to drafts goes only through the `fetchAdmin*` readers.
+   board caller — on the public readers (`fetchResolutionsFor`, `fetchElectionsFor`); board
+   access to drafts goes only through the `fetchAdmin*` readers. Meetings split along ADR
+   0031: `fetchMeetingsFor` and `fetchMeetingNoticeFor` show every meeting at the caller's
+   tier whatever its status, and must select nothing from the Meeting Record (summary,
+   motions and votes, attendance, minutes, motion counts); `fetchMeetingRecordFor` keeps
+   the unconditional `status = 'approved'` filter, a board caller included, and the page
+   asks for it only in the approved state. Flag a notice read that selects a record column,
+   or a record read without its status filter. Previous/next and any other link a reader
+   returns must be chosen among records that render for the same caller.
    A hidden record answers `404`, never `403`, so the response cannot confirm it exists.
 2. **Two-layer API gating.** Three gated namespaces, each guarded in `src/middleware.ts`
    AND independently in every handler — the per-route call is the enforced-and-tested layer

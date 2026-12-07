@@ -45,6 +45,32 @@ describe('meeting schema', () => {
     expect(rows[0].summaryMd).toBeNull();
   });
 
+  it('stores no agenda until one is written, and keeps every line of one (0050)', async () => {
+    await seedMeeting('m1');
+    await seedMeetingRow('m2', { agenda: 'Call to order\nAdjournment' });
+    const rows = await getDb(env)
+      .select({ id: meetings.id, agenda: meetings.agenda })
+      .from(meetings)
+      .orderBy(meetings.id);
+    expect(rows).toEqual([
+      { id: 'm1', agenda: null },
+      { id: 'm2', agenda: 'Call to order\nAdjournment' },
+    ]);
+    // Additive in place: 0050 adds a nullable column with no default and
+    // never rebuilds the table, so every FK into meetings stays as it was.
+    const columns = await env.DATABASE.prepare(
+      "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('meetings') WHERE name = 'agenda'",
+    ).all<{ name: string; notnull: number; dflt_value: string | null }>();
+    expect(columns.results).toEqual([
+      { name: 'agenda', notnull: 0, dflt_value: null },
+    ]);
+    const migration = env.MIGRATIONS!.find((entry) =>
+      entry.name.startsWith('0050'),
+    );
+    expect(migration).toBeDefined();
+    expect(migration!.queries.join('\n')).not.toMatch(/(CREATE|DROP) TABLE/i);
+  });
+
   it('accepts both body values so PR 3 needs no migration', async () => {
     await seedMeeting('m1', 'board');
     await seedMeeting('m2', 'member');

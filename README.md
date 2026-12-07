@@ -14,8 +14,9 @@ It provides:
   with Google Meet links for virtual meetings
 - 📄 **Governing documents** — bylaws, CC&Rs, minutes, and forms, with board-side
   duplicate detection and cleanup tools
-- 🗳️ **Meeting record** — board-authored, board-approved minutes at `/meetings`: date,
-  attendance, motions, and roll-call votes for board meetings, plus weighted per-property
+- 🗳️ **Meetings** — a page for every meeting at `/meetings`, from its notice and agenda
+  before the meeting to its board-approved minutes after: date, attendance, motions, and
+  roll-call votes for board meetings, plus weighted per-property
   attendance and votes for member meetings, including paper proxies the board records against a
   lot's attendance, vote, or ballot; a default-off live-voting workflow lets the board open,
   close, and reopen member motions against a frozen eligible-lot and weight snapshot

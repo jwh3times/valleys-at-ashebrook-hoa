@@ -6,14 +6,17 @@
 //
 // The record is the page's own markup in the default slot: a meeting's
 // sections behind tabs, or a payment's receipt. The `status` slot fills the
-// band's status line, and `facts` the details card, which is left out when
-// there are none (a payment asking its reader to sign in).
+// band's status line, the `aside` slot the band's far end (a meeting's
+// previous and next links), and `facts` the details card, which is left out
+// when there are none (a payment asking its reader to sign in).
 import BaseLayout from './BaseLayout.astro';
 import PageBand, { type Crumb } from '../components/PageBand.astro';
 
 export interface DetailFact {
   term: string;
   value: string;
+  /** Makes the value a link, such as the meeting that approved the minutes. */
+  href?: string;
 }
 
 interface Props {
@@ -29,19 +32,15 @@ interface Props {
 }
 
 const { title, description, crumbs, lead, detailsLabel, facts } = Astro.props;
-const hasStatus = Astro.slots.has('status');
 ---
 
 <BaseLayout title={title} description={description} sheet={false}>
-  {/* Forward the status slot only when the page fills it: an empty one
-      still counts as filled, and would draw an empty status line. */}
-  {hasStatus ? (
-    <PageBand template="detail" title={title} crumbs={crumbs} lead={lead}>
-      <slot name="status" slot="status" />
-    </PageBand>
-  ) : (
-    <PageBand template="detail" title={title} crumbs={crumbs} lead={lead} />
-  )}
+  {/* PageBand draws each part only when its slot renders something, so
+      both are forwarded whether or not the page fills them. */}
+  <PageBand template="detail" title={title} crumbs={crumbs} lead={lead}>
+    <slot name="status" slot="status" />
+    <slot name="aside" slot="aside" />
+  </PageBand>
   <div class="detail-page__body">
     <div class="detail-page__main">
       <slot />
@@ -51,10 +50,10 @@ const hasStatus = Astro.slots.has('status');
         <div class="detail-page__card">
           <h2 class="detail-page__card-title">Details</h2>
           <dl class="detail-page__facts">
-            {facts.map(({ term, value }) => (
+            {facts.map(({ term, value, href }) => (
               <>
                 <dt>{term}</dt>
-                <dd>{value}</dd>
+                <dd>{href ? <a href={href}>{value}</a> : value}</dd>
               </>
             ))}
           </dl>

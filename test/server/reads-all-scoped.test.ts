@@ -104,7 +104,10 @@ const TIER_SCOPED: Record<string, () => Promise<unknown>> = {
   fetchDocumentsFor: () => reads.fetchDocumentsFor(env, null),
   fetchAnnouncementsFor: () => reads.fetchAnnouncementsFor(env, 'visitor'),
   fetchMeetingsFor: () => reads.fetchMeetingsFor(env, 'visitor'),
-  fetchMeetingFor: () => reads.fetchMeetingFor(env, 'visitor', 'm1'),
+  fetchMeetingNoticeFor: () =>
+    reads.fetchMeetingNoticeFor(env, 'visitor', 'm1'),
+  fetchMeetingRecordFor: () =>
+    reads.fetchMeetingRecordFor(env, 'visitor', 'm1'),
   fetchResolutionsFor: () =>
     reads.fetchResolutionsFor(env, 'visitor', { includeHistoric: true }),
   fetchElectionsFor: () => reads.fetchElectionsFor(env, 'visitor'),

@@ -570,6 +570,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     startTime: result.value.startTime ?? null,
     location: result.value.location ?? null,
     summaryMd: result.value.summaryMd ?? null,
+    agenda: result.value.agenda ?? null,
     documentId: result.value.documentId ?? null,
     quorumRequired: result.value.quorumRequired ?? null,
     visibility: result.value.visibility ?? 'board',

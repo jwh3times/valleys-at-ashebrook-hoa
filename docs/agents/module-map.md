@@ -21,14 +21,14 @@ into a client-side module.**
   while the payment is in flight, then stops and says so.
 - `src/lib/admin.ts` handles board reads and writes against `/api/admin/*` endpoints, typed document duplicate
   errors, duplicate-resolution helpers, saved-report list/fetch/delete helpers (`fetchReports`,
-  `fetchReport`, `deleteReport`), the meeting-record people-picker and party-roster reads that
+  `fetchReport`, `deleteReport`), the meeting editor's people-picker and party-roster reads that
   replaced the retired board-roster helpers (`fetchMeetingRosterPeople` — the flat `{id,
 fullName}` list from `GET /api/admin/meetings?roster=people` — plus `fetchLotPeople`, the per-lot
   Lot Authority list from `GET /api/admin/meetings?roster=lot-people` that backs the member
   attendance, member vote, ballot, and proxy pickers (#248 part 2; former holders included and
   flagged `current: false`, so a past occasion stays recordable and the Proxies panel can warn that
   current status does not decide whether a past occasion-day use is valid), and `fetchRosterPeople` and
-  `fetchRosterLots` over `GET /api/admin/roster`), meeting-record helpers
+  `fetchRosterLots` over `GET /api/admin/roster`), meeting helpers
   (`fetchMeetings`, `fetchMeeting`, `fetchAllMotions` — the flat archive-wide motion list from
   `GET /api/admin/meetings?motions=all`, which replaced the Resolutions panel's per-meeting
   fan-out (#237) — `saveMeeting`, `deleteMeeting`, `approveMeeting`,
@@ -153,6 +153,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   the editor's buttons read the same table), `needsEveryField` says whether an action leaves the
   post needing every field, `INCOMPLETE_ANNOUNCEMENT` is the message for that gap, and
   `announcementStateLabel` is the admin list's "Draft" / "Scheduled · Dec 5" / "Published".
+- `src/lib/meetings.ts` (#730, ADR 0031) is a meeting's page as readers see it: `meetingState`
+  (Upcoming through the end of its date by Association Day, Held from the next day until the
+  minutes are approved, then Minutes approved; approval wins over the date), shared by
+  `fetchMeetingsFor` and `fetchMeetingNoticeFor`; `MEETING_STATE_LABELS`; `agendaItems`, the
+  agenda's non-blank lines; and `shortDate`, the "Oct 14" previous/next labels.
 - `src/lib/anchors.ts` (#723) builds the in-page anchors list entries carry:
   `announcementAnchor` (`a-<id>`) and `resolutionAnchor` (`r-<number>`, each run of whitespace in
   the free-text number turned into one dash so the `id` stays valid). The List pages build them
@@ -256,13 +261,21 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   documents for a caller holding the `tenant` capability while both gates are on. `fetchDocumentsFor`
   and `GET /api/files/[id]` both filter with it so the list and the download cannot disagree;
   `fetchDocumentsFor(env, reader)` takes an `AuthContext`-shaped reader or `null`, not a role), `reads.ts` (per-role reads for
-  announcements, documents, and now the meeting record — `fetchAnnouncementsFor` returns Published
+  announcements, documents, and meetings — `fetchAnnouncementsFor` returns Published
   announcements only, a board caller's included, so a Draft or Scheduled post is reachable only
-  through the board-only `fetchAdminAnnouncements` (#729); `fetchMeetingsFor`/`fetchMeetingFor`
-  filter `status = 'approved'` UNCONDITIONALLY, including for a board caller, so a draft meeting is
-  reachable only through the board-only `fetchAdminMeetings`/`fetchAdminMeeting`; a shared
-  `assembleMeetingDetail` builds the attendance/motions/roll-call body for both pairs and carries no
-  status or tier logic itself — see [ADR 0014](../adr/0014-meeting-record-status-gate.md).
+  through the board-only `fetchAdminAnnouncements` (#729). Meetings split along
+  [ADR 0031](../adr/0031-meeting-notice-before-approval.md) (#730): `fetchMeetingsFor` lists every
+  meeting at the caller's tier whatever its status, each with its `state` (`upcoming`/`held`/
+  `approved` by Association Day, from `meetingState` in `src/lib/meetings.ts`) and a motion count
+  only once approved; `fetchMeetingNoticeFor` returns one meeting's Meeting Notice (title, kind,
+  date, time, place, agenda, the approval day) with its previous/next meeting of the same body and
+  the approving meeting, each chosen only among meetings that render for the caller, and selects no
+  Meeting Record column; `fetchMeetingRecordFor` returns the Meeting Record and keeps
+  [ADR 0014](../adr/0014-meeting-record-status-gate.md)'s `status = 'approved'` filter
+  UNCONDITIONALLY, including for a board caller, so a draft meeting's record is reachable only
+  through the board-only `fetchAdminMeetings`/`fetchAdminMeeting`; a shared
+  `assembleMeetingDetail` builds the attendance/motions/roll-call body for the record and admin
+  reads and carries no status or tier logic itself.
   After the caller selects the meeting, the assembler uses one D1 batch, making a single-meeting
   read two D1 calls regardless of motion count (#237). Person labels and Lot addresses/weights are
   scoped to references in that meeting; historical participants and inactive/retired Lots remain
@@ -279,7 +292,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   the ADR-0017 admin-only-field pattern, recorded together in
   [ADR 0018](../adr/0018-proxies-record-via-proxy-consolidation.md): `MemberAttendanceRow.proxyId`
   and `MemberVoteRow.proxyId` carry the real proxy id only when `fetchAdminMeeting`/
-  `fetchAdminMeetings` call it `true`; `fetchMeetingFor`/`fetchMeetingsFor` call it `false`, and
+  `fetchAdminMeetings` call it `true`; `fetchMeetingRecordFor` calls it `false`, and
   `viaProxy` — always present — is derived as `proxyId !== null` rather than a stored flag. `content/`
   also has `dedupe.ts` (SHA-256 exact matching and metadata-only near-duplicate scoring),
   `proxy-guards.ts` (`proxyUseError`, the shared cross-row preflight `setMemberAttendance`,
@@ -312,7 +325,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   exclusion at the mutation boundary). `reads.ts` also
   has the resolutions book — `fetchResolutionsFor(env, role, { includeHistoric? })` filters
   `status != 'draft'` UNCONDITIONALLY, including for a board caller, the same rule ADR 0014 sets for
-  meetings, so a draft resolution is reachable only through the board-only `fetchAdminResolutions`;
+  a meeting's record, so a draft resolution is reachable only through the board-only `fetchAdminResolutions`;
   by default it returns only `in_force`, and `includeHistoric` adds `superseded` and `repealed`.
   Both share a chain-walk helper that follows `supersedesId` backwards and re-applies the caller's
   tier filter at every step, masking an out-of-tier predecessor/successor to
@@ -322,7 +335,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   first open, then frozen totals from `motion_eligibility`. `reads.ts` also has the elections record
   — `fetchElectionsFor(env, role)` filters
   `status IN ('closed', 'certified')` UNCONDITIONALLY, including for a board caller, the same rule
-  ADR 0014 sets for meetings, so a draft or void election is reachable only through the board-only
+  ADR 0014 sets for a meeting's record, so a draft or void election is reachable only through the board-only
   `fetchAdminElections`; both share `assembleElectionDetail`, which always computes aggregate
   turnout (`ballotsCast`, `weightCast`, `eligibleCount`, `eligibleWeight`, `eligibilityFrozen`),
   using current active properties before first open and `election_eligibility` afterward, but
@@ -332,7 +345,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   [ADR 0020](../adr/0020-digital-ballot-box.md). `reads.ts` also has
   `fetchAdminProxies(env)`, the board-only complete-register read: it returns every `ProxyDetail`
   with its property address and grantor/holder Person names resolved (through `personNameMap`,
-  using the same `personDisplayLabel` fallback as the meeting record), the same
+  using the same `personDisplayLabel` fallback as the meeting reads), the same
   full-detail-on-list shape as `fetchAdminResolutions`/`fetchAdminElections`. Homeowner proxy reads
   use `fetchUpcomingOccasionsFor` (minimal tier-filtered scheduled-event metadata regardless of
   draft status), `fetchMemberLots` (the caller's active lots and the Persons who may act for them),

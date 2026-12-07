@@ -14,7 +14,7 @@ import {
 import { POST as motionsPost } from '../../src/pages/api/admin/motions';
 import { POST as electionsPost } from '../../src/pages/api/admin/elections';
 import {
-  fetchMeetingFor,
+  fetchMeetingRecordFor,
   fetchAdminMeeting,
   fetchAdminElections,
 } from '../../src/server/content/reads';
@@ -402,7 +402,7 @@ describe('proxyId public/admin exposure', () => {
     expect(admin!.memberAttendance[0].viaProxy).toBe(true);
     expect(admin!.motions[0].memberVotes[0].proxyId).toBe('px1');
     expect(admin!.motions[0].memberVotes[0].viaProxy).toBe(true);
-    const pub = await fetchMeetingFor(env, 'visitor', 'm1');
+    const pub = await fetchMeetingRecordFor(env, 'visitor', 'm1');
     expect(pub!.memberAttendance[0].proxyId).toBeNull();
     expect(pub!.memberAttendance[0].viaProxy).toBe(true);
     expect(pub!.motions[0].memberVotes[0].proxyId).toBeNull();

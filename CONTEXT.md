@@ -297,11 +297,11 @@ _Avoid_: Tag, topic, "Homeowners" as a category
 ## Meetings
 
 **Meeting**:
-A gathering of the Board or of the Association Members, held on one Association Day and shown to one tier. It is Upcoming through the end of that day, Held from the next day until its minutes are approved, and then has approved minutes. Minutes are approved by a motion at a later meeting, so a Meeting is usually Held for weeks. The site showing Upcoming and Held Meetings is planned for the redesign; today it shows a Meeting only once its minutes are approved.
+A gathering of the Board or of the Association Members, held on one Association Day and shown to one tier. It is Upcoming through the end of that day, Held from the next day until its minutes are approved, and then has approved minutes. Minutes are approved by a motion at a later meeting, so a Meeting is usually Held for weeks. Every Meeting at the caller's tier has a page in all three states.
 _Avoid_: Draft meeting (for an Upcoming or Held one), event
 
 **Meeting Notice**:
-What anyone at a Meeting's tier may know about it, whether it is Upcoming, Held or has approved minutes: when and where it happens, which body meets and what kind of meeting it is, its agenda, and its Meeting Attachments other than the minutes. Planned for the redesign; not built yet.
+What anyone at a Meeting's tier may know about it, whether it is Upcoming, Held or has approved minutes: when and where it happens, which body meets and what kind of meeting it is, its agenda, and its Meeting Attachments other than the minutes. Meeting Attachments are planned for the redesign; the rest shows on the Meeting's page today.
 _Avoid_: Announcement, Calendar Entry, scheduled existence
 
 **Meeting Record**:

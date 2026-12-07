@@ -100,10 +100,11 @@ to acknowledge within a few days and will coordinate a fix and disclosure timeli
   counterpart) only ever links an EXISTING Person to an account — it never creates a Person and
   never grants access on its own — keeping identity and authority as separate decisions.
 - **A public member meeting publishes each represented property's address alongside its vote,
-  gated only by the meeting's own visibility tier.** The meeting record's public pages
-  (`/meetings`, `/meetings/[id]`, rendered server-side via `fetchMeetingsFor`/`fetchMeetingFor` —
-  there is no `/api/content/meetings` JSON endpoint) render, for a `public`-visibility member
-  meeting, a per-motion roll call listing each property's street address next to its
+  gated only by the meeting's own visibility tier.** The public meeting pages (`/meetings`,
+  `/meetings/[id]`, rendered server-side via `fetchMeetingsFor`, `fetchMeetingNoticeFor` and
+  `fetchMeetingRecordFor` — there is no `/api/content/meetings` JSON endpoint) render, for a
+  `public`-visibility member meeting whose minutes are approved, a per-motion roll call listing
+  each property's street address next to its
   `yes`/`no`/`abstain` choice, weight, and a derived `viaProxy` flag; the attendance summary above
   the motions (the "N of M votes represented" line) is aggregate-only and names no property.
   **Who held a lot's proxy is absent from public meeting and election reads.** `viaProxy`
@@ -120,7 +121,7 @@ to acknowledge within a few days and will coordinate a fix and disclosure timeli
   `requireBoard`-gated. See [ADR 0018](./docs/adr/0018-proxies-record-via-proxy-consolidation.md)
   and [ADR 0019](./docs/adr/0019-homeowner-writes-official-mode-gate.md).
   **No resident name is ever published**: `castByName` and `representedByName` are present on the
-  `fetchMeetingFor` payload for the admin panel's use, but the public template never interpolates
+  `fetchMeetingRecordFor` payload for the admin panel's use, but the public template never interpolates
   them, and a test (`test/server/meeting-pages.test.ts`) pins that a name on the payload does not
   reach the rendered HTML. This is a deliberate data-contract decision, not an oversight: which lot
   voted which way is the kind of detail a member meeting's minutes traditionally record, and the

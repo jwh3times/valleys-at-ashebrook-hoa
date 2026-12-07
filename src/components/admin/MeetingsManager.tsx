@@ -86,6 +86,7 @@ const emptyMeeting = {
   startTime: '',
   location: '',
   summaryMd: '',
+  agenda: '',
   documentId: '',
   quorumRequired: '',
   visibility: 'board' as Visibility,
@@ -360,6 +361,7 @@ export default function MeetingsManager() {
         startTime: full.startTime ?? '',
         location: full.location ?? '',
         summaryMd: full.summaryMd ?? '',
+        agenda: full.agenda ?? '',
         documentId: full.documentId ?? '',
         quorumRequired:
           full.quorumRequired === null ? '' : String(full.quorumRequired),
@@ -450,6 +452,7 @@ export default function MeetingsManager() {
           startTime: meetingForm.startTime || null,
           location: meetingForm.location || null,
           summaryMd: meetingForm.summaryMd || null,
+          agenda: meetingForm.agenda || null,
           documentId: meetingForm.documentId || null,
           quorumRequired: meetingForm.quorumRequired
             ? Number(meetingForm.quorumRequired)
@@ -772,6 +775,28 @@ export default function MeetingsManager() {
               }
             />
           </div>
+        </div>
+        <div className="field" style={{ marginBottom: '16px' }}>
+          <label htmlFor="meeting-agenda">Agenda (optional)</label>
+          <textarea
+            id="meeting-agenda"
+            aria-describedby="meeting-agenda-hint"
+            value={meetingForm.agenda}
+            onChange={(e) =>
+              setMeetingForm({
+                ...meetingForm,
+                agenda: e.target.value,
+              })
+            }
+          />
+          <p
+            id="meeting-agenda-hint"
+            className="muted"
+            style={{ marginTop: '6px' }}
+          >
+            One item per line. It shows on the meeting&rsquo;s page as soon as
+            you save, to everyone who can see the meeting.
+          </p>
         </div>
         <div className="field" style={{ marginBottom: '16px' }}>
           <label htmlFor="meeting-summary">Minutes (optional)</label>

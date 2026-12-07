@@ -76,18 +76,26 @@ after 90 days or any authorized roster name/contact redaction, `topic`, `content
 a qualifying Lot, and optional election, with `start_day`, `scheduled_end_day`, and separate
 actual-end, cancellation, and void state. Offices are assignments within a term, not a `title`
 column on the term). `board_people` and the old term shape were dropped by migration `0037`.
-Meeting records live in `meetings`,
-`board_attendance`, `motions`, `board_votes`, `member_attendance`, and `member_votes` (the meeting
-record — board and member meetings; proxies may be board-recorded or granted online by homeowners,
+Meetings live in `meetings`,
+`board_attendance`, `motions`, `board_votes`, `member_attendance`, and `member_votes` (board and
+member meetings; proxies may be board-recorded or granted online by homeowners,
 with the default-off live-voting lifecycle foundation described in ADR 0020 — per
 [ADR 0014](../adr/0014-meeting-record-status-gate.md) and
 [ADR 0015](../adr/0015-weighted-member-voting.md), and
 [ADR 0020](../adr/0020-digital-ballot-box.md): `meetings` has `body` (`board`/`member`, the
 column that decides which voter model applies), `kind` (`regular`/`special`/`annual`), `date`,
-`start_time`, `location`, `title`, `summary_md`, `document_id` referencing `documents` on
-delete-set-null, `quorum_required`, `status` (`draft`/`approved`, default `draft`), `visibility`
-(default `board`), approval provenance `approved_at`/`approved_by`/`approved_by_motion_id` (the
-last references `motions` on delete-set-null), and `created_by`; `board_attendance` is one
+`start_time`, `location`, `title`, `summary_md`, `agenda` (nullable plain text, one item per line,
+migration `0050`, #730), `document_id` referencing `documents` on delete-set-null (the one minutes
+link until Meeting Attachments replace it, #731), `quorum_required`, `status` (`draft`/`approved`,
+default `draft`), `visibility` (default `board`), approval provenance
+`approved_at`/`approved_by`/`approved_by_motion_id` (the last references `motions` on
+delete-set-null), and `created_by`. Per
+[ADR 0031](../adr/0031-meeting-notice-before-approval.md), one `visibility` governs a whole
+meeting, and `status` no longer gates its page: the Meeting Notice (`title`, `body`, `kind`, `date`,
+`start_time`, `location`, `agenda`) shows at the meeting's tier in every state, while the Meeting
+Record (`summary_md`, `document_id`, `quorum_required`, attendance, motions and votes) still shows
+only once `status = 'approved'`, a board caller included. A new meeting still defaults to `board`,
+so raising an Upcoming meeting's tier publishes its notice at once. `board_attendance` is one
 present/absent row per meeting per `people(party_id)` row (repointed from `board_people` by #248,
 ADR 0022 phase 4's precondition — see the legacy-FK-columns paragraph under Phase 4 below),
 unique per pair; `motions` records one motion per meeting with a server-assigned `sequence` unique
