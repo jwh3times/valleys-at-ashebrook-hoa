@@ -14,6 +14,29 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.16.0] - 2026-12-07
+
+### Added
+
+- A meeting can carry several library documents, each with a role: Agenda, Minutes, Treasurer’s
+  report or Supporting document (#731). The board picks them from the library in the meeting
+  editor, gives each a role, and orders, reorders or removes them; a meeting has at most one
+  Minutes attachment.
+- A meeting's page lists its documents by role, each under its own title. The agenda, treasurer's
+  report and supporting documents show in every state, so they can be read before the meeting; the
+  Minutes appear only once the minutes are approved.
+
+### Changed
+
+- Each attached document keeps its own visibility. A document the reader cannot open is left off
+  the meeting's page, never shown locked. A meeting's existing minutes link becomes its Minutes
+  attachment.
+
+### Fixed
+
+- A public meeting no longer links a visitor to board-only or homeowner-only minutes, which used to
+  lead to a "page not found".
+
 ## [2.15.2] - 2026-12-07
 
 ### Changed
@@ -6381,7 +6404,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.2...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.16.0...HEAD
+[2.16.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.2...v2.16.0
 [2.15.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.1...v2.15.2
 [2.15.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.0...v2.15.1
 [2.15.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.4...v2.15.0
