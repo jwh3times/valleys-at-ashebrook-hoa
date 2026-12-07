@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.15.2] - 2026-12-07
+
+### Changed
+
+- docs: warn against tag-stripping regexes in test helpers (#803)
+
 ## [2.15.1] - 2026-12-07
 
 ### Changed
@@ -6375,7 +6381,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.2...HEAD
+[2.15.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.1...v2.15.2
 [2.15.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.0...v2.15.1
 [2.15.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.4...v2.15.0
 [2.14.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.3...v2.14.4
