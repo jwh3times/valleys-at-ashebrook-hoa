@@ -30,22 +30,25 @@ beforeAll(async () => {
       id: 'an1',
       title: 'A1',
       body: 'b',
-      date: '2026-01-01',
+      publishOn: '2026-01-01',
       visibility: 'public',
+      category: 'general',
     },
     {
       id: 'an2',
       title: 'A2',
       body: 'b',
-      date: '2026-01-02',
+      publishOn: '2026-01-02',
       visibility: 'public',
+      category: 'general',
     },
     {
       id: 'an3',
       title: 'A3',
       body: 'b',
-      date: '2026-01-03',
+      publishOn: '2026-01-03',
       visibility: 'public',
+      category: 'general',
     },
   ]);
 });
@@ -65,9 +68,9 @@ describe('announcements write validation', () => {
   it('rejects a whitespace-only title with 400', async () => {
     const res = await announcementsPost({
       request: jsonPost('http://localhost/api/admin/announcements', {
+        action: 'save',
         title: '   ',
         body: 'ok',
-        date: '2026-02-02',
       }),
     } as never);
     expect(res.status).toBe(400);
@@ -77,19 +80,22 @@ describe('announcements write validation', () => {
     const res = await announcementsPost({
       request: jsonPost('http://localhost/api/admin/announcements', {
         title: 'T',
+        action: 'save',
         body: 'x'.repeat(INPUT_LIMITS.body + 1),
-        date: '2026-02-02',
       }),
     } as never);
     expect(res.status).toBe(400);
   });
 
-  it('rejects a malformed date with 400', async () => {
+  it('rejects a malformed schedule day with 400', async () => {
     const res = await announcementsPost({
       request: jsonPost('http://localhost/api/admin/announcements', {
+        action: 'schedule',
         title: 'T',
         body: 'B',
-        date: '02/02/2026',
+        visibility: 'public',
+        category: 'general',
+        publishOn: '02/02/2027',
       }),
     } as never);
     expect(res.status).toBe(400);
@@ -99,8 +105,8 @@ describe('announcements write validation', () => {
     const res = await announcementsPost({
       request: jsonPost('http://localhost/api/admin/announcements', {
         title: '  Trimmed Notice  ',
+        action: 'save',
         body: '  hello  ',
-        date: '2026-03-03',
         category: 'general',
         sneaky: 'ignored',
       }),

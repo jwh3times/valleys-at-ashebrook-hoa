@@ -21,7 +21,7 @@ import {
 /** What a card shows of an announcement: the fields the island is sent. */
 export type PreviewAnnouncement = Pick<
   Announcement,
-  'id' | 'title' | 'body' | 'date' | 'pinned' | 'visibility' | 'category'
+  'id' | 'title' | 'body' | 'publishOn' | 'pinned' | 'visibility' | 'category'
 >;
 
 /** All, or one category. */
@@ -118,12 +118,15 @@ export default function AnnouncementPreview({ lists, initial }: Props) {
                 className="home-announcement"
                 href={`/announcements#${announcementAnchor(a.id)}`}
               >
-                <time className="home-announcement__date" dateTime={a.date}>
+                <time
+                  className="home-announcement__date"
+                  dateTime={a.publishOn}
+                >
                   <span className="home-announcement__day">
-                    {dayOfMonth(a.date)}
+                    {dayOfMonth(a.publishOn)}
                   </span>
                   <span className="home-announcement__month">
-                    {shortMonth(a.date)}
+                    {shortMonth(a.publishOn)}
                   </span>
                 </time>
                 <span className="home-announcement__text">

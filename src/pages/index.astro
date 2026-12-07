@@ -43,7 +43,7 @@ const readable = (await fetchAnnouncementsFor(env, role)).map(
     id: a.id,
     title: a.title,
     body: a.body,
-    date: a.date,
+    publishOn: a.publishOn,
     pinned: a.pinned,
     visibility: a.visibility,
     category: a.category,

@@ -40,16 +40,52 @@ export function parseAnnouncementCategory(
   return ANNOUNCEMENT_CATEGORY_KEYS.find((k) => k === value);
 }
 
+/** A published announcement, as readers see it. */
 export interface Announcement {
   id: string;
   title: string;
   body: string; // plain text / simple markdown-ish; rendered with line breaks
-  /** ISO date string, e.g. "2026-06-28". */
-  date: string;
+  /** The Publish Day (#729), an Association Day such as "2026-06-28". */
+  publishOn: string;
   pinned?: boolean;
   visibility: Visibility;
   category: AnnouncementCategory;
 }
+
+/**
+ * An announcement's state (#729), derived from its Publish Day and today's
+ * Association Day: none is a Draft, a later day is Scheduled, today or earlier
+ * is Published. Nothing stores it.
+ */
+export type AnnouncementState = 'draft' | 'scheduled' | 'published';
+
+/** Every announcement, as the admin list sees it: a draft may have gaps. */
+export interface AdminAnnouncement {
+  id: string;
+  title: string;
+  body: string | null;
+  publishOn: string | null;
+  pinned: boolean;
+  visibility: Visibility | null;
+  category: AnnouncementCategory | null;
+  state: AnnouncementState;
+}
+
+/**
+ * The admin route's write actions (#729), each offered only in the states spec
+ * #715's editor table lists: `save` keeps the Publish Day (a new post saves as
+ * a draft), `publish` sets today's, `schedule` sets a later day, and `draft`
+ * (Back to draft) and `unpublish` clear it.
+ */
+export const ANNOUNCEMENT_ACTIONS = [
+  'save',
+  'publish',
+  'schedule',
+  'draft',
+  'unpublish',
+] as const;
+
+export type AnnouncementAction = (typeof ANNOUNCEMENT_ACTIONS)[number];
 
 export interface DocumentItem {
   id: string;
@@ -736,13 +772,16 @@ export const CONTACT_INPUT_LIMITS = {
 export type InputResult<T> =
   { ok: true; value: T } | { ok: false; error: string };
 
+/**
+ * An announcement's fields as a write carries them. `null` is a blank a draft
+ * may keep; publishing needs all of them, which migration 0048's CHECK holds.
+ */
 export interface AnnouncementInput {
   title?: string;
-  body?: string;
-  date?: string;
+  body?: string | null;
   pinned?: boolean;
-  visibility?: Visibility;
-  category?: AnnouncementCategory;
+  visibility?: Visibility | null;
+  category?: AnnouncementCategory | null;
 }
 
 export interface PropertyInput {
@@ -835,6 +874,25 @@ function enumField<T extends string>(
   return { ok: true, value: v as T };
 }
 
+const VISIBILITIES: readonly Visibility[] = ['public', 'homeowner', 'board'];
+
+/**
+ * Optional enum a draft may leave blank: absent → undefined (not updated);
+ * null or a blank string → null; anything else must be one of `allowed`.
+ */
+function blankableEnum<T extends string>(
+  raw: Record<string, unknown>,
+  key: string,
+  allowed: readonly T[],
+): InputResult<T | null | undefined> {
+  if (!(key in raw)) return { ok: true, value: undefined };
+  const v = raw[key];
+  if (v === null || v === '') return { ok: true, value: null };
+  if (typeof v !== 'string' || !allowed.includes(v as T))
+    return fail(`${key} must be one of: ${allowed.join(', ')}`);
+  return { ok: true, value: v as T };
+}
+
 /** Non-negative integer, or undefined when absent. Explicit null clears it. */
 function nonNegativeInt(
   raw: Record<string, unknown>,
@@ -915,26 +973,25 @@ export function normalizeAnnouncementInput(
   raw: unknown,
   mode: WriteMode,
 ): InputResult<AnnouncementInput> {
+  // Only the title is required (#729): a draft may leave the rest blank, and a
+  // blank is stored as null, never a default. Publishing needs every field,
+  // which the table's CHECK holds and the route reports as a 400.
   const r = asRecord(raw);
   const out: AnnouncementInput = {};
   const title = coreString(r, 'title', INPUT_LIMITS.title, 'title', mode);
   if (!title.ok) return title;
   if (title.value !== undefined) out.title = title.value;
-  const body = coreString(r, 'body', INPUT_LIMITS.body, 'body', mode);
+  const body = nullableString(r, 'body', INPUT_LIMITS.body, 'body');
   if (!body.ok) return body;
   if (body.value !== undefined) out.body = body.value;
-  const date = isoDate(r, 'date', 'date', mode);
-  if (!date.ok) return date;
-  if (date.value !== undefined) out.date = date.value;
   if ('pinned' in r) {
     if (typeof r.pinned !== 'boolean') return fail('pinned must be a boolean');
     out.pinned = r.pinned;
   }
-  const visibility = visibilityField(r, 'visibility');
+  const visibility = blankableEnum(r, 'visibility', VISIBILITIES);
   if (!visibility.ok) return visibility;
   if (visibility.value !== undefined) out.visibility = visibility.value;
-  // Required on create (#728): nothing lands in General by default.
-  const category = enumField(r, 'category', ANNOUNCEMENT_CATEGORY_KEYS, mode);
+  const category = blankableEnum(r, 'category', ANNOUNCEMENT_CATEGORY_KEYS);
   if (!category.ok) return category;
   if (category.value !== undefined) out.category = category.value;
   return { ok: true, value: out };

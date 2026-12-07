@@ -16,14 +16,16 @@ import { eq } from 'drizzle-orm';
 import { ANNOUNCEMENT_CATEGORIES } from '../../src/lib/types';
 import { callerContext } from './caller-context';
 
-const MIGRATION = '0047_announcement_categories';
+// Migration names carry their .sql extension, so compare by number: every
+// migration before 0047, as production held them when it was written.
+const BEFORE = '0047_';
 
 beforeAll(async () => {
   const all = env.MIGRATIONS!;
   // A row written before the migration, as production holds today.
   await applyD1Migrations(
     env.DATABASE,
-    all.filter((m) => m.name !== MIGRATION),
+    all.filter((m) => m.name < BEFORE),
   );
   await env.DATABASE.prepare(
     `INSERT INTO announcements (id, title, body, date, pinned, visibility)
@@ -44,9 +46,9 @@ function send(method: 'POST' | 'PATCH', body: unknown) {
 }
 
 const valid = {
+  action: 'publish',
   title: 'Board meeting moves to Thursday',
   body: 'Same room, same time.',
-  date: '2026-03-03',
   visibility: 'public',
   category: 'meetings',
 };
@@ -54,8 +56,8 @@ const valid = {
 /** A row of the test's own, so no test depends on another's edits. */
 async function insertRow(id: string) {
   await env.DATABASE.prepare(
-    `INSERT INTO announcements (id, title, body, date, pinned, visibility)
-     VALUES (?, ?, 'b', '2026-01-02', 0, 'public')`,
+    `INSERT INTO announcements (id, title, body, publish_on, pinned, visibility, category)
+     VALUES (?, ?, 'b', '2026-01-02', 0, 'public', 'general')`,
   )
     .bind(id, `Row ${id}`)
     .run();
@@ -136,6 +138,7 @@ describe('the admin route', () => {
     await insertRow('unknown-edit');
     const edited = await send('PATCH', {
       id: 'unknown-edit',
+      action: 'save',
       category: 'Meetings',
     });
     expect(edited.status).toBe(400);
@@ -144,7 +147,11 @@ describe('the admin route', () => {
 
   it('moves an announcement to another category on an edit', async () => {
     await insertRow('moved');
-    const res = await send('PATCH', { id: 'moved', category: 'community' });
+    const res = await send('PATCH', {
+      id: 'moved',
+      action: 'save',
+      category: 'community',
+    });
     expect(res.status).toBe(204);
     expect(await categoryOfId('moved')).toBe('community');
   });

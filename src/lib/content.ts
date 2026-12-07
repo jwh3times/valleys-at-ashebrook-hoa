@@ -1,17 +1,10 @@
 // Client-side read helpers — fetches public content from the D1-backed API endpoints.
 import {
-  type Announcement,
   type DocumentItem,
   type SiteSettings,
   DOCUMENT_CATEGORIES,
   normalizeSiteSettings,
 } from './types';
-
-export async function fetchAnnouncements(): Promise<Announcement[]> {
-  const res = await fetch('/api/content/announcements');
-  if (!res.ok) throw new Error(`announcements ${res.status}`);
-  return (await res.json()) as Announcement[];
-}
 
 export async function fetchDocuments(): Promise<DocumentItem[]> {
   const res = await fetch('/api/content/documents');

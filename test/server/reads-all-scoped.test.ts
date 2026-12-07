@@ -79,8 +79,9 @@ beforeEach(async () => {
     id: 'a1',
     title: 'Board only',
     body: 'x',
-    date: '2026-01-01',
+    publishOn: '2026-01-01',
     visibility: 'board',
+    category: 'general',
   });
   await db.insert(resolutions).values({
     id: 'r1',
@@ -113,6 +114,7 @@ const TIER_SCOPED: Record<string, () => Promise<unknown>> = {
 
 /** Board-only by construction; callable only from a requireBoard-gated route. */
 const ADMIN_UNSCOPED = [
+  'fetchAdminAnnouncements',
   'fetchAdminDocuments',
   'fetchAdminMeetings',
   'fetchAdminMeeting',

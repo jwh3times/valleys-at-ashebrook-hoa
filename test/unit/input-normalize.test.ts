@@ -25,30 +25,24 @@ describe('normalizeAnnouncementInput', () => {
     expect(r.value).toEqual({
       title: 'Notice',
       body: 'Hello',
-      date: '2026-02-02',
       pinned: true,
       visibility: 'homeowner',
       category: 'forms',
     });
     expect('evil' in r.value).toBe(false);
+    expect('date' in r.value).toBe(false);
     expect('id' in r.value).toBe(false);
   });
 
   it('rejects a missing required field on create', () => {
-    const r = normalizeAnnouncementInput(
-      { body: 'x', date: '2026-02-02' },
-      'create',
-    );
+    const r = normalizeAnnouncementInput({ body: 'x' }, 'create');
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error).toMatch(/title/i);
   });
 
   it('rejects a whitespace-only required field on create', () => {
-    const r = normalizeAnnouncementInput(
-      { title: '   ', body: 'x', date: '2026-02-02' },
-      'create',
-    );
+    const r = normalizeAnnouncementInput({ title: '   ', body: 'x' }, 'create');
     expect(r.ok).toBe(false);
   });
 
@@ -57,7 +51,6 @@ describe('normalizeAnnouncementInput', () => {
       {
         title: 'T',
         body: 'x'.repeat(INPUT_LIMITS.body + 1),
-        date: '2026-02-02',
       },
       'create',
     );
@@ -68,20 +61,28 @@ describe('normalizeAnnouncementInput', () => {
 
   it('rejects an invalid visibility enum', () => {
     const r = normalizeAnnouncementInput(
-      { title: 'T', body: 'B', date: '2026-02-02', visibility: 'admin' },
+      { title: 'T', body: 'B', visibility: 'admin' },
       'create',
     );
     expect(r.ok).toBe(false);
   });
 
-  it('rejects a malformed date', () => {
+  it("keeps a draft's blank body, tier and category blank, never a default", () => {
     const r = normalizeAnnouncementInput(
-      { title: 'T', body: 'B', date: '2026-13-40' },
+      { title: 'T', body: '  ', visibility: '', category: null },
       'create',
     );
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.error).toMatch(/date/i);
+    expect(r).toEqual({
+      ok: true,
+      value: { title: 'T', body: null, visibility: null, category: null },
+    });
+  });
+
+  it('needs only a title on create', () => {
+    expect(normalizeAnnouncementInput({ title: 'T' }, 'create')).toEqual({
+      ok: true,
+      value: { title: 'T' },
+    });
   });
 
   it('allows a partial patch with only present fields', () => {

@@ -15,8 +15,11 @@ vi.mock('../../lib/auth-client', () => ({
 // Keep the manager tabs from making real API calls on mount.
 vi.mock('../../lib/content', async (orig) => ({
   ...(await orig<typeof import('../../lib/content')>()),
-  fetchAnnouncements: vi.fn().mockResolvedValue([]),
   fetchDocuments: vi.fn().mockResolvedValue([]),
+}));
+vi.mock('../../lib/admin', async (orig) => ({
+  ...(await orig<typeof import('../../lib/admin')>()),
+  fetchAdminAnnouncements: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('../../lib/drive', async (orig) => ({

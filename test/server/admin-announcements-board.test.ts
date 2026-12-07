@@ -23,9 +23,9 @@ describe('admin announcements — board', () => {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
+          action: 'publish',
           title: 'Notice',
           body: 'Body',
-          date: '2026-02-02',
           pinned: true,
           visibility: 'homeowner',
           category: 'general',
