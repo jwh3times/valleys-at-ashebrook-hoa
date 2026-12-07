@@ -100,7 +100,10 @@ function details(html: string): string {
 function status(html: string): string {
   const line = html.match(/class="page-band__status"[^>]*>([\s\S]*?)<\/div>/);
   expect(line, 'a status line').not.toBeNull();
-  return line![1].replace(/<[^>]*>/g, '').trim();
+  // Read the text nodes rather than deleting tags: the badge's markup is the
+  // page's own, and joining its text is all the assertion needs.
+  const texts = [...`>${line![1]}<`.matchAll(/>([^<]*)</g)].map((m) => m[1]);
+  return texts.join('').trim();
 }
 
 describe('/meetings/[id] in each state', () => {
