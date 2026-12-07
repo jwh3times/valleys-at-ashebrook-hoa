@@ -222,10 +222,6 @@ export function seedSql(
       agenda: ['Call to order', 'Annual report', 'Election of directors'].join(
         '\n',
       ),
-      // The minutes, and the motions below, fill the record's Documents and
-      // Motions sections, so they are scanned too and the page is tall
-      // enough for its in-page links to have somewhere to jump.
-      document_id: 'pages-doc-public',
       status: 'approved',
       visibility: 'public',
       approved_at: AT_SECONDS,
@@ -233,6 +229,15 @@ export function seedSql(
       created_by: board.accountId,
       created_at: AT_SECONDS,
       updated_at: AT_SECONDS,
+    }),
+    // The Minutes attachment (#731), and the motions below, fill the record's
+    // Documents and Motions sections, so they are scanned too and the page is
+    // tall enough for its in-page links to have somewhere to jump.
+    insert('meeting_documents', {
+      meeting_id: SEED.meetingId,
+      document_id: 'pages-doc-public',
+      role: 'minutes',
+      position: 0,
     }),
     ...[
       ['Adopt the annual budget', 'passed'],

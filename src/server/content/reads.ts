@@ -22,6 +22,7 @@ import {
   announcements,
   documents,
   meetings,
+  meetingDocuments,
   boardAttendance,
   motions,
   motionEligibility,
@@ -303,6 +304,58 @@ async function personNameMap(db: Db): Promise<Map<string, string>> {
 }
 
 /**
+ * Who reads a meeting's page: a tier alone, or a caller whose capabilities
+ * also decide which attached documents they may open (a tenant's
+ * Tenant-Visible documents, ADR 0028). `null` is an anonymous visitor.
+ */
+export type MeetingReader = Role | DocumentReader | null;
+
+function documentReaderOf(reader: MeetingReader): DocumentReader | null {
+  return typeof reader === 'string'
+    ? { contentTier: reader, capabilities: new Set() }
+    : reader;
+}
+
+/**
+ * Which of a meeting's attachments a read returns (#731):
+ * - `all`: every one, whatever its document's tier — the board editor only;
+ * - `notice`: the non-Minutes attachments, part of the Meeting Notice;
+ * - `minutes`: the Minutes attachment, part of the Meeting Record.
+ * Both public scopes filter each document with `documentVisibleTo` in the same
+ * query, so one the reader can't open is left out, never shown locked.
+ */
+type AttachmentScope =
+  | { kind: 'all' }
+  | { kind: 'notice' | 'minutes'; reader: DocumentReader | null };
+
+function meetingAttachmentsQuery(
+  db: Db,
+  meetingId: string,
+  scope: AttachmentScope,
+) {
+  const conditions = [eq(meetingDocuments.meetingId, meetingId)];
+  if (scope.kind !== 'all') {
+    conditions.push(
+      scope.kind === 'minutes'
+        ? eq(meetingDocuments.role, 'minutes')
+        : ne(meetingDocuments.role, 'minutes'),
+      documentVisibleTo(scope.reader),
+    );
+  }
+  return db
+    .select({
+      documentId: meetingDocuments.documentId,
+      title: documents.title,
+      role: meetingDocuments.role,
+      position: meetingDocuments.position,
+    })
+    .from(meetingDocuments)
+    .innerJoin(documents, eq(documents.id, meetingDocuments.documentId))
+    .where(and(...conditions))
+    .orderBy(asc(meetingDocuments.position));
+}
+
+/**
  * Assembles the MeetingDetail body (attendance, motions, roll calls, derived
  * tallies) for one already-selected meeting row. Shared by fetchMeetingRecordFor
  * (public, status/tier-gated) and fetchAdminMeeting (board-only, no gate) so
@@ -320,6 +373,7 @@ async function assembleMeetingDetail(
   db: Db,
   m: typeof meetings.$inferSelect,
   includeProxyIds: boolean,
+  attachmentScope: AttachmentScope,
 ): Promise<MeetingDetail> {
   const id = m.id;
 
@@ -340,6 +394,7 @@ async function assembleMeetingDetail(
     memberAttendanceRows,
     memberVoteRows,
     [currentTotals],
+    attachmentRows,
   ] = await db.batch([
     // Historical participants need not hold current authority. Select every
     // Person referenced by this record, without loading the entire roster or
@@ -431,6 +486,7 @@ async function assembleMeetingDetail(
       })
       .from(lots)
       .where(eq(lots.status, 'active')),
+    meetingAttachmentsQuery(db, id, attachmentScope),
   ]);
 
   const nameOf = new Map(
@@ -479,7 +535,7 @@ async function assembleMeetingDetail(
     location: m.location,
     summaryMd: m.summaryMd,
     agenda: m.agenda,
-    documentId: m.documentId,
+    attachments: attachmentRows,
     quorumRequired: m.quorumRequired,
     motionCount: motionRows.length,
     attendance: attendanceRows.map((a) => ({
@@ -556,11 +612,12 @@ async function assembleMeetingDetail(
  */
 export async function fetchMeetingNoticeFor(
   env: Env,
-  role: Role,
+  reader: MeetingReader,
   id: string,
 ): Promise<MeetingNotice | null> {
   const db = getDb(env);
-  const tiers = visibleTiers(role);
+  const documentReader = documentReaderOf(reader);
+  const tiers = visibleTiers(documentReader?.contentTier ?? 'visitor');
   const found = await db
     .select({
       id: meetings.id,
@@ -591,7 +648,7 @@ export async function fetchMeetingNoticeFor(
     inArray(meetings.visibility, tiers),
   );
   const neighbor = { id: meetings.id, date: meetings.date };
-  const [previous, next, approving] = await db.batch([
+  const [previous, next, approving, attachments] = await db.batch([
     db
       .select(neighbor)
       .from(meetings)
@@ -643,6 +700,10 @@ export async function fetchMeetingNoticeFor(
         ),
       )
       .limit(1),
+    meetingAttachmentsQuery(db, m.id, {
+      kind: 'notice',
+      reader: documentReader,
+    }),
   ]);
 
   const approved = state === 'approved';
@@ -655,6 +716,7 @@ export async function fetchMeetingNoticeFor(
     startTime: m.startTime,
     location: m.location,
     agenda: m.agenda,
+    attachments,
     state,
     minutesApprovedOn:
       approved && m.approvedAt ? associationDateIso(m.approvedAt) : null,
@@ -675,10 +737,11 @@ export async function fetchMeetingNoticeFor(
  */
 export async function fetchMeetingRecordFor(
   env: Env,
-  role: Role,
+  reader: MeetingReader,
   id: string,
 ): Promise<MeetingDetail | null> {
   const db = getDb(env);
+  const documentReader = documentReaderOf(reader);
   const found = await db
     .select()
     .from(meetings)
@@ -686,12 +749,18 @@ export async function fetchMeetingRecordFor(
       and(
         eq(meetings.id, id),
         eq(meetings.status, 'approved'),
-        inArray(meetings.visibility, visibleTiers(role)),
+        inArray(
+          meetings.visibility,
+          visibleTiers(documentReader?.contentTier ?? 'visitor'),
+        ),
       ),
     )
     .limit(1);
   if (found.length === 0) return null;
-  return assembleMeetingDetail(db, found[0], false);
+  return assembleMeetingDetail(db, found[0], false, {
+    kind: 'minutes',
+    reader: documentReader,
+  });
 }
 
 /**
@@ -710,7 +779,7 @@ export async function fetchAdminMeeting(
     .where(eq(meetings.id, id))
     .limit(1);
   if (found.length === 0) return null;
-  return assembleMeetingDetail(db, found[0], true);
+  return assembleMeetingDetail(db, found[0], true, { kind: 'all' });
 }
 
 // Every visibility tier — used by fetchAdminResolutions to share the masking

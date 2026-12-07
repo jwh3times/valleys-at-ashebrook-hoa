@@ -6,6 +6,7 @@ import {
   uniqueIndex,
   foreignKey,
   check,
+  primaryKey,
   type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
@@ -37,6 +38,7 @@ import {
   PAYMENT_RESOLUTIONS,
   PAYMENT_STATUSES,
   ANNOUNCEMENT_CATEGORY_KEYS,
+  MEETING_ATTACHMENT_ROLES,
 } from '../../lib/types';
 
 // Re-export the Better-Auth-generated tables so one schema covers everything.
@@ -112,9 +114,9 @@ export const meetings = sqliteTable(
     // Meeting Notice, so it shows at the meeting's tier in every state, unlike
     // summaryMd, which is the Meeting Record and waits for approval.
     agenda: text('agenda'),
-    documentId: text('document_id').references(() => documents.id, {
-      onDelete: 'set null',
-    }),
+    // `document_id`, the one minutes link, is still in the table until a later
+    // migration drops it, but nothing reads or writes it: Meeting Attachments
+    // (`meetingDocuments`, migration 0051, #731) replaced it.
     // Declared for this meeting rather than computed: quorum rules vary by body
     // and by the association's own bylaws, so the number is entered, not derived.
     quorumRequired: integer('quorum_required'),
@@ -384,6 +386,46 @@ export const documents = sqliteTable(
   (t) => [
     index('documents_visibility_idx').on(t.visibility),
     index('documents_content_hash_idx').on(t.contentHash),
+  ],
+);
+
+// Meeting Attachments (#731, migration 0051): the library documents a meeting
+// carries, each with a fixed role and its place in the meeting's order. Each
+// keeps its document's own tier, so every read filters the document with
+// `documentVisibleTo`. Deleting the meeting or the document removes the
+// attachment; removing an attachment leaves the document.
+export const meetingDocuments = sqliteTable(
+  'meeting_documents',
+  {
+    meetingId: text('meeting_id')
+      .notNull()
+      .references(() => meetings.id, { onDelete: 'cascade' }),
+    documentId: text('document_id')
+      .notNull()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    role: text('role', { enum: MEETING_ATTACHMENT_ROLES }).notNull(),
+    position: integer('position').notNull(),
+  },
+  (t) => [
+    // A document attaches to a meeting at most once.
+    primaryKey({ columns: [t.meetingId, t.documentId] }),
+    // A meeting has at most one Minutes attachment.
+    uniqueIndex('meeting_documents_one_minutes_unq')
+      .on(t.meetingId)
+      .where(sql`${t.role} = 'minutes'`),
+    uniqueIndex('meeting_documents_meeting_position_unq').on(
+      t.meetingId,
+      t.position,
+    ),
+    index('meeting_documents_document_idx').on(t.documentId),
+    check(
+      'meeting_documents_role_check',
+      sql`${t.role} IN ('agenda', 'minutes', 'treasurers_report', 'supporting')`,
+    ),
+    check(
+      'meeting_documents_position_check',
+      sql`typeof(${t.position}) = 'integer' AND ${t.position} >= 0`,
+    ),
   ],
 );
 

@@ -268,14 +268,22 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   meeting at the caller's tier whatever its status, each with its `state` (`upcoming`/`held`/
   `approved` by Association Day, from `meetingState` in `src/lib/meetings.ts`) and a motion count
   only once approved; `fetchMeetingNoticeFor` returns one meeting's Meeting Notice (title, kind,
-  date, time, place, agenda, the approval day) with its previous/next meeting of the same body and
-  the approving meeting, each chosen only among meetings that render for the caller, and selects no
-  Meeting Record column; `fetchMeetingRecordFor` returns the Meeting Record and keeps
+  date, time, place, agenda, the approval day, and the non-Minutes Meeting Attachments) with its
+  previous/next meeting of the same body and the approving meeting, each chosen only among meetings
+  that render for the caller, and selects no Meeting Record column; `fetchMeetingRecordFor` returns
+  the Meeting Record, the Minutes attachment included, and keeps
   [ADR 0014](../adr/0014-meeting-record-status-gate.md)'s `status = 'approved'` filter
   UNCONDITIONALLY, including for a board caller, so a draft meeting's record is reachable only
   through the board-only `fetchAdminMeetings`/`fetchAdminMeeting`; a shared
   `assembleMeetingDetail` builds the attendance/motions/roll-call body for the record and admin
-  reads and carries no status or tier logic itself.
+  reads and carries no status or tier logic itself. Both public meeting readers take a
+  `MeetingReader`: a tier, or an `AuthContext`-shaped reader whose capabilities also decide which
+  attached documents it may open. Meeting Attachments (#731) come from one
+  `meetingAttachmentsQuery` in the same batch as the rest of the read, scoped `notice` (non-Minutes),
+  `minutes` or `all` (the board read only); both public scopes filter each document with
+  `documentVisibleTo` in that query, so an attachment the caller can't open is left out, never
+  shown locked, and each row carries its `position` so the page can merge the two halves in the
+  board's order.
   After the caller selects the meeting, the assembler uses one D1 batch, making a single-meeting
   read two D1 calls regardless of motion count (#237). Person labels and Lot addresses/weights are
   scoped to references in that meeting; historical participants and inactive/retired Lots remain

@@ -1504,12 +1504,25 @@
   background: var(--color-primary-soft);
 }
 
-.detail-page__doc-title {
+/* The role over the document's title (#731). */
+.detail-page__doc-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.detail-page__doc-title {
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 650;
+}
+
+.detail-page__doc-meta {
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+  font-size: 14px;
 }
 
 .detail-page__doc-action {

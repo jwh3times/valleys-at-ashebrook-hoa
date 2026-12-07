@@ -758,6 +758,8 @@ export const INPUT_LIMITS = {
   meetingLocation: 200,
   summaryMd: 20_000,
   meetingAgenda: 5_000,
+  // How many documents one meeting may carry; also bounds the write's binds.
+  meetingAttachments: 50,
   resolutionNumber: 40,
   resolutionBody: 20_000,
   candidateStatement: 4_000,
@@ -1049,6 +1051,47 @@ export type VoteChoice = 'yes' | 'no' | 'abstain' | 'recused' | 'absent';
 
 export const MEETING_BODIES = ['board', 'member'] as const;
 export const MEETING_KINDS = ['regular', 'special', 'annual'] as const;
+
+/**
+ * The fixed role a Meeting Attachment plays (#731, spec #715). Minutes belong
+ * to the Meeting Record and show only once approved; the others are part of
+ * the Meeting Notice and show in every state. The `meeting_documents` CHECK
+ * (migration 0051) holds the same four values.
+ */
+export const MEETING_ATTACHMENT_ROLES = [
+  'agenda',
+  'minutes',
+  'treasurers_report',
+  'supporting',
+] as const;
+export type MeetingAttachmentRole = (typeof MEETING_ATTACHMENT_ROLES)[number];
+export const MEETING_ATTACHMENT_ROLE_LABELS: Record<
+  MeetingAttachmentRole,
+  string
+> = {
+  agenda: 'Agenda',
+  minutes: 'Minutes',
+  treasurers_report: 'Treasurer’s report',
+  supporting: 'Supporting document',
+};
+
+/** One library document attached to a meeting, in the meeting's order. */
+export interface MeetingAttachment {
+  documentId: string;
+  title: string;
+  role: MeetingAttachmentRole;
+  /**
+   * Its place in the order the board set, across every role. The notice and
+   * the record read their halves separately, so the page merges them by this.
+   */
+  position: number;
+}
+
+/** What the meeting editor sends: the whole set, in order. */
+export interface MeetingAttachmentInput {
+  documentId: string;
+  role: MeetingAttachmentRole;
+}
 export const MOTION_OUTCOMES = [
   'passed',
   'failed',
@@ -1143,7 +1186,12 @@ export interface MeetingDetail extends MeetingSummary {
   location: string | null;
   summaryMd: string | null;
   agenda: string | null;
-  documentId: string | null;
+  /**
+   * The meeting's attachments, in order. The board read lists every one. The
+   * public record read lists only the Minutes attachment, and only when the
+   * caller may read its document; the Meeting Notice carries the rest.
+   */
+  attachments: MeetingAttachment[];
   quorumRequired: number | null;
   attendance: AttendanceRow[];
   memberAttendance: MemberAttendanceRow[];
@@ -1195,6 +1243,11 @@ export interface MeetingNotice {
   startTime: string | null;
   location: string | null;
   agenda: string | null;
+  /**
+   * The non-Minutes attachments, in order, each only when the caller may read
+   * its document. One they can't read is left out, never shown locked.
+   */
+  attachments: MeetingAttachment[];
   state: MeetingState;
   /** The Association Day the minutes were approved, for the details card. */
   minutesApprovedOn: string | null;
@@ -1231,7 +1284,8 @@ export interface MeetingInput {
   location?: string | null;
   summaryMd?: string | null;
   agenda?: string | null;
-  documentId?: string | null;
+  /** The whole attachment set, in order; omitted on an edit, left as it is. */
+  attachments?: MeetingAttachmentInput[];
   quorumRequired?: number | null;
   visibility?: Visibility;
 }
@@ -1316,6 +1370,51 @@ export function tallyVotes(
   return t;
 }
 
+/**
+ * A meeting's whole attachment set, in order (#731). The two rules the
+ * `meeting_documents` table enforces are checked here too, so the board gets a
+ * readable 400 instead of a constraint error: a document attaches at most
+ * once, and there is at most one Minutes attachment. Whether each document
+ * exists is the route's check, against the database.
+ */
+function meetingAttachmentsField(
+  raw: unknown,
+): InputResult<MeetingAttachmentInput[]> {
+  if (!Array.isArray(raw)) return fail('attachments must be an array');
+  if (raw.length > INPUT_LIMITS.meetingAttachments)
+    return fail(
+      `A meeting can have at most ${INPUT_LIMITS.meetingAttachments} attachments`,
+    );
+  const out: MeetingAttachmentInput[] = [];
+  const seen = new Set<string>();
+  let minutes = 0;
+  for (const item of raw) {
+    const record = asRecord(item);
+    const documentId = record.documentId;
+    if (
+      typeof documentId !== 'string' ||
+      documentId.trim() === '' ||
+      documentId.length > INPUT_LIMITS.propertyId
+    )
+      return fail('Each attachment needs a documentId');
+    const role = record.role;
+    if (
+      typeof role !== 'string' ||
+      !(MEETING_ATTACHMENT_ROLES as readonly string[]).includes(role)
+    )
+      return fail(
+        `attachments role must be one of ${MEETING_ATTACHMENT_ROLES.join(', ')}`,
+      );
+    if (seen.has(documentId))
+      return fail('A document can be attached to a meeting only once');
+    seen.add(documentId);
+    if (role === 'minutes' && ++minutes > 1)
+      return fail('A meeting can have only one Minutes attachment');
+    out.push({ documentId, role: role as MeetingAttachmentRole });
+  }
+  return { ok: true, value: out };
+}
+
 export function normalizeMeetingInput(
   raw: unknown,
   mode: WriteMode,
@@ -1383,14 +1482,11 @@ export function normalizeMeetingInput(
   if (!agenda.ok) return agenda;
   if (agenda.value !== undefined) out.agenda = agenda.value;
 
-  const documentId = nullableString(
-    r,
-    'documentId',
-    INPUT_LIMITS.propertyId,
-    'documentId',
-  );
-  if (!documentId.ok) return documentId;
-  if (documentId.value !== undefined) out.documentId = documentId.value;
+  if ('attachments' in r) {
+    const attachments = meetingAttachmentsField(r.attachments);
+    if (!attachments.ok) return attachments;
+    out.attachments = attachments.value;
+  }
 
   const quorum = nonNegativeInt(r, 'quorumRequired');
   if (!quorum.ok) return quorum;

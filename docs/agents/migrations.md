@@ -193,6 +193,15 @@ that lacks it; the `/meetings` list and the admin meeting list do not select it.
 no earlier Worker names it, so apply it with `npm run db:migrate:remote` any time before the merge,
 never after.
 
+**`0051` is the same ordering again, for `meeting_documents`.** A meeting's page (the notice and
+record reads), the admin single-meeting read and the admin create and edit all name the table, so
+the #731 Worker fails each against a database that lacks it. It is additive and keeps
+`meetings.document_id` for the Worker before #731, which still selects and writes the column, so
+apply it with `npm run db:migrate:remote` any time before the merge, never after. A minutes link
+that Worker writes after `0051` is applied gets no attachment row; production held no meetings
+when it was written. The column drop is a separate, later migration, safe in either order once no
+deployed Worker names it, as `0049` was after `0048`.
+
 ## The ledger
 
 One line per migration. The files themselves are the detail; this table exists so you can find
@@ -244,6 +253,7 @@ which migration introduced a shape without reading every file.
 | `0048`        | Rebuilds `announcements` (`__new` copy-and-rename; no FK PRAGMA, since nothing references the table and no view reads it) for Announcement drafts (#729, spec #715): adds nullable `publish_on`, the Publish Day, copied from `date`; makes `body`, `visibility` and `category` nullable with no defaults; adds the `announcements_publish_on_shape`, `announcements_category_check` and `announcements_complete_unless_draft` CHECKs; and replaces `announcements_visibility_date_idx` with `announcements_visibility_publish_on_idx`. `date` stays, nullable and unread, for the Worker before #729, until `0049` drops it. **Not safe in either order**: apply before the merge/deploy — see [Deployment ordering](#deployment-ordering).                                                    |
 | `0049`        | Drops `announcements.date` in place with `ALTER TABLE … DROP COLUMN`, no rebuild: after `0048` no index, CHECK, trigger or view names it (#795). **Safe in either order** with the deploy: no code names the column.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `0050`        | Adds nullable `meetings.agenda TEXT`, no default and no rebuild: a meeting's agenda, one item per line, part of its Meeting Notice (#730, ADR 0031, spec #715). **Not safe in either order:** a meeting's page and the admin single-meeting read select it, so apply it before the merge.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `0051`        | Creates `meeting_documents`, the Meeting Attachments (#731, spec #715): meeting, document, `role` (CHECK in `agenda`/`minutes`/`treasurers_report`/`supporting`) and `position`, keyed on `(meeting_id, document_id)`, with a partial unique index for one `minutes` row per meeting, a unique `(meeting_id, position)`, and CASCADE on both keys. Backfills each `meetings.document_id` as a `minutes` row at position 0 and leaves the column, unread, for the Worker before #731. **Not safe in either order**: apply before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                    |
 
 ### `0024`-`0029`: the table-rebuild migrations
 

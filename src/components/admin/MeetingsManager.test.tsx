@@ -29,6 +29,7 @@ beforeEach(() => {
   mocked.fetchLotPeople.mockResolvedValue([]);
   mocked.fetchMeeting.mockResolvedValue(meetingDetail());
   mocked.fetchProxies.mockResolvedValue([]);
+  mocked.fetchAdminDocuments.mockResolvedValue(libraryDocuments);
   mockedContent.fetchSiteSettings.mockResolvedValue({
     siteName: 'The Valleys at Ashebrook Residents',
     tagline: '',
@@ -44,6 +45,26 @@ beforeEach(() => {
     aboutBody: '',
   });
 });
+
+// The library the attachment picker offers (#731).
+const libraryDocument = (id: string, title: string) => ({
+  id,
+  title,
+  category: 'Minutes',
+  updatedAt: '2026-11-01',
+  visibility: 'public' as const,
+  ragStatus: 'ok' as const,
+  tenantVisible: false,
+  filename: `${id}.pdf`,
+  uploadedBy: null,
+  uploadedByName: null,
+});
+const libraryDocuments = [
+  libraryDocument('doc-agenda', 'November agenda'),
+  libraryDocument('doc-report', 'Treasurer report, October'),
+  libraryDocument('doc-minutes', 'October minutes'),
+  libraryDocument('doc-1', 'September minutes'),
+];
 
 const meeting = {
   id: 'm1',
@@ -77,7 +98,7 @@ function meetingDetail(
     location: null,
     summaryMd: null,
     agenda: null,
-    documentId: null,
+    attachments: [],
     quorumRequired: null,
     attendance: [],
     memberAttendance: [],
@@ -179,7 +200,7 @@ describe('MeetingsManager', () => {
           location: null,
           summaryMd: null,
           agenda: null,
-          documentId: null,
+          attachments: [],
           quorumRequired: null,
           visibility: 'board',
         },
@@ -197,7 +218,14 @@ describe('MeetingsManager', () => {
         location: 'Clubhouse',
         summaryMd: 'Old minutes.',
         agenda: 'Call to order',
-        documentId: 'doc-1',
+        attachments: [
+          {
+            documentId: 'doc-1',
+            title: 'September minutes',
+            role: 'minutes',
+            position: 0,
+          },
+        ],
         quorumRequired: 3,
       }),
     );
@@ -235,7 +263,7 @@ describe('MeetingsManager', () => {
           location: 'Clubhouse',
           summaryMd: 'Approved minutes for September.',
           agenda: 'Call to order\nBudget review',
-          documentId: 'doc-1',
+          attachments: [{ documentId: 'doc-1', role: 'minutes' }],
           quorumRequired: 5,
           visibility: 'board',
         },
@@ -243,6 +271,115 @@ describe('MeetingsManager', () => {
       ),
     );
     expect(await screen.findByText(/meeting updated/i)).toBeInTheDocument();
+  });
+
+  it('attaches library documents with a role and an order, and sends them on save', async () => {
+    mocked.fetchMeetings.mockResolvedValue([]);
+    mocked.saveMeeting.mockResolvedValue(undefined);
+    render(<MeetingsManager />);
+    await screen.findByText(/no meetings.*yet/i);
+    await userEvent.type(screen.getByLabelText(/^title$/i), 'November');
+    const dateInput = screen.getByLabelText(/^date$/i);
+    await userEvent.clear(dateInput);
+    await userEvent.type(dateInput, '2026-11-11');
+
+    const picker = screen.getByLabelText(/^document to attach$/i);
+    const role = screen.getByLabelText(/^attach as$/i);
+    await screen.findByRole('option', { name: 'November agenda' });
+    await userEvent.selectOptions(picker, 'doc-agenda');
+    await userEvent.selectOptions(role, 'agenda');
+    await userEvent.click(
+      screen.getByRole('button', { name: /^add attachment$/i }),
+    );
+    await userEvent.selectOptions(picker, 'doc-report');
+    await userEvent.selectOptions(role, 'treasurers_report');
+    await userEvent.click(
+      screen.getByRole('button', { name: /^add attachment$/i }),
+    );
+    await userEvent.selectOptions(picker, 'doc-minutes');
+    await userEvent.selectOptions(role, 'supporting');
+    await userEvent.click(
+      screen.getByRole('button', { name: /^add attachment$/i }),
+    );
+
+    // An attached document is not offered again.
+    expect(
+      within(picker).queryByRole('option', { name: 'November agenda' }),
+    ).toBeNull();
+
+    // Reorder, change a role, and remove one, each named for its document.
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Move up: Treasurer report, October',
+      }),
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText('Role: October minutes'),
+      'minutes',
+    );
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Remove attachment: November agenda',
+      }),
+    );
+    expect(
+      await within(picker).findByRole('option', { name: 'November agenda' }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /add meeting/i }));
+    await waitFor(() =>
+      expect(mocked.saveMeeting).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attachments: [
+            { documentId: 'doc-report', role: 'treasurers_report' },
+            { documentId: 'doc-minutes', role: 'minutes' },
+          ],
+        }),
+        undefined,
+      ),
+    );
+  });
+
+  it('offers Minutes for only one attachment at a time', async () => {
+    mocked.fetchMeetings.mockResolvedValue([meeting]);
+    mocked.fetchMeeting.mockResolvedValue(
+      meetingDetail({
+        attachments: [
+          {
+            documentId: 'doc-1',
+            title: 'September minutes',
+            role: 'minutes',
+            position: 0,
+          },
+          {
+            documentId: 'doc-agenda',
+            title: 'November agenda',
+            role: 'agenda',
+            position: 1,
+          },
+        ],
+      }),
+    );
+    render(<MeetingsManager />);
+    await screen.findByText('September meeting');
+    await userEvent.click(
+      screen.getByRole('button', { name: /edit meeting:/i }),
+    );
+    const other = await screen.findByLabelText('Role: November agenda');
+    expect(
+      within(other).getByRole('option', { name: 'Minutes' }),
+    ).toBeDisabled();
+    expect(
+      within(screen.getByLabelText(/^attach as$/i)).getByRole('option', {
+        name: 'Minutes',
+      }),
+    ).toBeDisabled();
+    expect(
+      within(screen.getByLabelText('Role: September minutes')).getByRole(
+        'option',
+        { name: 'Minutes' },
+      ),
+    ).toBeEnabled();
   });
 
   it('omits body when editing an existing meeting', async () => {

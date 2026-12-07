@@ -24,6 +24,7 @@ import {
   memberAttendance,
   memberVotes,
   documents,
+  meetingDocuments,
 } from '../../src/server/db/schema';
 import { parties, people, ownerships } from '../../src/server/db/roster-schema';
 import MeetingsPage from '../../src/pages/meetings.astro';
@@ -97,13 +98,48 @@ async function seedMeeting(opts: {
       visibility: opts.visibility,
       quorumRequired: opts.quorumRequired ?? null,
       summaryMd: opts.summaryMd ?? null,
-      documentId: opts.documentId ?? null,
       startTime: opts.startTime ?? null,
       location: opts.location ?? null,
       createdBy: 'u1',
       createdAt: now,
       updatedAt: now,
     });
+  // The minutes link is a Minutes attachment since #731.
+  if (opts.documentId)
+    await getDb(env).insert(meetingDocuments).values({
+      meetingId: opts.id,
+      documentId: opts.documentId,
+      role: 'minutes',
+      position: 0,
+    });
+}
+
+async function seedDocument(
+  id: string,
+  title: string,
+  visibility: 'public' | 'homeowner' | 'board',
+) {
+  await getDb(env)
+    .insert(documents)
+    .values({
+      id,
+      title,
+      category: 'Minutes',
+      visibility,
+      r2Key: `documents/${id}/file.pdf`,
+      filename: 'file.pdf',
+      sizeBytes: 1024,
+      contentType: 'application/pdf',
+      uploadedAt: now,
+      updatedAt: now,
+    });
+}
+
+/** The page's Documents section, whichever half of the page holds it. */
+function findDocumentsSection(html: string) {
+  return html.match(
+    /<section[^>]*\bid="documents"[^>]*>([\s\S]*?)<\/section>|<section[^>]*aria-labelledby="documents"[^>]*>([\s\S]*?)<\/section>/,
+  );
 }
 
 async function seedProperty(
@@ -410,6 +446,150 @@ describe('/meetings/[id]', () => {
       /<a[^>]*href="\/api\/files\/doc-min1"[^>]*>[\s\S]*Minutes[\s\S]*<\/a>/,
     );
     expect(html).not.toContain('No documents are attached to this meeting.');
+  });
+
+  // #731: the minutes link used to name the document whatever its tier, so a
+  // visitor on a public meeting could be sent to board-only minutes and a
+  // 404. An attachment the caller can't read is now left out.
+  it("leaves out minutes above the caller's tier, so no link leads to a 404", async () => {
+    await seedDocument('doc-closed', 'Closed-session minutes', 'board');
+    await seedMeeting({
+      id: 'rec4',
+      status: 'approved',
+      visibility: 'public',
+      title: 'Minuted Meeting',
+      documentId: 'doc-closed',
+    });
+    const container = await makeContainer();
+    const visitorHtml = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'rec4' },
+      request: new Request('http://localhost/meetings/rec4'),
+    });
+    expect(visitorHtml).not.toContain('/api/files/doc-closed');
+    expect(visitorHtml).not.toContain('Closed-session minutes');
+    expect(findDocumentsSection(visitorHtml)![1]).toContain(
+      'No documents are attached to this meeting.',
+    );
+
+    const boardHtml = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'rec4' },
+      locals: {
+        authContext: callerContext('b', 'board', []),
+      } as unknown as App.Locals,
+      request: new Request('http://localhost/meetings/rec4'),
+    });
+    expect(boardHtml).toContain('href="/api/files/doc-closed"');
+    expect(boardHtml).toContain('Closed-session minutes');
+  });
+
+  it("lists the attachments by role on a meeting not yet held, leaving out the ones above the caller's tier and the Minutes", async () => {
+    await seedDocument('doc-agenda', 'November agenda', 'public');
+    await seedDocument('doc-report', 'October treasurer report', 'homeowner');
+    await seedDocument('doc-form', 'Fence request form', 'public');
+    await seedDocument('doc-old-minutes', 'Draft minutes', 'public');
+    await seedMeeting({
+      id: 'upcoming1',
+      status: 'draft',
+      visibility: 'public',
+      title: 'Upcoming Meeting',
+    });
+    await getDb(env)
+      .insert(meetingDocuments)
+      .values([
+        {
+          meetingId: 'upcoming1',
+          documentId: 'doc-agenda',
+          role: 'agenda',
+          position: 0,
+        },
+        {
+          meetingId: 'upcoming1',
+          documentId: 'doc-report',
+          role: 'treasurers_report',
+          position: 1,
+        },
+        {
+          meetingId: 'upcoming1',
+          documentId: 'doc-old-minutes',
+          role: 'minutes',
+          position: 2,
+        },
+        {
+          meetingId: 'upcoming1',
+          documentId: 'doc-form',
+          role: 'supporting',
+          position: 3,
+        },
+      ]);
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'upcoming1' },
+      request: new Request('http://localhost/meetings/upcoming1'),
+    });
+    const section = findDocumentsSection(html)![2];
+    const links = [...section.matchAll(/href="\/api\/files\/([^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(links).toEqual(['doc-agenda', 'doc-form']);
+    expect(section).toMatch(/Agenda[\s\S]*November agenda/);
+    expect(section).toMatch(/Supporting document[\s\S]*Fence request form/);
+    expect(html).not.toContain('October treasurer report');
+    expect(html).not.toContain('Draft minutes');
+  });
+
+  it('says no documents have been posted on a meeting with none', async () => {
+    await seedMeeting({
+      id: 'upcoming2',
+      status: 'draft',
+      visibility: 'public',
+    });
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'upcoming2' },
+      request: new Request('http://localhost/meetings/upcoming2'),
+    });
+    expect(findDocumentsSection(html)![2]).toContain(
+      'No documents have been posted yet.',
+    );
+  });
+
+  it("lists every attachment in the board's order once approved, the Minutes among them", async () => {
+    await seedDocument('doc-agenda', 'November agenda', 'public');
+    await seedDocument('doc-minutes', 'November minutes', 'public');
+    await seedMeeting({
+      id: 'rec5',
+      status: 'approved',
+      visibility: 'public',
+      title: 'Approved Meeting',
+    });
+    await getDb(env)
+      .insert(meetingDocuments)
+      .values([
+        {
+          meetingId: 'rec5',
+          documentId: 'doc-agenda',
+          role: 'agenda',
+          position: 0,
+        },
+        {
+          meetingId: 'rec5',
+          documentId: 'doc-minutes',
+          role: 'minutes',
+          position: 1,
+        },
+      ]);
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'rec5' },
+      request: new Request('http://localhost/meetings/rec5'),
+    });
+    const section = findDocumentsSection(html)![1];
+    const links = [...section.matchAll(/href="\/api\/files\/([^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(links).toEqual(['doc-agenda', 'doc-minutes']);
+    // One Documents section on the page, the record's.
+    expect(html.match(/id="documents"/g)).toHaveLength(1);
   });
 
   it('renders a recorded tally instead of "Vote not recorded" once votes exist', async () => {

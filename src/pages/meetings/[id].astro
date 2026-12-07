@@ -3,6 +3,7 @@ import DetailLayout, {
   type DetailFact,
 } from '../../layouts/DetailLayout.astro';
 import MeetingRecord from '../../components/react/MeetingRecord';
+import MeetingDocumentList from '../../components/react/MeetingDocumentList';
 import StatusBadge, { type StatusTone } from '../../components/ui/StatusBadge';
 import { NEIGHBORHOOD } from '../../lib/site';
 import { env } from 'cloudflare:workers';
@@ -39,8 +40,10 @@ const id = Astro.params.id!;
 // caller's tier, or one that doesn't exist, comes back null and renders the
 // generic 404, never a 403, which would confirm that a board-only meeting
 // exists at this id.
-const role = Astro.locals.authContext?.contentTier ?? 'visitor';
-const notice = await fetchMeetingNoticeFor(env, role, id);
+// The whole caller, not only its tier: which attached documents it may open
+// also depends on its capabilities (a tenant's Tenant-Visible documents).
+const reader = Astro.locals.authContext ?? null;
+const notice = await fetchMeetingNoticeFor(env, reader, id);
 
 if (!notice) {
   return Astro.rewrite('/404');
@@ -52,8 +55,18 @@ if (!notice) {
 // minutes are approved; a null here (unapproved in between) shows no record.
 const record =
   notice.state === 'approved'
-    ? await fetchMeetingRecordFor(env, role, id)
+    ? await fetchMeetingRecordFor(env, reader, id)
     : null;
+
+// Meeting Attachments (#731). The notice's (Agenda, Treasurer's report,
+// Supporting document) show in every state; once the minutes are approved
+// they join the record's Minutes under its Documents tab, in the order the
+// board set. Each read left out the documents this caller can't open.
+const recordDocuments = record
+  ? [...record.attachments, ...notice.attachments].sort(
+      (a, b) => a.position - b.position,
+    )
+  : [];
 
 // Board quorum counts people; member quorum counts weighted votes
 // represented (each property's vote_weight, summed, against
@@ -176,8 +189,19 @@ const { previous, next } = notice;
       <p class="muted">No agenda has been posted yet.</p>
     )}
   </section>
+  {!record && (
+    <section aria-labelledby="documents">
+      <h2 id="documents" class="detail-page__section-title">
+        Documents
+      </h2>
+      <MeetingDocumentList
+        documents={notice.attachments}
+        empty="No documents have been posted yet."
+      />
+    </section>
+  )}
   {record ? (
-    <MeetingRecord meeting={record} />
+    <MeetingRecord meeting={record} documents={recordDocuments} />
   ) : (
     notice.state === 'held' && (
       <p class="muted">

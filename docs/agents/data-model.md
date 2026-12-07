@@ -85,16 +85,27 @@ with the default-off live-voting lifecycle foundation described in ADR 0020 — 
 [ADR 0020](../adr/0020-digital-ballot-box.md): `meetings` has `body` (`board`/`member`, the
 column that decides which voter model applies), `kind` (`regular`/`special`/`annual`), `date`,
 `start_time`, `location`, `title`, `summary_md`, `agenda` (nullable plain text, one item per line,
-migration `0050`, #730), `document_id` referencing `documents` on delete-set-null (the one minutes
-link until Meeting Attachments replace it, #731), `quorum_required`, `status` (`draft`/`approved`,
+migration `0050`, #730), `document_id` (the old single minutes link, unread and unwritten since
+Meeting Attachments replaced it in #731; it stays in the table only until a later migration drops it),
+`quorum_required`, `status` (`draft`/`approved`,
 default `draft`), `visibility` (default `board`), approval provenance
 `approved_at`/`approved_by`/`approved_by_motion_id` (the last references `motions` on
 delete-set-null), and `created_by`. Per
 [ADR 0031](../adr/0031-meeting-notice-before-approval.md), one `visibility` governs a whole
 meeting, and `status` no longer gates its page: the Meeting Notice (`title`, `body`, `kind`, `date`,
 `start_time`, `location`, `agenda`) shows at the meeting's tier in every state, while the Meeting
-Record (`summary_md`, `document_id`, `quorum_required`, attendance, motions and votes) still shows
-only once `status = 'approved'`, a board caller included. A new meeting still defaults to `board`,
+Record (`summary_md`, the Minutes attachment, `quorum_required`, attendance, motions and votes) still
+shows only once `status = 'approved'`, a board caller included. **Meeting Attachments** live in
+`meeting_documents` (migration `0051`, #731): one row per meeting and library document, with a
+`role` CHECKed to `agenda`/`minutes`/`treasurers_report`/`supporting` and a non-negative integer
+`position`. The primary key `(meeting_id, document_id)` attaches a document to a meeting at most
+once, the partial unique index `meeting_documents_one_minutes_unq` allows one `minutes` row per
+meeting, and `(meeting_id, position)` is unique; both keys cascade on delete, so deleting the meeting
+or the document removes the attachment and nothing else. Each attachment keeps its document's own
+tier: the notice read returns the non-Minutes attachments and the record read the Minutes one, each
+filtered with `documentVisibleTo` in the same query, so one the caller can't open is left out, never
+shown locked. The admin create and edit carry the whole set in order (`attachments`) and replace it
+in one batch with the meeting write. A new meeting still defaults to `board`,
 so raising an Upcoming meeting's tier publishes its notice at once. `board_attendance` is one
 present/absent row per meeting per `people(party_id)` row (repointed from `board_people` by #248,
 ADR 0022 phase 4's precondition — see the legacy-FK-columns paragraph under Phase 4 below),
