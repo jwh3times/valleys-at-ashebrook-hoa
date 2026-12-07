@@ -14,6 +14,18 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.14.3] - 2026-12-07
+
+### Changed
+
+- chore: bump `actions/setup-node` from `7.1.0` to `7.2.0` in the actions-minor-and-patch group (#798)
+
+## [2.14.2] - 2026-12-07
+
+### Changed
+
+- Take the latest shared skills and scripts from `jwh3times/skills` (#794)
+
 ## [2.14.1] - 2026-12-07
 
 ### Removed
@@ -6325,7 +6337,9 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.3...HEAD
+[2.14.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.2...v2.14.3
+[2.14.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.1...v2.14.2
 [2.14.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.14.0...v2.14.1
 [2.14.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.12.19...v2.13.0
