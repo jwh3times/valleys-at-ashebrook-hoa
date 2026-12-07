@@ -39,10 +39,9 @@ Association Day. An announcement's Draft, Scheduled or Published state is derive
 stored: no day is a Draft, a later day is Scheduled, today or earlier is Published. Only `title` is
 required: `body`, `visibility` and `category` are nullable with no defaults, so a draft may leave
 them blank and a blank tier never falls back to `public`, and the
-`announcements_complete_unless_draft` CHECK requires all three once `publish_on` is set. The table
-still holds a nullable `date` column that the schema omits and nothing reads, kept so `0048` does
-not break the Worker before #729; see [`migrations.md`](./migrations.md#deployment-ordering) and,
-for the actions that set the day, [`http-endpoints.md`](./http-endpoints.md)),
+`announcements_complete_unless_draft` CHECK requires all three once `publish_on` is set. Migration
+`0049`, #795, dropped the hand-typed `date` column the Publish Day replaced. For the actions that
+set the day, see [`http-endpoints.md`](./http-endpoints.md)),
 `documents` (metadata including nullable indexed `content_hash`, plus nullable `keep_verified_at`
 and `keep_verified_by`, set when a board member explicitly keeps a document during duplicate
 review, and nullable `uploaded_by` (migration `0039`, #290: the acting Account id, plain text with

@@ -1,0 +1,11 @@
+-- #795: drop `announcements.date`. #729 replaced the hand-typed date with the
+-- Publish Day (`publish_on`), and 0048 kept `date` nullable and unread only so
+-- that migration could be applied before the #729 Worker deployed, while the
+-- Worker before it still selected and ordered by `date`. That Worker is gone:
+-- #729 shipped as v2.14.0.
+-- No index, CHECK, trigger or view names `date` after 0048, so SQLite drops it
+-- in place, without a rebuild; every other column, CHECK and index stays as
+-- 0048 left it.
+-- SAFE IN EITHER ORDER with the deploy: no code names the column, and Drizzle
+-- names the columns it reads and writes.
+ALTER TABLE announcements DROP COLUMN date;
