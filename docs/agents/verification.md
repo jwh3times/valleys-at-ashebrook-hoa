@@ -140,8 +140,9 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   any other host are aborted. The fonts are served from the site (#717), so every machine measures
   the same layout; while the harness let pages fall back to a system font, a page fit 320 px on
   Windows and overflowed on the Linux runner. `--no-build` reuses `dist/`; extra arguments go to
-  Playwright. The script re-joins them through a shell, so a `-g` filter with a space in it splits
-  and finds no tests (#762): filter on one word. Each pass runs only the specs whose name ends
+  Playwright unchanged, with no shell between (`test/pages/run-playwright.ts`), so
+  `-g "header menus without JavaScript"` finds its test. Joined through a shell, as they once were,
+  a filter with a space in it split and matched nothing (#762). Each pass runs only the specs whose name ends
   `<pass>.spec.ts` (`default.spec.ts`, `flags.spec.ts`), per `playwright.config.ts`'s `testMatch`,
   so a probe spec under `test/pages/` named anything else, such as `zz-probe.spec.ts`, is silently
   skipped.
