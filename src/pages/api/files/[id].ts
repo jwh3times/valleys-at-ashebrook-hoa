@@ -5,6 +5,7 @@ import { resolveAuthContext } from '../../../server/authz/api-guards';
 import { documentVisibleTo } from '../../../server/content/visibility';
 import { getDb } from '../../../server/db/client';
 import { documents } from '../../../server/db/schema';
+import { opensInBrowser, servedContentType } from '../../../lib/document-types';
 
 export const prerender = false;
 
@@ -42,7 +43,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
   if (!object) return new Response('Not Found', { status: 404 });
 
   const headers = new Headers();
-  headers.set('content-type', doc.contentType);
+  headers.set('content-type', servedContentType(doc.contentType));
   headers.set('x-content-type-options', 'nosniff');
   // Strip control chars and quotes/backslashes so the filename can't break the
   // header or inject a second directive.
@@ -50,8 +51,10 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
   for (const ch of doc.filename) {
     if (ch.charCodeAt(0) >= 0x20 && ch !== '"' && ch !== '\\') safeName += ch;
   }
-  const disposition =
-    doc.contentType === 'application/pdf' ? 'inline' : 'attachment';
+  // Inline only for what the library offers to Open: PDF and plain text or
+  // Markdown (#733). Each stored type was chosen from the extension, never
+  // from the client, and nosniff keeps text from being read as anything else.
+  const disposition = opensInBrowser(doc.contentType) ? 'inline' : 'attachment';
   headers.set('content-disposition', `${disposition}; filename="${safeName}"`);
   headers.set(
     'cache-control',

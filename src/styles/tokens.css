@@ -59,6 +59,11 @@
   --color-danger-soft: light-dark(#fbe7e4, #3b1d1a);
   --color-danger-text: light-dark(#8c1d17, #f6b5ae);
   --color-on-danger: light-dark(#ffffff, #2a0c09);
+  /* A spreadsheet's file-type badge in the library (#733): the Documents
+     artboard's teal, its `mapBg` and `mapFg`. PDF takes the danger pair and
+     writing the info pair. */
+  --color-data-soft: light-dark(#e2eef3, #16303f);
+  --color-data-text: light-dark(#1f5f7a, #9ccde0);
   --color-focus: light-dark(#b07c2e, #f2b65a);
   /* Behind a modal dialog: the sheet's rgba(8, 16, 14, 0.5) by day, darker
      at dusk so the page still recedes. Never text, so no contrast pairing. */

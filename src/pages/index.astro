@@ -4,7 +4,7 @@ import AnnouncementPreview, {
   type PreviewAnnouncement,
   type PreviewKey,
 } from '../components/react/AnnouncementPreview';
-import { documentCategoryAnchor } from '../lib/anchors';
+import { LIBRARY_DEFAULT, libraryHref } from '../lib/library';
 import { categoriesIn, chosenCategory, inCategory } from '../lib/announcements';
 import {
   NEIGHBORHOOD,
@@ -116,13 +116,13 @@ const actions = [
       },
 ];
 
-// The library's categories a resident looks for most, each card opening its
-// heading on /documents until #733 gives each its own view. Budgets are not
-// among them (#727). Typed against the library's categories, so a renamed
-// category fails the build instead of leaving a dead anchor.
+// The library's categories a resident looks for most, each card opening that
+// category's view of the library (#733). Budgets are not among them (#727).
+// Typed against the library's categories, so a renamed category fails the
+// build instead of leaving a dead link.
 type Category = (typeof DOCUMENT_CATEGORIES)[number];
 const categoryHref = (category: Category) =>
-  `/documents#${documentCategoryAnchor(category)}`;
+  libraryHref({ ...LIBRARY_DEFAULT, category });
 const resources: Array<{ category: Category; desc: string; icon: string }> = [
   {
     category: 'Policies',

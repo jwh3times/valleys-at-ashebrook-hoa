@@ -319,7 +319,7 @@ A keyword search across the site's records (documents, announcements, meetings, 
 _Avoid_: Search (unqualified), AI search, full-text search
 
 **Library Filter**:
-Narrowing the public document library's list by words or category. It never narrows by tier, because the list already holds only what the reader may open. It covers documents only and leaves the rest of the site alone. Planned for the redesign; the board's own document list in the admin panel has a separate filter that is not this.
+Narrowing the public document library's list by words or category. Its words match a document's title, category and Document Description, and the list keeps its chosen sort. It never narrows by tier, because the list already holds only what the reader may open. It covers documents only and leaves the rest of the site alone. The board's own document list in the admin panel has a separate filter that is not this.
 _Avoid_: Search, document search
 
 **Assistant**:

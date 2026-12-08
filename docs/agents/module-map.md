@@ -88,6 +88,24 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `ReportSource` shapes used by both the admin UI and the `/api/admin/reports` endpoint.
 - `src/lib/document-types.ts` is the single document upload allowlist (extension to content type),
   shared by the store, the search-twin builder (`ai/twin.ts`), and the upload form's file picker.
+  It also holds the one file-type mapping every surface that lists a document uses (#733):
+  `documentFileType` turns a stored content type into its badge (PDF, DOC, XLS, CSV, TXT, MD), its
+  label (PDF, Word document, Spreadsheet, Text) and whether it opens in the browser, and
+  `opensInBrowser` is the same answer for `/api/files`, which serves exactly those types inline,
+  with `servedContentType` (text as UTF-8, and text shown in place as `text/plain`). The meeting
+  record's attachments use the same mapping.
+- `src/lib/library.ts` (#733) is the document library's Library Filter, pure and client-safe, so
+  `/documents` and its `DocumentLibrary` island compute the same view from the same state:
+  `libraryStateFrom` reads a URL (a category or document the reader can't see reads as none),
+  `libraryHref` writes one, `libraryView` gives the rows (the Newest order, or A–Z), the
+  per-category counts and the category column's groups (`DOCUMENT_CATEGORY_GROUPS`, beside
+  `DOCUMENT_CATEGORIES` in `types.ts`), and `documentDateLabel` and `audienceLabel` say a
+  document's date and who may read it.
+- `src/components/ListFilters.tsx` (#723, #733) is the List template's filters: the column or
+  sheet (`ListFilterSheet`) and the line above the list (`ListToolbar`), with each option's count,
+  the sheet's Clear and "Show N" button, and the active filter's chip. `ListLayout` renders them on
+  the server from its `filters` prop; the library's island renders them itself, taking their
+  links' clicks in place.
 - `src/lib/document-dates.ts` (#732) is the one parser for the Document Date and Document
   Description: `parseDocumentDate`/`isDocumentDate` (a year, month or day, never padded, a day the
   calendar has), `parseDocumentDescription` (at most 300 characters, counted as SQLite counts
@@ -170,9 +188,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   the free-text number turned into one dash so the `id` stays valid). The List pages build them
   here, and so should anything that links to an entry, such as Site Search (#734). `/resolutions`
   shows only resolutions in force, so a link to a superseded or repealed one goes to
-  `/resolutions?status=all#r-<number>`. `documentCategoryAnchor` (`c-<slug>`, #727) is the `id` of
-  each category heading on `/documents`, which `DocumentsList` sets and home's resource cards link
-  to.
+  `/resolutions?status=all#r-<number>`. A library category is a view of its own,
+  `/documents?category=<category>` (`libraryHref`, #733), which home's resource cards link to, and
+  a document's entry is `/documents?doc=<id>#row-<id>`.
 - `src/lib/lot-records.ts` (#291, ADR 0024; dues vocabulary added by ADR 0025, #295 slice 4) is a
   pure module holding Lot Record display vocabulary — `LOT_VIOLATION_CATEGORY_LABELS`,
   `LOT_VIOLATION_STATUS_LABELS`, `LOT_RECORD_REASON_LABELS`, `LOT_RECORD_EVENT_LABELS`, and now

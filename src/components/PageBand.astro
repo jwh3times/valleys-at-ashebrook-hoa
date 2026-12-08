@@ -4,7 +4,9 @@
 // (#724) all draw it; the List band adds canopy circles at its far end, and
 // the Detail band a status line above the title. Elections and Vote (#726)
 // draw it too: Elections with a card beside the text (the `aside` slot), and
-// Vote with an eyebrow in place of the breadcrumb. Each template's own
+// Vote with an eyebrow in place of the breadcrumb. The document library
+// (#733) puts its search form under the lead (the `search` slot). Each
+// template's own
 // spacing hangs off its modifier class in `src/styles/templates.css`.
 export interface Crumb {
   label: string;
@@ -91,6 +93,7 @@ const aside = Astro.slots.has('aside')
       {status && <div class="page-band__status" set:html={status} />}
       <h1 class="page-band__title">{title}</h1>
       {lead && <p class="page-band__lead">{lead}</p>}
+      <slot name="search" />
     </div>
     {aside && <div class="page-band__aside" set:html={aside} />}
   </div>

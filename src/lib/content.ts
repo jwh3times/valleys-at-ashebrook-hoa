@@ -2,7 +2,6 @@
 import {
   type DocumentItem,
   type SiteSettings,
-  DOCUMENT_CATEGORIES,
   normalizeSiteSettings,
 } from './types';
 
@@ -16,22 +15,4 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
   const res = await fetch('/api/content/site');
   if (!res.ok) throw new Error(`site ${res.status}`);
   return normalizeSiteSettings(await res.json());
-}
-
-/** Group documents by their category for display, ordered by DOCUMENT_CATEGORIES. */
-export function groupDocumentsByCategory(
-  docs: DocumentItem[],
-): Record<string, DocumentItem[]> {
-  const groups = docs.reduce<Record<string, DocumentItem[]>>((acc, d) => {
-    const key = d.category || 'Other';
-    (acc[key] ??= []).push(d);
-    return acc;
-  }, {});
-  const order = (c: string) => {
-    const i = (DOCUMENT_CATEGORIES as readonly string[]).indexOf(c);
-    return i === -1 ? DOCUMENT_CATEGORIES.length : i;
-  };
-  return Object.fromEntries(
-    Object.entries(groups).sort(([a], [b]) => order(a) - order(b)),
-  );
 }

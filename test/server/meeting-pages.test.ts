@@ -118,6 +118,7 @@ async function seedDocument(
   id: string,
   title: string,
   visibility: 'public' | 'homeowner' | 'board',
+  contentType = 'application/pdf',
 ) {
   await getDb(env)
     .insert(documents)
@@ -129,7 +130,7 @@ async function seedDocument(
       r2Key: `documents/${id}/file.pdf`,
       filename: 'file.pdf',
       sizeBytes: 1024,
-      contentType: 'application/pdf',
+      contentType,
       uploadedAt: now,
       updatedAt: now,
     });
@@ -480,6 +481,58 @@ describe('/meetings/[id]', () => {
     });
     expect(boardHtml).toContain('href="/api/files/doc-closed"');
     expect(boardHtml).toContain('Closed-session minutes');
+  });
+
+  // The one file-type mapping (#733): each attachment says what it is, and
+  // only a file the browser can show offers Open; the rest download.
+  it('says what type each attachment is, offering Open only for PDF and text', async () => {
+    await seedDocument('doc-pdf', 'March agenda', 'public');
+    await seedDocument(
+      'doc-word',
+      'Landscaping bid',
+      'public',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+    await seedMeeting({
+      id: 'typed1',
+      status: 'draft',
+      visibility: 'public',
+      title: 'Typed Meeting',
+    });
+    await getDb(env)
+      .insert(meetingDocuments)
+      .values([
+        {
+          meetingId: 'typed1',
+          documentId: 'doc-pdf',
+          role: 'agenda',
+          position: 0,
+        },
+        {
+          meetingId: 'typed1',
+          documentId: 'doc-word',
+          role: 'supporting',
+          position: 1,
+        },
+      ]);
+    const container = await makeContainer();
+    const html = await container.renderToString(MeetingDetailPage, {
+      params: { id: 'typed1' },
+      request: new Request('http://localhost/meetings/typed1'),
+    });
+    const section = findDocumentsSection(html)![2];
+    // Each row is one link; find it by its href with includes.
+    const row = (id: string) =>
+      [...section.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)]
+        .map(([link]) => link)
+        .find((link) => link.includes(`href="/api/files/${id}"`)) ?? '';
+    expect(row('doc-pdf')).toContain('PDF');
+    expect(row('doc-pdf')).toMatch(/>Open<\/span>/);
+    expect(row('doc-pdf')).toContain('target="_blank"');
+    expect(row('doc-word')).toContain('Word document');
+    expect(row('doc-word')).toMatch(/>Download<\/span>/);
+    expect(row('doc-word')).toContain('download=""');
+    expect(row('doc-word')).not.toContain('target="_blank"');
   });
 
   it("lists the attachments by role on a meeting not yet held, leaving out the ones above the caller's tier and the Minutes", async () => {

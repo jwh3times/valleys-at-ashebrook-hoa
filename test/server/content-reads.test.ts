@@ -58,23 +58,28 @@ describe('documents read endpoint', () => {
     expect(items.map((i) => i.id)).toEqual(['d-pub']);
   });
 
-  it('does not leak internal storage metadata (r2Key/contentType/sizeBytes/filename)', async () => {
+  it('does not leak internal storage metadata (r2Key/sizeBytes/filename)', async () => {
     const res = await documentsGet({
       request: new Request('http://localhost/api/content/documents'),
     } as never);
     expect(res.status).toBe(200);
     const [item] = (await res.json()) as Record<string, unknown>[];
-    // Exactly the DocumentItem contract — nothing more.
+    // Exactly the DocumentItem contract — nothing more. The content type is
+    // in it: the library labels each file's type from it (#733).
     expect(Object.keys(item).sort()).toEqual([
       'category',
+      'contentType',
+      'description',
+      'documentDate',
       'id',
+      'tenantVisible',
       'title',
       'updatedAt',
+      'uploadedAt',
       'visibility',
     ]);
     expect(item).not.toHaveProperty('r2Key');
     expect(item).not.toHaveProperty('filename');
     expect(item).not.toHaveProperty('sizeBytes');
-    expect(item).not.toHaveProperty('contentType');
   });
 });

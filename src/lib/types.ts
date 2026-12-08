@@ -93,20 +93,27 @@ export interface DocumentItem {
   category: string; // e.g. "Governing Documents", "Meetings", "Forms"
   /** ISO date the document was added/updated. */
   updatedAt: string;
+  /** ISO instant it was uploaded: the library's "Added <day>" (#733). */
+  uploadedAt: string;
+  /** The stored content type, which names its file type (#733). */
+  contentType: string;
   visibility: Visibility;
-}
-
-/** Board-only view of a document: DocumentItem plus its searchability status.
- * `ragStatus` is never included in the public `/api/content/documents` read. */
-export interface AdminDocumentItem extends DocumentItem {
-  ragStatus: 'ok' | 'unsupported' | null;
   /** Marked for tenants to see (#294); only ever true on a homeowner document. */
   tenantVisible: boolean;
-  filename: string;
   /** Document Description (#732): board-written plain text; null when blank. */
   description: string | null;
   /** Document Date (#732): `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; null when undated. */
   documentDate: string | null;
+}
+
+/** Board-only view of a document: DocumentItem plus its searchability status.
+ * `ragStatus` is never included in the public `/api/content/documents` read. */
+export interface AdminDocumentItem extends Omit<
+  DocumentItem,
+  'uploadedAt' | 'contentType'
+> {
+  ragStatus: 'ok' | 'unsupported' | null;
+  filename: string;
   /** The Account that uploaded or imported it; null when not recorded. */
   uploadedBy: string | null;
   /** That Account's name; null when the Account no longer exists. */
@@ -718,6 +725,45 @@ export const DOCUMENT_CATEGORIES = [
   'Rosters & Contacts',
 ] as const;
 
+export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
+
+/**
+ * The library's category column in three groups, as the Documents artboard
+ * draws them (#733). Every category is in exactly one group
+ * (`test/unit/document-library.test.ts`).
+ */
+export const DOCUMENT_CATEGORY_GROUPS: ReadonlyArray<{
+  title: string;
+  categories: readonly DocumentCategory[];
+}> = [
+  {
+    title: 'Rules & governance',
+    categories: ['Governing Documents', 'Policies', 'Forms', 'FAQs & How-To'],
+  },
+  {
+    title: 'Money',
+    categories: [
+      'Budgets',
+      'Financial Reports',
+      'Bank & Payments',
+      'Taxes',
+      'Insurance',
+      'Contracts',
+      'Legal & Collections',
+    ],
+  },
+  {
+    title: 'Records',
+    categories: [
+      'Meetings',
+      'Member Correspondence',
+      'Maps & Deeds',
+      'Maintenance & Work Orders',
+      'Rosters & Contacts',
+    ],
+  },
+];
+
 /** A Lot as the admin pickers see it (`GET /api/admin/roster-lots`). */
 export interface LotSummary {
   id: string;
@@ -1083,6 +1129,12 @@ export const MEETING_ATTACHMENT_ROLE_LABELS: Record<
 export interface MeetingAttachment {
   documentId: string;
   title: string;
+  /**
+   * The document's stored content type, which names its file type (#733).
+   * The reads always carry it; the meeting editor's newly attached rows,
+   * which it never renders as links, leave it out.
+   */
+  contentType?: string;
   role: MeetingAttachmentRole;
   /**
    * Its place in the order the board set, across every role. The notice and

@@ -1,33 +1,113 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import DocumentsList from '../components/react/DocumentsList.tsx';
+import ListLayout from '../layouts/ListLayout.astro';
+import DocumentLibrary, {
+  type LibraryNotice,
+} from '../components/react/DocumentLibrary.tsx';
 import { NEIGHBORHOOD } from '../lib/site';
+import { associationDateIso } from '../lib/format';
+import {
+  LIBRARY_PATH,
+  LIBRARY_SEARCH_ID,
+  libraryStateFrom,
+  type LibraryDocument,
+} from '../lib/library';
 import { env } from 'cloudflare:workers';
 import { fetchDocumentsFor } from '../server/content/reads';
+import { tierAllows } from '../server/content/visibility';
 
-// Read tier-filtered documents server-side (SEO / first paint / no-JS). The
-// D1 `updatedAt` comes back as a Date; the JSON API path serialized it to an
-// ISO string, so match that here to satisfy the DocumentItem contract.
-const docs = (
-  await fetchDocumentsFor(env, Astro.locals.authContext ?? null)
-).map((d) => ({
-  ...d,
-  updatedAt: d.updatedAt.toISOString(),
-}));
+// The document library (#733). `fetchDocumentsFor` returns only what the
+// caller may read, so nothing above their tier reaches the page, the island's
+// props included: there are no locked rows. The URL names the view
+// (`libraryStateFrom`); a category or document the caller can't see reads as
+// an unknown one, so the page never confirms it exists.
+const ctx = Astro.locals.authContext ?? null;
+const docs: LibraryDocument[] = (await fetchDocumentsFor(env, ctx)).map(
+  (d) => ({
+    id: d.id,
+    title: d.title,
+    category: d.category,
+    visibility: d.visibility,
+    tenantVisible: Boolean(d.tenantVisible),
+    description: d.description,
+    documentDate: d.documentDate,
+    // "Added <day>" is the association's day, so it never depends on where
+    // the page is read.
+    addedOn: associationDateIso(d.uploadedAt),
+    contentType: d.contentType,
+  }),
+);
+const state = libraryStateFrom(Astro.url.searchParams, docs);
+
+// One line says what signing in or verifying would show: a content question
+// (can this caller read homeowner documents?), so it asks the tier. A tenant,
+// whose content tier stays visitor, is told nothing: verifying is not theirs
+// to do.
+const notice: LibraryNotice | null = !ctx
+  ? 'sign-in'
+  : !tierAllows(ctx.contentTier, 'homeowner') &&
+      !ctx.capabilities?.has('tenant')
+    ? 'verify'
+    : null;
 ---
 
-<BaseLayout
-  title="Documents"
-  description={`Governing documents, meeting minutes, financials, and forms for ${NEIGHBORHOOD}.`}
+<ListLayout
+  title="Document library"
+  crumb="Documents"
+  description={`Governing documents, policies, forms and meeting records for ${NEIGHBORHOOD}.`}
+  lead="Governing documents, policies, forms and meeting records in one place."
+  canonical={LIBRARY_PATH}
 >
-  <div class="page-section">
-    <p class="eyebrow">Reference</p>
-    <h1 class="page-title">Governing Documents</h1>
-    <p class="page-lead">
-      Documents for the Valleys at Ashebrook community. Click any file to
-      download the PDF.
-    </p>
-
-    <DocumentsList docs={docs} />
-  </div>
-</BaseLayout>
+  <form
+    slot="search"
+    role="search"
+    action={LIBRARY_PATH}
+    method="get"
+    class="library-search"
+  >
+    <label for={LIBRARY_SEARCH_ID} class="sr-only">
+      Search documents
+    </label>
+    <svg
+      class="library-search__icon"
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+    >
+      <circle
+        cx="9"
+        cy="9"
+        r="6"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+      ></circle>
+      <path
+        d="m14 14 4 4"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      ></path>
+    </svg>
+    <input
+      id={LIBRARY_SEARCH_ID}
+      class="library-search__input"
+      type="search"
+      name="q"
+      value={state.q}
+      autocomplete="off"
+      placeholder="Try “fence”, “covenants” or “minutes”"
+    />
+    {state.category && (
+      <input type="hidden" name="category" value={state.category} />
+    )}
+    {state.sort === 'az' && <input type="hidden" name="sort" value="az" />}
+  </form>
+  <DocumentLibrary
+    slot="body"
+    client:load
+    docs={docs}
+    initial={state}
+    notice={notice}
+  />
+</ListLayout>

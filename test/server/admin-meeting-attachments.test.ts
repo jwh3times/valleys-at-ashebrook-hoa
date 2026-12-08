@@ -69,13 +69,16 @@ async function attachmentsOf(id: string) {
   const res = await GET(req(`${url}?id=${id}`, 'GET'));
   expect(res.status).toBe(200);
   const { attachments } = (await res.json()) as {
-    attachments: { position: number }[];
+    attachments: { position: number; contentType?: string }[];
   };
   // Positions follow the list's order, from 0, with no gaps.
   expect(attachments.map((a) => a.position)).toEqual(
     attachments.map((_, i) => i),
   );
-  return attachments.map(({ position: _position, ...rest }) => rest);
+  // The file type is the reads' to pin (meeting-attachment-reads.test.ts).
+  return attachments.map(
+    ({ position: _position, contentType: _contentType, ...rest }) => rest,
+  );
 }
 
 beforeEach(async () => {
