@@ -7,6 +7,7 @@ import { buildInsertSql, type DocumentEntry } from './import-documents.ts';
 import {
   toDocumentEntry,
   ragKeyFor,
+  requireWipeOverRows,
   type ManifestEntry,
 } from './corpus-import-meta.ts';
 import { resolvePrivatePath } from './private-root.ts';
@@ -95,9 +96,17 @@ async function main() {
   );
   if (!commit) {
     console.log(
-      `\nReview the per-document tiers in ${MANIFEST} (especially homeowner/board), then re-run with \`-- --commit\` (add \`--wipe\` to clear the current library first).`,
+      `\nReview the per-document tiers in ${MANIFEST} (especially homeowner/board), then re-run with \`-- --commit\`. Over a library that already has documents, \`--commit\` refuses without \`--wipe\`, and \`--wipe\` discards everything the board has written (SETUP.md section 7).`,
     );
     return;
+  }
+
+  // A plain --commit over a loaded library would overwrite every board edit
+  // under the same ids, so it is a first load or a deliberate --wipe (#732).
+  const wipeRefusal = requireWipeOverRows(runWranglerJson, wipe);
+  if (wipeRefusal) {
+    console.error(wipeRefusal);
+    process.exit(1);
   }
 
   // R2 is written first and the rows only at the end, and --wipe empties the

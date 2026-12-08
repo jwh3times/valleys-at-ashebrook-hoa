@@ -50,7 +50,14 @@ recorded; returned only by board-only `GET /api/admin/documents`, never by publi
 and `tenant_visible` (migration `0042`, #294 slice 1, ADR 0028: boolean, `NOT NULL DEFAULT 0`; the
 board's "Tenant-Visible" mark. A CHECK allows `1` only while `visibility = 'homeowner'`, and the
 PATCH route clears it when a document leaves that tier. It widens who may read the document only for
-a caller holding the `tenant` capability, which nothing grants yet);
+a caller holding the `tenant` capability, which nothing grants yet),
+and the two board-written fields of migration `0052` (#732, spec #715): nullable `description`
+(the Document Description, plain text, a CHECK of 1 to 300 characters by SQLite's `length()`) and
+nullable `document_date` (the Document Date, `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, never padded: a
+CHECK on the shape with the month in `01`-`12` and the day in `01`-`31`, and the routes also
+refuse a day the calendar lacks through `src/lib/document-dates.ts`). Blank is `NULL` in both,
+never an empty string; neither is ever copied from Drive's modified time, and `corpus:import`'s
+manifest carries neither;
 the document library uses 16 `DOCUMENT_CATEGORIES`, see `src/lib/types.ts`), `settings`
 (key/value singletons `dues`, `site`, and `payments_event_cursor` — the daily payment
 reconciliation job's `{provider, cursor}` JSON (#543), its own row so the whole-blob site `PUT`,
@@ -471,7 +478,11 @@ Markdown twin at `rag/<uuid>.md` that AI Search indexes (see **Cloudflare bindin
 board-only document assistant above). `docIdFromFolder` (`src/server/ai/sources.ts`) resolves a
 document's uuid from either key shape so citations always point back to the real, tier-checked
 download. The document library (444 human documents, 429 Markdown twins) is (re)built by the
-operator-run `scripts/import-corpus.ts` as a clean replace; see SETUP.md §7.
+operator-run `scripts/import-corpus.ts` as a clean replace; see SETUP.md §7. Its `--commit`
+refuses without `--wipe` while `documents` has rows (#732), because its `INSERT OR REPLACE` would
+silently overwrite every board edit, and a wipe discards them all. Document Dates for the imported
+corpus come instead from the one-off reviewed backfill, `scripts/backfill-document-dates.ts`,
+which writes a date only where `document_date` is still `NULL` (SETUP.md §7).
 
 ## Google Drive connection
 

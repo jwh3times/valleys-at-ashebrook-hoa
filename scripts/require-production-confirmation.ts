@@ -1121,6 +1121,7 @@ function productionConfirmationReasonForWords(
     'corpus:import',
     'docs:import',
     'docs:dedupe',
+    'docs:backfill-dates',
     'ocr:scanned',
   ]);
   if (
@@ -1135,7 +1136,7 @@ function productionConfirmationReasonForWords(
   }
 
   const directScript =
-    /\bscripts[\\/](?:put-secret|import-corpus|import-documents|dedupe-documents|ocr-scanned|migrate-roster)\.ts\b/;
+    /\bscripts[\\/](?:put-secret|import-corpus|import-documents|dedupe-documents|backfill-document-dates|ocr-scanned|migrate-roster)\.ts\b/;
   if (
     directScript.test(normalized) &&
     (/put-secret\.ts\b/.test(normalized) ||

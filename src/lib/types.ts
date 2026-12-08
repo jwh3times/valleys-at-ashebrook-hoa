@@ -103,6 +103,10 @@ export interface AdminDocumentItem extends DocumentItem {
   /** Marked for tenants to see (#294); only ever true on a homeowner document. */
   tenantVisible: boolean;
   filename: string;
+  /** Document Description (#732): board-written plain text; null when blank. */
+  description: string | null;
+  /** Document Date (#732): `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; null when undated. */
+  documentDate: string | null;
   /** The Account that uploaded or imported it; null when not recorded. */
   uploadedBy: string | null;
   /** That Account's name; null when the Account no longer exists. */

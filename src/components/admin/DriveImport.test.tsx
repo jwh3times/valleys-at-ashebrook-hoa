@@ -210,6 +210,8 @@ describe('Import from Google Drive', () => {
         title: 'Bylaws draft',
         category: 'Governing Documents',
         visibility: 'board',
+        description: '',
+        documentDate: '',
         confirmDuplicate: false,
       },
       {
@@ -218,6 +220,8 @@ describe('Import from Google Drive', () => {
         title: 'Budget 2027 (approved)',
         category: 'Governing Documents',
         visibility: 'homeowner',
+        description: '',
+        documentDate: '',
         confirmDuplicate: false,
       },
     ]);
@@ -267,5 +271,69 @@ describe('Import from Google Drive', () => {
     const row = (await screen.findByText(/changed in Drive/)).closest('tr')!;
     expect(within(row).getByText('Bylaws draft')).toBeInTheDocument();
     expect(await screen.findByText('Imported')).toBeInTheDocument();
+  });
+
+  // #732: each file may carry a Document Date and a description, both blank
+  // by default; the date is never filled from Drive's modified time.
+  it('starts each file with no Document Date and no description', async () => {
+    await openPreview();
+    expect(
+      screen.getByRole('textbox', { name: 'Document Date: Bylaws draft' }),
+    ).toHaveValue('');
+    expect(
+      screen.getByRole('textbox', { name: 'Description: Bylaws draft' }),
+    ).toHaveValue('');
+  });
+
+  it('imports each file with its own Document Date and description', async () => {
+    await openPreview();
+    importDriveFile.mockResolvedValue({ kind: 'imported', id: 'new' });
+    fireEvent.change(batchCategory(), {
+      target: { value: 'Budgets' },
+    });
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'Document Date: Budget 2027' }),
+      { target: { value: '2026-11' } },
+    );
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'Description: Budget 2027' }),
+      { target: { value: 'As approved in November.' } },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    await waitFor(() => expect(importDriveFile).toHaveBeenCalledTimes(2));
+    expect(importDriveFile.mock.calls[0][0]).toMatchObject({
+      fileId: 'f-doc',
+      description: '',
+      documentDate: '',
+    });
+    expect(importDriveFile.mock.calls[1][0]).toMatchObject({
+      fileId: 'f-sheet',
+      description: 'As approved in November.',
+      documentDate: '2026-11',
+    });
+  });
+
+  it('holds the import while a Document Date is malformed, and says why', async () => {
+    await openPreview();
+    fireEvent.change(batchCategory(), {
+      target: { value: 'Budgets' },
+    });
+    const date = screen.getByRole('textbox', {
+      name: 'Document Date: Budget 2027',
+    });
+    fireEvent.change(date, { target: { value: '2026-00' } });
+    expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
+    expect(
+      screen.getByText(/Budget 2027: Enter the Document Date as a year/),
+    ).toBeInTheDocument();
+    fireEvent.change(date, { target: { value: '2026' } });
+    expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled();
+  });
+
+  it('caps each description at 300 characters', async () => {
+    await openPreview();
+    expect(
+      screen.getByRole('textbox', { name: 'Description: Bylaws draft' }),
+    ).toHaveAttribute('maxLength', '300');
   });
 });

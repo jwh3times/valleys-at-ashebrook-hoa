@@ -424,6 +424,74 @@ describe('POST /api/admin/drive/import', () => {
     ]);
   });
 
+  async function datedRows() {
+    const { results } = await env.DATABASE.prepare(
+      'SELECT description, document_date FROM documents',
+    ).all<Record<string, unknown>>();
+    return results;
+  }
+
+  function oneDoc() {
+    return stubGoogleDrive({
+      files: [
+        { id: 'f-doc', name: 'Bylaws draft', mimeType: DOC, content: 'Text' },
+      ],
+    });
+  }
+
+  it.each(['2006', '2006-05', '2006-05-17'])(
+    'stores a Document Date of %s and a description with the import (#732)',
+    async (documentDate) => {
+      configureDrive();
+      await seedDriveConnection();
+      oneDoc();
+      const res = await post(
+        importFile,
+        'import',
+        importBody({ documentDate, description: '  The 2006 draft.  ' }),
+      );
+      expect(res.status).toBe(201);
+      expect(await datedRows()).toEqual([
+        { description: 'The 2006 draft.', document_date: documentDate },
+      ]);
+    },
+  );
+
+  it("leaves a blank Document Date empty, never Drive's modified time (#732)", async () => {
+    configureDrive();
+    await seedDriveConnection();
+    oneDoc();
+    const res = await post(
+      importFile,
+      'import',
+      importBody({ documentDate: '', description: '' }),
+    );
+    expect(res.status).toBe(201);
+    expect(await datedRows()).toEqual([
+      { description: null, document_date: null },
+    ]);
+  });
+
+  it.each([
+    ['a padded month', { documentDate: '2006-00' }, /Document Date/],
+    ['a padded day', { documentDate: '2006-05-00' }, /Document Date/],
+    ['another shape', { documentDate: '05/17/2006' }, /Document Date/],
+    ['a date that is not text', { documentDate: 2006 }, /Document Date/],
+    ['an over-long description', { description: 'd'.repeat(301) }, /300/],
+  ])(
+    'refuses %s with 400 before asking Google (#732)',
+    async (_label, overrides, message) => {
+      configureDrive();
+      await seedDriveConnection();
+      const calls = oneDoc();
+      const res = await post(importFile, 'import', importBody(overrides));
+      expect(res.status).toBe(400);
+      expect(await res.text()).toMatch(message);
+      expect(calls).toEqual([]);
+      expect(await datedRows()).toEqual([]);
+    },
+  );
+
   it('refuses a file edited since it was previewed', async () => {
     configureDrive();
     await seedDriveConnection();

@@ -107,6 +107,9 @@ export async function fetchAdminDocuments(env: Env) {
       ragStatus: documents.ragStatus,
       tenantVisible: documents.tenantVisible,
       filename: documents.filename,
+      // The board-written fields (#732); the list sorts by the date.
+      description: documents.description,
+      documentDate: documents.documentDate,
       // Who uploaded or imported it (#290): board-only, like rag_status. The
       // name is null when the Account no longer exists or was never recorded.
       uploadedBy: documents.uploadedBy,

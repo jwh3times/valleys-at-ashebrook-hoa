@@ -365,6 +365,13 @@
       "when": 1796947200000,
       "tag": "0051_meeting_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "6",
+      "when": 1797033600000,
+      "tag": "0052_document_dates_and_descriptions",
+      "breakpoints": true
     }
   ]
 }

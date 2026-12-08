@@ -119,6 +119,10 @@ export interface ImportRequest {
   title: string;
   category: string;
   visibility: string;
+  /** Document Description (#732); blank stores none. */
+  description: string;
+  /** Document Date (#732); blank stores none, never Drive's modified time. */
+  documentDate: string;
   confirmDuplicate: boolean;
 }
 

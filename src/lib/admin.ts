@@ -512,12 +512,16 @@ export async function uploadDocument(
   category: string,
   visibility: string = 'board',
   confirmDuplicate: boolean = false,
+  /** Document Description and Document Date (#732); blank stores none. */
+  details: { description?: string; documentDate?: string } = {},
 ): Promise<void> {
   const form = new FormData();
   form.set('file', file);
   form.set('title', title);
   form.set('category', category);
   form.set('visibility', visibility);
+  if (details.description) form.set('description', details.description);
+  if (details.documentDate) form.set('documentDate', details.documentDate);
   if (confirmDuplicate) form.set('confirmDuplicate', 'true');
   const res = await fetch('/api/admin/documents', {
     method: 'POST',
@@ -615,6 +619,10 @@ export async function editDocument(
     category?: string;
     visibility?: string;
     tenantVisible?: boolean;
+    /** Blank clears it (#732). */
+    description?: string;
+    /** Blank clears it (#732). */
+    documentDate?: string;
   },
 ): Promise<void> {
   await adminRequest(
