@@ -49,6 +49,7 @@ import {
   persistDir,
 } from '../test/pages/harness.ts';
 import { ROUTES } from '../test/pages/routes.ts';
+import { runPlaywright } from '../test/pages/run-playwright.ts';
 import { seedSql } from '../test/pages/seed.ts';
 import { SEED } from '../test/pages/seed-ids.ts';
 
@@ -169,10 +170,7 @@ if (process.env.PAGES_SCREENSHOTS === 'all' || base === null) {
 writeFileSync(SCREENSHOT_LIST, JSON.stringify(shots));
 console.log(`\nScreenshotting ${shots.length} of ${ROUTES.length} routes.`);
 
-const playwright = spawnSync(
-  ['npx playwright test', ...playwrightArgs].join(' '),
-  { shell: true, stdio: 'inherit' },
-);
+const playwright = runPlaywright(playwrightArgs);
 let failed = playwright.status !== 0;
 
 const known = parseKnownList(readFileSync(KNOWN_LIST, 'utf8'));
