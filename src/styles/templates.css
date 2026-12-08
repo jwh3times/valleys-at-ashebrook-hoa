@@ -1956,6 +1956,151 @@
 }
 
 /* =========================================================================
+   Site Search's field (#735), on the home hero and `/search`: the library's
+   box, an optional Search button, the suggestions under it and the Popular
+   chips. The suggestions exist only with JavaScript.
+   ========================================================================= */
+.site-search {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* A band holding the field lets the suggestions hang over the list below;
+   its canopy art is an SVG, which clips its own drawing. */
+.page-band:has(.site-search) {
+  z-index: 1;
+  overflow: visible;
+}
+
+.site-search__box {
+  position: relative;
+  max-width: 660px;
+}
+
+.site-search__form {
+  max-width: none;
+}
+
+.site-search__submit {
+  flex: none;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.site-search__submit:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.site-search__popup {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.site-search__popup[hidden],
+.site-search__list[hidden] {
+  display: none;
+}
+
+.site-search__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.site-search__option:hover,
+.site-search__option[aria-selected='true'] {
+  background: var(--color-surface-raised);
+}
+
+/* The chosen suggestion is marked by more than its colour. */
+.site-search__option[aria-selected='true'] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.site-search__title {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.site-search__kind {
+  flex: none;
+  padding: 3px 10px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 12px;
+}
+
+.site-search__nothing {
+  margin: 0;
+  padding: 14px;
+  color: var(--color-text-muted);
+}
+
+.site-search__nothing a {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.site-search__popular {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.site-search__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.site-search__chip:hover {
+  border-color: var(--color-border-strong);
+}
+
+@media (max-width: 639px) {
+  .site-search__submit {
+    min-height: 44px;
+    padding: 0 16px;
+  }
+}
+
+/* =========================================================================
    Detail (#724): a meeting's record and a payment, as the MeetingDetail
    artboard draws them. The page band with a status line; then the record
    (a meeting's sections behind tabs, or a payment's receipt) with a

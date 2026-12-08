@@ -5,6 +5,7 @@ import {
   defineElectionStatementsCheck,
   defineFollowDeviceScan,
   defineHeaderMenusCheck,
+  defineHomeSearchCheck,
   defineHomeTabsCheck,
   defineLibraryCheck,
   defineListFiltersCheck,
@@ -20,3 +21,4 @@ defineDetailTabsCheck('default');
 defineElectionStatementsCheck('default');
 defineHomeTabsCheck('default');
 defineLibraryCheck('default');
+defineHomeSearchCheck('default');

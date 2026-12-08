@@ -43,6 +43,7 @@ beforeEach(() => {
     onlinePaymentsEnabled: false,
     disclaimerText: '',
     aboutBody: '',
+    popularSearches: [],
   });
 });
 
@@ -1721,6 +1722,7 @@ describe('MeetingsManager', () => {
       onlinePaymentsEnabled: false,
       disclaimerText: '',
       aboutBody: '',
+      popularSearches: [],
     });
     mocked.fetchMeetings.mockResolvedValue([memberMeeting]);
     mocked.fetchMeeting.mockResolvedValue(
@@ -1754,6 +1756,7 @@ describe('MeetingsManager', () => {
       onlinePaymentsEnabled: false,
       disclaimerText: '',
       aboutBody: '',
+      popularSearches: [],
     });
     mocked.fetchMeetings.mockResolvedValue([memberMeeting]);
     mocked.fetchMeeting.mockResolvedValue(

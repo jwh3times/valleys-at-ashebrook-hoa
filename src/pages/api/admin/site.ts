@@ -8,6 +8,7 @@ import { readJson, stringField } from '../../../server/http';
 import {
   DEFAULT_SITE_SETTINGS,
   normalizeSiteSettings,
+  popularSearchesProblem,
   SITE_GATE_KEYS,
   type SiteGateKey,
   type SiteSettings,
@@ -82,6 +83,11 @@ export const PUT: APIRoute = async ({ request, locals }) => {
   if (denied) return denied;
   const parsed = await readJson(request);
   if (!parsed.ok) return new Response('Malformed JSON body', { status: 400 });
+  // The Popular chips' limits (#735) are refused, never cut down unseen.
+  const popularProblem = popularSearchesProblem(
+    (parsed.value as Record<string, unknown> | null)?.popularSearches,
+  );
+  if (popularProblem) return new Response(popularProblem, { status: 400 });
   const normalized = normalizeSiteSettings(parsed.value);
   const forInsert: SiteSettings = { ...normalized };
   for (const key of SITE_GATE_KEYS) forInsert[key] = DEFAULT_SITE_SETTINGS[key];

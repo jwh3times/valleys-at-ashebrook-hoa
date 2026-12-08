@@ -15,8 +15,16 @@
    ========================================================================= */
 .home-hero {
   position: relative;
-  overflow: hidden;
   background: var(--season-ground, var(--color-ground));
+}
+
+/* The art is clipped to the hero, and only the art: the search suggestions
+   (#735) hang below the hero's foot, over the quick links. */
+.home-hero__scene {
+  position: absolute;
+  overflow: hidden;
+  inset: 0;
+  pointer-events: none;
 }
 
 .home-hero[data-season='spring'] {
@@ -165,6 +173,35 @@
 
 .home-hero__text > * {
   max-width: 620px;
+}
+
+/* Above the quick links, which overlap the hero's foot, so the suggestions
+   cover them; the column's empty foot still lets a click through to them. */
+.home-hero__text {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.home-hero__text > * {
+  pointer-events: auto;
+}
+
+/* The hero's search (#735), as Main draws it: a Search button in the box. */
+.home-search {
+  margin-top: 6px;
+}
+
+.home-search .site-search__form {
+  max-width: 600px;
+  padding: 8px 8px 8px 20px;
+}
+
+.home-search .library-search__input {
+  height: 48px;
+}
+
+.home-search .site-search__box {
+  max-width: 600px;
 }
 
 .home-hero__eyebrow {
@@ -1184,6 +1221,25 @@
   .home-resources:last-child,
   .home-owners:last-child {
     margin-bottom: 48px;
+  }
+
+  /* Mobile draws the hero's box with no button: the keyboard submits it. */
+  .home-search {
+    margin-top: 0;
+  }
+
+  .home-search .site-search__form {
+    padding: 0 16px;
+    border-radius: 16px;
+    box-shadow: var(--shadow-pop);
+  }
+
+  .home-search .library-search__input {
+    height: 54px;
+  }
+
+  .home-search .site-search__submit {
+    display: none;
   }
 }
 

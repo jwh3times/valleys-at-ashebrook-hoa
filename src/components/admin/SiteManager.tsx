@@ -2,6 +2,8 @@ import { fetchSiteSettings } from '../../lib/content';
 import { saveSite, setSiteGate } from '../../lib/admin';
 import {
   DEFAULT_SITE_SETTINGS,
+  POPULAR_SEARCH_MAX_LENGTH,
+  POPULAR_SEARCHES_MAX,
   SITE_GATE_KEYS,
   type SiteGateKey,
   type SiteSettings,
@@ -52,7 +54,24 @@ export default function SiteManager() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    await run(() => saveSite(site), 'Site settings saved.');
+    // A Popular chip left blank is no chip (#735); the server refuses blanks.
+    const popularSearches = site.popularSearches
+      .map((word) => word.trim())
+      .filter((word) => word !== '');
+    await run(
+      () => saveSite({ ...site, popularSearches }),
+      'Site settings saved.',
+    );
+  }
+
+  /** Set the Popular chip in field `i`, keeping the other fields' places. */
+  function setPopular(i: number, word: string) {
+    const words = Array.from(
+      { length: POPULAR_SEARCHES_MAX },
+      (_, n) => site.popularSearches[n] ?? '',
+    );
+    words[i] = word;
+    setSite({ ...site, popularSearches: words });
   }
 
   function toggleGate(key: SiteGateKey, next: boolean) {
@@ -217,6 +236,31 @@ export default function SiteManager() {
             official mode on, a blank field hides the page.
           </p>
         </div>
+        <fieldset className="field" style={{ border: 0, padding: 0 }}>
+          <legend>Popular searches (home page and search)</legend>
+          <p
+            style={{
+              fontSize: '13px',
+              color: 'var(--color-text-muted)',
+              margin: '0 0 8px',
+            }}
+          >
+            Up to {POPULAR_SEARCHES_MAX} words, each a chip that searches the
+            site for it. Leave every field blank to hide the Popular line.
+          </p>
+          <div style={{ display: 'grid', gap: '8px' }}>
+            {Array.from({ length: POPULAR_SEARCHES_MAX }, (_, i) => (
+              <input
+                key={i}
+                type="text"
+                aria-label={`Popular search ${i + 1}`}
+                maxLength={POPULAR_SEARCH_MAX_LENGTH}
+                value={site.popularSearches[i] ?? ''}
+                onChange={(e) => setPopular(i, e.target.value)}
+              />
+            ))}
+          </div>
+        </fieldset>
         <div className="btn-row">
           <button className="btn btn--small" type="submit" disabled={busy}>
             {busy ? 'Saving…' : 'Save settings'}

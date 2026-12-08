@@ -25,6 +25,12 @@ import {
 } from '../../lib/anchors';
 import { LIBRARY_DEFAULT, libraryHref } from '../../lib/library';
 import {
+  isSearchable,
+  normalizeSearchQuery,
+  type SearchKind,
+  type SearchResult,
+} from '../../lib/search';
+import {
   announcementCategoryLabel,
   DOCUMENT_CATEGORY_CHIPS,
   type AnnouncementCategory,
@@ -40,29 +46,8 @@ import {
   type DocumentReader,
 } from './visibility';
 
-export type SearchKind =
-  'document' | 'announcement' | 'meeting' | 'resolution' | 'election';
-
-/** One match, as the page lists it and the endpoint returns it. */
-export interface SearchResult {
-  kind: SearchKind;
-  title: string;
-  /** Where the record is shown: its page, its list entry's anchor, or its library row. */
-  href: string;
-  /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; null for an undated document. */
-  date: string | null;
-  /** The kind chip first, then any second chip (an announcement's category). */
-  chips: string[];
-  /** A document's Document Description; null for everything else. */
-  snippet: string | null;
-}
-
 /** The most results the page lists and the endpoint returns. */
 export const SEARCH_RESULT_LIMIT = 50;
-/** The longest query kept, in characters. */
-export const SEARCH_QUERY_MAX = 100;
-/** A shorter query finds nothing. */
-export const SEARCH_QUERY_MIN = 2;
 /** Words past this many are ignored. */
 export const SEARCH_MAX_WORDS = 8;
 /**
@@ -70,21 +55,6 @@ export const SEARCH_MAX_WORDS = 8;
  * wildcards it stays inside D1's 50-byte `LIKE` pattern limit.
  */
 export const SEARCH_WORD_MAX_BYTES = 40;
-
-/**
- * The query as searched: trimmed, whitespace collapsed, and cut to
- * `SEARCH_QUERY_MAX` characters. Anything that is not a string is blank.
- */
-function normalizeSearchQuery(raw: unknown): string {
-  if (typeof raw !== 'string') return '';
-  const collapsed = raw.replace(/\s+/g, ' ').trim();
-  return Array.from(collapsed).slice(0, SEARCH_QUERY_MAX).join('').trimEnd();
-}
-
-/** Whether a normalized query is long enough to search. */
-function isSearchable(query: string): boolean {
-  return Array.from(query).length >= SEARCH_QUERY_MIN;
-}
 
 const encoder = new TextEncoder();
 
