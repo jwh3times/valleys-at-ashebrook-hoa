@@ -8,6 +8,11 @@ export function announcementAnchor(id: string): string {
   return `a-${id}`;
 }
 
+/** `/elections#e-<id>`. */
+export function electionAnchor(id: string): string {
+  return `e-${id}`;
+}
+
 /**
  * `/resolutions#r-<number>`. A resolution's number is free text, and an `id`
  * holds no whitespace, so each run of whitespace becomes one dash: two

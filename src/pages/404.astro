@@ -8,10 +8,12 @@ import LongTextLayout from '../layouts/LongTextLayout.astro';
   description="The page you were looking for could not be found."
   lead="Sorry — we couldn't find that page. It may have moved, or the link might be out of date."
 >
-  {/* A link to /search joins this one when Site Search ships (#734). */}
   <p class="long-text__actions">
     <a href="/" class="btn">
       Back to the home page
+    </a>
+    <a href="/search" class="btn btn--secondary">
+      Search the site
     </a>
   </p>
 </LongTextLayout>

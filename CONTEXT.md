@@ -315,7 +315,7 @@ _Avoid_: Meeting document, linked file
 ## Finding things
 
 **Site Search**:
-A keyword search across the site's records (documents, announcements, meetings, resolutions and elections), and the titles of Calendar Entries, by their titles and the text the site itself shows for them. It returns only what the searcher's tier may already read, and never searches inside document files. Planned for the redesign; not built yet.
+A keyword search across the site's records (documents, announcements, meetings, resolutions and elections), and the titles of Calendar Entries, by their titles and the text the site itself shows for them. It returns only what the searcher's tier may already read, and never searches inside document files. Built for the five record kinds (#734); Calendar Entry titles join it with the Community Calendar.
 _Avoid_: Search (unqualified), AI search, full-text search
 
 **Library Filter**:

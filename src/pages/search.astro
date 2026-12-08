@@ -1,0 +1,137 @@
+---
+import ListLayout from '../layouts/ListLayout.astro';
+import Alert from '../components/ui/Alert';
+import { NEIGHBORHOOD } from '../lib/site';
+import { formatDocumentDate } from '../lib/document-dates';
+import { env } from 'cloudflare:workers';
+import {
+  runSiteSearch,
+  SEARCH_RETRY_AFTER_SECONDS,
+} from '../server/content/search';
+
+// Site Search (#734, spec #715): a List page that renders its results on the
+// server, so it works with JavaScript off. `runSiteSearch` is the function the
+// endpoint calls too, filtered by the caller's own tier inside its SQL, so
+// nothing above it and no draft reaches the page. Kept out of search engines
+// and caches, and out of the sitemap; no query is stored.
+const reader = Astro.locals.authContext ?? null;
+const { query, searched, limited, results } = await runSiteSearch(
+  env,
+  Astro.request,
+  reader,
+  Astro.url.searchParams.get('q'),
+);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+if (limited) {
+  Astro.response.status = 429;
+  Astro.response.headers.set('Retry-After', String(SEARCH_RETRY_AFTER_SECONDS));
+}
+
+const count =
+  results.length === 0
+    ? undefined
+    : `${results.length} ${results.length === 1 ? 'result' : 'results'}`;
+---
+
+<ListLayout
+  title="Search"
+  crumb="Search"
+  description={`Search ${NEIGHBORHOOD}'s documents, announcements, meetings, resolutions and elections.`}
+  lead="Find a document, announcement, meeting, resolution or election."
+  count={count}
+  countContext={count ? `for “${query}”` : undefined}
+  noindex
+>
+  <form
+    slot="search"
+    role="search"
+    action="/search"
+    method="get"
+    class="library-search"
+  >
+    <label for="search-q" class="sr-only">
+      Search the site
+    </label>
+    <svg
+      class="library-search__icon"
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+    >
+      <circle
+        cx="9"
+        cy="9"
+        r="6"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+      ></circle>
+      <path
+        d="m14 14 4 4"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      ></path>
+    </svg>
+    <input
+      id="search-q"
+      class="library-search__input"
+      type="search"
+      name="q"
+      value={query}
+      autocomplete="off"
+      placeholder="Try “fence”, “covenants” or “minutes”"
+    />
+  </form>
+  {!searched ? (
+    <div slot="body" />
+  ) : limited ? (
+    <Alert tone="warning" title="Too many searches">
+      Try again in a minute.
+    </Alert>
+  ) : results.length === 0 ? (
+    <Alert tone="info">
+      Nothing matches “{query}”. Try a broader word, or{' '}
+      <a href="/documents">browse the document library</a>.
+      {!reader && ' Homeowners can sign in to find more.'}
+    </Alert>
+  ) : (
+    <ul class="search-results">
+      {results.map((r) => (
+        <li>
+          <a class="search-results__row" href={r.href}>
+            <span class="search-results__text">
+              <span class="search-results__title">{r.title}</span>
+              <span class="search-results__meta">
+                {r.chips.map((chip) => (
+                  <span class="badge search-results__chip">{chip}</span>
+                ))}
+                {r.date && (
+                  <time datetime={r.date}>{formatDocumentDate(r.date)}</time>
+                )}
+              </span>
+              {r.snippet && (
+                <span class="search-results__snippet">{r.snippet}</span>
+              )}
+            </span>
+            <svg
+              class="search-results__chevron"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+</ListLayout>

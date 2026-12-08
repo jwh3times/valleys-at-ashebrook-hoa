@@ -10,7 +10,8 @@ export const prerender = false;
 // request because the site is full SSR — @astrojs/sitemap only emits for
 // statically built routes, so it comes up empty here. /meetings/[id] is
 // deliberately NOT listed here — those are per-record and tier-dependent,
-// same reasoning as why /documents/[id] downloads aren't listed either. /about
+// same reasoning as why /documents/[id] downloads aren't listed either, and
+// /search (#734) is per caller and marked noindex. /about
 // is listed only while the page exists, which depends on the mode.
 const PUBLIC_PATHS = [
   '/',

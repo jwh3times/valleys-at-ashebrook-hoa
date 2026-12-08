@@ -728,6 +728,30 @@ export const DOCUMENT_CATEGORIES = [
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
 
 /**
+ * Each category's short label, the kind chip a document wears in Site Search
+ * (#734, spec #715). Keyed by the union, so a new category fails the build
+ * here until it has one.
+ */
+export const DOCUMENT_CATEGORY_CHIPS: Record<DocumentCategory, string> = {
+  'Governing Documents': 'Governing',
+  Policies: 'Policy',
+  Forms: 'Form',
+  'FAQs & How-To': 'How-to',
+  Budgets: 'Budget',
+  'Financial Reports': 'Financial',
+  'Bank & Payments': 'Banking',
+  Taxes: 'Tax',
+  Contracts: 'Contract',
+  Insurance: 'Insurance',
+  Meetings: 'Minutes & agendas',
+  'Member Correspondence': 'Letter',
+  'Legal & Collections': 'Legal',
+  'Maps & Deeds': 'Map',
+  'Maintenance & Work Orders': 'Maintenance',
+  'Rosters & Contacts': 'Roster',
+};
+
+/**
  * The library's category column in three groups, as the Documents artboard
  * draws them (#733). Every category is in exactly one group
  * (`test/unit/document-library.test.ts`).

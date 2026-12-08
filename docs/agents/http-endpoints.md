@@ -41,6 +41,13 @@ API routes live under `src/pages/api/`:
   blob's read is **not** here: it is `GET /api/admin/dues`, board-only beside the `PUT` it
   mirrors, because the board's Dues panel is its only caller and `/dues` reads
   `getDuesSettings` in its own frontmatter (#364).
+- Site Search (#734): `GET /api/content/search?q=` returns `{ results }`, each result
+  `{ kind, title, href, date, chips, snippet }`, from `runSiteSearch`, the function the `/search`
+  page calls, with the reader from `authContext` and no guard, so a caller finds only what the list pages already show them.
+  It answers `Cache-Control: private, no-store` on every path. A missing, blank or one-character
+  `q` is `200` with an empty list, never a `400`, and spends neither a D1 read nor a rate-limit
+  token. Over the `SEARCH_RATE_LIMITER` binding's limit (about 60 a minute per client IP), or
+  when the limiter throws, it answers `429` with `Retry-After: 60`. No query is stored.
 - Gated document download from R2 with tier checks: `GET /api/files/[id]`. Visibility is decided by
   `documentVisibleTo` (the same predicate the document list uses, evaluated inside the lookup
   query), so a download is allowed exactly when the list shows the document. A document outside

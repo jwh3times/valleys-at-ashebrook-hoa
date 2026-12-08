@@ -2,6 +2,16 @@ name = "valleys-at-ashebrook-hoa-test"
 compatibility_date = "2026-06-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Site Search's limiter (#734), simulated locally by Miniflare. The suite that
+# tests the over-limit path swaps in a stub.
+[[ratelimits]]
+name = "SEARCH_RATE_LIMITER"
+namespace_id = "7340"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
 [[d1_databases]]
 binding = "DATABASE"
 database_name = "ashebrook-hoa"

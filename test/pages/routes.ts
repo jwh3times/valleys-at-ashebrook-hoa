@@ -207,6 +207,15 @@ export const ROUTES: PageRoute[] = [
     main: { text: SEED.resolutionTitle },
   },
   {
+    file: 'src/pages/search.astro',
+    // Site Search (#734): a query matching the seeded public document, whose
+    // results render on the server.
+    url: '/search?q=guidelines',
+    callers: ['visitor', 'homeowner'],
+    passes: ['default'],
+    main: { text: SEED.documentPublicTitle },
+  },
+  {
     file: 'src/pages/tenant-invite.astro',
     // A live seeded invitation (#722): a visitor gets the Sign in and Create
     // an account buttons, a homeowner the Claim button. Only a live one says

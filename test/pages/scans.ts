@@ -448,6 +448,7 @@ const BANDED_FILES = new Set([
   'src/pages/announcements.astro',
   'src/pages/resolutions.astro',
   'src/pages/meetings.astro',
+  'src/pages/search.astro',
   // Detail (#724). The payment page is left out: this check reads as a
   // visitor, who sees it only as a sign-in prompt.
   'src/pages/meetings/[id].astro',

@@ -285,7 +285,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   SQL condition for "may this reader see this document" (#294): the tier rule, plus Tenant-Visible
   documents for a caller holding the `tenant` capability while both gates are on. `fetchDocumentsFor`,
   `GET /api/files/[id]` and the meeting pages' attachment reads all filter with it so the list, the
-  download and a meeting's documents cannot disagree;
+  download and a meeting's documents cannot disagree; also `publishedBy(today)`, the announcement
+  reader predicate, `RECORDED_ELECTION_STATUSES` and `PUBLIC_RESOLUTION_STATUSES`, shared by
+  `reads.ts` and Site Search;
   `fetchDocumentsFor(env, reader)` takes an `AuthContext`-shaped reader or `null`, not a role), `reads.ts` (per-role reads for
   announcements, documents, and meetings — `fetchAnnouncementsFor` returns Published
   announcements only, a board caller's included, so a Draft or Scheduled post is reachable only
@@ -404,6 +406,22 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   election's historical Association Day and excludes retired Lots; `/vote`'s
   `resolveCastingAuthority` asks for current authority and lets the frozen eligibility snapshot,
   not current Lot status, decide whether an open occasion's Lot still counts.
+  `content/` also has `search.ts` (Site Search, #734): `runSiteSearch(env, request, reader, q)`,
+  the one function the `/search` page and `GET /api/content/search` both call, so they cannot
+  disagree about results or the rate limit. Its search is one D1 `LIKE` statement, a `UNION ALL` over documents, announcements, meetings, resolutions
+  and elections, each filtered by exactly its public read's predicate in the same SQL
+  (`documentVisibleTo`, `publishedBy`, the tier list, `PUBLIC_RESOLUTION_STATUSES`,
+  `RECORDED_ELECTION_STATUSES`; a meeting's summary is searched only once its minutes are
+  approved). The query is normalized (`normalizeSearchQuery`: trimmed, collapsed, 100 characters,
+  2 at least), cut to 8 words of at most 40 escaped bytes (`searchPatterns`, inside D1's 50-byte
+  `LIKE` limit), and each word is bound once in a `search_words` CTE that every field reads. Rank
+  is title equal, starts with, a title word starts with, contains, every word in the title, then
+  another field (a resolution ranks on its title, not its number); ties go newest first with
+  undated documents last. Only a searchable query spends a token from the `SEARCH_RATE_LIMITER`
+  binding (about 60 a minute per `CF-Connecting-IP`), and a limiter that throws refuses. The
+  predicates it shares with `reads.ts` (`publishedBy`, `RECORDED_ELECTION_STATUSES`,
+  `PUBLIC_RESOLUTION_STATUSES`) live in `visibility.ts`, so `reads.ts` exports only reads
+  (`reads-all-scoped.test.ts`). No query is stored or logged.
 - `db/`: Drizzle `schema.ts`, `auth-schema.ts`, `client.ts` (`getDb(env)`), migrations, and
   `invariants.ts` (`INVARIANT_CHECKS`, `runInvariants(env)`, `formatInvariantRun` — see the
   invariant-gate section of [`roster-and-access.md`](./roster-and-access.md)).
