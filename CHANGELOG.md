@@ -14,6 +14,31 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.17.0] - 2026-12-07
+
+### Added
+
+- A library document can carry a Document Date and a Document Description (#732). The Document
+  Date is the date the document itself carries, as exact as it allows: a year (`2023`), a month
+  (`2023-03`) or a day (`2023-03-14`). The description is optional plain text of up to 300
+  characters. Board admins write both on upload, on edit and per file in Drive Import; both start
+  blank, and a Drive file's own dates are never used.
+- The admin Documents list shows each document's Document Date, or "No Document Date", and sorts
+  by Document Date newest first (undated last) or oldest first (undated first), so the blanks are
+  easy to find and fill.
+- A one-off, reviewed backfill for the imported library's Document Dates
+  (`npm run docs:backfill-dates`). It proposes a date per undated document from its private search
+  twin and its file name into a private review list, leaving disagreements and undated rows blank,
+  and writes only the dates the owner has reviewed, only where a document still has none. No
+  descriptions are backfilled. See SETUP.md §7.
+
+### Changed
+
+- `npm run corpus:import -- --commit` refuses while the library already holds documents, unless
+  `--wipe` is given: re-importing over a loaded library would silently overwrite every board edit.
+  SETUP.md §7 now warns that a wipe discards everything the board has written, Document Dates and
+  descriptions included.
+
 ## [2.16.1] - 2026-12-07
 
 ### Changed
@@ -6410,7 +6435,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.16.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.17.0...HEAD
+[2.17.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.16.1...v2.17.0
 [2.16.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.16.0...v2.16.1
 [2.16.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.2...v2.16.0
 [2.15.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.1...v2.15.2
