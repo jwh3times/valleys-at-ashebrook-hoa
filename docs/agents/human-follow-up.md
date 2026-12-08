@@ -41,4 +41,7 @@ any hit:
 node --experimental-strip-types --input-type=module -e "import { findContactValues } from './scripts/check-fixture-values.ts'; import fs from 'node:fs'; for (const f of process.argv.slice(1)) { const r = findContactValues(fs.readFileSync(f, 'utf8')); console.log(f, r.length ? JSON.stringify(r) : 'clean'); }" -- <page.md>...
 ```
 
+A "phone number" hit on a 10-digit id inside a GitHub URL (an `issuecomment-<id>` link in
+`Human-TODO`) is a false positive: leave it, and check only that no hit is on a line the run changed.
+
 Then push without asking: publishing the follow-up is part of the work.

@@ -353,6 +353,7 @@ Dates are Association Days (America/New_York); `d1_migrations.applied_at` record
 | `0049`         | 2026-12-07 | From #797's branch, before its merge; safe in either order, since no code names `date`.          |
 | `0050`         | 2026-12-07 | From #801's branch, before its merge: the meeting pages and the admin editor name `agenda`.      |
 | `0051`         | 2026-12-07 | From #805's branch, before its merge: the meeting pages and editor read `meeting_documents`.     |
+| `0052`         | 2026-12-07 | From #807's branch, before its merge: the admin list and every document write name both columns. |
 
 ## The drizzle-kit ALTER trap
 

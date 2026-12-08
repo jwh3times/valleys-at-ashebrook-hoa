@@ -27,6 +27,12 @@ How the pipeline, versioning and the changelog guard work is in
 - **PRs merge in any order.** No branch names a version or edits `CHANGELOG.md`: each writes its own
   `changelog.d/<branch-slug>.md` fragment (`Scheme: stamp-on-tag`, ADR 0030), so open PRs don't
   collide over the changelog, and a Dependabot PR passes the changelog check like any other.
+- **A migration the PR needs must be applied first.** When the PR adds a migration that is not safe
+  in either order ([`migrations.md`](./migrations.md#deployment-ordering); the PR body's "Before
+  merging" section says so), run `npx wrangler d1 migrations list DATABASE --remote` (read-only) and
+  do not merge while it lists that migration: the merge deploys, and deploys never apply migrations.
+  #807 was ready while `0052` was unapplied, and merging would have broken the admin Documents
+  panel. Applying it is a confirmation-gated production write (`AGENTS.md`, Deploy), so stop and ask.
 - **Wait for the stamp before updating the next branch.** About a minute after each merge, the
   stamp commit moves `main` again, and the ruleset requires branches to be up to date. Run
   `gh pr update-branch` after that merge's `Version` run finishes, or the branch needs a second
