@@ -113,7 +113,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `compareDocumentDatesNewestFirst` (undated last). The admin upload, edit and Drive Import routes,
   their forms, and the backfill script (`scripts/document-date-backfill.ts`) all use it, so they
   refuse the same input that migration `0052`'s CHECKs refuse.
-- `src/lib/types.ts` contains shared shapes, `DEFAULT_*` fallbacks, `DOCUMENT_CATEGORIES`, the
+- `src/lib/types.ts` contains shared shapes, `DEFAULT_*` fallbacks, `DOCUMENT_CATEGORIES` (with
+  `DOCUMENT_CATEGORY_CHIPS`, each category's Site Search chip, keyed by the union), the
   Announcement Category vocabulary (#728: `ANNOUNCEMENT_CATEGORY_KEYS` in tab order, the same keys
   migration `0047`'s CHECK holds, with `ANNOUNCEMENT_CATEGORIES`, `announcementCategoryLabel` and
   `parseAnnouncementCategory`), the announcement state and action vocabulary (#729:
@@ -184,9 +185,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `fetchMeetingsFor` and `fetchMeetingNoticeFor`; `MEETING_STATE_LABELS`; `agendaItems`, the
   agenda's non-blank lines; and `shortDate`, the "Oct 14" previous/next labels.
 - `src/lib/anchors.ts` (#723) builds the in-page anchors list entries carry:
-  `announcementAnchor` (`a-<id>`) and `resolutionAnchor` (`r-<number>`, each run of whitespace in
-  the free-text number turned into one dash so the `id` stays valid). The List pages build them
-  here, and so should anything that links to an entry, such as Site Search (#734). `/resolutions`
+  `announcementAnchor` (`a-<id>`), `electionAnchor` (`e-<id>`, #734) and `resolutionAnchor`
+  (`r-<number>`, each run of whitespace in the free-text number turned into one dash so the `id`
+  stays valid). The List pages build them here, and so does Site Search (#734). `/resolutions`
   shows only resolutions in force, so a link to a superseded or repealed one goes to
   `/resolutions?status=all#r-<number>`. A library category is a view of its own,
   `/documents?category=<category>` (`libraryHref`, #733), which home's resource cards link to, and
@@ -285,7 +286,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   SQL condition for "may this reader see this document" (#294): the tier rule, plus Tenant-Visible
   documents for a caller holding the `tenant` capability while both gates are on. `fetchDocumentsFor`,
   `GET /api/files/[id]` and the meeting pages' attachment reads all filter with it so the list, the
-  download and a meeting's documents cannot disagree;
+  download and a meeting's documents cannot disagree; also `publishedBy(today)`, the announcement
+  reader predicate, `RECORDED_ELECTION_STATUSES` and `PUBLIC_RESOLUTION_STATUSES`, shared by
+  `reads.ts` and Site Search;
   `fetchDocumentsFor(env, reader)` takes an `AuthContext`-shaped reader or `null`, not a role), `reads.ts` (per-role reads for
   announcements, documents, and meetings — `fetchAnnouncementsFor` returns Published
   announcements only, a board caller's included, so a Draft or Scheduled post is reachable only
@@ -404,6 +407,22 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   election's historical Association Day and excludes retired Lots; `/vote`'s
   `resolveCastingAuthority` asks for current authority and lets the frozen eligibility snapshot,
   not current Lot status, decide whether an open occasion's Lot still counts.
+  `content/` also has `search.ts` (Site Search, #734): `runSiteSearch(env, request, reader, q)`,
+  the one function the `/search` page and `GET /api/content/search` both call, so they cannot
+  disagree about results or the rate limit. Its search is one D1 `LIKE` statement, a `UNION ALL` over documents, announcements, meetings, resolutions
+  and elections, each filtered by exactly its public read's predicate in the same SQL
+  (`documentVisibleTo`, `publishedBy`, the tier list, `PUBLIC_RESOLUTION_STATUSES`,
+  `RECORDED_ELECTION_STATUSES`; a meeting's summary is searched only once its minutes are
+  approved). The query is normalized (`normalizeSearchQuery`: trimmed, collapsed, 100 characters,
+  2 at least), cut to 8 words of at most 40 escaped bytes (`searchPatterns`, inside D1's 50-byte
+  `LIKE` limit), and each word is bound once in a `search_words` CTE that every field reads. Rank
+  is title equal, starts with, a title word starts with, contains, every word in the title, then
+  another field (a resolution ranks on its title, not its number); ties go newest first with
+  undated documents last. Only a searchable query spends a token from the `SEARCH_RATE_LIMITER`
+  binding (about 60 a minute per `CF-Connecting-IP`), and a limiter that throws refuses. The
+  predicates it shares with `reads.ts` (`publishedBy`, `RECORDED_ELECTION_STATUSES`,
+  `PUBLIC_RESOLUTION_STATUSES`) live in `visibility.ts`, so `reads.ts` exports only reads
+  (`reads-all-scoped.test.ts`). No query is stored or logged.
 - `db/`: Drizzle `schema.ts`, `auth-schema.ts`, `client.ts` (`getDb(env)`), migrations, and
   `invariants.ts` (`INVARIANT_CHECKS`, `runInvariants(env)`, `formatInvariantRun` — see the
   invariant-gate section of [`roster-and-access.md`](./roster-and-access.md)).

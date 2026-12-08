@@ -1,7 +1,20 @@
-import { and, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { AuthContext, Role } from '../authz/guards';
-import type { Visibility } from '../../lib/types';
-import { documents } from '../db/schema';
+import type {
+  ElectionStatus,
+  ResolutionStatus,
+  Visibility,
+} from '../../lib/types';
+import { announcements, documents } from '../db/schema';
 import { TENANT_ACCESS_ENABLED_SQL } from '../roster/tenancy';
 
 const VIS_RANK: Record<Visibility, number> = {
@@ -45,3 +58,38 @@ export function documentVisibleTo(reader: DocumentReader | null): SQL {
     and(eq(documents.tenantVisible, true), sql.raw(TENANT_ACCESS_ENABLED_SQL)),
   )!;
 }
+
+/**
+ * The announcement reader predicate (#729): Published only, a Publish Day of
+ * today's Association Day or earlier. Drafts and Scheduled posts are absent
+ * from every reader, a board caller's included; only the admin list returns
+ * them. `fetchAnnouncementsFor` and Site Search (#734) both filter with it.
+ */
+export function publishedBy(today: string): SQL {
+  return and(
+    isNotNull(announcements.publishOn),
+    lte(announcements.publishOn, today),
+  )!;
+}
+
+/**
+ * Elections that are a settled record, one way or another: a closed (tallied
+ * but not yet certified) or certified election. Never relaxed for a board
+ * caller: see `fetchElectionsFor`'s doc comment for why. Site Search (#734)
+ * filters elections with the same list.
+ */
+export const RECORDED_ELECTION_STATUSES: ElectionStatus[] = [
+  'closed',
+  'certified',
+];
+
+/**
+ * Every resolution a reader may see: adopted ones, whether still in force or
+ * not. An allow-list, so a status added later stays hidden until it is named
+ * here. `/resolutions?status=all` and Site Search (#734) both read it.
+ */
+export const PUBLIC_RESOLUTION_STATUSES: ResolutionStatus[] = [
+  'in_force',
+  'superseded',
+  'repealed',
+];

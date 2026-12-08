@@ -26,6 +26,8 @@ interface Props {
    * `/announcements`. Resolved against the configured site.
    */
   canonical?: string;
+  /** Keep the page out of search engines' indexes (Site Search, #734). */
+  noindex?: boolean;
 }
 
 const {
@@ -34,6 +36,7 @@ const {
   bare = false,
   sheet = true,
   canonical,
+  noindex = false,
 } = Astro.props;
 const canonicalHref =
   canonical && new URL(canonical, Astro.site ?? Astro.url).href;
@@ -63,6 +66,7 @@ const scheme = colorSchemeFromCookies(Astro.cookies);
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
     {canonicalHref && <link rel="canonical" href={canonicalHref} />}
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="generator" content={Astro.generator} />
     <meta name="color-scheme" content="light dark" />
     {/* Served from the site (#717). Only body and display are preloaded. */}

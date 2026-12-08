@@ -36,6 +36,17 @@ R2_SWEEP_DELETE = "true"
 [ai]
 binding = "AI"
 
+# Site Search's rate limit (#734): about 60 searches a minute per client IP,
+# for `/search` and `GET /api/content/search`. The namespace id is an integer
+# unique in the Cloudflare account; a binding sharing it would share counters.
+[[ratelimits]]
+name = "SEARCH_RATE_LIMITER"
+namespace_id = "7340"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
 [[d1_databases]]
 binding = "DATABASE"
 database_name = "ashebrook-hoa"

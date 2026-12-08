@@ -1,0 +1,350 @@
+// Site Search (#734, spec #715): one keyword search across documents,
+// announcements, meetings, resolutions and elections, for the `/search` page
+// and `GET /api/content/search`. Both call `runSiteSearch`, so they cannot
+// disagree about what a caller finds or when it is refused.
+//
+// It is a D1 `LIKE` search over the fields each record's own page shows,
+// never the contents of a document file. Each kind is filtered by exactly the
+// predicate its public read uses, inside the same SQL, so a record above the
+// caller's tier, a draft, or an unpublished announcement is simply absent.
+// No query is stored or logged.
+import { and, inArray, sql, type SQL } from 'drizzle-orm';
+import { getDb } from '../db/client';
+import {
+  announcements,
+  documents,
+  elections,
+  meetings,
+  resolutions,
+} from '../db/schema';
+import { associationDateIso } from '../../lib/format';
+import {
+  announcementAnchor,
+  electionAnchor,
+  resolutionAnchor,
+} from '../../lib/anchors';
+import { LIBRARY_DEFAULT, libraryHref } from '../../lib/library';
+import {
+  announcementCategoryLabel,
+  DOCUMENT_CATEGORY_CHIPS,
+  type AnnouncementCategory,
+  type DocumentCategory,
+  type ResolutionStatus,
+} from '../../lib/types';
+import {
+  documentVisibleTo,
+  PUBLIC_RESOLUTION_STATUSES,
+  publishedBy,
+  RECORDED_ELECTION_STATUSES,
+  visibleTiers,
+  type DocumentReader,
+} from './visibility';
+
+export type SearchKind =
+  'document' | 'announcement' | 'meeting' | 'resolution' | 'election';
+
+/** One match, as the page lists it and the endpoint returns it. */
+export interface SearchResult {
+  kind: SearchKind;
+  title: string;
+  /** Where the record is shown: its page, its list entry's anchor, or its library row. */
+  href: string;
+  /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; null for an undated document. */
+  date: string | null;
+  /** The kind chip first, then any second chip (an announcement's category). */
+  chips: string[];
+  /** A document's Document Description; null for everything else. */
+  snippet: string | null;
+}
+
+/** The most results the page lists and the endpoint returns. */
+export const SEARCH_RESULT_LIMIT = 50;
+/** The longest query kept, in characters. */
+export const SEARCH_QUERY_MAX = 100;
+/** A shorter query finds nothing. */
+export const SEARCH_QUERY_MIN = 2;
+/** Words past this many are ignored. */
+export const SEARCH_MAX_WORDS = 8;
+/**
+ * The most bytes one word's escaped pattern may hold. With the two `%`
+ * wildcards it stays inside D1's 50-byte `LIKE` pattern limit.
+ */
+export const SEARCH_WORD_MAX_BYTES = 40;
+
+/**
+ * The query as searched: trimmed, whitespace collapsed, and cut to
+ * `SEARCH_QUERY_MAX` characters. Anything that is not a string is blank.
+ */
+function normalizeSearchQuery(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const collapsed = raw.replace(/\s+/g, ' ').trim();
+  return Array.from(collapsed).slice(0, SEARCH_QUERY_MAX).join('').trimEnd();
+}
+
+/** Whether a normalized query is long enough to search. */
+function isSearchable(query: string): boolean {
+  return Array.from(query).length >= SEARCH_QUERY_MIN;
+}
+
+const encoder = new TextEncoder();
+
+/** `%`, `_` and the escape character itself, made literal for `ESCAPE '\'`. */
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/**
+ * The first `SEARCH_MAX_WORDS` words, each escaped and cut at a character
+ * boundary so its pattern holds at most `SEARCH_WORD_MAX_BYTES` bytes.
+ */
+function searchPatterns(query: string): string[] {
+  return query
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, SEARCH_MAX_WORDS)
+    .map((word) => {
+      let kept = '';
+      let bytes = 0;
+      for (const char of word) {
+        const escaped = escapeLike(char);
+        const size = encoder.encode(escaped).length;
+        if (bytes + size > SEARCH_WORD_MAX_BYTES) break;
+        kept += escaped;
+        bytes += size;
+      }
+      return kept;
+    });
+}
+
+// Every word must match one of a record's fields: no word may fail them all.
+// The words are bound once, in the `search_words` CTE, however many fields
+// and kinds read them.
+function everyWordIn(fields: SQL[]): SQL {
+  const matches = sql.join(
+    fields.map(
+      (f) =>
+        sql`coalesce(${f}, '') LIKE '%' || search_words.p || '%' ESCAPE '\\'`,
+    ),
+    sql` OR `,
+  );
+  return sql`NOT EXISTS (SELECT 1 FROM search_words WHERE NOT (${matches}))`;
+}
+
+// The ranking (spec #715): the title equals the query, then starts with it,
+// then a title word starts with it, then the title contains it, then the
+// title holds every word, then another field matched. `instr`/`substr`, never
+// a whole-query `LIKE`, so no pattern grows past D1's limit.
+function rankOf(title: SQL): SQL {
+  const t = sql`lower(${title})`;
+  const q = sql`search_query.v`;
+  return sql`CASE
+    WHEN ${t} = ${q} THEN 0
+    WHEN substr(${t}, 1, length(${q})) = ${q} THEN 1
+    WHEN instr(' ' || ${t}, ' ' || ${q}) > 0 THEN 2
+    WHEN instr(${t}, ${q}) > 0 THEN 3
+    WHEN ${everyWordIn([title])} THEN 4
+    ELSE 5 END`;
+}
+
+interface Row {
+  kind: SearchKind;
+  id: string;
+  title: string;
+  category: string | null;
+  number: string | null;
+  status: string | null;
+  snippet: string | null;
+  date: string | null;
+}
+
+/**
+ * What `reader` finds for a searchable `query`, best match first, ties newest
+ * first, at most `SEARCH_RESULT_LIMIT`.
+ */
+async function searchSite(
+  env: Env,
+  reader: DocumentReader | null,
+  query: string,
+): Promise<SearchResult[]> {
+  const patterns = searchPatterns(query);
+  const tiers = visibleTiers(reader?.contentTier ?? 'visitor');
+  const today = associationDateIso();
+
+  // A meeting's summary is its Meeting Record, which its page shows only
+  // once the minutes are approved (ADR 0031), so only then is it searched.
+  const meetingSummary = sql`CASE WHEN ${meetings.status} = 'approved' THEN ${meetings.summaryMd} END`;
+  // Listed as `/resolutions` heads the entry, but ranked on the title alone.
+  const resolutionTitle = sql`${resolutions.number} || ' — ' || ${resolutions.title}`;
+
+  const statement = sql`
+    WITH search_words(p) AS (VALUES ${sql.join(
+      patterns.map((p) => sql`(${p})`),
+      sql`, `,
+    )}),
+    search_query(v) AS (SELECT lower(${query}))
+    SELECT kind, id, title, category, number, status, snippet, date FROM (
+      SELECT 'document' AS kind, ${documents.id} AS id, ${documents.title} AS title,
+        ${documents.category} AS category, NULL AS number, NULL AS status,
+        ${documents.description} AS snippet, ${documents.documentDate} AS date,
+        ${documents.uploadedAt} AS added, ${rankOf(sql`${documents.title}`)} AS rank
+      FROM ${documents}, search_query
+      WHERE ${documentVisibleTo(reader)}
+        AND ${everyWordIn([sql`${documents.title}`, sql`${documents.category}`, sql`${documents.description}`])}
+      UNION ALL
+      SELECT 'announcement', ${announcements.id}, ${announcements.title},
+        ${announcements.category}, NULL, NULL, NULL, ${announcements.publishOn},
+        NULL, ${rankOf(sql`${announcements.title}`)}
+      FROM ${announcements}, search_query
+      WHERE ${and(inArray(announcements.visibility, tiers), publishedBy(today))}
+        AND ${everyWordIn([sql`${announcements.title}`, sql`${announcements.body}`])}
+      UNION ALL
+      SELECT 'meeting', ${meetings.id}, ${meetings.title}, NULL, NULL, NULL, NULL,
+        ${meetings.date}, NULL, ${rankOf(sql`${meetings.title}`)}
+      FROM ${meetings}, search_query
+      WHERE ${inArray(meetings.visibility, tiers)}
+        AND ${everyWordIn([sql`${meetings.title}`, sql`${meetings.kind}`, sql`${meetings.date}`, meetingSummary])}
+      UNION ALL
+      SELECT 'resolution', ${resolutions.id}, ${resolutionTitle}, NULL, ${resolutions.number},
+        ${resolutions.status}, NULL, ${resolutions.effectiveDate}, NULL,
+        ${rankOf(sql`${resolutions.title}`)}
+      FROM ${resolutions}, search_query
+      WHERE ${and(inArray(resolutions.status, PUBLIC_RESOLUTION_STATUSES), inArray(resolutions.visibility, tiers))}
+        AND ${everyWordIn([sql`${resolutions.number}`, sql`${resolutions.title}`, sql`${resolutions.bodyMd}`])}
+      UNION ALL
+      SELECT 'election', ${elections.id}, ${elections.title}, NULL, NULL, NULL, NULL,
+        ${elections.electionDate}, NULL, ${rankOf(sql`${elections.title}`)}
+      FROM ${elections}, search_query
+      WHERE ${and(inArray(elections.status, RECORDED_ELECTION_STATUSES), inArray(elections.visibility, tiers))}
+        AND ${everyWordIn([sql`${elections.title}`])}
+    )
+    ORDER BY rank, date IS NULL, date DESC, added DESC, title COLLATE NOCASE, id
+    LIMIT ${SEARCH_RESULT_LIMIT}`;
+
+  const rows = await getDb(env).all<Row>(statement);
+  return rows.map(toResult);
+}
+
+// A resolution's kind chip, saying when it is no longer in force.
+const RESOLUTION_CHIPS: Partial<Record<ResolutionStatus, string>> = {
+  in_force: 'Resolution',
+  superseded: 'Resolution · superseded',
+  repealed: 'Resolution · repealed',
+};
+
+function toResult(row: Row): SearchResult {
+  const base = { title: row.title, date: row.date };
+  switch (row.kind) {
+    case 'document':
+      return {
+        ...base,
+        kind: 'document',
+        href: libraryHref({ ...LIBRARY_DEFAULT, doc: row.id }),
+        chips: [
+          DOCUMENT_CATEGORY_CHIPS[row.category as DocumentCategory] ??
+            'Document',
+        ],
+        snippet: row.snippet,
+      };
+    case 'announcement':
+      return {
+        ...base,
+        kind: 'announcement',
+        href: `/announcements#${encodeURIComponent(announcementAnchor(row.id))}`,
+        chips: [
+          'Announcement',
+          announcementCategoryLabel(row.category as AnnouncementCategory),
+        ],
+        snippet: null,
+      };
+    case 'meeting':
+      return {
+        ...base,
+        kind: 'meeting',
+        href: `/meetings/${encodeURIComponent(row.id)}`,
+        chips: ['Meeting'],
+        snippet: null,
+      };
+    case 'resolution': {
+      // `/resolutions` lists only resolutions in force; the rest are under
+      // `?status=all`, and the fragment never reaches the server (#723).
+      const anchor = encodeURIComponent(resolutionAnchor(row.number ?? ''));
+      const inForce = row.status === 'in_force';
+      return {
+        ...base,
+        kind: 'resolution',
+        href: inForce
+          ? `/resolutions#${anchor}`
+          : `/resolutions?status=all#${anchor}`,
+        chips: [
+          RESOLUTION_CHIPS[row.status as ResolutionStatus] ?? 'Resolution',
+        ],
+        snippet: null,
+      };
+    }
+    case 'election':
+      return {
+        ...base,
+        kind: 'election',
+        href: `/elections#${encodeURIComponent(electionAnchor(row.id))}`,
+        chips: ['Election'],
+        snippet: null,
+      };
+  }
+}
+
+/** The seconds a limited caller is told to wait. */
+export const SEARCH_RETRY_AFTER_SECONDS = 60;
+
+/**
+ * Whether this client may search now: about 60 a minute per client IP, by the
+ * `SEARCH_RATE_LIMITER` binding. A limiter that cannot answer refuses, so a
+ * broken binding shows as "try again" rather than as unlimited D1 reads.
+ */
+async function searchAllowed(env: Env, request: Request): Promise<boolean> {
+  // Cloudflare sets the header on every request it serves. Only a local run
+  // lacks it, and there every caller sharing one counter is harmless.
+  const key = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  try {
+    const { success } = await env.SEARCH_RATE_LIMITER.limit({ key });
+    return success;
+  } catch {
+    return false;
+  }
+}
+
+/** A search as the page and the endpoint both run it. */
+export interface SiteSearch {
+  /** The query as searched: trimmed, collapsed, at most 100 characters. */
+  query: string;
+  /** False for a missing, blank or one-character query, which reads nothing. */
+  searched: boolean;
+  /** True when the rate limit refused it; then `results` is empty. */
+  limited: boolean;
+  results: SearchResult[];
+}
+
+/**
+ * Site Search for one request: normalize `rawQuery`, spend a rate-limit token
+ * only on a searchable one, then search as `reader`. A query too short to
+ * search costs neither a token nor a D1 read.
+ */
+export async function runSiteSearch(
+  env: Env,
+  request: Request,
+  reader: DocumentReader | null,
+  rawQuery: unknown,
+): Promise<SiteSearch> {
+  const query = normalizeSearchQuery(rawQuery);
+  if (!isSearchable(query)) {
+    return { query, searched: false, limited: false, results: [] };
+  }
+  if (!(await searchAllowed(env, request))) {
+    return { query, searched: true, limited: true, results: [] };
+  }
+  return {
+    query,
+    searched: true,
+    limited: false,
+    results: await searchSite(env, reader, query),
+  };
+}

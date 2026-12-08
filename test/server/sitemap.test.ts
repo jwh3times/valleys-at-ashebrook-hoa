@@ -36,6 +36,11 @@ describe('GET /sitemap.xml', () => {
     expect(body).not.toContain('/register');
   });
 
+  it('leaves out Site Search, whose results are per caller', async () => {
+    const body = await (await call()).text();
+    expect(body).not.toContain('/search');
+  });
+
   it('leaves out /about in official mode while the board has written nothing', async () => {
     for (const aboutBody of ['', '  \n  ']) {
       const res = await call({ officialMode: true, aboutBody });

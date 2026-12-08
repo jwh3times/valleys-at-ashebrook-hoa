@@ -10,8 +10,6 @@ import {
   gte,
   notInArray,
   or,
-  isNotNull,
-  lte,
   lt,
   gt,
 } from 'drizzle-orm';
@@ -43,6 +41,9 @@ import { fetchLotAuthority } from '../roster/authority';
 import { associationDateIso, personDisplayLabel } from '../../lib/format';
 import {
   documentVisibleTo,
+  PUBLIC_RESOLUTION_STATUSES,
+  publishedBy,
+  RECORDED_ELECTION_STATUSES,
   visibleTiers,
   type DocumentReader,
 } from './visibility';
@@ -62,7 +63,6 @@ import type {
   ResolutionStatus,
   Visibility,
   ElectionDetail,
-  ElectionStatus,
   CandidateSummary,
   BallotRow,
   EligibilityTotals,
@@ -126,18 +126,6 @@ export async function fetchAdminDocuments(env: Env) {
     .from(documents)
     .leftJoin(users, eq(users.id, documents.uploadedBy))
     .orderBy(desc(documents.updatedAt));
-}
-
-/**
- * The reader predicate (#729): Published only, a Publish Day of today's
- * Association Day or earlier. Drafts and Scheduled posts are absent from every
- * reader, a board caller's included; only the admin list returns them.
- */
-function publishedBy(today: string) {
-  return and(
-    isNotNull(announcements.publishOn),
-    lte(announcements.publishOn, today),
-  );
 }
 
 type AnnouncementRow = typeof announcements.$inferSelect;
@@ -958,7 +946,7 @@ export async function fetchResolutionsFor(
   const db = getDb(env);
   const tiers = visibleTiers(role);
   const statuses: ResolutionStatus[] = opts?.includeHistoric
-    ? ['in_force', 'superseded', 'repealed']
+    ? PUBLIC_RESOLUTION_STATUSES
     : ['in_force'];
 
   // A projected, non-draft lookup for the chain walk and supersededBy index.
@@ -1237,11 +1225,6 @@ async function assembleElectionDetail(
     ballots: ballotRows,
   };
 }
-
-// Elections that are a settled record, one way or another — a closed (tallied
-// but not yet certified) or certified election. Never relaxed for a board
-// caller: see fetchElectionsFor's own doc comment for why.
-const RECORDED_ELECTION_STATUSES: ElectionStatus[] = ['closed', 'certified'];
 
 /**
  * Closed or certified elections visible to `role`, each with full candidate

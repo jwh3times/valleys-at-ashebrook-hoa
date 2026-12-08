@@ -36,6 +36,8 @@ interface Props {
   activeFilter?: ListActiveFilter | null;
   /** The sheet's foot, such as "Show 3 resolutions". */
   resultsLabel?: string;
+  /** Keep the page out of search engines' indexes; see BaseLayout. */
+  noindex?: boolean;
 }
 
 const {
@@ -49,6 +51,7 @@ const {
   filters = [],
   activeFilter,
   resultsLabel,
+  noindex,
 } = Astro.props;
 const hasFilters = filters.length > 0;
 ---
@@ -58,6 +61,7 @@ const hasFilters = filters.length > 0;
   description={description}
   sheet={false}
   canonical={canonical}
+  noindex={noindex}
 >
   <PageBand
     template="list"

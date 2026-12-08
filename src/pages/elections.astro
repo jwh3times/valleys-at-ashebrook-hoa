@@ -9,6 +9,7 @@ import { env } from 'cloudflare:workers';
 import { fetchElectionsFor } from '../server/content/reads';
 import { fetchPaperBallotReceipts } from '../server/content/ballot-receipts';
 import { formatDate, formatLotName } from '../lib/format';
+import { electionAnchor } from '../lib/anchors';
 
 // Read tier-filtered, recorded-only (closed/certified) elections server-side
 // (SEO / first paint / no-JS) — fetchElectionsFor already excludes drafts and
@@ -94,12 +95,15 @@ function percent(part: number, whole: number): string {
         return (
           <article
             class="election-card"
-            id={`e-${e.id}`}
-            aria-labelledby={`e-${e.id}-title`}
+            id={electionAnchor(e.id)}
+            aria-labelledby={`${electionAnchor(e.id)}-title`}
           >
             <div class="election-card__head">
               <div>
-                <h2 class="election-card__title" id={`e-${e.id}-title`}>
+                <h2
+                  class="election-card__title"
+                  id={`${electionAnchor(e.id)}-title`}
+                >
                   {e.title}
                 </h2>
                 <p class="election-card__meta">
@@ -193,9 +197,12 @@ function percent(part: number, whole: number): string {
                     ? 'election-receipt election-receipt--recorded'
                     : 'election-receipt'
                 }
-                aria-labelledby={`e-${e.id}-receipt`}
+                aria-labelledby={`${electionAnchor(e.id)}-receipt`}
               >
-                <h3 class="election-receipt__title" id={`e-${e.id}-receipt`}>
+                <h3
+                  class="election-receipt__title"
+                  id={`${electionAnchor(e.id)}-receipt`}
+                >
                   Your lot's ballot
                 </h3>
                 {lots.length === 0 ? (
