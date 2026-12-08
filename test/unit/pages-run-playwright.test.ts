@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { runPlaywright } from '../../test/pages/run-playwright';
 
 /** The number of tests `playwright test --list` printed. */
@@ -12,15 +12,23 @@ function listed(args: string[]): number {
 }
 
 describe('runPlaywright', () => {
+  // Every test, unfiltered: a filter that reached Playwright lists fewer.
+  let all = 0;
+  beforeAll(() => {
+    all = listed([]);
+  }, 60_000);
+
   it('finds a test by a name that contains spaces (#811)', () => {
-    expect(listed(['-g', 'header menus without JavaScript'])).toBeGreaterThan(
-      0,
-    );
+    const found = listed(['-g', 'header menus without JavaScript']);
+    expect(found).toBeGreaterThan(0);
+    expect(found).toBeLessThan(all);
   }, 60_000);
 
   it('passes a name holding shell characters through unchanged', () => {
     // A shell would read `|` as a pipe and `^` as an escape; as one regular
     // expression, this matches the same test.
-    expect(listed(['-g', '^.*(header menus|no such test)'])).toBeGreaterThan(0);
+    const found = listed(['-g', '^.*(header menus|no such test)']);
+    expect(found).toBeGreaterThan(0);
+    expect(found).toBeLessThan(all);
   }, 60_000);
 });
