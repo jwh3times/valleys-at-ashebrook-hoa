@@ -101,6 +101,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   per-category counts and the category column's groups (`DOCUMENT_CATEGORY_GROUPS`, beside
   `DOCUMENT_CATEGORIES` in `types.ts`), and `documentDateLabel` and `audienceLabel` say a
   document's date and who may read it.
+- `src/lib/search.ts` (#735) holds Site Search's client-safe half, so the server module
+  (`src/server/content/search.ts`), the `/search` page and the `SiteSearch` suggestions island
+  (`src/components/react/SiteSearch.tsx`) share one shape and one rule: `SearchKind` and
+  `SearchResult`, `SEARCH_QUERY_MIN` (2) and `SEARCH_QUERY_MAX` (100), `normalizeSearchQuery` and
+  `isSearchable` (the island asks for suggestions only for a query the server would search), and
+  `searchHref` (`/search?q=`, a Popular chip's link) and `searchEndpoint`
+  (`/api/content/search?q=`, what the suggestions read).
 - `src/components/ListFilters.tsx` (#723, #733) is the List template's filters: the column or
   sheet (`ListFilterSheet`) and the line above the list (`ListToolbar`), with each option's count,
   the sheet's Clear and "Show N" button, and the active filter's chip. `ListLayout` renders them on
@@ -118,7 +125,10 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   Announcement Category vocabulary (#728: `ANNOUNCEMENT_CATEGORY_KEYS` in tab order, the same keys
   migration `0047`'s CHECK holds, with `ANNOUNCEMENT_CATEGORIES`, `announcementCategoryLabel` and
   `parseAnnouncementCategory`), the announcement state and action vocabulary (#729:
-  `AnnouncementState`, `AdminAnnouncement`, `ANNOUNCEMENT_ACTIONS`), the `Visibility` type, fail-closed `SiteSettings.liveVotingEnabled`, admin-write input normalizers
+  `AnnouncementState`, `AdminAnnouncement`, `ANNOUNCEMENT_ACTIONS`), the `Visibility` type, fail-closed `SiteSettings.liveVotingEnabled`,
+  the Popular chips' limits (#735: `POPULAR_SEARCHES_MAX` and `POPULAR_SEARCH_MAX_LENGTH`, with
+  `popularSearchesProblem`, which the site `PUT` answers `400` with, while `normalizeSiteSettings`
+  quietly drops a stored word that breaks them), admin-write input normalizers
   (`normalize{Announcement,Property,Owner,Resolution,Election,Candidate,Proxy}Input`,
   `INPUT_LIMITS`, and the per-channel `CONTACT_INPUT_LIMITS` built from it) that trim, cap,
   validate, and reject on write, the resolution shapes
@@ -413,8 +423,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   and elections, each filtered by exactly its public read's predicate in the same SQL
   (`documentVisibleTo`, `publishedBy`, the tier list, `PUBLIC_RESOLUTION_STATUSES`,
   `RECORDED_ELECTION_STATUSES`; a meeting's summary is searched only once its minutes are
-  approved). The query is normalized (`normalizeSearchQuery`: trimmed, collapsed, 100 characters,
-  2 at least), cut to 8 words of at most 40 escaped bytes (`searchPatterns`, inside D1's 50-byte
+  approved). The query is normalized (`normalizeSearchQuery` from `src/lib/search.ts`: trimmed,
+  collapsed, 100 characters, 2 at least), cut to 8 words of at most 40 escaped bytes (`searchPatterns`, inside D1's 50-byte
   `LIKE` limit), and each word is bound once in a `search_words` CTE that every field reads. Rank
   is title equal, starts with, a title word starts with, contains, every word in the title, then
   another field (a resolution ranks on its title, not its number); ties go newest first with

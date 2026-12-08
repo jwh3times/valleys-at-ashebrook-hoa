@@ -18,6 +18,7 @@ const defaultSettings = {
   liveVotingEnabled: false,
   disclaimerText: '',
   aboutBody: '',
+  popularSearches: ['Fence', 'Budget', 'Minutes'],
 };
 
 const fetchSiteSettings = vi.fn().mockResolvedValue(defaultSettings);
@@ -116,6 +117,33 @@ describe('SiteManager gate toggles', () => {
       aboutBody: 'Para one.\n\nPara two.',
     });
     expect(setSiteGate).not.toHaveBeenCalled();
+  });
+
+  it('edits the Popular chips in five fields of up to 24 characters, saving the filled ones in order (#735)', async () => {
+    render(<SiteManager />);
+    const first = await screen.findByLabelText('Popular search 1');
+    const fields = [1, 2, 3, 4, 5].map((n) =>
+      screen.getByLabelText(`Popular search ${n}`),
+    );
+    expect(fields.map((f) => (f as HTMLInputElement).value)).toEqual([
+      'Fence',
+      'Budget',
+      'Minutes',
+      '',
+      '',
+    ]);
+    expect(first).toHaveAttribute('maxLength', '24');
+
+    fireEvent.change(fields[1], { target: { value: '  ' } });
+    fireEvent.change(fields[4], { target: { value: ' Pool hours ' } });
+    fireEvent.click(screen.getByRole('button', { name: /save settings/i }));
+
+    await waitFor(() => expect(saveSite).toHaveBeenCalledTimes(1));
+    expect(saveSite.mock.calls[0][0].popularSearches).toEqual([
+      'Fence',
+      'Minutes',
+      'Pool hours',
+    ]);
   });
 
   it('says blank hides the About page in official mode', async () => {

@@ -19,6 +19,8 @@
 //   screen (#723);
 // - on `/documents`, the library's search, filters, sort and preview as
 //   URLs without JavaScript, and in place with it (#733);
+// - on `/`, the hero search as a GET form to `/search` and its Popular
+//   chips as links without JavaScript, and its suggestions with it (#735);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -945,5 +947,87 @@ export function defineFollowDeviceScan(pass: Pass): void {
       '/ following a dark device',
       findings,
     );
+  });
+}
+
+/**
+ * The home hero's search (#735), as a visitor. Without JavaScript it is a GET
+ * form to `/search` and each Popular chip is a link to its search; with it the
+ * field suggests as it is typed in, the arrow keys choose a suggestion, and
+ * Enter opens it.
+ */
+export function defineHomeSearchCheck(pass: Pass): void {
+  const field = (page: Page) => page.locator('#hero-search');
+  const PUBLIC_HREF = '/documents?doc=pages-doc-public#row-pages-doc-public';
+
+  test('/ hero search without JavaScript', async ({ browser, baseURL }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      {
+        javaScriptEnabled: false,
+        viewport: { width: 390, height: 844 },
+        reducedMotion: 'reduce',
+      },
+    );
+    const page = await context.newPage();
+    await page.goto('/');
+    await field(page).fill('guidelines');
+    await field(page).press('Enter');
+    await expect(page, 'the hero form submits to /search').toHaveURL(
+      /\/search\?q=guidelines$/,
+    );
+    await expect(page.locator('.search-results')).toContainText(
+      SEED.documentPublicTitle,
+    );
+
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Fence', exact: true }).click();
+    await expect(page, 'a Popular chip is a link to its search').toHaveURL(
+      /\/search\?q=Fence$/,
+    );
+    await context.close();
+  });
+
+  test('/ hero search suggests', async ({ browser, baseURL }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      { viewport: { width: 1280, height: 900 } },
+    );
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(
+      page.locator('astro-island:has(#hero-search)'),
+      'the island hydrates',
+    ).not.toHaveAttribute('ssr', '');
+    const combobox = page.getByRole('combobox', { name: 'Search the site' });
+    await combobox.pressSequentially('guidelines');
+    const option = page.getByRole('option', {
+      name: new RegExp(SEED.documentPublicTitle.replace(/[()]/g, '.')),
+    });
+    await expect(option, 'a suggestion appears').toBeVisible();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'for “guidelines”' }),
+    ).toHaveText(/^\d+ results? for “guidelines”$/);
+    await combobox.press('ArrowDown');
+    await expect(option).toHaveAttribute('aria-selected', 'true');
+    // The open suggestions, for the PR's Redesign check, whenever home is shot.
+    if (SCREENSHOT_FILES.has('src/pages/index.astro')) {
+      await page.screenshot({
+        path: join(SCREENSHOT_DIR, pass, 'home-search--suggestions--day.png'),
+      });
+    }
+    await combobox.press('Enter');
+    await expect(page, 'Enter opens the chosen suggestion').toHaveURL(
+      PUBLIC_HREF,
+    );
+    await context.close();
   });
 }

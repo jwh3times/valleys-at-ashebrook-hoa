@@ -197,6 +197,68 @@ export interface SiteSettings {
   disclaimerText: string;
   /** /about page body; blank lines separate paragraphs; blank ⇒ built-in copy, or no page in official mode. */
   aboutBody: string;
+  /**
+   * The Popular chips (#735) on the home hero and an empty `/search`, each a
+   * link to `/search?q=<word>`: at most `POPULAR_SEARCHES_MAX` words of at
+   * most `POPULAR_SEARCH_MAX_LENGTH` characters. An empty list hides the line.
+   */
+  popularSearches: string[];
+}
+
+/** The most Popular chips Site Settings keeps (#735). */
+export const POPULAR_SEARCHES_MAX = 5;
+/** The longest Popular chip, in characters (#735). */
+export const POPULAR_SEARCH_MAX_LENGTH = 24;
+
+/** Characters as a reader counts them, not UTF-16 code units. */
+const charCount = (s: string) => Array.from(s).length;
+
+/**
+ * What is wrong with a `popularSearches` value a Site Settings save sent, or
+ * null when it is fine to save. A missing value is fine: it reads as the
+ * default. Words are measured trimmed, the way they are stored.
+ */
+export function popularSearchesProblem(raw: unknown): string | null {
+  if (raw === undefined) return null;
+  if (!Array.isArray(raw)) return 'Popular searches must be a list of words.';
+  if (raw.length > POPULAR_SEARCHES_MAX)
+    return `Up to ${POPULAR_SEARCHES_MAX} popular searches.`;
+  const seen = new Set<string>();
+  for (const word of raw) {
+    if (typeof word !== 'string') return 'Each popular search must be text.';
+    const trimmed = word.trim();
+    if (trimmed === '') return 'A popular search cannot be blank.';
+    if (charCount(trimmed) > POPULAR_SEARCH_MAX_LENGTH)
+      return `“${trimmed}” is longer than ${POPULAR_SEARCH_MAX_LENGTH} characters.`;
+    // A chip searches case-insensitively, so "fence" repeats "Fence".
+    const folded = trimmed.toLowerCase();
+    if (seen.has(folded)) return `“${trimmed}” is listed twice.`;
+    seen.add(folded);
+  }
+  return null;
+}
+
+/**
+ * A stored `popularSearches` as the pages read it: the default while it was
+ * never saved, otherwise the words that keep to the limits, trimmed, each
+ * once.
+ */
+function normalizePopularSearches(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [...DEFAULT_SITE_SETTINGS.popularSearches];
+  const seen = new Set<string>();
+  return raw
+    .filter((word): word is string => typeof word === 'string')
+    .map((word) => word.trim())
+    .filter((word) => {
+      const folded = word.toLowerCase();
+      if (word === '' || charCount(word) > POPULAR_SEARCH_MAX_LENGTH) {
+        return false;
+      }
+      if (seen.has(folded)) return false;
+      seen.add(folded);
+      return true;
+    })
+    .slice(0, POPULAR_SEARCHES_MAX);
 }
 
 /**
@@ -624,6 +686,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   onlinePaymentsEnabled: false,
   disclaimerText: '',
   aboutBody: '',
+  popularSearches: ['Fence', 'Budget', 'Minutes'],
 };
 
 /**
@@ -655,6 +718,7 @@ export function normalizeSiteSettings(raw: unknown): SiteSettings {
     onlinePaymentsEnabled: r.onlinePaymentsEnabled === true,
     disclaimerText: str(r.disclaimerText, DEFAULT_SITE_SETTINGS.disclaimerText),
     aboutBody: str(r.aboutBody, DEFAULT_SITE_SETTINGS.aboutBody),
+    popularSearches: normalizePopularSearches(r.popularSearches),
   };
 }
 

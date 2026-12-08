@@ -102,7 +102,7 @@ Related:
 ## The `pages` check
 
 A required CI job, `pages`, beside `build` (#716, decided on #700). It holds every page to the
-redesign's quality bar and tests no behaviour but six; behaviour stays in the Container API page
+redesign's quality bar and tests no behaviour but seven; behaviour stays in the Container API page
 suites. Each needs a real browser to show it working. The header menus (#719): on `/`, the phone
 and Governance menus, native popovers, open from their buttons with JavaScript off and close on Esc
 and on a click outside. The List template's filters (#723): on `/resolutions` at 390 px with
@@ -124,7 +124,11 @@ and the band's search form each go to the URL the server renders (the form keepi
 a row's link opens its preview under the row; at 1280 px with it, once the island has hydrated, a
 category and typing in the search box narrow the list in place and a row previews in the side pane,
 with the URL following and no navigation; at 390 px with it, a row's preview opens as a full-screen
-dialog that Back to the list closes. Beside the scans the
+dialog that Back to the list closes. Home's search (#735), as a visitor: on `/` at 390 px with
+JavaScript off, the hero's search field submits as a GET form to `/search?q=<words>`, which lists
+the match, and a Popular chip is a link to `/search?q=<word>`; at 1280 px with it, once the island
+has hydrated, typing in the field (a combobox) shows a suggestion and a status line counting the
+results, the down arrow selects the suggestion, and Enter opens it. Beside the scans the
 job also reads one
 painted colour, which is quality rather than behaviour (#768): the shared page band
 (`page-band`) on the Long text pages (`/privacy`, `/about`, the 404), the List pages
@@ -182,7 +186,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   390 px in day and dusk land in `.wrangler/pages/screenshots/`, uploaded as the 90-day
   `pages-screenshots` artifact for the PR's Redesign check. `PAGES_SCREENSHOTS=all` takes every
   page. Whenever home is shot, the header menus check also saves each menu open, as
-  `header-menu--<id>--day.png`, and whenever `/resolutions` is, the List filters check saves the
+  `header-menu--<id>--day.png`, and the home search check its open suggestions, as
+  `home-search--suggestions--day.png` (#735); whenever `/resolutions` is, the List filters check saves the
   open sheet as `list-filters--sheet--390--day.png`. Every run, filtered or not, deletes and rebuilds `.wrangler/pages/`
   first, so copy out any screenshot you still need before the next run.
 - **No retries.** Read a red with `/ci-triage`; never re-run it to green.
@@ -206,7 +211,7 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   modifiers, #726), the Long text template's `long-text__*` (#721), the Form template's
   `form-page__*` and `form-aside__*` (#722), the List template's `list-page__*` (#723, with the
   filters' counts, Clear, chip and "Show" button from #733), the document library's `library__*`
-  and `library-search` (#733), the Detail
+  and `library-search` (#733), Site Search's field and suggestions, `site-search__*` (#735), the Detail
   template's `detail-page__*` (#724), the Member dashboard template's `dashboard-page__*`,
   `dashboard-card__*` and `dashboard-item__*` (#725), and the Elections and Vote pages' own blocks
   (#726): `record-note`, `elections-page`, `election-card`, `candidate-row`, `turnout` and
@@ -214,7 +219,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `vote-option`, `vote-mark`, `vote-choice`, `vote-provenance`, `vote-receipt` and `vote-dialog`.
   A meeting's previous and next links are `meeting-steps` (#730), in `templates.css` too.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
-  `home-hero` (whose `[data-season]` rules hold the season palettes), `home-section`,
+  `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
+  search field, #735), `home-section`,
   `home-actions`/`home-action`, `home-news`, `home-announcements`/`home-announcement`,
   `home-tabs` (the announcement category tabs, #728), `home-calendar`, `home-owners`, `home-resources`/`home-resource` and `home-arrow`.
   A page gets its template's classes by importing that template's layout from `src/layouts/` and

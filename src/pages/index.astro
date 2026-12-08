@@ -22,6 +22,7 @@ import {
 import { associationDateIso } from '../lib/format';
 import { HERO_EYEBROW, heroSeason } from '../lib/season';
 import HeroArt from '../components/home/HeroArt.astro';
+import SiteSearch from '../components/react/SiteSearch';
 
 // The season comes from the Association Day on every request (#727).
 const season = heroSeason(associationDateIso());
@@ -155,7 +156,9 @@ const ownerLine = signInForLine(site);
 
 <BaseLayout title="Home" description={description} sheet={false} canonical="/">
   <section class="home-hero" data-season={season}>
-    <HeroArt season={season} />
+    <div class="home-hero__scene">
+      <HeroArt season={season} />
+    </div>
     <div class="home-hero__text">
       <p class="home-hero__eyebrow">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -170,6 +173,14 @@ const ownerLine = signInForLine(site);
       </p>
       <h1 class="home-hero__title">{heroHeading(site)}</h1>
       <p class="home-hero__lede">{heroLede(site)}</p>
+      <SiteSearch
+        client:idle
+        id="hero-search"
+        className="home-search"
+        popular={site.popularSearches}
+        signedOut={signedOut}
+        button
+      />
     </div>
   </section>
 
