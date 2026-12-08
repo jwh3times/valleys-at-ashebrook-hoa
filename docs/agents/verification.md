@@ -102,7 +102,7 @@ Related:
 ## The `pages` check
 
 A required CI job, `pages`, beside `build` (#716, decided on #700). It holds every page to the
-redesign's quality bar and tests no behaviour but five; behaviour stays in the Container API page
+redesign's quality bar and tests no behaviour but six; behaviour stays in the Container API page
 suites. Each needs a real browser to show it working. The header menus (#719): on `/`, the phone
 and Governance menus, native popovers, open from their buttons with JavaScript off and close on Esc
 and on a click outside. The List template's filters (#723): on `/resolutions` at 390 px with
@@ -117,7 +117,14 @@ tabs, wrapping, and only the chosen tab's panel shows. The Elections statements 
 category tabs (#728): on `/` at 390 px with JavaScript off, a tab is a link to
 `/?category=<key>#news`, which the server renders with that tab marked `aria-current` and "See all"
 pointing at `/announcements?category=<key>`; at 1280 px with it, once the island has hydrated, the
-same tab swaps the list in place with no navigation, and the URL and "See all" follow it. Beside the scans the
+same tab swaps the list in place with no navigation, and the URL and "See all" follow it. The
+document library (#733), as a homeowner, who can read both seeded documents: on `/documents` at
+390 px with JavaScript off, a category in the Filters sheet, the chip that lifts it, the A–Z sort
+and the band's search form each go to the URL the server renders (the form keeping the sort), and
+a row's link opens its preview under the row; at 1280 px with it, once the island has hydrated, a
+category and typing in the search box narrow the list in place and a row previews in the side pane,
+with the URL following and no navigation; at 390 px with it, a row's preview opens as a full-screen
+dialog that Back to the list closes. Beside the scans the
 job also reads one
 painted colour, which is quality rather than behaviour (#768): the shared page band
 (`page-band`) on the Long text pages (`/privacy`, `/about`, the 404), the List pages
@@ -196,7 +203,9 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   the Long text, List, Detail, Elections and Vote pages share, `page-band__*`
   (`src/components/PageBand.astro`, #724, with its `page-band--elections` and `page-band--vote`
   modifiers, #726), the Long text template's `long-text__*` (#721), the Form template's
-  `form-page__*` and `form-aside__*` (#722), the List template's `list-page__*` (#723), the Detail
+  `form-page__*` and `form-aside__*` (#722), the List template's `list-page__*` (#723, with the
+  filters' counts, Clear, chip and "Show" button from #733), the document library's `library__*`
+  and `library-search` (#733), the Detail
   template's `detail-page__*` (#724), the Member dashboard template's `dashboard-page__*`,
   `dashboard-card__*` and `dashboard-item__*` (#725), and the Elections and Vote pages' own blocks
   (#726): `record-note`, `elections-page`, `election-card`, `candidate-row`, `turnout` and

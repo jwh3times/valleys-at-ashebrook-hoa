@@ -304,11 +304,11 @@ describe('the resource cards', () => {
       ),
     ].map(([, href, title]) => [href, title]);
     expect(cards).toEqual([
-      ['/documents#c-governing-documents', 'Governing Documents'],
-      ['/documents#c-policies', 'Policies'],
-      ['/documents#c-forms', 'Forms'],
-      ['/documents#c-faqs-how-to', 'FAQs &amp; How-To'],
-      ['/documents#c-maps-deeds', 'Maps &amp; Deeds'],
+      ['/documents?category=Governing+Documents', 'Governing Documents'],
+      ['/documents?category=Policies', 'Policies'],
+      ['/documents?category=Forms', 'Forms'],
+      ['/documents?category=FAQs+%26+How-To', 'FAQs &amp; How-To'],
+      ['/documents?category=Maps+%26+Deeds', 'Maps &amp; Deeds'],
     ]);
     expect(section).not.toContain('Budgets');
     expect(section).toContain('href="/documents"');

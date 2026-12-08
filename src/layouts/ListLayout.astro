@@ -1,17 +1,21 @@
 ---
 // The List template (#723), as the Documents artboard draws it: a band with
 // a breadcrumb home, the title and a lead; then the list in one card, under
-// a line counting what it holds. A page with filters fills the `filters`
-// slot (one or more `ListFilterGroup`s), which sits in a column beside the
-// list on a wide screen.
+// a line counting what it holds. A page with filters passes them as
+// `filters` (groups of links), which sit in a column beside the list on a
+// wide screen and in a sheet on a narrow one; see `ListFilters.tsx`.
 //
-// On a narrow screen the filters move into a sheet, as the phone Documents
-// artboard draws it. The column and the sheet are the same element: a
-// native popover, opened by the Filters button with `popovertarget`, so it
-// works without JavaScript. A wide screen shows it in place instead, and the
-// button and the sheet's own heading are hidden there.
+// A page whose list is an island (the document library, #733) fills the
+// `body` slot instead, and renders the same filters from `ListFilters.tsx`
+// itself. Its band may carry a search form in the `search` slot.
 import BaseLayout from './BaseLayout.astro';
 import PageBand from '../components/PageBand.astro';
+import {
+  ListFilterSheet,
+  ListToolbar,
+  type ListActiveFilter,
+  type ListFilterGroup,
+} from '../components/ListFilters';
 
 interface Props {
   /** The document title and the page heading. */
@@ -26,11 +30,27 @@ interface Props {
   countContext?: string;
   /** The bare path a filtered view names as canonical; see BaseLayout. */
   canonical?: string;
+  /** The filter groups; none for a page without filters. */
+  filters?: ListFilterGroup[];
+  /** The filter narrowing the list, for the chip and the sheet's Clear. */
+  activeFilter?: ListActiveFilter | null;
+  /** The sheet's foot, such as "Show 3 resolutions". */
+  resultsLabel?: string;
 }
 
-const { title, description, crumb, lead, count, countContext, canonical } =
-  Astro.props;
-const hasFilters = Astro.slots.has('filters');
+const {
+  title,
+  description,
+  crumb,
+  lead,
+  count,
+  countContext,
+  canonical,
+  filters = [],
+  activeFilter,
+  resultsLabel,
+} = Astro.props;
+const hasFilters = filters.length > 0;
 ---
 
 <BaseLayout
@@ -44,75 +64,37 @@ const hasFilters = Astro.slots.has('filters');
     title={title}
     crumbs={[{ label: crumb }]}
     lead={lead}
-  />
-  <div
-    class={
-      hasFilters
-        ? 'list-page__body list-page__body--filters'
-        : 'list-page__body'
-    }
   >
-    {hasFilters && (
-      <div id="list-filters" class="list-page__filters" popover>
-        <div class="list-page__sheet-top">
-          <span class="list-page__sheet-title">Filters</span>
-          <button
-            type="button"
-            class="list-page__sheet-close"
-            popovertarget="list-filters"
-            popovertargetaction="hide"
-            aria-label="Close filters"
-          >
-            <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true">
-              <path
-                d="m3 3 8 8M11 3l-8 8"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-              ></path>
-            </svg>
-          </button>
-        </div>
-        <nav aria-label="Filters" class="list-page__filters-nav">
-          <slot name="filters" />
-        </nav>
-      </div>
-    )}
-    <div class="list-page__main">
-      {(hasFilters || count) && (
-        <div class="list-page__toolbar">
-          {hasFilters && (
-            <button
-              type="button"
-              class="list-page__filters-button"
-              popovertarget="list-filters"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
-                <path d="M4 6h16M7 12h10M10 18h4"></path>
-              </svg>
-              Filters
-            </button>
-          )}
-          {count && (
-            <p class="list-page__count">
-              <strong>{count}</strong>
-              {countContext && ` ${countContext}`}
-            </p>
-          )}
-        </div>
+    <slot name="search" slot="search" />
+  </PageBand>
+  {Astro.slots.has('body') ? (
+    <slot name="body" />
+  ) : (
+    <div
+      class={
+        hasFilters
+          ? 'list-page__body list-page__body--filters'
+          : 'list-page__body'
+      }
+    >
+      {hasFilters && (
+        <ListFilterSheet
+          groups={filters}
+          active={activeFilter}
+          resultsLabel={resultsLabel}
+        />
       )}
-      <div class="list-page__card">
-        <slot />
+      <div class="list-page__main">
+        <ListToolbar
+          hasFilters={hasFilters}
+          active={activeFilter}
+          count={count}
+          countContext={countContext}
+        />
+        <div class="list-page__card">
+          <slot />
+        </div>
       </div>
     </div>
-  </div>
+  )}
 </BaseLayout>

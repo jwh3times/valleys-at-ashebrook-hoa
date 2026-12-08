@@ -1,6 +1,5 @@
 ---
 import ListLayout from '../layouts/ListLayout.astro';
-import ListFilterGroup from '../components/ListFilterGroup.astro';
 import EmptyState from '../components/ui/EmptyState';
 import StatusBadge from '../components/ui/StatusBadge';
 import TierBadge from '../components/ui/TierBadge';
@@ -30,19 +29,33 @@ const category = chosenCategory(
 );
 const items = category ? inCategory(readable, category) : readable;
 
-// A category is a filter link only while the caller can read something in it.
-const categoryLinks = [
-  { href: announcementsHref(), label: 'All', current: !category },
-  ...categoriesIn(readable).map((key) => ({
-    href: announcementsHref(key),
-    label: announcementCategoryLabel(key),
-    current: key === category,
-  })),
-];
-const count =
-  items.length === 0
-    ? undefined
-    : `${items.length} ${items.length === 1 ? 'announcement' : 'announcements'}`;
+// A category is a filter link only while the caller can read something in
+// it, with its count from the same read (#733).
+const filters =
+  readable.length === 0
+    ? []
+    : [
+        {
+          title: 'Category',
+          links: [
+            {
+              href: announcementsHref(),
+              label: 'All',
+              current: !category,
+              count: readable.length,
+            },
+            ...categoriesIn(readable).map((key) => ({
+              href: announcementsHref(key),
+              label: announcementCategoryLabel(key),
+              current: key === category,
+              count: inCategory(readable, key).length,
+            })),
+          ],
+        },
+      ];
+const plural = (n: number) =>
+  `${n} ${n === 1 ? 'announcement' : 'announcements'}`;
+const count = items.length === 0 ? undefined : plural(items.length);
 ---
 
 <ListLayout
@@ -55,10 +68,17 @@ const count =
     category ? `in ${announcementCategoryLabel(category)}` : undefined
   }
   canonical={announcementsHref()}
+  filters={filters}
+  activeFilter={
+    category
+      ? {
+          label: announcementCategoryLabel(category),
+          clearHref: announcementsHref(),
+        }
+      : null
+  }
+  resultsLabel={`Show ${plural(items.length)}`}
 >
-  {readable.length > 0 && (
-    <ListFilterGroup slot="filters" title="Category" links={categoryLinks} />
-  )}
   {items.length === 0 ? (
     <EmptyState title="No announcements yet">Check back soon.</EmptyState>
   ) : (

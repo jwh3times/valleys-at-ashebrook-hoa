@@ -389,7 +389,10 @@ nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and 
 - **Document files are constrained on upload and download.** Uploads are limited to an extension
   allowlist with a server-derived canonical content type and a size cap (HTML and SVG are excluded
   as stored-XSS vectors; disallowed types are rejected with `415`). Downloads are sent with
-  `nosniff`, forced to `attachment` for anything other than PDF, and given a sanitized filename.
+  `nosniff`, forced to `attachment` for anything but PDF, plain text and Markdown (the types the
+  library offers to Open, #733; each stored type is chosen from the extension, never from the
+  client), with text sent as UTF-8 and text shown in place sent as `text/plain`, and given a
+  sanitized filename.
 - **Secrets never live in the repo.** Runtime secrets (auth, Resend, Twilio, Turnstile) are set as
   Cloudflare Worker secrets via `wrangler secret put` (see `SETUP.md`); only `PUBLIC_*` build-time
   variables are non-secret. `.env` files are git-ignored.

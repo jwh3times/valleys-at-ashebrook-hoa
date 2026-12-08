@@ -1410,6 +1410,462 @@
   }
 }
 
+/* ---------- Filters: counts, Clear, the chip and the sheet's foot ---------- */
+/* Drawn by the phone Documents artboard and built for every List page with
+   filters (#733): each option's count, a Clear action in the sheet's
+   header, a "Show N results" button at its foot, and a chip beside the
+   Filters button naming the active filter. */
+.list-page__filter {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.list-page__filter-count {
+  flex: none;
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.list-page__filter[aria-current='page'] .list-page__filter-count {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.list-page__sheet-clear {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 12px;
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.list-page__sheet-show {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.list-page__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.list-page__toolbar-end {
+  margin-left: auto;
+}
+
+@media (min-width: 900px) {
+  .list-page__chip,
+  .list-page__sheet-show,
+  .list-page__sheet-clear,
+  .list-page__filter-group--sheet {
+    display: none;
+  }
+}
+
+/* =========================================================================
+   The document library (#733), as the Documents and PhoneDocuments
+   artboards draw it: the search box in the band; the category column, the
+   list and a preview pane on a wide screen; on a narrow one the filters in
+   the sheet and the preview under its row, or full screen on a phone with
+   JavaScript.
+   ========================================================================= */
+.library-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 660px;
+  margin: 8px 0 0;
+  padding: 6px 8px 6px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--color-text-muted);
+}
+
+/* The ring goes round the whole box, not the borderless field inside it. */
+.library-search:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.library-search__icon {
+  flex: none;
+}
+
+.library-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 17px;
+}
+
+.library-search__input:focus-visible {
+  outline: none;
+}
+
+.library-search__input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* Sort: two links in a pill on a wide screen; a group in the sheet below. */
+.library__sort {
+  display: none;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+}
+
+.library__sort-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.library__sort-link[aria-current='page'] {
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+}
+
+.library__notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.library__notice a {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.library__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library__item {
+  /* Clear the sticky header when a preview link lands on its row. */
+  scroll-margin-top: 96px;
+}
+
+.library__row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  color: var(--color-text-strong);
+  text-decoration: none;
+  transition: background-color var(--motion-fast) ease;
+}
+
+.library__row:hover {
+  background: var(--color-surface-raised);
+}
+
+.library__row[aria-current='true'] {
+  background: var(--color-primary-soft);
+}
+
+.library__type {
+  display: flex;
+  flex: 0 0 46px;
+  align-items: center;
+  justify-content: center;
+  height: 54px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.library__type--pdf {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+.library__type--data {
+  background: var(--color-data-soft);
+  color: var(--color-data-text);
+}
+
+.library__type--text {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.library__row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.library__row-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.library__row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.library__row-meta .badge {
+  padding: 1px 8px;
+}
+
+.library__row-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* The preview: in the pane beside the list, under its row, or full screen. */
+.library__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.library__preview .category-badge {
+  align-self: flex-start;
+}
+
+.library__preview-title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.library__preview-description {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.library__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+
+.library__facts dt {
+  color: var(--color-text-muted);
+}
+
+.library__facts dd {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.library__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.library__actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.library__inline {
+  margin: 4px 6px 10px;
+  padding: 20px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.library__pane {
+  display: none;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.library__pane-empty {
+  margin: 0;
+  padding: 16px 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* On a phone with JavaScript the preview is a full-screen modal dialog. */
+.library__dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+}
+
+.library__dialog::backdrop {
+  background: var(--color-scrim);
+}
+
+.library__dialog .library__preview {
+  padding: 20px 16px;
+}
+
+.library__dialog .library__actions {
+  flex-direction: column;
+}
+
+.library__dialog-top {
+  display: flex;
+  align-items: center;
+  height: 60px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.library__dialog-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--color-text-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (min-width: 900px) {
+  .library__sort {
+    display: flex;
+  }
+}
+
+/* A wide screen has room for the pane: the preview moves out of the list. */
+@media (min-width: 1180px) {
+  .library.list-page__body--filters {
+    grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(
+        280px,
+        320px
+      );
+  }
+
+  .library__pane {
+    display: block;
+    position: sticky;
+    top: 100px;
+  }
+
+  .library__inline {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .library-search {
+    max-width: none;
+    padding: 0 14px;
+    border-radius: var(--radius-md);
+    box-shadow: none;
+  }
+
+  .library-search__input {
+    font-size: 16px;
+  }
+
+  .library__row {
+    gap: 12px;
+    padding: 14px;
+    border-radius: 0;
+  }
+
+  .library__rows li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .library__type {
+    flex-basis: 38px;
+    height: 46px;
+    border-radius: 8px;
+    font-size: 10px;
+  }
+
+  .library__row-title {
+    font-size: 16px;
+  }
+
+  .library__row-meta {
+    gap: 2px 8px;
+    font-size: 13px;
+  }
+
+  .library__inline {
+    margin: 0 10px 12px;
+    padding: 16px 14px;
+  }
+
+  .library__preview-title {
+    font-size: 24px;
+  }
+}
+
 /* =========================================================================
    Detail (#724): a meeting's record and a payment, as the MeetingDetail
    artboard draws them. The page band with a status line; then the record

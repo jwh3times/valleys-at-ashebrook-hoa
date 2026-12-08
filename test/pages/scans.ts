@@ -17,6 +17,8 @@
 // - with JavaScript off, on `/resolutions`, the List template's filters: a
 //   sheet a phone opens from its Filters button, and a column on a wide
 //   screen (#723);
+// - on `/documents`, the library's search, filters, sort and preview as
+//   URLs without JavaScript, and in place with it (#733);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -750,6 +752,164 @@ export function defineHomeTabsCheck(pass: Pass): void {
       'href',
       '/announcements?category=meetings',
     );
+    await context.close();
+  });
+}
+
+/**
+ * The document library (#733), as a homeowner, who can read both seeded
+ * documents in two categories. Without JavaScript its search, category,
+ * sort and preview each go to a URL the server renders; with it they act in
+ * place, the URL follows, and on a phone the preview opens full screen.
+ */
+export function defineLibraryCheck(pass: Pass): void {
+  const titles = (page: Page) => page.locator('.library__row-title');
+  const search = (page: Page) =>
+    page.getByRole('searchbox', { name: 'Search documents' });
+  const PUBLIC_ID = 'pages-doc-public';
+
+  test('/documents without JavaScript', async ({ browser, baseURL }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'homeowner',
+      'day',
+      {
+        javaScriptEnabled: false,
+        viewport: { width: 390, height: 844 },
+        reducedMotion: 'reduce',
+      },
+    );
+    const page = await context.newPage();
+    await page.goto('/documents');
+    const sheet = page.locator('#list-filters');
+    await expect(titles(page)).toHaveCount(2);
+
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await expect(sheet, 'Filters opens the sheet').toBeVisible();
+    await sheet.getByRole('link', { name: 'Forms' }).click();
+    await expect(page, 'a category is a link to its view').toHaveURL(
+      /\/documents\?category=Forms$/,
+    );
+    await expect(titles(page)).toHaveText([SEED.documentHomeownerTitle]);
+    await page.getByRole('link', { name: 'Remove filter: Forms' }).click();
+    await expect(page, 'the chip lifts it').toHaveURL(/\/documents$/);
+
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await sheet.getByRole('link', { name: 'A–Z' }).click();
+    await expect(page, 'the sort is a link').toHaveURL(/\/documents\?sort=az$/);
+
+    await search(page).fill('guidelines');
+    await search(page).press('Enter');
+    await expect(
+      page,
+      'the search is a GET form that keeps the sort',
+    ).toHaveURL(/\/documents\?q=guidelines&sort=az$/);
+    await expect(titles(page)).toHaveText([SEED.documentPublicTitle]);
+
+    await titles(page).filter({ hasText: SEED.documentPublicTitle }).click();
+    await expect(page, 'a row links to its preview').toHaveURL(
+      `/documents?q=guidelines&sort=az&doc=${PUBLIC_ID}#row-${PUBLIC_ID}`,
+    );
+    const preview = page.locator('.library__inline');
+    await expect(preview, 'which shows under the row').toBeVisible();
+    await expect(
+      preview.getByRole('heading', { name: SEED.documentPublicTitle }),
+    ).toBeVisible();
+    await expect(preview).toContainText('Everyone');
+    await context.close();
+  });
+
+  test('/documents acts in place', async ({ browser, baseURL }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'homeowner',
+      'day',
+      { viewport: { width: 1280, height: 900 } },
+    );
+    const page = await context.newPage();
+    await page.goto('/documents');
+    // Astro drops `ssr` from the island once it has hydrated.
+    await expect(
+      page.locator('astro-island:has(.library)'),
+      'the island hydrates',
+    ).not.toHaveAttribute('ssr', '');
+    // A navigation would lose this.
+    await page.evaluate(() => {
+      (window as unknown as { libraryMarker: boolean }).libraryMarker = true;
+    });
+
+    await page
+      .getByRole('navigation', { name: 'Filters' })
+      .getByRole('link', { name: 'Forms' })
+      .click();
+    await expect(titles(page)).toHaveText([SEED.documentHomeownerTitle]);
+    await expect(page, 'the URL follows').toHaveURL(
+      /\/documents\?category=Forms$/,
+    );
+
+    await page
+      .getByRole('navigation', { name: 'Filters' })
+      .getByRole('link', { name: 'All documents' })
+      .click();
+    await search(page).fill('guidelines');
+    await expect(titles(page), 'typing filters at once').toHaveText([
+      SEED.documentPublicTitle,
+    ]);
+    await expect(page).toHaveURL(/\/documents\?q=guidelines$/);
+
+    await titles(page).first().click();
+    const pane = page.getByRole('complementary', { name: 'Document preview' });
+    await expect(
+      pane.getByRole('heading', { name: SEED.documentPublicTitle }),
+      'a row previews in the pane',
+    ).toBeVisible();
+    await expect(page).toHaveURL(
+      `/documents?q=guidelines&doc=${PUBLIC_ID}#row-${PUBLIC_ID}`,
+    );
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { libraryMarker?: boolean }).libraryMarker,
+      ),
+      'with no navigation',
+    ).toBe(true);
+    await context.close();
+  });
+
+  test('/documents previews full screen on a phone', async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'homeowner',
+      'day',
+      { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' },
+    );
+    const page = await context.newPage();
+    await page.goto('/documents');
+    await expect(
+      page.locator('astro-island:has(.library)'),
+    ).not.toHaveAttribute('ssr', '');
+    await titles(page).filter({ hasText: SEED.documentPublicTitle }).click();
+    const dialog = page.getByRole('dialog', {
+      name: SEED.documentPublicTitle,
+    });
+    await expect(dialog, 'the preview opens full screen').toBeVisible();
+    await dialog.getByRole('link', { name: 'Back to the list' }).click();
+    await expect(dialog, 'and Back to the list closes it').toBeHidden();
+    await expect(page).toHaveURL(/\/documents$/);
+
+    await page.goto(`/documents?doc=${PUBLIC_ID}#row-${PUBLIC_ID}`);
+    await expect(
+      dialog,
+      'a preview link opens full screen once the island hydrates',
+    ).toBeVisible();
     await context.close();
   });
 }

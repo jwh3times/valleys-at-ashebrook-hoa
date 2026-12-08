@@ -153,12 +153,13 @@ describe('/announcements?category=', () => {
   function categoryLinks(html: string): string[] {
     const start = html.indexOf('>Category</p>');
     const group = html.slice(start, html.indexOf('</ul>', start));
+    // Each link holds its label and, since #733, its count.
     return [
-      ...group.matchAll(/<a [^>]*href="([^"]*)"([^>]*)>([^<]*)<\/a>/g),
-    ].map(
-      ([, href, attrs, label]) =>
-        `${label.trim()} ${href}${attrs.includes('aria-current="page"') ? ' *' : ''}`,
-    );
+      ...group.matchAll(/<a [^>]*href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g),
+    ].map(([, href, attrs, inner]) => {
+      const label = /list-page__filter-label">([^<]*)</.exec(inner)?.[1] ?? '';
+      return `${label.trim()} ${href}${attrs.includes('aria-current="page"') ? ' *' : ''}`;
+    });
   }
 
   it('shows only that category, pinned first, with the filter marked', async () => {

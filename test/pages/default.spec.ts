@@ -6,6 +6,7 @@ import {
   defineFollowDeviceScan,
   defineHeaderMenusCheck,
   defineHomeTabsCheck,
+  defineLibraryCheck,
   defineListFiltersCheck,
   defineScans,
 } from './scans.ts';
@@ -18,3 +19,4 @@ defineListFiltersCheck('default');
 defineDetailTabsCheck('default');
 defineElectionStatementsCheck('default');
 defineHomeTabsCheck('default');
+defineLibraryCheck('default');

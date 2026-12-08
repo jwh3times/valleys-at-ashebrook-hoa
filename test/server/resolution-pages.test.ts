@@ -228,14 +228,15 @@ describe('/resolutions', () => {
     expect(sheet).toMatch(/\bpopover\b/);
     const sheetId = sheet.match(/id="([^"]+)"/)?.[1];
     expect(sheetId).toBeTruthy();
-    // The button that opens the sheet, not the sheet's own close button,
-    // which targets it too.
+    // The button that opens the sheet, not the sheet's own close button or
+    // its "Show" button, which target it too. HTML attribute names are
+    // case-insensitive, and React writes these two in camel case.
     const openers = [
       ...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g),
     ].filter(
       ([button]) =>
-        button.includes(`popovertarget="${sheetId}"`) &&
-        !button.includes('popovertargetaction="hide"'),
+        button.toLowerCase().includes(`popovertarget="${sheetId}"`) &&
+        !button.toLowerCase().includes('popovertargetaction="hide"'),
     );
     expect(openers).toHaveLength(1);
     expect(openers[0][0]).toMatch(/Filters\s*<\/button>$/);

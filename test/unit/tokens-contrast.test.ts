@@ -58,6 +58,8 @@ const TEXT: Array<[string, string]> = [
   ['danger-text', 'danger-soft'],
   ...SURFACES.map((bg): [string, string] => ['danger-text', bg]),
   ['on-danger', 'danger'],
+  // The library's spreadsheet badge (#733).
+  ['data-text', 'data-soft'],
   // legacy.css's dark bands (--on-navy on --navy-deep) until #755 retires it.
   ['on-primary', 'text-strong'],
   // components.css (#718): a chosen file's name and size on its tint, and a
@@ -114,6 +116,8 @@ const ALL = [
   'danger-soft',
   'danger-text',
   'on-danger',
+  'data-soft',
+  'data-text',
   'focus',
   'scrim',
   'art',

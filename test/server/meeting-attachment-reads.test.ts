@@ -81,6 +81,7 @@ describe('Meeting Attachments on the notice', () => {
       {
         documentId: 'agenda',
         title: 'November agenda',
+        contentType: 'application/pdf',
         role: 'agenda',
         position: 2,
       },
@@ -133,6 +134,7 @@ describe('Meeting Attachments on the record', () => {
       {
         documentId: 'board-minutes',
         title: 'Closed-session minutes',
+        contentType: 'application/pdf',
         role: 'minutes',
         position: 1,
       },
@@ -148,6 +150,7 @@ describe('Meeting Attachments on the record', () => {
       {
         documentId: 'minutes',
         title: 'November minutes',
+        contentType: 'application/pdf',
         role: 'minutes',
         position: 0,
       },

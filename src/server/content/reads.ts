@@ -79,9 +79,10 @@ export async function fetchDocumentsFor(
   reader: DocumentReader | null,
 ) {
   // Project only the DocumentItem contract columns. A bare .select() would ship
-  // internal storage metadata (r2Key, filename, sizeBytes, contentType) to every
-  // caller; the download path re-reads the row server-side, so the public list
-  // never needs them.
+  // internal storage metadata (r2Key, filename, sizeBytes) to every caller; the
+  // download path re-reads the row server-side, so the public list never needs
+  // them. The content type is in the contract: the library labels each file's
+  // type from it (#733).
   return getDb(env)
     .select({
       id: documents.id,
@@ -89,6 +90,13 @@ export async function fetchDocumentsFor(
       category: documents.category,
       visibility: documents.visibility,
       updatedAt: documents.updatedAt,
+      uploadedAt: documents.uploadedAt,
+      contentType: documents.contentType,
+      // The board-written fields (#732), shown and sorted by the library.
+      description: documents.description,
+      documentDate: documents.documentDate,
+      // The preview says "Homeowners and tenants" for a Tenant-Visible one.
+      tenantVisible: documents.tenantVisible,
     })
     .from(documents)
     .where(documentVisibleTo(reader));
@@ -349,6 +357,7 @@ function meetingAttachmentsQuery(
     .select({
       documentId: meetingDocuments.documentId,
       title: documents.title,
+      contentType: documents.contentType,
       role: meetingDocuments.role,
       position: meetingDocuments.position,
     })

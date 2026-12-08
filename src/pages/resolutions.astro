@@ -1,6 +1,5 @@
 ---
 import ListLayout from '../layouts/ListLayout.astro';
-import ListFilterGroup from '../components/ListFilterGroup.astro';
 import ReportMarkdown from '../components/react/ReportMarkdown.tsx';
 import EmptyState from '../components/ui/EmptyState';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -18,22 +17,37 @@ import { resolutionAnchor } from '../lib/anchors';
 // returns drafts, and applies no tier filter at all.
 const role = Astro.locals.authContext?.contentTier ?? 'visitor';
 const includeHistoric = Astro.url.searchParams.get('status') === 'all';
-const resolutionList = await fetchResolutionsFor(env, role, {
-  includeHistoric,
+// One read of every non-draft resolution, so each filter can show its count
+// (#733); the in-force view is that read narrowed by status.
+const allResolutions = await fetchResolutionsFor(env, role, {
+  includeHistoric: true,
 });
+const inForce = allResolutions.filter((r) => r.status === 'in_force');
+const resolutionList = includeHistoric ? allResolutions : inForce;
 
-const statusLinks = [
-  { href: '/resolutions', label: 'In force', current: !includeHistoric },
+const ALL_LABEL = 'All, with superseded and repealed';
+const filters = [
   {
-    href: '/resolutions?status=all',
-    label: 'All, with superseded and repealed',
-    current: includeHistoric,
+    title: 'Status',
+    links: [
+      {
+        href: '/resolutions',
+        label: 'In force',
+        current: !includeHistoric,
+        count: inForce.length,
+      },
+      {
+        href: '/resolutions?status=all',
+        label: ALL_LABEL,
+        current: includeHistoric,
+        count: allResolutions.length,
+      },
+    ],
   },
 ];
+const plural = (n: number) => `${n} ${n === 1 ? 'resolution' : 'resolutions'}`;
 const count =
-  resolutionList.length === 0
-    ? undefined
-    : `${resolutionList.length} ${resolutionList.length === 1 ? 'resolution' : 'resolutions'}`;
+  resolutionList.length === 0 ? undefined : plural(resolutionList.length);
 ---
 
 <ListLayout
@@ -43,8 +57,12 @@ const count =
   lead="Decisions the board has adopted, in force by default. Superseded and repealed resolutions are kept for the record."
   count={count}
   countContext={includeHistoric ? 'in all' : 'in force'}
+  filters={filters}
+  activeFilter={
+    includeHistoric ? { label: ALL_LABEL, clearHref: '/resolutions' } : null
+  }
+  resultsLabel={`Show ${plural(resolutionList.length)}`}
 >
-  <ListFilterGroup slot="filters" title="Status" links={statusLinks} />
   {resolutionList.length === 0 ? (
     <EmptyState title="No resolutions have been recorded yet." />
   ) : (
