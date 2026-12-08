@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.17.1] - 2026-12-07
+
+### Changed
+
+- docs: record migration 0052 as applied, check migrations before merging (#808)
+
 ## [2.17.0] - 2026-12-07
 
 ### Added
@@ -6435,7 +6441,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.17.0...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.17.1...HEAD
+[2.17.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.17.0...v2.17.1
 [2.17.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.16.1...v2.17.0
 [2.16.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.16.0...v2.16.1
 [2.16.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.15.2...v2.16.0
