@@ -954,7 +954,8 @@ appId }` with `cache-control: no-store`; the token reaches the browser for up to
   `{ plan: 'export'|'download'|'refused', storedAs, title, filename, newerVersionOf,
 nearDuplicates }`; a same-version re-import or an unreadable file is a per-file `refused`, not a
   route error. `import` takes one file per request (`fileId`, `expectedModifiedTime`, `title`,
-  `category`, `visibility`, optional `confirmDuplicate`; `400` on a bad shape) and re-checks
+  `category`, `visibility`, optional `description`, `documentDate` and `confirmDuplicate`; `400` on
+  a bad shape, the two board-written fields parsed as for the upload above) and re-checks
   everything preview did. `409` bodies: `{ error: 'not-picked' }`, `'changed-since-preview'`
   (modifiedTime differs), `'refused'` (+ `refusal`), `'drive-duplicate'` (same file and version
   already imported, also returned when `drive_imports`' unique index loses a race),
