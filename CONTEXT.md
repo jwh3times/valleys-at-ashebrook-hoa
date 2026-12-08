@@ -261,11 +261,11 @@ A homeowner-tier document the Board has marked for Tenants to see, such as the a
 _Avoid_: Resident tier, tenant tier, public document
 
 **Document Description**:
-A short plain-text note a board admin may write about a document, saying what it is and when a reader would want it. It is optional, at most 300 characters, and a document without one simply shows none. Board admins write it in the documents panel on upload, edit and Drive Import; the library shows it from the redesign's library slice.
+A short plain-text note a board admin may write about a document, saying what it is and when a reader would want it. It is optional, at most 300 characters, and a document without one simply shows none. Board admins write it in the documents panel on upload, edit and Drive Import; the library shows it in a document's preview, and the Library Filter matches it.
 _Avoid_: Summary, abstract, notes
 
 **Document Date**:
-The date a document itself carries: the meeting day on minutes, the day a policy took effect, the day the declaration was recorded. It is as exact as the document allows: a day, a month (a bank statement) or only a year (a tax return). It is optional and set by a board admin, and it is not the day the file was added to the library, which the site records on its own. Where a document has no Document Date, the library falls back to the day it was added. Board admins set it in the documents panel on upload, edit and Drive Import, where the list sorts by it; the imported corpus gets its dates from a one-off reviewed backfill; the library shows it from the redesign's library slice.
+The date a document itself carries: the meeting day on minutes, the day a policy took effect, the day the declaration was recorded. It is as exact as the document allows: a day, a month (a bank statement) or only a year (a tax return). It is optional and set by a board admin, and it is not the day the file was added to the library, which the site records on its own. Where a document has no Document Date, the library falls back to the day it was added. Board admins set it in the documents panel on upload, edit and Drive Import, where the list sorts by it; the imported corpus gets its dates from a one-off reviewed backfill; the library shows it on each document and sorts Newest by it, undated documents last.
 _Avoid_: Upload date, updated date, effective date (Effective Day is a roster term)
 
 **Association Google Account**:

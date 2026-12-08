@@ -223,6 +223,7 @@ describe('/documents per caller class', () => {
     ].map(([, heading]) => heading);
     expect(headings.length).toBeGreaterThan(1);
     expect(headings).not.toContain('Visible to');
+    expect(filterLinks(html).length).toBeGreaterThan(1);
     expect(
       filterLinks(html).filter((l) =>
         ['Everyone', 'Homeowners', 'Board'].includes(l.label),
