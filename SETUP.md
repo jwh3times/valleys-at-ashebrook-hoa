@@ -63,6 +63,11 @@ npx wrangler r2 bucket create <documents-bucket-name>
 Copy the printed IDs into `wrangler.toml`. Resource names in this repository are examples; use the
 names for your deployment.
 
+Site Search's rate limiter (`SEARCH_RATE_LIMITER`, a `[[ratelimits]]` block in `wrangler.toml`)
+needs no create command: it comes into being with the deploy. Its `namespace_id` must be an
+integer no other rate-limit binding in the Cloudflare account uses, because bindings that share
+one share their counters; change it if another Worker in your account already uses it.
+
 ## 3. Configure Secrets and Public Values
 
 Server secrets are set locally in `.dev.vars` and in production with Cloudflare Worker secrets.

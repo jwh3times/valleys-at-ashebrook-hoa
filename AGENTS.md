@@ -294,7 +294,8 @@ the caller's tier — so the response never confirms such a record exists.
 **Cloudflare bindings.** `wrangler.toml` defines `DATABASE` (D1), `KV` (app KV), `SESSION` (KV for
 Astro sessions, required by the adapter — the adapter enables Astro sessions against it by default
 even though app auth uses Better Auth's D1 sessions rather than `Astro.session`), `DOCS` (R2
-document storage), and `AI` (Workers AI / AI Search, pointed at the `AI_SEARCH_INSTANCE` var;
+document storage), `SEARCH_RATE_LIMITER` (a Workers Rate Limiting binding, Site Search's per-IP
+limit), and `AI` (Workers AI / AI Search, pointed at the `AI_SEARCH_INSTANCE` var;
 answer generation additionally requires the `ANTHROPIC_API_KEY` secret). The AI Search data source
 is scoped to the `rag/` folder only, so it indexes the Markdown twins and never the human-readable
 originals.

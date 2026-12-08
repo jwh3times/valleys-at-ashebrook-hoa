@@ -113,7 +113,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `compareDocumentDatesNewestFirst` (undated last). The admin upload, edit and Drive Import routes,
   their forms, and the backfill script (`scripts/document-date-backfill.ts`) all use it, so they
   refuse the same input that migration `0052`'s CHECKs refuse.
-- `src/lib/types.ts` contains shared shapes, `DEFAULT_*` fallbacks, `DOCUMENT_CATEGORIES`, the
+- `src/lib/types.ts` contains shared shapes, `DEFAULT_*` fallbacks, `DOCUMENT_CATEGORIES` (with
+  `DOCUMENT_CATEGORY_CHIPS`, each category's Site Search chip, keyed by the union), the
   Announcement Category vocabulary (#728: `ANNOUNCEMENT_CATEGORY_KEYS` in tab order, the same keys
   migration `0047`'s CHECK holds, with `ANNOUNCEMENT_CATEGORIES`, `announcementCategoryLabel` and
   `parseAnnouncementCategory`), the announcement state and action vocabulary (#729:
@@ -184,9 +185,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `fetchMeetingsFor` and `fetchMeetingNoticeFor`; `MEETING_STATE_LABELS`; `agendaItems`, the
   agenda's non-blank lines; and `shortDate`, the "Oct 14" previous/next labels.
 - `src/lib/anchors.ts` (#723) builds the in-page anchors list entries carry:
-  `announcementAnchor` (`a-<id>`) and `resolutionAnchor` (`r-<number>`, each run of whitespace in
-  the free-text number turned into one dash so the `id` stays valid). The List pages build them
-  here, and so should anything that links to an entry, such as Site Search (#734). `/resolutions`
+  `announcementAnchor` (`a-<id>`), `electionAnchor` (`e-<id>`, #734) and `resolutionAnchor`
+  (`r-<number>`, each run of whitespace in the free-text number turned into one dash so the `id`
+  stays valid). The List pages build them here, and so does Site Search (#734). `/resolutions`
   shows only resolutions in force, so a link to a superseded or repealed one goes to
   `/resolutions?status=all#r-<number>`. A library category is a view of its own,
   `/documents?category=<category>` (`libraryHref`, #733), which home's resource cards link to, and
