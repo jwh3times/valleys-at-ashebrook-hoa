@@ -19,6 +19,10 @@ import {
   deleteDocuments,
   storeDocument,
 } from '../../../server/documents/store';
+import {
+  parseDocumentDate,
+  parseDocumentDescription,
+} from '../../../lib/document-dates';
 
 export const prerender = false;
 
@@ -53,6 +57,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return new Response('Invalid category', { status: 400 });
   if (!(VISIBILITIES as readonly string[]).includes(visibility))
     return new Response('Bad Request', { status: 400 });
+  const description = parseDocumentDescription(
+    formText(form, 'description') ?? '',
+  );
+  if (!description.ok) return new Response(description.error, { status: 400 });
+  const documentDate = parseDocumentDate(formText(form, 'documentDate') ?? '');
+  if (!documentDate.ok)
+    return new Response(documentDate.error, { status: 400 });
   // Refuse an oversized file before reading it into memory; the store checks
   // the bytes it is handed as well.
   if (file.size > MAX_DOCUMENT_BYTES)
@@ -65,6 +76,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     category,
     visibility: visibility as Visibility,
     uploadedBy: ctx?.userId ?? null,
+    description: description.value,
+    documentDate: documentDate.value,
     confirmDuplicate: formText(form, 'confirmDuplicate') === 'true',
   });
   switch (result.kind) {
@@ -117,6 +130,20 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
     if (v !== 'public' && v !== 'homeowner' && v !== 'board')
       return new Response('Invalid visibility', { status: 400 });
     patch.visibility = v;
+  }
+  // Document Description and Document Date (#732): null or a blank string
+  // clears the field; a key the edit does not send is left as it is.
+  for (const [key, label, parse] of [
+    ['description', 'description', parseDocumentDescription],
+    ['documentDate', 'Document Date', parseDocumentDate],
+  ] as const) {
+    if (!(key in body)) continue;
+    const raw = body[key];
+    if (raw !== null && typeof raw !== 'string')
+      return new Response(`The ${label} must be text`, { status: 400 });
+    const result = parse(raw ?? '');
+    if (!result.ok) return new Response(result.error, { status: 400 });
+    patch[key] = result.value;
   }
   // Tenant-Visible (#294, ADR 0028) is a mark on a homeowner document only.
   const NOT_HOMEOWNER = 'Only a homeowner document can be Tenant-Visible';

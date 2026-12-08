@@ -379,6 +379,13 @@ export const documents = sqliteTable(
     tenantVisible: integer('tenant_visible', { mode: 'boolean' })
       .notNull()
       .default(false),
+    // Document Description (#732, migration 0052): optional board-written
+    // plain text, at most 300 characters by CHECK. Null when none is written.
+    description: text('description'),
+    // Document Date (#732, migration 0052): the date the document carries, a
+    // year, month or day as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, never padded
+    // (CHECK on the shape). Null when undated; never Drive's modified time.
+    documentDate: text('document_date'),
     uploadedAt: integer('uploaded_at', { mode: 'timestamp' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
   },

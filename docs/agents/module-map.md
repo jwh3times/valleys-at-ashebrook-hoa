@@ -88,6 +88,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `ReportSource` shapes used by both the admin UI and the `/api/admin/reports` endpoint.
 - `src/lib/document-types.ts` is the single document upload allowlist (extension to content type),
   shared by the store, the search-twin builder (`ai/twin.ts`), and the upload form's file picker.
+- `src/lib/document-dates.ts` (#732) is the one parser for the Document Date and Document
+  Description: `parseDocumentDate`/`isDocumentDate` (a year, month or day, never padded, a day the
+  calendar has), `parseDocumentDescription` (at most 300 characters, counted as SQLite counts
+  them), `formatDocumentDate` ("2023", "March 2023", "14 March 2023") and
+  `compareDocumentDatesNewestFirst` (undated last). The admin upload, edit and Drive Import routes,
+  their forms, and the backfill script (`scripts/document-date-backfill.ts`) all use it, so they
+  refuse the same input that migration `0052`'s CHECKs refuse.
 - `src/lib/types.ts` contains shared shapes, `DEFAULT_*` fallbacks, `DOCUMENT_CATEGORIES`, the
   Announcement Category vocabulary (#728: `ANNOUNCEMENT_CATEGORY_KEYS` in tab order, the same keys
   migration `0047`'s CHECK holds, with `ANNOUNCEMENT_CATEGORIES`, `announcementCategoryLabel` and

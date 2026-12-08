@@ -81,6 +81,8 @@ describe('production confirmation hook', () => {
     'npm run secrets:put -- ANTHROPIC_API_KEY',
     'npm run corpus:import -- --commit --wipe',
     'npm run docs:dedupe -- --commit',
+    'npm run docs:backfill-dates -- --apply --commit',
+    'node --experimental-strip-types scripts/backfill-document-dates.ts --apply --commit',
     'npm run roster:backfill -- --remote --write --operator=operator-id',
     'npx wrangler deploy -c dist/server/wrangler.json',
     'npx --yes wrangler deploy -c dist/server/wrangler.json',
@@ -143,6 +145,8 @@ describe('production confirmation hook', () => {
   it.each([
     'npm run deploy:check',
     'npm run corpus:import',
+    'npm run docs:backfill-dates',
+    'npm run docs:backfill-dates -- --apply',
     'npm run roster:backfill -- --remote',
     'npx wrangler d1 migrations list DATABASE --remote',
     'npx wrangler d1 list',

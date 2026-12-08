@@ -503,3 +503,173 @@ describe('DocumentsManager Tenant-Visible mark', () => {
     expect(screen.queryByText('Board Minutes')).toBeNull();
   });
 });
+
+// #732 (spec #715, #702): Description and Document Date on upload and edit,
+// blank by default, and the list sortable by Document Date so the board can
+// fill in and spot the blanks.
+describe('DocumentsManager Document Date and Description', () => {
+  const row = (overrides: Record<string, unknown>) => ({
+    id: 'd1',
+    title: 'Pool Rules',
+    category: 'Policies',
+    visibility: 'public',
+    updatedAt: '2026-07-11T00:00:00.000Z',
+    filename: 'pool.pdf',
+    ragStatus: 'ok',
+    tenantVisible: false,
+    uploadedBy: null,
+    uploadedByName: null,
+    description: null,
+    documentDate: null,
+    ...overrides,
+  });
+  const edited = vi.mocked(editDocument);
+
+  beforeEach(() => {
+    uploadDocument.mockClear();
+    edited.mockReset().mockResolvedValue(undefined);
+    fetchAdminDocuments.mockResolvedValue([]);
+  });
+
+  function chooseFile() {
+    fireEvent.change(screen.getByPlaceholderText(/bylaws/i), {
+      target: { value: 'Pool Rules' },
+    });
+    fireEvent.change(fileInput(), {
+      target: { files: [new File(['x'], 'pool.pdf', { type: '' })] },
+    });
+  }
+
+  it('starts both upload fields blank', async () => {
+    render(<DocumentsManager />);
+    await screen.findByText(/upload a document/i);
+    expect(screen.getByLabelText(/^Description/)).toHaveValue('');
+    expect(screen.getByLabelText(/^Document Date/)).toHaveValue('');
+  });
+
+  it('uploads with a description and a Document Date', async () => {
+    render(<DocumentsManager />);
+    await screen.findByText(/upload a document/i);
+    chooseFile();
+    fireEvent.change(screen.getByLabelText(/^Description/), {
+      target: { value: 'Hours and guest rules.' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Document Date/), {
+      target: { value: '2023-03' },
+    });
+    submitForm();
+    await waitFor(() => expect(uploadDocument).toHaveBeenCalledTimes(1));
+    expect(uploadDocument.mock.calls[0][5]).toEqual({
+      description: 'Hours and guest rules.',
+      documentDate: '2023-03',
+    });
+  });
+
+  it('refuses a malformed Document Date before uploading', async () => {
+    render(<DocumentsManager />);
+    await screen.findByText(/upload a document/i);
+    chooseFile();
+    fireEvent.change(screen.getByLabelText(/^Document Date/), {
+      target: { value: '2023-00' },
+    });
+    submitForm();
+    expect(
+      await screen.findByText(/Enter the Document Date as a year/),
+    ).toBeInTheDocument();
+    expect(uploadDocument).not.toHaveBeenCalled();
+  });
+
+  it('caps the description at 300 characters', async () => {
+    render(<DocumentsManager />);
+    await screen.findByText(/upload a document/i);
+    expect(screen.getByLabelText(/^Description/)).toHaveAttribute(
+      'maxLength',
+      '300',
+    );
+  });
+
+  it('edits both fields, prefilled from the document', async () => {
+    fetchAdminDocuments.mockResolvedValue([
+      row({ documentDate: '2019', description: 'Old text' }),
+    ]);
+    render(<DocumentsManager />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit document: Pool Rules' }),
+    );
+    expect(screen.getByLabelText(/^Document Date/)).toHaveValue('2019');
+    expect(screen.getByLabelText(/^Description/)).toHaveValue('Old text');
+    fireEvent.change(screen.getByLabelText(/^Document Date/), {
+      target: { value: '2019-06-01' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Description/), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() =>
+      expect(edited).toHaveBeenCalledWith(
+        'd1',
+        expect.objectContaining({
+          documentDate: '2019-06-01',
+          description: '',
+        }),
+      ),
+    );
+  });
+
+  it('refuses a malformed Document Date before saving an edit', async () => {
+    fetchAdminDocuments.mockResolvedValue([row({})]);
+    render(<DocumentsManager />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit document: Pool Rules' }),
+    );
+    fireEvent.change(screen.getByLabelText(/^Document Date/), {
+      target: { value: '2023-02-30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(
+      await screen.findByText(/Enter the Document Date as a year/),
+    ).toBeInTheDocument();
+    expect(edited).not.toHaveBeenCalled();
+  });
+
+  it('shows each Document Date as written, and marks the undated', async () => {
+    fetchAdminDocuments.mockResolvedValue([
+      row({ id: 'a', title: 'Year doc', documentDate: '2023' }),
+      row({ id: 'b', title: 'Month doc', documentDate: '2023-03' }),
+      row({ id: 'c', title: 'Day doc', documentDate: '2023-03-14' }),
+      row({ id: 'e', title: 'Undated doc', documentDate: null }),
+    ]);
+    render(<DocumentsManager />);
+    await screen.findByText('Year doc');
+    const sub = (title: string) =>
+      screen.getByText(title).closest('.list-row')!.textContent;
+    expect(sub('Year doc')).toContain('Dated 2023');
+    expect(sub('Month doc')).toContain('Dated March 2023');
+    expect(sub('Day doc')).toContain('Dated 14 March 2023');
+    expect(sub('Undated doc')).toContain('No Document Date');
+  });
+
+  it('sorts by Document Date either way, undated last then first', async () => {
+    // Undated sits between dated rows as loaded, so the sort compares it on
+    // both sides, not only as the second argument.
+    fetchAdminDocuments.mockResolvedValue([
+      row({ id: 'o', title: 'Older', documentDate: '2019-11' }),
+      row({ id: 'u', title: 'Undated', documentDate: null }),
+      row({ id: 'y', title: 'Year 2023', documentDate: '2023' }),
+      row({ id: 'd', title: 'Day 2023', documentDate: '2023-05-01' }),
+    ]);
+    render(<DocumentsManager />);
+    await screen.findByText('Undated');
+    const order = () =>
+      Array.from(document.querySelectorAll('.admin-row-title')).map(
+        (el) => el.textContent,
+      );
+    // The default stays the list as loaded: most recently updated first.
+    expect(order()).toEqual(['Older', 'Undated', 'Year 2023', 'Day 2023']);
+    const sort = screen.getByLabelText('Sort by');
+    fireEvent.change(sort, { target: { value: 'date-desc' } });
+    expect(order()).toEqual(['Day 2023', 'Year 2023', 'Older', 'Undated']);
+    fireEvent.change(sort, { target: { value: 'date-asc' } });
+    expect(order()).toEqual(['Undated', 'Older', 'Year 2023', 'Day 2023']);
+  });
+});

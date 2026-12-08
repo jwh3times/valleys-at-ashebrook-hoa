@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   toDocumentEntry,
   ragKeyFor,
+  requireWipeOverRows,
+  DOCUMENT_COUNT_QUERY,
 } from '../../scripts/corpus-import-meta.ts';
 
 const m = {
@@ -25,5 +27,62 @@ describe('corpus-import-meta', () => {
   });
   it('derives the rag twin key from the uuid', () => {
     expect(ragKeyFor('id-1')).toBe('rag/id-1.md');
+  });
+});
+
+// #732 (#702): the import writes `INSERT OR REPLACE` under stable ids, so a
+// plain `--commit` over a loaded library would silently overwrite every
+// board edit (titles, tiers, Document Dates, descriptions). It is a first load
+// or a deliberate clean replace, never a merge.
+describe('requireWipeOverRows', () => {
+  const answer = (rows: object[]) =>
+    JSON.stringify([{ results: rows, success: true, meta: {} }]);
+
+  it('counts the documents in remote D1 through the query API', () => {
+    const run = vi.fn(() => answer([{ n: 0 }]));
+    requireWipeOverRows(run, false);
+    expect(run).toHaveBeenCalledWith([
+      'd1',
+      'execute',
+      'ashebrook-hoa',
+      '--remote',
+      '--json',
+      '--command',
+      DOCUMENT_COUNT_QUERY,
+    ]);
+  });
+
+  it('allows a first load into an empty library', () => {
+    expect(requireWipeOverRows(() => answer([{ n: 0 }]), false)).toBeNull();
+  });
+
+  it('refuses a commit without --wipe when documents has rows', () => {
+    expect(requireWipeOverRows(() => answer([{ n: 444 }]), false)).toMatch(
+      /444 documents.*--wipe/s,
+    );
+  });
+
+  it('allows --wipe without reading the count', () => {
+    const run = vi.fn(() => answer([{ n: 444 }]));
+    expect(requireWipeOverRows(run, true)).toBeNull();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no row', answer([])],
+    ['a count that is not a number', answer([{ n: 'many' }])],
+    ['an import summary', '[{"results":[{"Total queries executed":1}]}]'],
+    ['an error object', '{"error":{"text":"no such table"}}'],
+    ['no JSON', 'Authentication error'],
+  ])('refuses when the count comes back as %s', (_, output) => {
+    expect(requireWipeOverRows(() => output, false)).toMatch(/could not count/);
+  });
+
+  it('refuses when the count cannot be read', () => {
+    expect(
+      requireWipeOverRows(() => {
+        throw new Error('spawn failed\nmore');
+      }, false),
+    ).toMatch(/could not count.*spawn failed/);
   });
 });

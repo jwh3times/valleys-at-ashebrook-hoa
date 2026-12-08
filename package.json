@@ -20,6 +20,7 @@
     "deploy": "astro build && wrangler deploy -c dist/server/wrangler.json",
     "deploy:check": "wrangler deploy --dry-run -c dist/server/wrangler.json",
     "dev": "astro dev",
+    "docs:backfill-dates": "node --experimental-strip-types scripts/backfill-document-dates.ts",
     "docs:dedupe": "node --experimental-strip-types scripts/dedupe-documents.ts",
     "docs:import": "node --experimental-strip-types scripts/import-documents.ts",
     "format": "prettier --write .",

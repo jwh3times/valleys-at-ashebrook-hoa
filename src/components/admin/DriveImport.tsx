@@ -10,6 +10,11 @@ import {
   type PreviewFile,
 } from '../../lib/drive';
 import { pickDriveFiles } from '../../lib/drive-picker';
+import {
+  DOCUMENT_DATE_HINT,
+  DOCUMENT_DESCRIPTION_MAX,
+  documentDetailsError,
+} from '../../lib/document-dates';
 
 // #290 slice 3 (spec decisions 2-4, 8): "Import from Google Drive" beside
 // Upload. Pick in Google Picker, preview what each file would become, set
@@ -26,6 +31,9 @@ interface RowSettings {
   title: string;
   category: string;
   visibility: string;
+  /** #732: blank by default, never taken from Drive. */
+  description: string;
+  documentDate: string;
 }
 
 type RowOutcome = { kind: 'importing' } | ImportResult;
@@ -134,20 +142,32 @@ function ImportTable({
   const [batchVisibility, setBatchVisibility] = useState('board');
   const [settings, setSettings] = useState<Record<string, RowSettings>>(() =>
     Object.fromEntries(
-      files
-        .filter(importable)
-        .map((f) => [
-          f.fileId,
-          { title: f.title ?? f.name, category: '', visibility: 'board' },
-        ]),
+      files.filter(importable).map((f) => [
+        f.fileId,
+        {
+          title: f.title ?? f.name,
+          category: '',
+          visibility: 'board',
+          description: '',
+          documentDate: '',
+        },
+      ]),
     ),
   );
   const [outcomes, setOutcomes] = useState<Record<string, RowOutcome>>({});
   const [running, setRunning] = useState(false);
 
   const rows = files.filter(importable);
+  const detailErrors = rows
+    .map((f) => {
+      const { description, documentDate } = settings[f.fileId];
+      const error = documentDetailsError(description, documentDate);
+      return error ? { name: f.name, error } : null;
+    })
+    .filter((e) => e !== null);
   const ready =
     rows.length > 0 &&
+    detailErrors.length === 0 &&
     rows.every(
       (f) => settings[f.fileId].title.trim() && settings[f.fileId].category,
     );
@@ -172,6 +192,8 @@ function ImportTable({
       title: row.title.trim(),
       category: row.category,
       visibility: row.visibility,
+      description: row.description.trim(),
+      documentDate: row.documentDate.trim(),
       confirmDuplicate,
     }).catch((err: unknown): ImportResult => ({
       kind: 'failed',
@@ -246,6 +268,8 @@ function ImportTable({
             <th>Title</th>
             <th>Category</th>
             <th>Visibility</th>
+            <th>Document Date</th>
+            <th>Description</th>
             <th>Result</th>
           </tr>
         </thead>
@@ -269,7 +293,7 @@ function ImportTable({
                   ))}
                 </td>
                 {f.plan === 'refused' ? (
-                  <td colSpan={5}>{f.refusal}</td>
+                  <td colSpan={7}>{f.refusal}</td>
                 ) : (
                   <>
                     <td>{f.storedAs?.toUpperCase()}</td>
@@ -314,6 +338,30 @@ function ImportTable({
                       </select>
                     </td>
                     <td>
+                      <input
+                        aria-label={`Document Date: ${f.name}`}
+                        aria-describedby="drive-import-date-hint"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        size={10}
+                        value={row.documentDate}
+                        onChange={(e) =>
+                          setRow(f.fileId, { documentDate: e.target.value })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <textarea
+                        aria-label={`Description: ${f.name}`}
+                        maxLength={DOCUMENT_DESCRIPTION_MAX}
+                        rows={2}
+                        value={row.description}
+                        onChange={(e) =>
+                          setRow(f.fileId, { description: e.target.value })
+                        }
+                      />
+                    </td>
+                    <td>
                       {outcome?.kind === 'importing' && 'Importing…'}
                       {outcome?.kind === 'imported' && 'Imported'}
                       {outcome?.kind === 'failed' && outcome.message}
@@ -342,6 +390,20 @@ function ImportTable({
           })}
         </tbody>
       </table>
+      <p id="drive-import-date-hint" className="muted">
+        Document Date is the date a file carries: {DOCUMENT_DATE_HINT}. Leave it
+        blank if it has none; Drive's own dates are never used. A description is
+        optional, up to {DOCUMENT_DESCRIPTION_MAX} characters.
+      </p>
+      {detailErrors.length > 0 && (
+        <div className="form-message" role="alert">
+          {detailErrors.map((e) => (
+            <p key={e.name} style={{ margin: 0 }}>
+              {e.name}: {e.error}
+            </p>
+          ))}
+        </div>
+      )}
       <div className="btn-row">
         <button
           type="button"

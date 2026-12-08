@@ -149,6 +149,7 @@ npm run secrets:put -- <NAME> # deploy one Worker secret from 1Password; never p
 npm run docs:import       # generate documents-manifest.json; see SETUP.md
 npm run docs:dedupe       # dry-run document duplicate report; see SETUP.md
 npm run corpus:import     # clean-replace R2/D1 doc + rag-twin corpus import; see SETUP.md §7
+npm run docs:backfill-dates # one-off reviewed Document Date backfill; see SETUP.md §7
 npm run ocr:scanned       # OCR scanned/"unsupported" PDF uploads into search twins
 npm run verify:invariants # ADR 0022 migration invariant gate; pass --local or --remote
 npm run deploy            # build and deploy with Wrangler

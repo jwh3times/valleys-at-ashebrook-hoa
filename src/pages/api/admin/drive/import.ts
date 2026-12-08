@@ -26,6 +26,10 @@ import {
   MAX_DOCUMENT_BYTES,
   storeDocument,
 } from '../../../../server/documents/store';
+import {
+  parseDocumentDate,
+  parseDocumentDescription,
+} from '../../../../lib/document-dates';
 
 export const prerender = false;
 
@@ -74,6 +78,21 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return new Response('Invalid category', { status: 400 });
   if (!VISIBILITIES.includes(visibility))
     return new Response('Invalid visibility', { status: 400 });
+  // Document Description and Document Date (#732): optional, blank by
+  // default. The date is the one the board types, never Drive's modified time.
+  const optionalText = (k: string) =>
+    body[k] === undefined || body[k] === null ? '' : body[k];
+  const rawDescription = optionalText('description');
+  const rawDate = optionalText('documentDate');
+  if (typeof rawDescription !== 'string')
+    return new Response('The description must be text', { status: 400 });
+  if (typeof rawDate !== 'string')
+    return new Response('The Document Date must be text', { status: 400 });
+  const description = parseDocumentDescription(rawDescription);
+  if (!description.ok) return new Response(description.error, { status: 400 });
+  const documentDate = parseDocumentDate(rawDate);
+  if (!documentDate.ok)
+    return new Response(documentDate.error, { status: 400 });
   const confirmDuplicate = body.confirmDuplicate === true;
 
   let minted;
@@ -154,6 +173,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       category,
       visibility: visibility as Visibility,
       uploadedBy: ctx.userId,
+      description: description.value,
+      documentDate: documentDate.value,
       confirmDuplicate,
       alsoInBatch: (documentId) => [
         env.DATABASE.prepare(

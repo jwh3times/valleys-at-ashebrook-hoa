@@ -28,6 +28,10 @@ export interface StoreInput {
   visibility: Visibility;
   /** The acting Account, recorded as `uploaded_by`. */
   uploadedBy: string | null;
+  /** Document Description (#732), already parsed; null when blank. */
+  description: string | null;
+  /** Document Date (#732), already parsed; null when undated. */
+  documentDate: string | null;
   /** Store despite near-duplicates, and reopen their duplicate group. */
   confirmDuplicate: boolean;
   /**
@@ -148,8 +152,8 @@ export async function storeDocument(
   try {
     await env.DATABASE.batch([
       env.DATABASE.prepare(
-        `INSERT INTO documents (id, title, category, visibility, r2_key, filename, size_bytes, content_type, content_hash, rag_status, uploaded_by, uploaded_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO documents (id, title, category, visibility, r2_key, filename, size_bytes, content_type, content_hash, rag_status, uploaded_by, description, document_date, uploaded_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         id,
         title,
@@ -162,6 +166,8 @@ export async function storeDocument(
         contentHash,
         ragStatus,
         input.uploadedBy,
+        input.description,
+        input.documentDate,
         nowSeconds,
         nowSeconds,
       ),

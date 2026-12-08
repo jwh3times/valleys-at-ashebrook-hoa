@@ -14,13 +14,99 @@ import {
 import { useAdminResource } from './useAdminResource';
 import { DOCUMENT_EXTENSIONS } from '../../lib/document-types';
 import { DriveImportButton } from './DriveImport';
+import {
+  DOCUMENT_DATE_HINT,
+  DOCUMENT_DESCRIPTION_MAX,
+  compareDocumentDatesNewestFirst,
+  documentDetailsError,
+  formatDocumentDate,
+} from '../../lib/document-dates';
 
 type EditForm = {
   title: string;
   category: string;
   visibility: Visibility;
   tenantVisible: boolean;
+  description: string;
+  documentDate: string;
 };
+
+// #732: the list as loaded (most recently updated first), or by Document
+// Date. Newest first puts undated documents last, the library's Newest rule;
+// oldest first puts them first, so the blanks are easy to find and fill.
+type Sort = 'updated' | 'date-desc' | 'date-asc';
+const SORT_OPTIONS: { value: Sort; label: string }[] = [
+  { value: 'updated', label: 'Last updated' },
+  { value: 'date-desc', label: 'Document Date, newest first' },
+  { value: 'date-asc', label: 'Document Date, oldest first' },
+];
+
+function sortDocuments(
+  docs: AdminDocumentItem[],
+  sort: Sort,
+): AdminDocumentItem[] {
+  if (sort === 'updated') return docs;
+  const newestFirst = [...docs].sort((a, b) =>
+    compareDocumentDatesNewestFirst(a.documentDate, b.documentDate),
+  );
+  return sort === 'date-desc' ? newestFirst : newestFirst.reverse();
+}
+
+/** The Description and Document Date fields, shared by upload and edit. */
+function DetailFields({
+  idPrefix,
+  description,
+  documentDate,
+  onChange,
+}: {
+  idPrefix: string;
+  description: string;
+  documentDate: string;
+  onChange: (patch: { description?: string; documentDate?: string }) => void;
+}) {
+  const hintStyle = {
+    fontSize: '13px',
+    color: 'var(--color-text-muted)',
+    marginTop: '6px',
+  };
+  return (
+    <>
+      <div className="field">
+        <label htmlFor={`${idPrefix}-description`}>
+          Description (optional)
+        </label>
+        <textarea
+          id={`${idPrefix}-description`}
+          value={description}
+          maxLength={DOCUMENT_DESCRIPTION_MAX}
+          rows={3}
+          aria-describedby={`${idPrefix}-description-hint`}
+          onChange={(e) => onChange({ description: e.target.value })}
+        />
+        <p id={`${idPrefix}-description-hint`} style={hintStyle}>
+          A sentence or two on what this is, shown with the document. Up to{' '}
+          {DOCUMENT_DESCRIPTION_MAX} characters.
+        </p>
+      </div>
+      <div className="field">
+        <label htmlFor={`${idPrefix}-date`}>Document Date (optional)</label>
+        <input
+          id={`${idPrefix}-date`}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={documentDate}
+          aria-describedby={`${idPrefix}-date-hint`}
+          onChange={(e) => onChange({ documentDate: e.target.value })}
+        />
+        <p id={`${idPrefix}-date-hint`} style={hintStyle}>
+          The date the document carries: {DOCUMENT_DATE_HINT}. Leave it blank if
+          it has none.
+        </p>
+      </div>
+    </>
+  );
+}
 
 const VISIBILITY_OPTIONS: { value: Visibility; label: string }[] = [
   { value: 'public', label: 'Public (everyone)' },
@@ -60,6 +146,9 @@ export default function DocumentsManager() {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<string>(DOCUMENT_CATEGORIES[0]);
   const [visibility, setVisibility] = useState<Visibility>('board');
+  const [description, setDescription] = useState('');
+  const [documentDate, setDocumentDate] = useState('');
+  const [sort, setSort] = useState<Sort>('updated');
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dupWarning, setDupWarning] = useState<{
@@ -73,6 +162,8 @@ export default function DocumentsManager() {
     category: DOCUMENT_CATEGORIES[0],
     visibility: 'public',
     tenantVisible: false,
+    description: '',
+    documentDate: '',
   });
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -83,6 +174,8 @@ export default function DocumentsManager() {
       category: d.category,
       visibility: d.visibility,
       tenantVisible: d.tenantVisible,
+      description: d.description ?? '',
+      documentDate: d.documentDate ?? '',
     });
     setMsg('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -100,9 +193,21 @@ export default function DocumentsManager() {
     }
     setUploading(true);
     try {
-      await uploadDocument(file, title, category, visibility, confirmDuplicate);
+      await uploadDocument(
+        file,
+        title,
+        category,
+        visibility,
+        confirmDuplicate,
+        {
+          description: description.trim(),
+          documentDate: documentDate.trim(),
+        },
+      );
       setDupWarning(null);
       setTitle('');
+      setDescription('');
+      setDocumentDate('');
       setFile(null);
       if (fileInput.current) fileInput.current.value = '';
       await reload();
@@ -142,6 +247,11 @@ export default function DocumentsManager() {
       );
       return;
     }
+    const invalid = documentDetailsError(description, documentDate);
+    if (invalid) {
+      setMsg(`Error: ${invalid}`);
+      return;
+    }
     setDupWarning(null);
     await submitUpload(false);
   }
@@ -149,6 +259,14 @@ export default function DocumentsManager() {
   async function handleEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editingId) return;
+    const invalid = documentDetailsError(
+      editForm.description,
+      editForm.documentDate,
+    );
+    if (invalid) {
+      setMsg(`Error: ${invalid}`);
+      return;
+    }
     await run(async () => {
       await editDocument(editingId, editForm);
       resetEdit();
@@ -168,13 +286,16 @@ export default function DocumentsManager() {
 
   const q = query.trim().toLowerCase();
   const byVisibility = items.filter((d) => matchesFilter(d, filter));
-  const shown = q
-    ? byVisibility.filter(
-        (d) =>
-          d.title.toLowerCase().includes(q) ||
-          d.filename.toLowerCase().includes(q),
-      )
-    : byVisibility;
+  const shown = sortDocuments(
+    q
+      ? byVisibility.filter(
+          (d) =>
+            d.title.toLowerCase().includes(q) ||
+            d.filename.toLowerCase().includes(q),
+        )
+      : byVisibility,
+    sort,
+  );
   const countFor = (value: Filter) =>
     items.filter((d) => matchesFilter(d, value)).length;
 
@@ -277,6 +398,12 @@ export default function DocumentsManager() {
               </p>
             </div>
           )}
+          <DetailFields
+            idPrefix="doc-edit"
+            description={editForm.description}
+            documentDate={editForm.documentDate}
+            onChange={(patch) => setEditForm({ ...editForm, ...patch })}
+          />
           <div className="btn-row">
             <button className="btn btn--small" type="submit" disabled={busy}>
               {busy ? 'Saving…' : 'Save Changes'}
@@ -338,6 +465,17 @@ export default function DocumentsManager() {
               ))}
             </select>
           </div>
+          <DetailFields
+            idPrefix="doc-upload"
+            description={description}
+            documentDate={documentDate}
+            onChange={(patch) => {
+              if (patch.description !== undefined)
+                setDescription(patch.description);
+              if (patch.documentDate !== undefined)
+                setDocumentDate(patch.documentDate);
+            }}
+          />
           <div className="field">
             <label htmlFor="doc-upload-file">File (max 25 MB)</label>
             <input
@@ -426,6 +564,23 @@ export default function DocumentsManager() {
       )}
 
       {!loading && items.length > 0 && (
+        <div className="field" style={{ marginBottom: '14px' }}>
+          <label htmlFor="doc-sort">Sort by</label>
+          <select
+            id="doc-sort"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {!loading && items.length > 0 && (
         <div
           className="doc-filter"
           role="group"
@@ -468,7 +623,10 @@ export default function DocumentsManager() {
               <div className="admin-row-main">
                 <div className="admin-row-title">{d.title}</div>
                 <div className="admin-row-sub">
-                  {d.category} &middot; {d.visibility}
+                  {d.category} &middot; {d.visibility} &middot;{' '}
+                  {d.documentDate
+                    ? `Dated ${formatDocumentDate(d.documentDate)}`
+                    : 'No Document Date'}
                   {d.uploadedBy && (
                     <>
                       {' '}

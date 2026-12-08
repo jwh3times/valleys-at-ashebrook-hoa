@@ -317,6 +317,43 @@ A full run loads 444 human-readable documents and 429 Markdown twins (some human
 searchable twin, e.g. formats AI Search can't usefully index). After a commit, follow §8 step 4 to
 trigger an AI Search sync and confirm the indexed count lands around 429.
 
+**A wipe discards everything the board has written.** The import writes rows under stable ids
+with `INSERT OR REPLACE`, so it is a first load or a deliberate clean replace, never a merge:
+`--commit` without `--wipe` refuses while `documents` has any rows. With `--wipe`, every board
+edit since the last load is gone: titles, categories and tiers changed in the admin panel, Document
+Dates, Document Descriptions, Tenant-Visible marks, and documents uploaded or imported from Drive
+since. The manifest carries none of them. Export what you need to keep before a wipe.
+
+### Backfilling Document Dates
+
+The imported corpus came in with no Document Dates. A one-off, reviewed backfill proposes one per
+undated document from its private Markdown twin's frontmatter `date` and its file name, and writes
+only what the owner has reviewed (#702). It is separate from `corpus:import` and backfills no
+descriptions.
+
+```bash
+npm run docs:backfill-dates
+# Writes the private review list document-date-backfill.csv: title, category, tier,
+# each source's date, a disagreement flag, and proposed_date.
+npm run docs:backfill-dates -- --apply
+# Dry run: checks every reviewed date and writes the SQL, touching nothing.
+npm run docs:backfill-dates -- --apply --commit
+# Writes the reviewed dates to production D1.
+```
+
+- Where the twin and the file name disagree, or neither gives a date, `proposed_date` starts
+  blank. A blank row writes nothing.
+- The owner reviews and edits `proposed_date` on the operator machine; if the owner is not a board
+  admin, a board admin signs the list off first. That review is what makes these board-written
+  values.
+- The apply refuses the whole list if any reviewed date is not a year, a month or a day
+  (`2023`, `2023-03`, `2023-03-14`), and writes each date only where the document still has none,
+  so it never overwrites a date the board has entered and a second run changes nothing.
+- It touches no R2, so it needs no write freeze. The production write is confirmation-gated.
+  `--local` rehearses both steps against local D1.
+- The proposal refuses to replace an existing review list, which may hold the owner's edits; move
+  it aside (or pass `--force`) to propose again.
+
 ### OCR scanned uploads (make "Not searchable" PDFs searchable)
 
 Scanned/image-only PDFs upload fine but are flagged "Not searchable" (no text to

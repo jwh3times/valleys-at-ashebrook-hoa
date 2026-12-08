@@ -56,6 +56,8 @@ const libraryDocument = (id: string, title: string) => ({
   ragStatus: 'ok' as const,
   tenantVisible: false,
   filename: `${id}.pdf`,
+  description: null,
+  documentDate: null,
   uploadedBy: null,
   uploadedByName: null,
 });

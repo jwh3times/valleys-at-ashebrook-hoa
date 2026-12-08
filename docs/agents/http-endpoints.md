@@ -115,6 +115,14 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   homeowner-tier answers `400 "Only a homeowner document can be Tenant-Visible"` (an unknown id is
   still `404`). A `visibility` change to `public` or `board` clears the mark in the same `UPDATE`.
   `GET /api/admin/documents` also returns `uploadedBy` and `uploadedByName` (left join `users`).
+  The Document Description and Document Date (#732, migration `0052`) are optional on the upload
+  (`description` and `documentDate` form fields), the `PATCH` (JSON keys of the same names) and the
+  Drive import (JSON keys), and `GET` returns both. Each goes through `parseDocumentDescription` /
+  `parseDocumentDate` (`src/lib/document-dates.ts`): blank or `null` stores `NULL` (on `PATCH` it
+  clears the field; a key the body leaves out is left as it is); a date that is not `YYYY`,
+  `YYYY-MM` or `YYYY-MM-DD`, is padded (`2023-00`, `2023-03-00`) or names a day the calendar lacks
+  is `400`, as is a description over 300 characters or a value that is not a string. A refused
+  `PATCH` changes nothing, and a refused Drive import is answered before Google is asked.
   `DELETE /api/admin/documents` goes through `deleteDocuments`: D1 rows are deleted first in one
   batch, then the R2 original and twin; a document cited as evidence by `roster_changes`,
   `board_service_changes`, or `identity_events` answers `409 { error: 'document-cited', citedBy }`
