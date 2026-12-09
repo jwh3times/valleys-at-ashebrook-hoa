@@ -478,8 +478,8 @@ Astro SSR requests and both scheduled triggers.
 
 Wrangler config includes two cron triggers, and `runScheduledJobs` dispatches on which one fired.
 The `*/15 * * * *` trigger only refreshes the Association Calendar's cached copy in KV (section 9):
-it does nothing with no calendar configured, and a failed refresh keeps the last good copy and
-fails the run.
+it does nothing with no calendar configured. A failed Calendar API read falls back to the public
+feed and still fails the run; when the feed fails too, the run fails and the last good copy stays.
 
 The daily trigger (`0 7 * * *`) runs six jobs independently, so a failure in one does not hide or
 stop the others:
