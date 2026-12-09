@@ -43,6 +43,7 @@ beforeEach(() => {
     onlinePaymentsEnabled: false,
     disclaimerText: '',
     aboutBody: '',
+    popularSearches: [],
   });
 });
 
@@ -276,6 +277,7 @@ describe('ElectionsManager', () => {
       onlinePaymentsEnabled: false,
       disclaimerText: '',
       aboutBody: '',
+      popularSearches: [],
     });
     mocked.fetchElections.mockResolvedValue([
       election({
@@ -308,6 +310,7 @@ describe('ElectionsManager', () => {
       onlinePaymentsEnabled: false,
       disclaimerText: '',
       aboutBody: '',
+      popularSearches: [],
     });
     mocked.fetchElections.mockResolvedValue([
       election({

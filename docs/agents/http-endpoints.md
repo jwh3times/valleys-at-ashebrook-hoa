@@ -49,7 +49,9 @@ API routes live under `src/pages/api/`:
   spends neither a D1 read nor a rate-limit token. Over the `SEARCH_RATE_LIMITER` binding's limit
   (about 60 a minute per client IP), or when the limiter throws, it answers `429` with
   `Retry-After: 60` and `{ results: [], error }`; the `/search` page answers the same status and
-  header. No query is stored.
+  header. No query is stored. The `SiteSearch` island's suggestions (#735, on the home hero and
+  `/search`) read it too, from 2 characters after a pause in typing, keep its first 6 results, and
+  show nothing on a `429` or a failure rather than an empty answer.
 - Gated document download from R2 with tier checks: `GET /api/files/[id]`. Visibility is decided by
   `documentVisibleTo` (the same predicate the document list uses, evaluated inside the lookup
   query), so a download is allowed exactly when the list shows the document. A document outside
@@ -138,7 +140,7 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   with nothing changed (also when the citation races the batch, via the RESTRICT FK).
 - Site settings and feature gates, `requireBoard`-gated (#363, ADR 0024): `/api/admin/site`
   supports `PUT` and `POST`. **`PUT` no longer writes any gate.** It replaces the presentation
-  fields (name, tagline, welcome copy, disclaimer, about body) but the `ON CONFLICT DO UPDATE`'s
+  fields (name, tagline, welcome copy, disclaimer, about body, Popular searches) but the `ON CONFLICT DO UPDATE`'s
   `json_set` rewrites every key in `SITE_GATE_KEYS` (`officialMode`, `liveVotingEnabled`,
   `lotRecordsEnabled`, `tenantAccessEnabled`, and `onlinePaymentsEnabled`) back to whatever is currently stored on the row, regardless of what the body
   sends — a `json_type = 'true'` check re-wrapped through `json('true'|'false')` so the value stays
@@ -146,7 +148,12 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   `LIVE_VOTING_ENABLED_SQL` would then read as permanently off. A first-ever `PUT` (no stored row to
   preserve) inserts every gate at its coded default regardless of the body — a gate cannot be
   switched on through `PUT` even once, and a future gate added to `SITE_GATE_KEYS` rides this rule
-  for free. `POST { action:
+  for free. After `requireBoard` and `readJson` (`400` on a malformed body), `PUT` answers `400`,
+  writing nothing, when `popularSearches` (the Popular chips, #735) is not a list, holds more than
+  `POPULAR_SEARCHES_MAX` (5) words, or holds a word that is not a string, is blank, is over
+  `POPULAR_SEARCH_MAX_LENGTH` (24) characters trimmed, or repeats another case-insensitively
+  (`popularSearchesProblem` in `src/lib/types.ts`): the limits are refused, never cut down unseen. A
+  body without the key saves the default list. `POST { action:
 'setGate', key, expected, value }` is the only way to change a gate: `requireBoard` first (write
   freeze `503`, then unauthenticated `401`, then non-board `403`), then `readJson` (`400` on
   malformed body), then dispatch. `400` for a `key` outside `SITE_GATE_KEYS`, or if `expected`/

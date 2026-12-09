@@ -106,6 +106,46 @@ describe('the hero copy', () => {
   });
 });
 
+describe('the hero search (#735)', () => {
+  /** The hero's text column, where Main draws the search. */
+  const hero = (html: string) =>
+    html.match(/<div class="home-hero__text">[^]*?<\/astro-island>/)?.[0] ?? '';
+
+  it('is a GET form to /search, so it submits without JavaScript', async () => {
+    const html = hero(await renderHome());
+    const form = html.match(/<form role="search"[^>]*>/)?.[0] ?? '';
+    expect(form).toContain('action="/search"');
+    expect(form).toContain('method="get"');
+    expect(html).toMatch(/<label[^>]*for="hero-search"[^>]*>Search the site/);
+    expect(html).toMatch(/<input[^>]*id="hero-search"[^>]*name="q"/);
+    expect(html).toContain(
+      'placeholder="Try “fence”, “covenants” or “minutes”"',
+    );
+    expect(html).toMatch(/<button type="submit"[^>]*>Search<\/button>/);
+  });
+
+  it('offers the default Popular chips, each a link to its search', async () => {
+    expect(popularChips(await renderHome())).toEqual([
+      ['/search?q=Fence', 'Fence'],
+      ['/search?q=Budget', 'Budget'],
+      ['/search?q=Minutes', 'Minutes'],
+    ]);
+  });
+
+  it('offers the chips the board set', async () => {
+    const html = await renderHome({ popularSearches: ['Pool hours'] });
+    expect(popularChips(html)).toEqual([
+      ['/search?q=Pool+hours', 'Pool hours'],
+    ]);
+  });
+
+  it('hides the Popular line when the board cleared it', async () => {
+    const html = await renderHome({ popularSearches: [] });
+    expect(popularChips(html)).toEqual([]);
+    expect(html).not.toContain('Popular:');
+  });
+});
+
 describe('the quick links', () => {
   it('opens announcements, documents, the calendar and the site’s contact on the resident site', async () => {
     const links = quickLinks(await renderHome({ officialMode: false }));
@@ -397,6 +437,15 @@ function quickLinks(html: string): Array<[string, string]> {
       /<a [^>]*href="([^"]*)"[^>]*>(?:(?!<\/a>)[\s\S])*?class="home-action__title">([^<]*)</g,
     ),
   ].map(([, href, title]) => [href, title]);
+}
+
+/** Each Popular chip's link and word, in order. */
+function popularChips(html: string): Array<[string, string]> {
+  return [
+    ...html.matchAll(
+      /<a class="site-search__chip" href="([^"]*)"[^>]*>([^<]*)<\/a>/g,
+    ),
+  ].map(([, href, word]) => [href.replaceAll('&amp;', '&'), word]);
 }
 
 /** The hero's opening tag, where its season is set. */

@@ -164,7 +164,9 @@ describe('/search', () => {
 
   it('shows the field filled with the query, labelled for search', async () => {
     const page = await html('fence');
-    expect(page).toContain('<form role="search" action="/search" method="get"');
+    const form = page.match(/<form role="search"[^>]*>/)?.[0] ?? '';
+    expect(form).toContain('action="/search"');
+    expect(form).toContain('method="get"');
     expect(page).toMatch(/<label[^>]*for="search-q"[^>]*>\s*Search the site/);
     expect(page).toMatch(/<input[^>]*id="search-q"[^>]*value="fence"/);
   });
@@ -175,6 +177,15 @@ describe('/search', () => {
     expect(page).toContain('id="search-q"');
     expect(rows(page)).toEqual([]);
     expect(page).not.toContain('Nothing matches');
+  });
+
+  it('offers the Popular chips on an empty search only (#735)', async () => {
+    const empty = await html(null);
+    expect(empty).toContain('Popular:');
+    expect(empty).toContain(
+      '<a class="site-search__chip" href="/search?q=Fence">Fence</a>',
+    );
+    expect(await html('fence')).not.toContain('Popular:');
   });
 
   it('says nothing matches, and suggests signing in to a visitor', async () => {

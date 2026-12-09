@@ -14,6 +14,22 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.20.0] - 2026-12-08
+
+### Added
+
+- Search from the home page (#735). The hero, on a wide screen and a phone, now has a "Search the
+  site" box that opens the results at `/search`. From two letters, it suggests up to six matches as
+  you type, each with its kind. The arrow keys choose one, Enter opens it, and Escape closes the
+  list. A screen reader hears how many suggestions there are. `/search` suggests the same way.
+  Without JavaScript, both boxes are plain search forms.
+- Popular searches. Under the home page's search box, and on an empty `/search`, a "Popular:" line
+  offers a few words to start from, each a link to its search. The board sets up to five words of
+  at most 24 characters each in Site Settings, and Site Settings refuses a blank or repeated word.
+  Until the board changes them they are Fence, Budget and Minutes, and clearing them all hides
+  the line. With JavaScript, a click fills the box and shows suggestions instead of leaving the
+  page.
+
 ## [2.19.1] - 2026-12-08
 
 ### Changed
@@ -6500,7 +6516,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.19.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.20.0...HEAD
+[2.20.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.19.1...v2.20.0
 [2.19.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.19.0...v2.19.1
 [2.19.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.18.1...v2.19.0
 [2.18.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.18.0...v2.18.1
