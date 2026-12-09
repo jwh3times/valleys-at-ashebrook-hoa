@@ -23,6 +23,7 @@
      primary       --color-primary          onDanger      --color-on-danger
      primarySoft   --color-primary-soft     onPrimary     --color-on-primary
      (none)        --color-focus
+     (chip ink)    --color-on-accent        (Main's hero chip, #737)
      (dialog scrim) --color-scrim
      ground        --color-ground           (the page artboards' band; not on the sheet)
 
@@ -53,6 +54,8 @@
   --color-accent: light-dark(#e8a33d, #f2b65a);
   --color-accent-soft: light-dark(#fbebd2, #3a2c14);
   --color-accent-text: light-dark(#7a4a08, #f6d39a);
+  /* Text on an accent fill: the hero chip's day (#737), dark on both sides. */
+  --color-on-accent: light-dark(#3b2604, #3b2604);
   --color-info: light-dark(#2b4c8c, #afc3e6);
   --color-info-soft: light-dark(#e6ecf7, #1e2a3e);
   --color-danger: light-dark(#b3261e, #f2948b);

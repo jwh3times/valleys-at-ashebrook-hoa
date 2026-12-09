@@ -123,6 +123,29 @@ describe('the home announcements preview', () => {
     },
   );
 
+  it('keeps the month and day the calendar shows, in its links and in the URL (#737)', () => {
+    window.history.replaceState(null, '', '/?month=2027-01&day=2027-01-09#cal');
+    render(
+      <AnnouncementPreview
+        lists={LISTS}
+        initial="all"
+        calendar={{ month: '2027-01', day: '2027-01-09' }}
+      />,
+    );
+    expect(tabs().map((a) => a.getAttribute('href'))).toEqual([
+      '/?month=2027-01&day=2027-01-09#news',
+      '/?category=meetings&month=2027-01&day=2027-01-09#news',
+      '/?category=forms&month=2027-01&day=2027-01-09#news',
+      '/?category=community&month=2027-01&day=2027-01-09#news',
+    ]);
+
+    // The calendar island has since paged to February.
+    window.history.replaceState(null, '', '/?month=2027-02#cal');
+    fireEvent.click(screen.getByRole('link', { name: 'Forms' }));
+    expect(window.location.search).toBe('?category=forms&month=2027-02');
+    expect(window.location.hash).toBe('#news');
+  });
+
   it('says so, with no tabs, when the caller can read nothing', () => {
     render(<AnnouncementPreview lists={{}} initial="all" />);
     expect(

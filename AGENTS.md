@@ -283,12 +283,12 @@ is read server-side in each page's frontmatter (`fetchAnnouncementsFor`, `fetchD
 `getDuesSettings`, `fetchMeetingsFor`, `fetchResolutionsFor`, `fetchElectionsFor`, …) using the
 role from `Astro.locals.authContext`, then passed as props to display components that render
 **without client directives**, so HTML ships with real content for SEO, first paint, and no-JS
-behavior. A list that acts in place (home's announcement tabs, #728; the document library, #733)
-is an island instead, but the server renders it from the same props and its controls are links
-(or a GET form) to URLs the server renders, so it still works with JavaScript off. Same-origin
-API endpoints under `src/pages/api/` back the admin panel and client refresh. Runtime bindings
-and secrets come from `import { env } from 'cloudflare:workers'`; build-time `PUBLIC_*` vars are
-inlined by Astro from `.env`.
+behavior. A list that acts in place (home's announcement tabs, #728; the document library, #733;
+home's month calendar, #737) is an island instead, but the server renders it from the same props
+and its controls are links (or a GET form) to URLs the server renders, so it still works with
+JavaScript off. Same-origin API endpoints under `src/pages/api/` back the admin panel and client
+refresh. Runtime bindings and secrets come from `import { env } from 'cloudflare:workers'`;
+build-time `PUBLIC_*` vars are inlined by Astro from `.env`.
 
 **A hidden record renders 404, never 403.** When a read helper returns `null` for a draft or
 out-of-tier record, the page renders the generic 404 — e.g. `/meetings/[id]` for a meeting above
@@ -392,14 +392,15 @@ intentionally static.
   mostly invoke handlers directly.
 
 - **`npm run test:pages`** is the required `pages` CI job: Playwright and axe against the built
-  Worker under local `wrangler dev`, for the redesign's quality bar, never behaviour, but for seven
+  Worker under local `wrangler dev`, for the redesign's quality bar, never behaviour, but for eight
   checks: the header menus (#719) and the List template's filters sheet (#723) open and close
   without JavaScript, the Detail template's record (#724) jumps between sections without it
   and works as keyboard tabs with it, a candidate's statement on `/elections` (#726) opens
   without it and from the keyboard, home's announcement category tabs (#728) are links
   without it and swap the list in place with it, the document library's search, filters,
-  sort and preview (#733) are URLs without it and act in place with it, and home's search (#735)
-  is a GET form with Popular chips as links without it and suggests as typed with it. Its route
+  sort and preview (#733) are URLs without it and act in place with it, home's search (#735)
+  is a GET form with Popular chips as links without it and suggests as typed with it, and home's
+  month calendar (#737) is links without it and pages in place with it. Its route
   list must name every page file, and its known-violations list may only shrink; see
   [`verification.md`](./docs/agents/verification.md#the-pages-check).
 

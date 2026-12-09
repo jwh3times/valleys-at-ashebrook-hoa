@@ -102,7 +102,7 @@ Related:
 ## The `pages` check
 
 A required CI job, `pages`, beside `build` (#716, decided on #700). It holds every page to the
-redesign's quality bar and tests no behaviour but seven; behaviour stays in the Container API page
+redesign's quality bar and tests no behaviour but eight; behaviour stays in the Container API page
 suites. Each needs a real browser to show it working. The header menus (#719): on `/`, the phone
 and Governance menus, native popovers, open from their buttons with JavaScript off and close on Esc
 and on a click outside. The List template's filters (#723): on `/resolutions` at 390 px with
@@ -128,7 +128,11 @@ dialog that Back to the list closes. Home's search (#735), as a visitor: on `/` 
 JavaScript off, the hero's search field submits as a GET form to `/search?q=<words>`, which lists
 the match, and a Popular chip is a link to `/search?q=<word>`; at 1280 px with it, once the island
 has hydrated, typing in the field (a combobox) shows a suggestion and a status line counting the
-results, the down arrow selects the suggestion, and Enter opens it. Beside the scans the
+results, the down arrow selects the suggestion, and Enter opens it. Home's month calendar (#737),
+as a visitor: on `/` at 390 px with JavaScript off, "Next month" is a link to `/?month=YYYY-MM#cal`
+and a day a link to `/?month=…&day=…#cal`, which the server renders with that month and that day
+chosen; at 1280 px with it, once the `client:visible` island has hydrated, the same links page and
+pick a day in place with no navigation, and the URL follows. Beside the scans the
 job also reads one
 painted colour, which is quality rather than behaviour (#768): the shared page band
 (`page-band`) on the Long text pages (`/privacy`, `/about`, the 404), the List pages
@@ -222,7 +226,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,
   `home-actions`/`home-action`, `home-news`, `home-announcements`/`home-announcement`,
-  `home-tabs` (the announcement category tabs, #728), `home-calendar`, `home-owners`, `home-resources`/`home-resource` and `home-arrow`.
+  `home-tabs` (the announcement category tabs, #728), `home-calendar` (the month calendar, #737,
+  whose card reuses `/calendar`'s `calendar-month` grid from `templates.css`), `home-hero__chip`
+  (the next item on the calendar, #737), `home-owners`, `home-resources`/`home-resource` and
+  `home-arrow`.
   A page gets its template's classes by importing that template's layout from `src/layouts/` and
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it

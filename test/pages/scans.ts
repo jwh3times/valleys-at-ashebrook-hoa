@@ -1031,3 +1031,105 @@ export function defineHomeSearchCheck(pass: Pass): void {
     await context.close();
   });
 }
+
+/**
+ * Home's month calendar (#737). Without JavaScript its arrows and days are
+ * links to `/?month=…&day=…#cal`, which the server renders with that month
+ * and day; with it the island pages and picks a day in place, with no
+ * navigation, and the URL follows.
+ */
+export function defineHomeCalendarCheck(pass: Pass): void {
+  const card = (page: Page) => page.locator('#cal');
+  const monthTitle = (page: Page) => card(page).locator('h3');
+  /** "January 2027", for the `?month=` in the page's URL. */
+  const labelFor = (url: string) => {
+    const month = new URL(url).searchParams.get('month') ?? '';
+    const [y, m] = month.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, 15)).toLocaleString('en-US', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  };
+
+  test('/ month calendar without JavaScript', async ({ browser, baseURL }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      {
+        javaScriptEnabled: false,
+        viewport: { width: 390, height: 844 },
+        reducedMotion: 'reduce',
+      },
+    );
+    const page = await context.newPage();
+    await page.goto('/');
+    await card(page).getByRole('link', { name: 'Next month' }).click();
+    await expect(page, 'an arrow is a link to its month').toHaveURL(
+      /\/\?month=\d{4}-\d{2}#cal$/,
+    );
+    await expect(monthTitle(page), 'which the server renders').toHaveText(
+      labelFor(page.url()),
+    );
+    const day = card(page).locator('table a').nth(9);
+    await day.click();
+    await expect(page, 'a day is a link to that day').toHaveURL(
+      /\/\?month=\d{4}-\d{2}&day=\d{4}-\d{2}-10#cal$/,
+    );
+    await expect(
+      card(page).locator('table a').nth(9),
+      'which the server renders chosen',
+    ).toHaveAttribute('aria-current', 'true');
+    await context.close();
+  });
+
+  test('/ month calendar pages in place', async ({ browser, baseURL }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      { viewport: { width: 1280, height: 900 } },
+    );
+    const page = await context.newPage();
+    await page.goto('/');
+    // `client:visible`: the island hydrates once it is scrolled to, and
+    // Astro drops `ssr` from it when it has.
+    await card(page).scrollIntoViewIfNeeded();
+    await expect(
+      page.locator('astro-island:has(#cal)'),
+      'the island hydrates',
+    ).not.toHaveAttribute('ssr', '');
+    const first = await monthTitle(page).textContent();
+    // A navigation would lose this.
+    await page.evaluate(() => {
+      (window as unknown as { calendarMarker: boolean }).calendarMarker = true;
+    });
+    await card(page).getByRole('link', { name: 'Next month' }).click();
+    await expect(page, 'the URL follows the month').toHaveURL(
+      /\/\?month=\d{4}-\d{2}#cal$/,
+    );
+    await expect(monthTitle(page)).toHaveText(labelFor(page.url()));
+    await expect(monthTitle(page)).not.toHaveText(first ?? '');
+    await card(page).locator('table a').nth(9).click();
+    await expect(page, 'and the day').toHaveURL(
+      /\/\?month=\d{4}-\d{2}&day=\d{4}-\d{2}-10#cal$/,
+    );
+    await expect(card(page).locator('table a').nth(9)).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { calendarMarker?: boolean }).calendarMarker,
+      ),
+      'with no navigation',
+    ).toBe(true);
+    await context.close();
+  });
+}

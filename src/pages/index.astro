@@ -23,6 +23,19 @@ import { associationDateIso } from '../lib/format';
 import { HERO_EYEBROW, heroSeason } from '../lib/season';
 import HeroArt from '../components/home/HeroArt.astro';
 import SiteSearch from '../components/react/SiteSearch';
+import HomeCalendar from '../components/react/HomeCalendar';
+import { fetchCommunityCalendarFor } from '../server/calendar/community';
+import {
+  chipLine,
+  chosenDay,
+  chosenMonth,
+  daysAwayLabel,
+  gridItem,
+  itemHref,
+  itemsInMonth,
+  nextCalendarItem,
+  shortDayLabel,
+} from '../lib/calendar';
 
 // The season comes from the Association Day on every request (#727).
 const season = heroSeason(associationDateIso());
@@ -38,18 +51,27 @@ const official = site.officialMode;
 // The server renders the tab `?category=` names (All for an unknown one); the
 // island swaps between the rest from these props without a fetch.
 const role = Astro.locals.authContext?.contentTier ?? 'visitor';
-// Only the fields a card shows go into the island's props.
-const readable = (await fetchAnnouncementsFor(env, role)).map(
-  (a): PreviewAnnouncement => ({
-    id: a.id,
-    title: a.title,
-    body: a.body,
-    publishOn: a.publishOn,
-    pinned: a.pinned,
-    visibility: a.visibility,
-    category: a.category,
+const now = new Date();
+const cfContext = Astro.locals.cfContext;
+const [announcementRows, calendar] = await Promise.all([
+  fetchAnnouncementsFor(env, role),
+  // The Community Calendar at the caller's tier (#737), for the month grid
+  // and the hero chip.
+  fetchCommunityCalendarFor(env, role, {
+    now,
+    defer: cfContext ? (work) => cfContext.waitUntil(work) : undefined,
   }),
-);
+]);
+// Only the fields a card shows go into the island's props.
+const readable = announcementRows.map((a): PreviewAnnouncement => ({
+  id: a.id,
+  title: a.title,
+  body: a.body,
+  publishOn: a.publishOn,
+  pinned: a.pinned,
+  visibility: a.visibility,
+  category: a.category,
+}));
 const previewLists: Partial<Record<PreviewKey, PreviewAnnouncement[]>> = {};
 if (readable.length > 0) previewLists.all = readable.slice(0, 3);
 for (const key of categoriesIn(readable)) {
@@ -57,6 +79,37 @@ for (const key of categoriesIn(readable)) {
 }
 const previewTab: PreviewKey =
   chosenCategory(Astro.url.searchParams.get('category'), readable) ?? 'all';
+
+// The month calendar (#737): the server renders the month and day the URL
+// names, as `/calendar` does; the island is sent the whole range, each item
+// as the grid shows it, so it pages without a request.
+const { today, range } = calendar;
+const gridItems = calendar.items.map((item) => gridItem(item, today));
+const calendarMonth = chosenMonth(
+  range.months,
+  Astro.url.searchParams.get('month'),
+);
+const calendarDay = chosenDay(
+  calendarMonth,
+  Astro.url.searchParams.get('day'),
+  today,
+  itemsInMonth(gridItems, calendarMonth),
+);
+// Each island's links keep the other's state, as the URL named it and the
+// server rendered it: the tab, and the calendar's month and day.
+const askedMonth = Astro.url.searchParams.get('month');
+const askedDay = Astro.url.searchParams.get('day');
+const calendarQuery =
+  askedMonth === calendarMonth
+    ? {
+        month: calendarMonth,
+        day:
+          askedDay !== null && askedDay === calendarDay ? askedDay : undefined,
+      }
+    : undefined;
+const tabQuery = previewTab === 'all' ? undefined : previewTab;
+// The hero chip: the next item the caller can see within 30 days, if any.
+const next = nextCalendarItem(calendar.items, now);
 const description = official
   ? `The official website of ${OFFICIAL_LEGAL_NAME} — announcements, the community calendar, governing documents, dues and board contact.`
   : `An independent, resident-run hub for ${NEIGHBORHOOD} — announcements, the community calendar, and documents in one place.`;
@@ -181,6 +234,15 @@ const ownerLine = signInForLine(site);
         signedOut={signedOut}
         button
       />
+      {next && (
+        <a class="home-hero__chip" href={itemHref(next, today)}>
+          <span class="sr-only">Next on the calendar:</span>
+          <span class="home-hero__chip-when">
+            {shortDayLabel(next.day)} · {daysAwayLabel(next.day, today)}
+          </span>
+          <span class="home-hero__chip-what">{chipLine(next)}</span>
+        </a>
+      )}
     </div>
   </section>
 
@@ -218,21 +280,19 @@ const ownerLine = signInForLine(site);
       client:idle
       lists={previewLists}
       initial={previewTab}
+      calendar={calendarQuery}
     />
 
-    <section class="home-calendar" aria-labelledby="home-calendar">
-      <p class="home-section__eyebrow">On the calendar</p>
-      <h2 id="home-calendar" class="home-calendar__title">
-        Meetings and events
-      </h2>
-      <p class="home-calendar__text">
-        Meetings and community events are on the shared Google Calendar. Open
-        any event for its details and its Google Meet link.
-      </p>
-      <a class="home-calendar__link" href="/calendar">
-        Open the calendar
-      </a>
-    </section>
+    <HomeCalendar
+      client:visible
+      months={range.months}
+      today={today}
+      items={gridItems}
+      initialMonth={calendarMonth}
+      initialDay={calendarDay}
+      subscribe={calendar.calendarId !== null}
+      category={tabQuery}
+    />
   </div>
 
   <section class="home-section home-resources" aria-labelledby="home-resources">
