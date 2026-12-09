@@ -121,14 +121,14 @@ export function plainText(html: string): string {
     .trim();
 }
 
-function text(value: unknown): string | null {
+export function text(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
 }
 
 /** An `https://` link, or null: an entry's links are rendered as hrefs. */
-function httpsLink(value: unknown): string | null {
+export function httpsLink(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   try {
     const url = new URL(value);

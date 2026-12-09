@@ -473,7 +473,8 @@ The root `wrangler.toml` uses `main = "src/worker.ts"` so the Worker exposes bot
 handling and two scheduled triggers. `src/worker.ts` is a thin adapter: `fetch` delegates to
 Astro's `handle`, `scheduled` delegates to `runScheduledJobs(env, controller.cron)`, which
 dispatches on the trigger. The `*/15 * * * *` trigger refreshes the Association Calendar's cached
-copy in KV and nothing else (#736; silent with no calendar configured, red when a refresh fails).
+copy in KV and nothing else (#736; silent with no calendar configured, red when the Calendar API
+read fails, even when the public feed refreshed the copy instead, #738).
 The daily `0 7 * * *` trigger runs the
 verification-state retention sweep, the 90-day saved-report-content sweep, the ADR 0022
 invariant drift check, the Google Drive connection keepalive, the R2 orphan sweep (#442,

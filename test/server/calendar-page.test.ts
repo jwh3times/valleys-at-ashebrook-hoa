@@ -331,18 +331,57 @@ describe('/calendar with the Association Calendar', () => {
   });
 
   it('shows the subscribe links and a notice when no copy can be had', async () => {
-    // An ID with no key is a configuration error: nothing can be read.
-    configure(false);
-    const fetchStub = vi.fn<typeof fetch>();
+    configure();
+    const fetchStub = vi
+      .fn<typeof fetch>()
+      .mockImplementation(() =>
+        Promise.resolve(new Response('unavailable', { status: 503 })),
+      );
     vi.stubGlobal('fetch', fetchStub);
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const html = await render();
 
-    expect(fetchStub).not.toHaveBeenCalled();
+    // The API, then the public feed: both failed.
+    expect(fetchStub).toHaveBeenCalledTimes(2);
     expect(html).toContain('The Association Calendar couldn’t be loaded');
     expect(html).toContain('https://calendar.google.com/calendar/r?cid=');
     expect(html).not.toContain('Nothing scheduled yet');
+  });
+
+  it('renders an ID with no key from the public feed, and logs the failure', async () => {
+    // An ID with no key is a configuration error, but the feed needs no key.
+    configure(false);
+    const day = associationDay(2);
+    const fetchStub = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(
+          [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            `DTSTART;VALUE=DATE:${day.replace(/-/g, '')}`,
+            'UID:cleanup',
+            'SUMMARY:Neighborhood cleanup',
+            'END:VEVENT',
+            'END:VCALENDAR',
+            '',
+          ].join('\r\n'),
+        ),
+      );
+    vi.stubGlobal('fetch', fetchStub);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const html = await render({ query: showing(day) });
+
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(fetchStub.mock.calls[0][0]).toContain('/public/basic.ics');
+    expect(html).toContain('Neighborhood cleanup');
+    expect(html).not.toContain('The Association Calendar couldn’t be loaded');
+    expect(error.mock.calls.flat().map(String).join('\n')).toContain(
+      'GOOGLE_CALENDAR_API_KEY',
+    );
   });
 
   it('reads Google on the way to the page when it has no copy at all', async () => {
@@ -390,6 +429,7 @@ describe('/calendar with the Association Calendar', () => {
       }),
     );
     vi.stubGlobal('fetch', fetchStub);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const deferred: Promise<unknown>[] = [];
 
     const html = await render({
@@ -402,6 +442,8 @@ describe('/calendar with the Association Calendar', () => {
     expect(deferred).toHaveLength(1);
     await Promise.all(deferred);
     expect(fetchStub).toHaveBeenCalledTimes(1);
+    // The API answered: no failure to report.
+    expect(error).not.toHaveBeenCalled();
     expect(await env.KV.get('calendar:entries')).toContain(
       'Pool opening (moved)',
     );

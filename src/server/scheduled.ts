@@ -4,7 +4,7 @@ import { formatInvariantRun, runInvariants } from './db/invariants';
 import { driveKeepalive } from './drive/keepalive';
 import { sweepR2Orphans } from './documents/sweep';
 import { reconcilePayments } from './payments/reconcile';
-import { refreshAssociationCalendar } from './calendar/cache';
+import { fallbackFailure, refreshAssociationCalendar } from './calendar/cache';
 
 /** The daily cron in `wrangler.toml`: the retention, drift and sweep jobs. */
 export const DAILY_CRON = '0 7 * * *';
@@ -26,10 +26,13 @@ export async function runScheduledJobs(
 
 /**
  * #736: refresh the Association Calendar's cached copy. Silent when no
- * calendar is configured. A failure keeps the last good copy, which the
- * pages go on showing with its age, and turns the run red; an ID with no key
- * is a failure on every run until the secret is set. Counts only: the key is
- * in no message, and nothing about an entry is logged.
+ * calendar is configured. When the Calendar API fails, the public feed
+ * refreshes the copy instead (#738), but the run is still red, so a broken
+ * key is noticed while residents see a current calendar; an ID with no key
+ * is such a failure on every run until the secret is set. When both fail
+ * the last good copy stays, and the pages go on showing it with its age.
+ * Counts only: the key is in no message, and nothing about an entry is
+ * logged.
  */
 async function runCalendarJob(env: Env): Promise<void> {
   try {
@@ -37,8 +40,9 @@ async function runCalendarJob(env: Env): Promise<void> {
     if (run.outcome === 'refreshed') {
       const n = run.cache.entries.length;
       console.log(
-        `[calendar] ${n} entr${n === 1 ? 'y' : 'ies'}, ${run.changed ? 'changed' : 'unchanged'}`,
+        `[calendar] ${n} entr${n === 1 ? 'y' : 'ies'}, ${run.changed ? 'changed' : 'unchanged'}${run.apiFailure ? ', from the public feed' : ''}`,
       );
+      if (run.apiFailure) throw fallbackFailure(run.apiFailure);
     }
   } catch (err) {
     console.error(

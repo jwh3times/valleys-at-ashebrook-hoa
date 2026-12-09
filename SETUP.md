@@ -448,8 +448,11 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
      (`.dev.vars` locally, `npm run secrets:put -- GOOGLE_CALENDAR_API_KEY` in production).
 
   With no ID the page shows the site's own records, or "Nothing scheduled yet", and the cron does
-  nothing. An ID with no key fails every refresh, so set both together. The step-by-step for the
-  association's own calendar and key lives in the private wiki.
+  nothing. When the Calendar API fails (or there is an ID with no key) the Worker reads the
+  calendar's public `basic.ics` feed instead, which needs no key, so residents still see a current
+  calendar, but every such refresh still fails in the dashboard until the API answers again. Set
+  both together. The step-by-step for the association's own calendar and key lives in the private
+  wiki.
 
 - Web3Forms: create an access key and set `WEB3FORMS_KEY` in `wrangler.toml`.
 
@@ -475,8 +478,8 @@ Astro SSR requests and both scheduled triggers.
 
 Wrangler config includes two cron triggers, and `runScheduledJobs` dispatches on which one fired.
 The `*/15 * * * *` trigger only refreshes the Association Calendar's cached copy in KV (section 9):
-it does nothing with no calendar configured, and a failed refresh keeps the last good copy and
-fails the run.
+it does nothing with no calendar configured. A failed Calendar API read falls back to the public
+feed and still fails the run; when the feed fails too, the run fails and the last good copy stays.
 
 The daily trigger (`0 7 * * *`) runs six jobs independently, so a failure in one does not hide or
 stop the others:
