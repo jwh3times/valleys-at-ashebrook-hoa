@@ -84,6 +84,11 @@ const ENTITIES: Record<string, string> = {
  * An entry's description as plain text. Google keeps whatever HTML its editor
  * wrote, so line-ending tags become line breaks, every other tag goes, and
  * entities are decoded once, after the tags are gone.
+ *
+ * Decoding can make `<` and `>` again (`&lt;script&gt;`), and an unclosed tag
+ * survives the tag pass, so the result swaps every one left for its
+ * full-width sign (＜ ＞). It reads the same, and the text can never hold a
+ * tag, whatever later renders it.
  */
 export function plainText(html: string): string {
   return html
@@ -102,6 +107,8 @@ export function plainText(html: string): string {
       }
       return ENTITIES[name.toLowerCase()] ?? whole;
     })
+    .replace(/</g, '＜')
+    .replace(/>/g, '＞')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

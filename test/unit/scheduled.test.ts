@@ -577,6 +577,26 @@ describe('the Association Calendar refresh', () => {
     expect(kv.values.get('calendar:checked-at')).toBe(NOW_ISO);
   });
 
+  it('stores a description that can never hold a tag', async () => {
+    const { env: calEnv, kv } = calendarEnv();
+    fetchStub.mockResolvedValue(
+      apiAnswer([
+        {
+          ...POOL_OPENING,
+          description:
+            'Ages 5 &lt; 12.<br>&lt;script&gt;alert(1)&lt;/script&gt; <scr<script>ipt> <script',
+        },
+      ]),
+    );
+
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+
+    const [entry] = storedEntries(kv) as { description: string }[];
+    expect(entry.description).not.toMatch(/[<>]/);
+    expect(entry.description).toContain('Ages 5 ＜ 12.\n');
+    expect(entry.description).toContain('＜script＞alert(1)＜/script＞');
+  });
+
   it('rewrites the entries only when they change, but records every answer', async () => {
     const { env: calEnv, kv } = calendarEnv();
     fetchStub.mockImplementation(() =>
