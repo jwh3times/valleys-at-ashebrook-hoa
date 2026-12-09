@@ -469,8 +469,11 @@ npx wrangler deploy -c dist/server/wrangler.json
 ```
 
 The root `wrangler.toml` uses `main = "src/worker.ts"` so the Worker exposes both Astro SSR
-handling and the daily `0 7 * * *` scheduled trigger. `src/worker.ts` is a thin adapter: `fetch`
-delegates to Astro's `handle`, `scheduled` delegates to `runScheduledJobs(env)`, which runs the
+handling and two scheduled triggers. `src/worker.ts` is a thin adapter: `fetch` delegates to
+Astro's `handle`, `scheduled` delegates to `runScheduledJobs(env, controller.cron)`, which
+dispatches on the trigger. The `*/15 * * * *` trigger refreshes the Association Calendar's cached
+copy in KV and nothing else (#736; silent with no calendar configured, red when a refresh fails).
+The daily `0 7 * * *` trigger runs the
 verification-state retention sweep, the 90-day saved-report-content sweep, the ADR 0022
 invariant drift check, the Google Drive connection keepalive, the R2 orphan sweep (#442,
 deleting only because `wrangler.toml` sets the `R2_SWEEP_DELETE` var to exactly `"true"`), and

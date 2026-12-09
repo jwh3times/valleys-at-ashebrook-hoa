@@ -99,11 +99,12 @@ export const ROUTES: PageRoute[] = [
   {
     file: 'src/pages/calendar.astro',
     url: '/calendar',
-    callers: ['visitor'],
+    // Its meetings follow the caller's tier.
+    callers: ['visitor', 'homeowner'],
     passes: ['default'],
-    // The harness builds with no calendar configured, so the page's content
-    // is its setup notice.
-    main: { selector: 'main .alert' },
+    // The harness builds with no Association Calendar configured, so the
+    // page holds the site's own records in its month grid.
+    main: { selector: 'main #cal table' },
   },
   {
     file: 'src/pages/contact.astro',

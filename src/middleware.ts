@@ -16,8 +16,7 @@ import { DEFAULT_SITE_SETTINGS } from './lib/types';
 import { lotRecordsVisible } from './server/lot-records/gate';
 
 // Enumerated from the code's external dependencies plus what Cloudflare's edge
-// injects: the Google Calendar embed (frame), Turnstile
-// (script+frame), Web3Forms (connect), and the Cloudflare Web Analytics beacon
+// injects: Turnstile (script+frame), Web3Forms (connect), and the Cloudflare Web Analytics beacon
 // (static.cloudflareinsights.com script; it reports same-origin to /cdn-cgi/rum
 // on the proxied domain, so 'self' covers the beacon, and cloudflareinsights.com
 // is allowed for the non-proxied/edge case). Enforced (not Report-Only) after
@@ -28,8 +27,9 @@ import { lotRecordsVisible } from './server/lot-records/gate';
 // `Content-Security-Policy-Report-Only` while updating the list.
 const SCRIPT_SRC =
   "script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com";
-const FRAME_SRC =
-  'frame-src https://calendar.google.com https://challenges.cloudflare.com';
+// The calendar page reads the Association Calendar on the server (#736), so
+// no page frames Google Calendar any more.
+const FRAME_SRC = 'frame-src https://challenges.cloudflare.com';
 
 const cspWith = (scriptSrc: string, frameSrc: string) =>
   [

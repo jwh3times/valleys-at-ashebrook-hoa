@@ -584,3 +584,12 @@ describe('/elections redesign', () => {
     expect(html.split('Read statement').length).toBe(2);
   });
 });
+
+// #721: a page not yet on a page template keeps legacy's centred sheet. It
+// lived on the calendar page until that moved to the List template (#736).
+describe('/elections layout', () => {
+  it('still sits on the legacy sheet until its template ships', async () => {
+    const html = await renderAs(await makeContainer(), 'visitor');
+    expect(html).toMatch(/class="site-canvas"[^>]*>\s*<main class="site-main"/);
+  });
+});

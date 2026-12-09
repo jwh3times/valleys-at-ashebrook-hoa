@@ -46,6 +46,13 @@ declare namespace Cloudflare {
     PAYMENTS_API_KEY?: string;
     /** The secret the provider signs webhook deliveries with. */
     PAYMENTS_WEBHOOK_SECRET?: string;
+    /**
+     * The server-only Google API key, restricted to the Calendar API, that
+     * reads the Association Calendar (#736). Optional: with no
+     * PUBLIC_GOOGLE_CALENDAR_ID nothing reads it, and with an ID but no key
+     * every calendar refresh reports a configuration error.
+     */
+    GOOGLE_CALENDAR_API_KEY?: string;
     /** Anthropic API key for the admin document assistant (Claude generation). */
     ANTHROPIC_API_KEY: string;
     /**
@@ -63,6 +70,18 @@ declare namespace Cloudflare {
 }
 
 interface Env extends Cloudflare.Env {}
+
+// The build-time variables server modules read from `import.meta.env`, which
+// Astro inlines. The app program already has Vite's `ImportMetaEnv`; this
+// declares them for the Node program too, whose unit tests import those
+// modules (`src/server/calendar/cache.ts` through the scheduled jobs).
+interface ImportMetaEnv {
+  readonly PUBLIC_GOOGLE_CALENDAR_ID?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
 
 interface Window {
   onTurnstile?: (token: string) => void;

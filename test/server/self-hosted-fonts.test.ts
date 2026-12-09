@@ -64,6 +64,8 @@ describe('self-hosted fonts', () => {
   it('no longer tells visitors that Google receives their address for fonts', async () => {
     const html = await render(PrivacyPage, '/privacy');
     expect(html).not.toContain('Google Fonts');
-    expect(html).toContain('The calendar page embeds a');
+    // The paragraph the fonts line sat in still renders (its calendar sentence
+    // was rewritten when the page stopped embedding Google, #736).
+    expect(html).toContain('The calendar page shows the');
   });
 });

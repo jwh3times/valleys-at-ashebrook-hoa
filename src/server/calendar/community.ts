@@ -1,0 +1,131 @@
+// The Community Calendar (#736, #715): the Association Calendar merged with
+// the site's own meetings and elections, at the caller's tier. The one place
+// that builds it, for `/calendar` now and for the home grid, the hero chip,
+// the "Next up" card and Site Search as their slices arrive.
+
+import {
+  associationDayOf,
+  calendarRange,
+  entryDays,
+  sortItems,
+  type CalendarRange,
+  type CommunityCalendarItem,
+} from '../../lib/calendar';
+import type { Role } from '../authz/guards';
+import { fetchCalendarRecordsFor } from '../content/reads';
+import {
+  calendarConfig,
+  isStale,
+  readCalendarCache,
+  refreshAssociationCalendar,
+  type CalendarCache,
+} from './cache';
+
+/** How long a page waits for Google when it has no copy at all. */
+const EMPTY_CACHE_TIMEOUT_MS = 5_000;
+
+export interface CommunityCalendar {
+  /** Today's Association Day. */
+  today: string;
+  range: CalendarRange;
+  /** Every item in the range the caller may see, by day and time. */
+  items: CommunityCalendarItem[];
+  /** The Association Calendar's ID, for Google's subscribe links; null when none is configured. */
+  calendarId: string | null;
+  /** When Google last answered, for the "as of" line; null when it never has. */
+  checkedAt: string | null;
+  /** A calendar is configured but no copy of it could be had. */
+  unavailable: boolean;
+}
+
+function logRefreshFailure(err: unknown) {
+  console.error(
+    '[calendar] page refresh failed:',
+    err instanceof Error ? err.message : 'unknown error',
+  );
+}
+
+/**
+ * The Community Calendar for `role` on today's Association Day.
+ *
+ * The Association Calendar comes from the cached copy, never from Google on
+ * the way to a page, with two exceptions: a copy older than two hours is
+ * refreshed through `defer` (the request's `waitUntil`) while the old copy
+ * renders, and a page that finds no copy at all waits briefly for one. With
+ * no `defer` (a direct render in tests) a stale copy is shown as it is.
+ */
+export async function fetchCommunityCalendarFor(
+  env: Env,
+  role: Role,
+  options: { now?: Date; defer?: (work: Promise<unknown>) => void } = {},
+): Promise<CommunityCalendar> {
+  const now = options.now ?? new Date();
+  const today = associationDayOf(now);
+  const range = calendarRange(today);
+  const { calendarId } = calendarConfig(env);
+
+  const [records, cache] = await Promise.all([
+    fetchCalendarRecordsFor(env, role, range.start, range.end),
+    calendarId
+      ? loadCache(env, now, options.defer)
+      : Promise.resolve<CalendarCache>({ entries: null, checkedAt: null }),
+  ]);
+
+  const items: CommunityCalendarItem[] = records.map((r) => ({
+    kind: r.kind,
+    id: r.id,
+    title: r.title,
+    day: r.date,
+    lastDay: r.date,
+    time: r.startTime,
+    place: r.location,
+    // An open election stays unlinked until `/elections` renders open
+    // elections at `#e-<id>` (#715 names that link; the owner chose to wait
+    // for it rather than link to an anchor that isn't there).
+    href: r.kind === 'meeting' ? `/meetings/${encodeURIComponent(r.id)}` : null,
+  }));
+  for (const entry of cache.entries ?? []) {
+    const { day, lastDay } = entryDays(entry);
+    if (lastDay < range.start || day > range.end) continue;
+    items.push({
+      kind: 'association',
+      id: entry.id,
+      title: entry.title,
+      day,
+      lastDay,
+      entry,
+    });
+  }
+
+  return {
+    today,
+    range,
+    items: sortItems(items),
+    calendarId,
+    checkedAt: calendarId ? cache.checkedAt : null,
+    unavailable: calendarId !== null && cache.entries === null,
+  };
+}
+
+async function loadCache(
+  env: Env,
+  now: Date,
+  defer: ((work: Promise<unknown>) => void) | undefined,
+): Promise<CalendarCache> {
+  const cache = await readCalendarCache(env);
+  if (cache.entries === null) {
+    try {
+      const run = await refreshAssociationCalendar(env, {
+        now,
+        timeoutMs: EMPTY_CACHE_TIMEOUT_MS,
+      });
+      return run.outcome === 'refreshed' ? run.cache : cache;
+    } catch (err) {
+      logRefreshFailure(err);
+      return cache;
+    }
+  }
+  if (defer && isStale(cache.checkedAt, now))
+    defer(refreshAssociationCalendar(env, { now }).catch(logRefreshFailure));
+  return cache;
+}

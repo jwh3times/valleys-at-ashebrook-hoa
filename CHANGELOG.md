@@ -14,6 +14,33 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.21.0] - 2026-12-08
+
+### Added
+
+- The Community Calendar (#736). `/calendar` now shows the Association Calendar together with the
+  site's own meetings and open elections, each at the visitor's access level. It has a month
+  grid, the chosen day's items and an "Upcoming" list for the month, and it reaches six months
+  ahead. A meeting shows only its title, day, time and place, and links to its page. An
+  Association Calendar entry opens in place, with its details, its Google Meet link and a link to
+  it in Google Calendar. "Add to Google Calendar" and "Subscribe in Apple or Outlook" add the
+  calendar to your own app, and an "as of" line says how fresh the copy is. Without JavaScript, every month
+  and day is a link.
+- The site reads the Association Calendar from Google itself, every 15 minutes, and keeps a copy.
+  When Google can't be read, the page says so and still shows the site's own meetings and
+  elections. With no Association Calendar set up, the page shows the site's own records, or
+  "Nothing scheduled yet", and no setup notice.
+
+### Changed
+
+- Visitors' browsers no longer contact Google for the calendar page, so Google doesn't learn who
+  views it. `/privacy` says so.
+
+### Removed
+
+- The embedded Google Calendar on `/calendar`, and the `PUBLIC_GOOGLE_CALENDAR_TIMEZONE` setting
+  only the embed used.
+
 ## [2.20.1] - 2026-12-08
 
 ### Changed
@@ -6522,7 +6549,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.20.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.21.0...HEAD
+[2.21.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.20.1...v2.21.0
 [2.20.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.20.0...v2.20.1
 [2.20.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.19.1...v2.20.0
 [2.19.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.19.0...v2.19.1

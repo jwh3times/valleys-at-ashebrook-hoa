@@ -11,6 +11,9 @@ TURNSTILE_SECRET_KEY=
 # One-time first-System-Administrator bootstrap (SETUP.md section 3). Left blank
 # deliberately: set it only while running the bootstrap, then unset it again.
 BOOTSTRAP_SECRET=
+# Optional Association Calendar read (#736): a Google API key restricted to the
+# Calendar API. Needed only when PUBLIC_GOOGLE_CALENDAR_ID is set in .env.
+GOOGLE_CALENDAR_API_KEY=
 # Board-only AI document assistant (admin panel); leave blank to disable it locally.
 ANTHROPIC_API_KEY=
 # Optional individual Google sign-in (identity scopes only). Leave both blank to
