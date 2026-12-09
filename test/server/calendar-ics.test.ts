@@ -450,7 +450,18 @@ describe('the basic.ics fallback', () => {
       vi
         .fn<typeof fetch>()
         .mockResolvedValueOnce(new Response('nope', { status: 404 }))
-        .mockResolvedValueOnce(new Response('<html>sign in</html>')),
+        .mockResolvedValueOnce(new Response('<html>sign in</html>'))
+        .mockResolvedValueOnce(
+          new Response(
+            [
+              'BEGIN:VEVENT',
+              'DTSTART:20261110T150000Z',
+              'UID:stray',
+              'SUMMARY:Stray event',
+              'END:VEVENT',
+            ].join('\r\n'),
+          ),
+        ),
     );
 
     await expect(
@@ -459,6 +470,35 @@ describe('the basic.ics fallback', () => {
     await expect(
       readCalendarIcs(CALENDAR_ID, TIME_MIN, TIME_MAX, 1000),
     ).rejects.toThrow('the ICS feed was not iCalendar');
+    // iCalendar, but no calendar: an empty list here would empty the cache.
+    await expect(
+      readCalendarIcs(CALENDAR_ID, TIME_MIN, TIME_MAX, 1000),
+    ).rejects.toThrow('the ICS feed held no calendar');
+  });
+
+  it('keeps the instance id of a moved instance whose series the feed lacks', () => {
+    const entries = entriesFromIcs(
+      feed([
+        'BEGIN:VEVENT',
+        'DTSTART;TZID=America/New_York:20261115T190000',
+        'DTEND;TZID=America/New_York:20261115T200000',
+        'RECURRENCE-ID;TZID=America/New_York:20261115T180000',
+        'UID:visiting-chef',
+        'SUMMARY:Visiting chef night',
+        'END:VEVENT',
+      ]),
+      TIME_MIN,
+      TIME_MAX,
+    );
+
+    // Its original start, 18:00 EST, is 23:00 UTC.
+    expect(entries.map((e) => [e.id, e.start, e.end])).toEqual([
+      [
+        'visiting-chef_20261115T230000Z',
+        '2026-11-16T00:00:00Z',
+        '2026-11-16T01:00:00Z',
+      ],
+    ]);
   });
 
   it('drops cancelled and untitled instances and keeps only the window', () => {

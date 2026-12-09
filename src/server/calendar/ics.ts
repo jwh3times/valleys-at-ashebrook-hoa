@@ -307,8 +307,9 @@ export function entriesFromIcs(
     for (const vevent of root.getAllSubcomponents('vevent')) {
       // An explicit, empty exception list: left out, `ical.js` relates every
       // RECURRENCE-ID event in the calendar to each series, whatever its UID,
-      // so one series' moved instance would show again under every other.
-      // The exceptions are related below, by UID.
+      // so one series' moved instance would show again under every other
+      // (with `strictExceptions`, the read would fail instead). The
+      // exceptions are related below, by UID.
       const event = new ICAL.Event(vevent, {
         exceptions: [],
         strictExceptions: true,
