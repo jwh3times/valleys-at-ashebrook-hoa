@@ -52,6 +52,8 @@ const TEXT: Array<[string, string]> = [
   ['primary', 'primary-soft'],
   ['on-primary', 'primary'],
   ['accent-text', 'accent-soft'],
+  // The hero chip's day on its amber (#737).
+  ['on-accent', 'accent'],
   ...SURFACES.map((bg): [string, string] => ['accent-text', bg]),
   ['info', 'info-soft'],
   ...SURFACES.map((bg): [string, string] => ['info', bg]),
@@ -110,6 +112,7 @@ const ALL = [
   'accent',
   'accent-soft',
   'accent-text',
+  'on-accent',
   'info',
   'info-soft',
   'danger',

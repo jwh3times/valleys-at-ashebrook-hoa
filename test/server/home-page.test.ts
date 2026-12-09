@@ -17,6 +17,9 @@ import { DEFAULT_SITE_SETTINGS, type SiteSettings } from '../../src/lib/types';
 import { getDb } from '../../src/server/db/client';
 import { announcements } from '../../src/server/db/schema';
 import { callerContext } from './caller-context';
+import { associationDay, seedMeeting } from './fixtures';
+import { CALLERS, clearSearchTables } from './search-fixtures';
+import { dayLabel, monthLabel } from '../../src/lib/calendar';
 
 beforeAll(async () => {
   await applyD1Migrations(env.DATABASE, env.MIGRATIONS!);
@@ -419,6 +422,181 @@ describe('the For homeowners panel', () => {
     expect(html).not.toContain(TITLE);
   });
 });
+
+// #737: the month calendar and the hero chip, from the Community Calendar.
+describe('the month calendar and the hero chip', () => {
+  const mutableEnv = env as unknown as Record<string, unknown>;
+
+  beforeEach(async () => {
+    await clearSearchTables();
+    await env.KV.delete('calendar:entries');
+    await env.KV.delete('calendar:checked-at');
+    // Unconfigured, whatever the machine's .env: no request leaves for Google.
+    mutableEnv.PUBLIC_GOOGLE_CALENDAR_ID = '';
+    delete mutableEnv.GOOGLE_CALENDAR_API_KEY;
+  });
+
+  /** The hero chip's markup, or '' when there is none. */
+  function chip(html: string): string {
+    const at = html.indexOf('class="home-hero__chip"');
+    if (at < 0) return '';
+    const from = html.lastIndexOf('<a', at);
+    return html.slice(from, html.indexOf('</a>', at) + 4);
+  }
+
+  /** The home calendar's server HTML. */
+  function grid(html: string): string {
+    const from = html.indexOf('<section id="cal"');
+    return from < 0 ? '' : html.slice(from, html.indexOf('</section>', from));
+  }
+
+  it('renders the month and day the URL names, each day a link, and that day’s items', async () => {
+    const day = associationDay(40);
+    const month = day.slice(0, 7);
+    await seedMeeting('m-later', {
+      title: 'Spring board meeting',
+      date: day,
+      visibility: 'public',
+      status: 'approved',
+      startTime: '7:00 PM',
+      location: 'Clubhouse',
+    });
+
+    const html = await renderHome({}, null, `?month=${month}&day=${day}`);
+    const cal = grid(html);
+
+    expect(cal).toContain(
+      `href="/?month=${month}&amp;day=${day}#cal" aria-label="${dayLabel(day)}, Spring board meeting" aria-current="true"`,
+    );
+    expect(cal).toContain(`>${monthLabel(month)}</h3>`);
+    expect(cal).toContain('7:00 PM · Clubhouse');
+    expect(cal).toContain(
+      'href="/meetings/m-later" aria-label="Details: Spring board meeting"',
+    );
+    // An island hydrated once scrolled to, with its server HTML in place.
+    expect(html).toMatch(
+      /<astro-island[^>]*client="visible"[^>]*>\s*<section id="cal"/,
+    );
+  });
+
+  it('shows this month and today for no query, or a month out of range', async () => {
+    const today = associationDay(0);
+    for (const search of ['', '?month=1999-01&day=1999-01-05']) {
+      const cal = grid(await renderHome({}, null, search));
+      expect(cal).toContain(`>${monthLabel(today.slice(0, 7))}</h3>`);
+      expect(cal).toContain(
+        `aria-label="${dayLabel(today)}, today" aria-current="true"`,
+      );
+    }
+  });
+
+  it('names the next item within thirty days in the hero, linked where it leads', async () => {
+    const day = associationDay(3);
+    await seedMeeting('m-soon', {
+      title: 'Annual meeting',
+      date: day,
+      visibility: 'public',
+      status: 'approved',
+      startTime: '7:00 PM',
+    });
+    await seedMeeting('m-after', {
+      title: 'Later meeting',
+      date: associationDay(10),
+      visibility: 'public',
+      status: 'approved',
+    });
+
+    const hero = chip(await renderHome());
+
+    expect(hero).toContain('href="/meetings/m-soon"');
+    expect(hero).toContain(`${shortDay(day)} · in 3 days`);
+    expect(hero).toContain('Annual meeting · 7:00 PM');
+    expect(hero).not.toContain('Later meeting');
+  });
+
+  it('is hidden when nothing is on the calendar within thirty days', async () => {
+    await seedMeeting('m-far', {
+      title: 'Far meeting',
+      date: associationDay(31),
+      visibility: 'public',
+      status: 'approved',
+    });
+
+    expect(chip(await renderHome())).toBe('');
+  });
+
+  it('never shows a board meeting to a visitor, in the chip or the grid', async () => {
+    await seedMeeting('m-board', {
+      title: 'Board work session',
+      body: 'board',
+      date: associationDay(1),
+      visibility: 'board',
+    });
+    await seedMeeting('m-pub', {
+      title: 'Public meeting',
+      date: associationDay(5),
+      visibility: 'public',
+      status: 'approved',
+    });
+
+    const visitor = await renderHome();
+    expect(chip(visitor)).toContain('Public meeting');
+    expect(visitor).not.toContain('Board work session');
+
+    const board = await renderHome({}, CALLERS.board);
+    expect(chip(board)).toContain('Board work session');
+    expect(chip(board)).toContain('href="/meetings/m-board"');
+  });
+
+  it('keeps the announcement tab in the calendar’s links, and the calendar’s month and day in the tabs', async () => {
+    await getDb(env).insert(announcements).values({
+      id: 'ann-pool',
+      title: 'Pool opens for the season',
+      body: 'Bring your fob.',
+      publishOn: '2026-05-20',
+      visibility: 'public',
+      category: 'community',
+    });
+    const day = associationDay(40);
+    const month = day.slice(0, 7);
+
+    const html = await renderHome(
+      {},
+      null,
+      `?category=community&month=${month}&day=${day}`,
+    );
+
+    expect(html).toContain(
+      `href="/?category=community&amp;month=${month}&amp;day=${day}#news" aria-current="page"`,
+    );
+    expect(grid(html)).toContain(
+      `href="/?category=community&amp;month=${month}&amp;day=${day}#cal"`,
+    );
+    // A month or day the calendar did not render is not carried.
+    const unasked = await renderHome(
+      {},
+      null,
+      '?category=community&month=1999-01',
+    );
+    expect(unasked).toContain('href="/?category=community#news"');
+    // A day outside the month asked for: the calendar falls back to today,
+    // which the URL never named, so the tabs carry the month alone.
+    const thisMonth = associationDay(0).slice(0, 7);
+    const strayDay = await renderHome(
+      {},
+      null,
+      `?category=community&month=${thisMonth}&day=1999-01-05`,
+    );
+    expect(strayDay).toContain(
+      `href="/?category=community&amp;month=${thisMonth}#news"`,
+    );
+  });
+});
+
+/** "Dec 9", as the chip shows a day. */
+function shortDay(day: string): string {
+  return `${monthLabel(day.slice(0, 7)).slice(0, 3)} ${Number(day.slice(8, 10))}`;
+}
 
 /** The section named by this label or heading, from its tag to its end. */
 function region(html: string, label: string): string {

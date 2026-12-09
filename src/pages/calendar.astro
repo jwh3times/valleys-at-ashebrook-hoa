@@ -18,11 +18,13 @@ import { NEIGHBORHOOD } from '../lib/site';
 import { fetchCommunityCalendarFor } from '../server/calendar/community';
 import {
   CALENDAR_TIME_ZONE,
-  daysInMonth,
-  dayLabel,
+  chosenDay,
+  chosenMonth,
+  dayCellLabel,
   googleSubscribeLink,
   icsFeedLink,
   itemIsOn,
+  itemsInMonth,
   longDayLabel,
   monthLabel,
   monthName,
@@ -37,33 +39,17 @@ const calendar = await fetchCommunityCalendarFor(env, role, {
 const { today, range, items, calendarId, checkedAt, unavailable } = calendar;
 
 // The month shown: the one asked for when it is in range, else this month.
+// The day chosen: the one asked for when it is in that month; else today in
+// this month; else the month's first day with something on it. Home's grid
+// (#737) chooses by the same rules.
 const params = Astro.url.searchParams;
-const asked = params.get('month');
-const month = asked && range.months.includes(asked) ? asked : range.months[0];
+const month = chosenMonth(range.months, params.get('month'));
 const monthIndex = range.months.indexOf(month);
 const prevMonth = monthIndex > 0 ? range.months[monthIndex - 1] : null;
 const nextMonth =
   monthIndex < range.months.length - 1 ? range.months[monthIndex + 1] : null;
-const monthStart = `${month}-01`;
-const monthEnd = `${month}-${String(daysInMonth(month)).padStart(2, '0')}`;
-const inMonth = items.filter(
-  (item) => item.day <= monthEnd && item.lastDay >= monthStart,
-);
-
-// The day chosen: the one asked for when it is in this month; else today in
-// this month; else the month's first day with something on it.
-const askedDay = params.get('day');
-const isDayOfMonth = (day: string | null): day is string =>
-  day !== null &&
-  /^\d{4}-\d{2}-\d{2}$/.test(day) &&
-  day >= monthStart &&
-  day <= monthEnd;
-const firstBusy = inMonth.find((item) => item.day >= monthStart);
-const selected = isDayOfMonth(askedDay)
-  ? askedDay
-  : today.startsWith(month)
-    ? today
-    : (firstBusy?.day ?? null);
+const inMonth = itemsInMonth(items, month);
+const selected = chosenDay(month, params.get('day'), today, inMonth);
 const selectedItems = selected
   ? inMonth.filter((item) => itemIsOn(item, selected))
   : [];
@@ -72,18 +58,7 @@ const selectedItems = selected
 const upcoming = inMonth.filter((item) => item.lastDay >= today);
 
 const dayHref = (day: string) => `?month=${month}&day=${day}#cal`;
-const cellLabel = (day: string) => {
-  const on = inMonth.filter((item) => itemIsOn(item, day));
-  const parts = [dayLabel(day)];
-  if (on.length > 0)
-    parts.push(
-      on.length === 1
-        ? on[0].title
-        : `${on[0].title} and ${on.length - 1} more`,
-    );
-  if (day === today) parts.push('today');
-  return parts.join(', ');
-};
+const cellLabel = (day: string) => dayCellLabel(day, inMonth, today);
 const WEEKDAYS = [
   ['S', 'Sunday'],
   ['M', 'Monday'],
@@ -123,7 +98,7 @@ const nothingAtAll = calendarId === null && items.length === 0;
               <time datetime={checkedAt}>{asOf}</time>
             </p>
           )}
-          <p class="calendar-page__subscribe">
+          <p id="subscribe" class="calendar-page__subscribe">
             <a
               class="btn btn--small"
               href={googleSubscribeLink(calendarId)}

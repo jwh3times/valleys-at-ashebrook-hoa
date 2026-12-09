@@ -269,9 +269,101 @@ export function sortItems(
   );
 }
 
+/** What the month grid needs of an item: its title and the days it covers. */
+interface OnDays {
+  title: string;
+  day: string;
+  lastDay: string;
+}
+
 /** Whether an item is on the calendar on `day`. */
-export function itemIsOn(item: CommunityCalendarItem, day: string): boolean {
+export function itemIsOn(item: OnDays, day: string): boolean {
   return item.day <= day && day <= item.lastDay;
+}
+
+/** The first and last day of `YYYY-MM`. */
+function monthBounds(month: string): { first: string; last: string } {
+  return { first: `${month}-01`, last: `${month}-${pad(daysInMonth(month))}` };
+}
+
+/** The month a page shows: the one asked for when it is in range, else the first. */
+export function chosenMonth(months: string[], asked: string | null): string {
+  return asked && months.includes(asked) ? asked : months[0];
+}
+
+/**
+ * The day a month shows: the one asked for when it is in that month; else
+ * today, in today's month; else the month's first day with something
+ * starting on it; else none.
+ */
+export function chosenDay(
+  month: string,
+  asked: string | null,
+  today: string,
+  items: OnDays[],
+): string | null {
+  const { first, last } = monthBounds(month);
+  if (
+    asked &&
+    /^\d{4}-\d{2}-\d{2}$/.test(asked) &&
+    asked >= first &&
+    asked <= last
+  )
+    return asked;
+  if (today.startsWith(month)) return today;
+  return (
+    items.find((item) => item.day >= first && item.day <= last)?.day ?? null
+  );
+}
+
+/** The items on the calendar at some point in `month`. */
+export function itemsInMonth<T extends OnDays>(items: T[], month: string): T[] {
+  const { first, last } = monthBounds(month);
+  return items.filter((item) => item.day <= last && item.lastDay >= first);
+}
+
+/**
+ * A day cell's name: "December 15, Board meeting", "December 8, today", with
+ * "and N more" past the first item.
+ */
+export function dayCellLabel(
+  day: string,
+  items: OnDays[],
+  today: string,
+): string {
+  const on = items.filter((item) => itemIsOn(item, day));
+  const parts = [dayLabel(day)];
+  if (on.length > 0)
+    parts.push(
+      on.length === 1
+        ? on[0].title
+        : `${on[0].title} and ${on.length - 1} more`,
+    );
+  if (day === today) parts.push('today');
+  return parts.join(', ');
+}
+
+/**
+ * One item as home's month grid is sent it (#737): its text worked out on the
+ * server, so the island's props carry nothing it does not show.
+ */
+export interface GridItem extends OnDays {
+  key: string;
+  time: string | null;
+  place: string | null;
+  href: string;
+}
+
+export function gridItem(item: CommunityCalendarItem, today: string): GridItem {
+  return {
+    key: `${item.kind}:${item.id}`,
+    title: item.title,
+    day: item.day,
+    lastDay: item.lastDay,
+    time: itemTimeLabel(item),
+    place: itemPlace(item),
+    href: itemHref(item, today),
+  };
 }
 
 /**
@@ -299,6 +391,94 @@ export function linkedText(
 /** The anchor an Association Calendar entry is shown at: `#entry-<id>`. */
 export function calendarEntryAnchor(id: string): string {
   return `entry-${id}`;
+}
+
+/** How far ahead the hero chip looks for the next item. */
+export const NEXT_ITEM_DAYS = 30;
+
+/** `YYYY-MM-DD` plus `n` days. */
+function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * The next item on the calendar from `now`, for the hero chip: the first,
+ * in calendar order, that starts today or within `NEXT_ITEM_DAYS` days.
+ * An entry whose end has passed is over; something that began before today
+ * is not "next", however long it runs on. `items` must be in calendar order
+ * (`sortItems`).
+ */
+export function nextCalendarItem(
+  items: CommunityCalendarItem[],
+  now: Date,
+): CommunityCalendarItem | null {
+  const today = associationDayOf(now);
+  const last = addDays(today, NEXT_ITEM_DAYS);
+  return (
+    items.find(
+      (item) =>
+        item.day >= today &&
+        item.day <= last &&
+        !(
+          item.kind === 'association' &&
+          !item.entry.allDay &&
+          Date.parse(item.entry.end) <= now.getTime()
+        ),
+    ) ?? null
+  );
+}
+
+/** "Dec 9", from the stored day. */
+export function shortDayLabel(day: string): string {
+  return `${monthName(day.slice(0, 7)).slice(0, 3)} ${Number(day.slice(8, 10))}`;
+}
+
+/**
+ * What the hero chip says of an item after its day: "Board meeting · 7:00 PM
+ * · Clubhouse". An entry gives its start time only, and an all-day one none.
+ */
+export function chipLine(item: CommunityCalendarItem): string {
+  const time =
+    item.kind !== 'association'
+      ? item.time
+      : item.entry.allDay
+        ? null
+        : clockLabel(item.entry.start);
+  return [item.title, time, itemPlace(item)]
+    .filter((part): part is string => Boolean(part))
+    .join(' · ');
+}
+
+/** How far `day` is from `today`: "today", "tomorrow", "in 10 days". */
+export function daysAwayLabel(day: string, today: string): string {
+  const days = Math.round(
+    (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) /
+      86_400_000,
+  );
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  return `in ${days} days`;
+}
+
+/**
+ * Where an item leads. A meeting goes to its page. An Association Calendar
+ * entry goes to its `#entry-<id>` on `/calendar`, on a day that page renders
+ * it anchored: while it is still to come, a day from today on (the month's
+ * Upcoming list has it); once it is over, its own day this month (the chosen
+ * day's list has it). A record with no page of its own, an open election
+ * today, goes to its day on the calendar.
+ */
+export function itemHref(item: CommunityCalendarItem, today: string): string {
+  if (item.kind !== 'association') {
+    return (
+      item.href ?? `/calendar?month=${item.day.slice(0, 7)}&day=${item.day}#cal`
+    );
+  }
+  const floor = item.lastDay >= today ? today : `${today.slice(0, 7)}-01`;
+  const day = item.day > floor ? item.day : floor;
+  return `/calendar?month=${day.slice(0, 7)}&day=${day}#${calendarEntryAnchor(item.id)}`;
 }
 
 /**

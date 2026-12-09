@@ -174,7 +174,15 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `CalendarEntry` and `CommunityCalendarItem` shapes, `calendarRange` (this month through
   `CALENDAR_MONTHS_AHEAD` more), `monthWeeks` for the grid, Eastern-time labels, `linkedText`
   (bare `https://` URLs as links, nothing else) and Google's subscribe and entry links. It imports
-  no server code, so a client island can render from the same helpers.
+  no server code, so a client island can render from the same helpers. It holds the one rule
+  `/calendar`, home and home's `HomeCalendar` island (#737) choose a month and day by
+  (`chosenMonth`, `chosenDay`, `itemsInMonth`, `dayCellLabel`), so the island's in-place state
+  always matches what the server renders for its URL; `itemHref` (where an item leads, landing an
+  Association Calendar entry where `/calendar` renders it anchored) and `nextCalendarItem` (the
+  hero chip's next item within 30 days); and `gridItem`, the slim shape the island is sent.
+- `src/lib/home-query.ts` (#737) is `/`'s URL state: the announcement tab (`category`) and the
+  month calendar's `month` and `day`. Each home island's links and in-place URLs carry the other's
+  state through `homeHref`, so the address bar always names the page the server would render.
 - `src/lib/format.ts` contains shared formatting helpers, including `associationDateIso` for the
   `America/New_York` proxy cutoff, unit-tested in `format.test.ts`.
 - `src/lib/season.ts` (#727) is the home hero's season: `heroSeason(day)` maps an Association Day

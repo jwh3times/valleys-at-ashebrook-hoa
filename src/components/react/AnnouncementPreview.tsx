@@ -4,6 +4,11 @@ import TierBadge from '../ui/TierBadge';
 import CategoryBadge from '../ui/CategoryBadge';
 import { announcementAnchor } from '../../lib/anchors';
 import { announcementsHref } from '../../lib/announcements';
+import {
+  currentHomeQuery,
+  homeHref,
+  type HomeQuery,
+} from '../../lib/home-query';
 import { dayOfMonth, shortMonth } from '../../lib/format';
 import {
   ANNOUNCEMENT_CATEGORY_KEYS,
@@ -32,15 +37,28 @@ interface Props {
   lists: Partial<Record<PreviewKey, PreviewAnnouncement[]>>;
   /** The tab the server rendered. */
   initial: PreviewKey;
+  /** The month calendar's month and day the server rendered, which every tab keeps (#737). */
+  calendar?: Pick<HomeQuery, 'month' | 'day'>;
 }
 
-const tabHref = (key: PreviewKey) =>
-  key === 'all' ? '/#news' : `/?category=${key}#news`;
+const tabHref = (key: PreviewKey, calendar: HomeQuery | undefined) =>
+  homeHref(
+    {
+      category: key === 'all' ? undefined : key,
+      month: calendar?.month,
+      day: calendar?.day,
+    },
+    'news',
+  );
 
 const tabLabel = (key: PreviewKey) =>
   key === 'all' ? 'All' : announcementCategoryLabel(key);
 
-export default function AnnouncementPreview({ lists, initial }: Props) {
+export default function AnnouncementPreview({
+  lists,
+  initial,
+  calendar,
+}: Props) {
   const [key, setKey] = useState<PreviewKey>(initial);
   // A tab only for a category with something the caller can read in it.
   const keys: PreviewKey[] = lists.all?.length
@@ -60,7 +78,13 @@ export default function AnnouncementPreview({ lists, initial }: Props) {
       return;
     event.preventDefault();
     setKey(next);
-    window.history.replaceState(window.history.state, '', tabHref(next));
+    // The calendar's month and day as the address bar holds them now.
+    const { month, day } = currentHomeQuery();
+    window.history.replaceState(
+      window.history.state,
+      '',
+      tabHref(next, { month, day }),
+    );
   }
 
   return (
@@ -90,7 +114,7 @@ export default function AnnouncementPreview({ lists, initial }: Props) {
               <li key={k}>
                 <a
                   className="home-tabs__tab"
-                  href={tabHref(k)}
+                  href={tabHref(k, calendar)}
                   aria-current={k === key ? 'page' : undefined}
                   onClick={(event) => choose(event, k)}
                 >
