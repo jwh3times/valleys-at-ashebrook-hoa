@@ -469,12 +469,17 @@ npx wrangler deploy -c dist/server/wrangler.json
 ```
 
 The root `wrangler.toml` uses `main = "src/worker.ts"` so the custom Worker entrypoint can handle
-Astro SSR requests and the daily scheduled trigger.
+Astro SSR requests and both scheduled triggers.
 
 ## Scheduled Maintenance
 
-Wrangler config includes a daily cron trigger (`0 7 * * *`). It runs six jobs independently, so
-a failure in one does not hide or stop the others:
+Wrangler config includes two cron triggers, and `runScheduledJobs` dispatches on which one fired.
+The `*/15 * * * *` trigger only refreshes the Association Calendar's cached copy in KV (section 9):
+it does nothing with no calendar configured, and a failed refresh keeps the last good copy and
+fails the run.
+
+The daily trigger (`0 7 * * *`) runs six jobs independently, so a failure in one does not hide or
+stop the others:
 
 - `cleanupVerificationState`, which keeps 30 days of consumed/expired property-verification rows
   and resolved manual-approval rows (pending manual approvals are retained), plus the ADR 0022

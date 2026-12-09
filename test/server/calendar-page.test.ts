@@ -299,6 +299,22 @@ describe('/calendar with the Association Calendar', () => {
     },
   );
 
+  it.each([
+    ['today', 0],
+    ['a later day', 2],
+  ])(
+    'anchors an entry on %s once, in Upcoming, when that day is shown',
+    async (_label, offset) => {
+      configure();
+      const day = associationDay(offset);
+      await seedCache([entryOn(day)]);
+
+      const html = await render({ query: showing(day) });
+
+      expect(html.match(/id="entry-pool2026"/g)).toHaveLength(1);
+    },
+  );
+
   it('offers Google’s subscribe links and says how old the copy is', async () => {
     configure();
     await seedCache([], '2026-12-08T15:00:00.000Z');

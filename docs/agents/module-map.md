@@ -173,8 +173,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
 - `src/lib/calendar.ts` (#736) is the Community Calendar's client-safe half: the
   `CalendarEntry` and `CommunityCalendarItem` shapes, `calendarRange` (this month through
   `CALENDAR_MONTHS_AHEAD` more), `monthWeeks` for the grid, Eastern-time labels, `linkedText`
-  (bare `https://` URLs as links, nothing else) and Google's subscribe and entry links. The home
-  grid island reuses it.
+  (bare `https://` URLs as links, nothing else) and Google's subscribe and entry links. It imports
+  no server code, so a client island can render from the same helpers.
 - `src/lib/format.ts` contains shared formatting helpers, including `associationDateIso` for the
   `America/New_York` proxy cutoff, unit-tested in `format.test.ts`.
 - `src/lib/season.ts` (#727) is the home hero's season: `heroSeason(day)` maps an Association Day
@@ -400,8 +400,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   using the same `personDisplayLabel` fallback as the meeting reads), the same
   full-detail-on-list shape as `fetchAdminResolutions`/`fetchAdminElections`. Homeowner proxy reads
   use `fetchUpcomingOccasionsFor` (minimal tier-filtered scheduled-event metadata regardless of
-  draft status; `fetchCalendarRecordsFor` is its Community Calendar sibling, every meeting and
-  every undecided election in a day range at the caller's tier, with time and place), `fetchMemberLots` (the caller's active lots and the Persons who may act for them),
+  draft status; `fetchCalendarRecordsFor` is its Community Calendar sibling, every meeting, with its
+  time and place, and every `open` election in a day range at the caller's tier), `fetchMemberLots` (the caller's active lots and the Persons who may act for them),
   and
   `fetchMemberProxies` (lot-scoped granted/held lists with the ADR 0019 own-lot occasion exception
   and held-row tier redaction); these are not a public or complete tier-gated proxy register.
