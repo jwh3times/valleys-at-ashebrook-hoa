@@ -91,10 +91,17 @@ const ENTITIES: Record<string, string> = {
  * tag, whatever later renders it.
  */
 export function plainText(html: string): string {
-  return html
+  let stripped = html
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|h[1-6])\s*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
+    .replace(/<\/(p|div|li|h[1-6])\s*>/gi, '\n');
+  // Strip until nothing changes, the form CodeQL's multi-character
+  // sanitization rule accepts; the swap below is what keeps tags out.
+  let previous: string;
+  do {
+    previous = stripped;
+    stripped = stripped.replace(/<[^>]*>/g, '');
+  } while (stripped !== previous);
+  return stripped
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
       if (name[0] === '#') {
         const code =
