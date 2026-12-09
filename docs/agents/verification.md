@@ -226,9 +226,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,
   `home-actions`/`home-action`, `home-news`, `home-announcements`/`home-announcement`,
-  `home-tabs` (the announcement category tabs, #728), `home-calendar` (the month calendar's card
-  around `/calendar`'s `calendar-month` grid, #737), `home-hero__chip` (the next item on the
-  calendar, #737), `home-owners`, `home-resources`/`home-resource` and `home-arrow`.
+  `home-tabs` (the announcement category tabs, #728), `home-calendar` (the month calendar, #737,
+  whose card reuses `/calendar`'s `calendar-month` grid from `templates.css`), `home-hero__chip`
+  (the next item on the calendar, #737), `home-owners`, `home-resources`/`home-resource` and
+  `home-arrow`.
   A page gets its template's classes by importing that template's layout from `src/layouts/` and
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it

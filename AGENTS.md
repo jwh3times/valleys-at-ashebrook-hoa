@@ -283,12 +283,12 @@ is read server-side in each page's frontmatter (`fetchAnnouncementsFor`, `fetchD
 `getDuesSettings`, `fetchMeetingsFor`, `fetchResolutionsFor`, `fetchElectionsFor`, …) using the
 role from `Astro.locals.authContext`, then passed as props to display components that render
 **without client directives**, so HTML ships with real content for SEO, first paint, and no-JS
-behavior. A list that acts in place (home's announcement tabs, #728; the document library, #733)
-is an island instead, but the server renders it from the same props and its controls are links
-(or a GET form) to URLs the server renders, so it still works with JavaScript off. Same-origin
-API endpoints under `src/pages/api/` back the admin panel and client refresh. Runtime bindings
-and secrets come from `import { env } from 'cloudflare:workers'`; build-time `PUBLIC_*` vars are
-inlined by Astro from `.env`.
+behavior. A list that acts in place (home's announcement tabs, #728; the document library, #733;
+home's month calendar, #737) is an island instead, but the server renders it from the same props
+and its controls are links (or a GET form) to URLs the server renders, so it still works with
+JavaScript off. Same-origin API endpoints under `src/pages/api/` back the admin panel and client
+refresh. Runtime bindings and secrets come from `import { env } from 'cloudflare:workers'`;
+build-time `PUBLIC_*` vars are inlined by Astro from `.env`.
 
 **A hidden record renders 404, never 403.** When a read helper returns `null` for a draft or
 out-of-tier record, the page renders the generic 404 — e.g. `/meetings/[id]` for a meeting above
