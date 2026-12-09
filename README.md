@@ -10,8 +10,9 @@ HOA" disclaimer (see `/about`) and hides dues and homeowner-business surfaces.
 It provides:
 
 - 📣 **Announcements** — community news
-- 📅 **Community calendar** — meetings and events via Google Calendar,
-  with Google Meet links for virtual meetings
+- 📅 **Community calendar** — the Association Calendar (a public Google Calendar) together
+  with the site's own meetings and elections, rendered by the site, with Google Meet links for
+  virtual meetings
 - 📄 **Governing documents** — bylaws, CC&Rs, minutes, and forms, with board-side
   duplicate detection and cleanup tools
 - 🗳️ **Meetings** — a page for every meeting at `/meetings`, from its notice and agenda
@@ -71,7 +72,7 @@ public, homeowner, and board.
 | Verification email | [Resend](https://resend.com)                                                                                                                                        | Free tier   |
 | Verification SMS   | [Twilio](https://twilio.com)                                                                                                                                        | ~1¢/text    |
 | Bot protection     | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)                                                                                                | Free        |
-| Calendar / Meet    | Public Google Calendar                                                                                                                                              | Free        |
+| Calendar / Meet    | Association Calendar (public Google Calendar), read by the Worker through the Calendar API                                                                          | Free        |
 | Contact email      | [Web3Forms](https://web3forms.com) → Gmail                                                                                                                          | Free        |
 | AI doc assistant   | [Cloudflare AI Search](https://developers.cloudflare.com/ai-search/) (retrieval) + [Anthropic Claude](https://www.anthropic.com) (generation), optional, board-only | Pay-per-use |
 

@@ -13,7 +13,7 @@ const name = displayName(site);
 const operator = official
   ? `the ${OFFICIAL_ORG_NAME} board`
   : 'the resident who maintains this site';
-const EFFECTIVE = '3 December 2026';
+const EFFECTIVE = '8 December 2026';
 // The sections, in order; each id is a `<section id>` below (#721).
 const TOC: TocEntry[] = [
   { id: 'who', label: 'Who runs this site' },
@@ -60,8 +60,10 @@ const TOC: TocEntry[] = [
       You can read the public pages without an account. Like any website, our
       host, Cloudflare, receives your IP address and browser details with each
       request. Cloudflare uses them to deliver the page, protect the site from
-      abuse, and keep short-term operational logs. The calendar page embeds a
-      Google Calendar.
+      abuse, and keep short-term operational logs. The calendar page shows the
+      Association Calendar, the association's public Google Calendar, which the
+      site reads from Google itself. Your browser never contacts Google for the
+      calendar page, so Google does not learn who views it.
     </p>
 
     <h3>Your account</h3>

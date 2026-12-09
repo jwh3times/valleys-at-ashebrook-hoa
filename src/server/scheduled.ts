@@ -4,6 +4,50 @@ import { formatInvariantRun, runInvariants } from './db/invariants';
 import { driveKeepalive } from './drive/keepalive';
 import { sweepR2Orphans } from './documents/sweep';
 import { reconcilePayments } from './payments/reconcile';
+import { refreshAssociationCalendar } from './calendar/cache';
+
+/** The daily cron in `wrangler.toml`: the retention, drift and sweep jobs. */
+export const DAILY_CRON = '0 7 * * *';
+/** The quarter-hourly cron in `wrangler.toml`: the Association Calendar only. */
+export const CALENDAR_CRON = '*/15 * * * *';
+
+/**
+ * The body of both cron triggers, dispatched on the trigger's expression
+ * (`controller.cron`): the `*\/15` trigger refreshes the Association Calendar
+ * and nothing else, and every other expression runs the daily jobs.
+ */
+export async function runScheduledJobs(
+  env: Env,
+  cron: string = DAILY_CRON,
+): Promise<void> {
+  if (cron === CALENDAR_CRON) return runCalendarJob(env);
+  return runDailyJobs(env);
+}
+
+/**
+ * #736: refresh the Association Calendar's cached copy. Silent when no
+ * calendar is configured. A failure keeps the last good copy, which the
+ * pages go on showing with its age, and turns the run red; an ID with no key
+ * is a failure on every run until the secret is set. Counts only: the key is
+ * in no message, and nothing about an entry is logged.
+ */
+async function runCalendarJob(env: Env): Promise<void> {
+  try {
+    const run = await refreshAssociationCalendar(env);
+    if (run.outcome === 'refreshed') {
+      const n = run.cache.entries.length;
+      console.log(
+        `[calendar] ${n} entr${n === 1 ? 'y' : 'ies'}, ${run.changed ? 'changed' : 'unchanged'}`,
+      );
+    }
+  } catch (err) {
+    console.error(
+      '[calendar] failed:',
+      err instanceof Error ? err.message : 'unknown error',
+    );
+    throw new Error('scheduled job failed: calendar');
+  }
+}
 
 /**
  * The body of the daily `0 7 * * *` cron trigger.
@@ -19,7 +63,7 @@ import { reconcilePayments } from './payments/reconcile';
  * always runs, and this throws afterwards if any failed — a partial-success
  * invocation still shows red in the dashboard.
  */
-export async function runScheduledJobs(env: Env): Promise<void> {
+async function runDailyJobs(env: Env): Promise<void> {
   const failures: string[] = [];
 
   try {

@@ -16,8 +16,10 @@ preview_urls = false
 [observability]
 enabled = true
 
+# The daily jobs, and the Association Calendar refresh every 15 minutes (#736).
+# `runScheduledJobs` dispatches on the expression, so the two stay apart.
 [triggers]
-crons = ["0 7 * * *"]
+crons = ["0 7 * * *", "*/15 * * * *"]
 
 # Non-secret runtime vars. Kept here (not as dashboard-only values) so the repo is
 # the source of truth and Git auto-deploys stay in sync. Secrets stay out of this file.

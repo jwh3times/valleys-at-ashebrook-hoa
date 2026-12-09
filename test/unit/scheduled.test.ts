@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const cleanupVerificationState = vi.hoisted(() => vi.fn());
 const cleanupSavedReportContent = vi.hoisted(() => vi.fn());
@@ -394,5 +394,356 @@ describe('the daily scheduled jobs', () => {
     expect(log.mock.calls.map((c) => String(c[0]))).toContain(
       '[invariants] 17 checks run, 0 pending, 0 violated, 0 errored',
     );
+  });
+});
+
+// #736: the Association Calendar refresh, on its own `*/15` cron. The
+// calendar module runs for real here; only Google (`fetch`) and KV are fakes.
+const CALENDAR_ID = 'association-calendar@example.test';
+const NOW_ISO = '2026-12-08T15:00:00.000Z';
+
+/** An in-memory stand-in for the app KV namespace, counting writes per key. */
+class FakeKV {
+  values = new Map<string, string>();
+  writes = new Map<string, number>();
+  get(key: string): Promise<string | null> {
+    return Promise.resolve(this.values.get(key) ?? null);
+  }
+  put(key: string, value: string): Promise<void> {
+    this.values.set(key, value);
+    this.writes.set(key, (this.writes.get(key) ?? 0) + 1);
+    return Promise.resolve();
+  }
+  writesTo(prefix: string): number {
+    let n = 0;
+    for (const [key, count] of this.writes)
+      if (key.startsWith(prefix)) n += count;
+    return n;
+  }
+}
+
+function calendarEnv(overrides: Record<string, unknown> = {}) {
+  const kv = new FakeKV();
+  const configured = {
+    KV: kv,
+    PUBLIC_GOOGLE_CALENDAR_ID: CALENDAR_ID,
+    GOOGLE_CALENDAR_API_KEY: 'test-calendar-key',
+    ...overrides,
+  } as unknown as Env;
+  return { env: configured, kv };
+}
+
+/** The URL of the `n`th request made to Google. */
+function requestedUrl(
+  stub: { mock: { calls: Parameters<typeof fetch>[] } },
+  n: number,
+): URL {
+  const input = stub.mock.calls[n][0];
+  return new URL(input instanceof Request ? input.url : input.toString());
+}
+
+const POOL_OPENING = {
+  id: 'pool2026',
+  status: 'confirmed',
+  summary: 'Pool opening',
+  description:
+    '<p>Bring <b>towels</b> &amp; sunscreen.</p>Details: https://example.com/pool',
+  location: 'Clubhouse pool',
+  start: { dateTime: '2026-12-12T10:00:00-05:00' },
+  end: { dateTime: '2026-12-12T12:00:00-05:00' },
+  hangoutLink: 'https://meet.google.com/abc-defg-hij',
+};
+
+function apiAnswer(items: unknown[], nextPageToken?: string) {
+  return new Response(
+    JSON.stringify({
+      timeZone: 'America/New_York',
+      updated: NOW_ISO,
+      ...(nextPageToken ? { nextPageToken } : {}),
+      items,
+    }),
+    { status: 200, headers: { 'content-type': 'application/json' } },
+  );
+}
+
+/** What the run stored as the cached entry list. */
+function storedEntries(kv: FakeKV): unknown[] {
+  const raw = kv.values.get('calendar:entries');
+  return raw ? (JSON.parse(raw) as { entries: unknown[] }).entries : [];
+}
+
+describe('the Association Calendar refresh', () => {
+  const fetchStub = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(NOW_ISO));
+    fetchStub.mockReset();
+    vi.stubGlobal('fetch', fetchStub);
+    cleanupVerificationState.mockReset();
+    cleanupVerificationState.mockResolvedValue(CLEAN_SWEEP);
+    cleanupSavedReportContent.mockReset();
+    cleanupSavedReportContent.mockResolvedValue({ reportRows: 0 });
+    runInvariants.mockReset();
+    runInvariants.mockResolvedValue(run());
+    driveKeepalive.mockReset();
+    driveKeepalive.mockResolvedValue('skipped');
+    sweepR2Orphans.mockReset();
+    sweepR2Orphans.mockResolvedValue(NO_ORPHANS);
+    reconcilePayments.mockReset();
+    reconcilePayments.mockResolvedValue(RECONCILED);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('runs only the calendar refresh on the */15 cron', async () => {
+    const { env: calEnv } = calendarEnv();
+    fetchStub.mockResolvedValue(apiAnswer([POOL_OPENING]));
+
+    await expect(
+      runScheduledJobs(calEnv, '*/15 * * * *'),
+    ).resolves.toBeUndefined();
+
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(cleanupVerificationState).not.toHaveBeenCalled();
+    expect(cleanupSavedReportContent).not.toHaveBeenCalled();
+    expect(runInvariants).not.toHaveBeenCalled();
+    expect(driveKeepalive).not.toHaveBeenCalled();
+    expect(sweepR2Orphans).not.toHaveBeenCalled();
+    expect(reconcilePayments).not.toHaveBeenCalled();
+  });
+
+  it('leaves the calendar alone on the daily cron', async () => {
+    const { env: calEnv, kv } = calendarEnv();
+
+    await expect(
+      runScheduledJobs(calEnv, '0 7 * * *'),
+    ).resolves.toBeUndefined();
+
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(kv.writesTo('calendar:')).toBe(0);
+    expect(runInvariants).toHaveBeenCalledWith(calEnv);
+  });
+
+  it('skips silently with no calendar ID, even with a key', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { env: calEnv, kv } = calendarEnv({ PUBLIC_GOOGLE_CALENDAR_ID: '' });
+
+    await expect(
+      runScheduledJobs(calEnv, '*/15 * * * *'),
+    ).resolves.toBeUndefined();
+
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(kv.writesTo('calendar:')).toBe(0);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('reports an ID with no key as a failure, without calling Google', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { env: calEnv, kv } = calendarEnv({ GOOGLE_CALENDAR_API_KEY: '' });
+
+    await expect(runScheduledJobs(calEnv, '*/15 * * * *')).rejects.toThrow(
+      'scheduled job failed: calendar',
+    );
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(kv.writesTo('calendar:')).toBe(0);
+    expect(error).toHaveBeenCalled();
+  });
+
+  it('stores the entries and when Google last answered', async () => {
+    const { env: calEnv, kv } = calendarEnv();
+    fetchStub.mockResolvedValue(apiAnswer([POOL_OPENING]));
+
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+
+    expect(storedEntries(kv)).toEqual([
+      {
+        id: 'pool2026',
+        title: 'Pool opening',
+        start: '2026-12-12T15:00:00Z',
+        end: '2026-12-12T17:00:00Z',
+        allDay: false,
+        location: 'Clubhouse pool',
+        description:
+          'Bring towels & sunscreen.\nDetails: https://example.com/pool',
+        meetLink: 'https://meet.google.com/abc-defg-hij',
+      },
+    ]);
+    expect(kv.values.get('calendar:checked-at')).toBe(NOW_ISO);
+  });
+
+  it('stores a description that can never hold a tag', async () => {
+    const { env: calEnv, kv } = calendarEnv();
+    fetchStub.mockResolvedValue(
+      apiAnswer([
+        {
+          ...POOL_OPENING,
+          description:
+            'Ages 5 &lt; 12.<br>&lt;script&gt;alert(1)&lt;/script&gt; <scr<script>ipt> <script',
+        },
+      ]),
+    );
+
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+
+    const [entry] = storedEntries(kv) as { description: string }[];
+    expect(entry.description).not.toMatch(/[<>]/);
+    expect(entry.description).toContain('Ages 5 ＜ 12.\n');
+    expect(entry.description).toContain('＜script＞alert(1)＜/script＞');
+  });
+
+  it('rewrites the entries only when they change, but records every answer', async () => {
+    const { env: calEnv, kv } = calendarEnv();
+    fetchStub.mockImplementation(() =>
+      Promise.resolve(apiAnswer([POOL_OPENING])),
+    );
+
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+    vi.setSystemTime(new Date('2026-12-08T15:15:00.000Z'));
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+
+    expect(kv.writes.get('calendar:entries')).toBe(1);
+    expect(kv.writes.get('calendar:checked-at')).toBe(2);
+    expect(kv.values.get('calendar:checked-at')).toBe(
+      '2026-12-08T15:15:00.000Z',
+    );
+
+    fetchStub.mockImplementation(() =>
+      Promise.resolve(
+        apiAnswer([{ ...POOL_OPENING, summary: 'Pool opening (moved)' }]),
+      ),
+    );
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+
+    expect(kv.writes.get('calendar:entries')).toBe(2);
+    expect(storedEntries(kv)).toEqual([
+      expect.objectContaining({ title: 'Pool opening (moved)' }),
+    ]);
+  });
+
+  it('keeps the last good copy when Google fails, and reports the failure', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { env: calEnv, kv } = calendarEnv();
+    fetchStub.mockResolvedValueOnce(apiAnswer([POOL_OPENING]));
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+    const before = new Map(kv.values);
+
+    vi.setSystemTime(new Date('2026-12-08T15:15:00.000Z'));
+    fetchStub.mockResolvedValueOnce(new Response('nope', { status: 403 }));
+    await expect(runScheduledJobs(calEnv, '*/15 * * * *')).rejects.toThrow(
+      'scheduled job failed: calendar',
+    );
+
+    expect(kv.values).toEqual(before);
+    // The status is logged; the key never is.
+    const logged = error.mock.calls.flat().map(String).join('\n');
+    expect(logged).toContain('403');
+    expect(logged).not.toContain('test-calendar-key');
+  });
+
+  it('treats an unreadable answer as a failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { env: calEnv, kv } = calendarEnv();
+    fetchStub.mockResolvedValue(new Response('<html>', { status: 200 }));
+
+    await expect(runScheduledJobs(calEnv, '*/15 * * * *')).rejects.toThrow(
+      'scheduled job failed: calendar',
+    );
+    expect(kv.writesTo('calendar:')).toBe(0);
+  });
+
+  it('asks Google for the display fields only, in a request of its own', async () => {
+    const { env: calEnv } = calendarEnv();
+    fetchStub.mockResolvedValue(apiAnswer([]));
+
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+
+    const [input, init] = fetchStub.mock.calls[0];
+    const url = requestedUrl(fetchStub, 0);
+    expect(url.origin + url.pathname).toBe(
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events`,
+    );
+    expect(url.searchParams.get('fields')).toBe(
+      'timeZone,updated,nextPageToken,items(id,status,summary,description,location,start,end,recurringEventId,originalStartTime,hangoutLink,conferenceData(entryPoints(entryPointType,uri)))',
+    );
+    expect(url.search).not.toMatch(/organizer|creator|attendees/);
+    expect(url.searchParams.get('singleEvents')).toBe('true');
+    expect(url.searchParams.get('orderBy')).toBe('startTime');
+    expect(url.searchParams.get('key')).toBe('test-calendar-key');
+    // From the first of this month through six months ahead, padded a day
+    // each side so no Eastern-time entry at either edge is missed.
+    expect(url.searchParams.get('timeMin')).toBe('2026-11-30T00:00:00Z');
+    expect(url.searchParams.get('timeMax')).toBe('2027-07-02T00:00:00Z');
+    // A fresh request: nothing from an incoming request is forwarded.
+    expect(input).not.toBeInstanceOf(Request);
+    expect(
+      [...new Headers(init?.headers).keys()].filter((k) => k !== 'accept'),
+    ).toEqual([]);
+  });
+
+  it('follows the next page of entries', async () => {
+    const { env: calEnv, kv } = calendarEnv();
+    fetchStub
+      .mockResolvedValueOnce(apiAnswer([POOL_OPENING], 'page-2'))
+      .mockResolvedValueOnce(
+        apiAnswer([{ ...POOL_OPENING, id: 'pool2026b', summary: 'Swim meet' }]),
+      );
+
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+
+    expect(fetchStub).toHaveBeenCalledTimes(2);
+    expect(requestedUrl(fetchStub, 1).searchParams.get('pageToken')).toBe(
+      'page-2',
+    );
+    expect(storedEntries(kv)).toHaveLength(2);
+  });
+
+  it('keeps all-day dates and video links, and drops cancelled and untitled entries', async () => {
+    const { env: calEnv, kv } = calendarEnv();
+    fetchStub.mockResolvedValue(
+      apiAnswer([
+        {
+          id: 'cleanup',
+          status: 'confirmed',
+          summary: 'Neighborhood cleanup',
+          start: { date: '2026-12-19' },
+          end: { date: '2026-12-20' },
+          conferenceData: {
+            entryPoints: [
+              { entryPointType: 'phone', uri: 'tel:+1-555-555-0100' },
+              { entryPointType: 'video', uri: 'https://meet.google.com/xyz' },
+            ],
+          },
+        },
+        { ...POOL_OPENING, id: 'gone', status: 'cancelled' },
+        { ...POOL_OPENING, id: 'busy', summary: undefined },
+        {
+          ...POOL_OPENING,
+          id: 'sneaky',
+          hangoutLink: 'javascript:alert(1)',
+        },
+      ]),
+    );
+
+    await runScheduledJobs(calEnv, '*/15 * * * *');
+
+    expect(storedEntries(kv)).toEqual([
+      {
+        id: 'cleanup',
+        title: 'Neighborhood cleanup',
+        start: '2026-12-19',
+        end: '2026-12-20',
+        allDay: true,
+        location: null,
+        description: null,
+        meetLink: 'https://meet.google.com/xyz',
+      },
+      expect.objectContaining({ id: 'sneaky', meetLink: null }),
+    ]);
   });
 });

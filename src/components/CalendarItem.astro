@@ -1,0 +1,168 @@
+---
+// One Community Calendar item (#736). A site meeting or election is a row
+// that leads to its own page, showing only when and where it happens. An
+// Association Calendar entry opens in place as a native <details>, so its
+// time, place, description and Meet link need no JavaScript; with `anchored`
+// it carries the `#entry-<id>` a shared link or a search result lands on.
+import {
+  calendarEntryAnchor,
+  dayLabel,
+  googleEntryLink,
+  itemPlace,
+  itemTimeLabel,
+  linkedText,
+  type CommunityCalendarItem,
+} from '../lib/calendar';
+
+interface Props {
+  item: CommunityCalendarItem;
+  /** The Association Calendar's ID, for the entry's Google link. */
+  calendarId: string | null;
+  /** Give an Association Calendar entry its `#entry-<id>` anchor. */
+  anchored?: boolean;
+}
+
+const { item, calendarId, anchored = false } = Astro.props;
+const KIND_LABELS = {
+  meeting: 'Meeting',
+  election: 'Election',
+  association: 'Association Calendar',
+} as const;
+const time = itemTimeLabel(item);
+const place = itemPlace(item);
+const meta = [dayLabel(item.day), time, place].filter((part): part is string =>
+  Boolean(part),
+);
+---
+
+{item.kind === 'association' ? (
+  <details
+    class="calendar-item calendar-item--entry"
+    id={anchored ? calendarEntryAnchor(item.id) : undefined}
+  >
+    <summary class="calendar-item__summary">
+      <span class="calendar-item__text">
+        <span class="calendar-item__title">{item.title}</span>
+        <span class="calendar-item__meta">
+          <span class="calendar-item__kind">{KIND_LABELS[item.kind]}</span>
+          {meta.map((part) => (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{part}</span>
+            </>
+          ))}
+        </span>
+      </span>
+      <svg
+        class="calendar-item__chevron"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </summary>
+    <div class="calendar-item__details">
+      <dl class="calendar-item__facts">
+        <div>
+          <dt>When</dt>
+          <dd>
+            {dayLabel(item.day)}
+            {time && <>, {time}</>}
+          </dd>
+        </div>
+        {place && (
+          <div>
+            <dt>Where</dt>
+            <dd>{place}</dd>
+          </div>
+        )}
+      </dl>
+      {item.entry.description && (
+        <p class="calendar-item__description">
+          {linkedText(item.entry.description).map((piece) =>
+            piece.href ? (
+              <a href={piece.href} rel="noopener noreferrer">
+                {piece.text}
+              </a>
+            ) : (
+              piece.text
+            ),
+          )}
+        </p>
+      )}
+      <p class="calendar-item__links">
+        {item.entry.meetLink && (
+          <a
+            class="btn btn--small"
+            href={item.entry.meetLink}
+            rel="noopener noreferrer"
+            aria-label={`Join with Google Meet: ${item.title}`}
+          >
+            Join with Google Meet
+          </a>
+        )}
+        {calendarId && (
+          <a
+            class="btn btn--small btn--outline"
+            href={googleEntryLink(item.id, calendarId)}
+            rel="noopener noreferrer"
+            aria-label={`Open in Google Calendar: ${item.title}`}
+          >
+            Open in Google Calendar
+          </a>
+        )}
+      </p>
+    </div>
+  </details>
+) : item.href === null ? (
+  <div class="calendar-item calendar-item--record">
+    <span class="calendar-item__text">
+      <span class="calendar-item__title">{item.title}</span>
+      <span class="calendar-item__meta">
+        <span class="calendar-item__kind">{KIND_LABELS[item.kind]}</span>
+        {meta.map((part) => (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{part}</span>
+          </>
+        ))}
+      </span>
+    </span>
+  </div>
+) : (
+  <a class="calendar-item calendar-item--record" href={item.href}>
+    <span class="calendar-item__text">
+      <span class="calendar-item__title">{item.title}</span>
+      <span class="calendar-item__meta">
+        <span class="calendar-item__kind">{KIND_LABELS[item.kind]}</span>
+        {meta.map((part) => (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{part}</span>
+          </>
+        ))}
+      </span>
+    </span>
+    <svg
+      class="calendar-item__chevron"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  </a>
+)}

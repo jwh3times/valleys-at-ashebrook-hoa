@@ -1,82 +1,348 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { NEIGHBORHOOD } from '../lib/site';
+// The Community Calendar (#736): the Association Calendar merged with the
+// site's own meetings and elections at the caller's tier, rendered on the
+// server. A List page with a full-width month grid, the chosen day's items,
+// the month's Upcoming list and the "as of" line.
+//
+// Without JavaScript every state is a URL: `?month=YYYY-MM&day=YYYY-MM-DD#cal`
+// links, bounded to the calendar's range, choose the month and the day, and
+// an Association Calendar entry opens in place as a native <details>.
+// Visitors' browsers never contact Google here; the Worker reads the
+// calendar and the page links to Google only through the subscribe links.
+import { env } from 'cloudflare:workers';
+import ListLayout from '../layouts/ListLayout.astro';
+import CalendarItem from '../components/CalendarItem.astro';
 import Alert from '../components/ui/Alert';
+import EmptyState from '../components/ui/EmptyState';
+import { NEIGHBORHOOD } from '../lib/site';
+import { fetchCommunityCalendarFor } from '../server/calendar/community';
+import {
+  CALENDAR_TIME_ZONE,
+  daysInMonth,
+  dayLabel,
+  googleSubscribeLink,
+  icsFeedLink,
+  itemIsOn,
+  longDayLabel,
+  monthLabel,
+  monthName,
+  monthWeeks,
+} from '../lib/calendar';
 
-const calendarId = import.meta.env.PUBLIC_GOOGLE_CALENDAR_ID as
-  string | undefined;
-const tz =
-  (import.meta.env.PUBLIC_GOOGLE_CALENDAR_TIMEZONE as string | undefined) ??
-  'America/New_York';
+const role = Astro.locals.authContext?.contentTier ?? 'visitor';
+const cfContext = Astro.locals.cfContext;
+const calendar = await fetchCommunityCalendarFor(env, role, {
+  defer: cfContext ? (work) => cfContext.waitUntil(work) : undefined,
+});
+const { today, range, items, calendarId, checkedAt, unavailable } = calendar;
 
-const encodedId = calendarId ? encodeURIComponent(calendarId) : '';
-const embedSrc = calendarId
-  ? `https://calendar.google.com/calendar/embed?src=${encodedId}&ctz=${encodeURIComponent(tz)}&mode=MONTH&showTitle=0`
-  : '';
-const addToGoogleUrl = calendarId
-  ? `https://calendar.google.com/calendar/r?cid=${encodedId}`
-  : '';
-const icalUrl = calendarId
-  ? `https://calendar.google.com/calendar/ical/${encodedId}/public/basic.ics`
-  : '';
+// The month shown: the one asked for when it is in range, else this month.
+const params = Astro.url.searchParams;
+const asked = params.get('month');
+const month = asked && range.months.includes(asked) ? asked : range.months[0];
+const monthIndex = range.months.indexOf(month);
+const prevMonth = monthIndex > 0 ? range.months[monthIndex - 1] : null;
+const nextMonth =
+  monthIndex < range.months.length - 1 ? range.months[monthIndex + 1] : null;
+const monthStart = `${month}-01`;
+const monthEnd = `${month}-${String(daysInMonth(month)).padStart(2, '0')}`;
+const inMonth = items.filter(
+  (item) => item.day <= monthEnd && item.lastDay >= monthStart,
+);
+
+// The day chosen: the one asked for when it is in this month; else today in
+// this month; else the month's first day with something on it.
+const askedDay = params.get('day');
+const isDayOfMonth = (day: string | null): day is string =>
+  day !== null &&
+  /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+  day >= monthStart &&
+  day <= monthEnd;
+const firstBusy = inMonth.find((item) => item.day >= monthStart);
+const selected = isDayOfMonth(askedDay)
+  ? askedDay
+  : today.startsWith(month)
+    ? today
+    : (firstBusy?.day ?? null);
+const selectedItems = selected
+  ? inMonth.filter((item) => itemIsOn(item, selected))
+  : [];
+
+// The Upcoming list: what is still to come this month, from today on.
+const upcoming = inMonth.filter((item) => item.lastDay >= today);
+
+const dayHref = (day: string) => `?month=${month}&day=${day}#cal`;
+const cellLabel = (day: string) => {
+  const on = inMonth.filter((item) => itemIsOn(item, day));
+  const parts = [dayLabel(day)];
+  if (on.length > 0)
+    parts.push(
+      on.length === 1
+        ? on[0].title
+        : `${on[0].title} and ${on.length - 1} more`,
+    );
+  if (day === today) parts.push('today');
+  return parts.join(', ');
+};
+const WEEKDAYS = [
+  ['S', 'Sunday'],
+  ['M', 'Monday'],
+  ['T', 'Tuesday'],
+  ['W', 'Wednesday'],
+  ['T', 'Thursday'],
+  ['F', 'Friday'],
+  ['S', 'Saturday'],
+] as const;
+
+const asOf = checkedAt
+  ? new Intl.DateTimeFormat('en-US', {
+      timeZone: CALENDAR_TIME_ZONE,
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(checkedAt))
+  : null;
+const nothingAtAll = calendarId === null && items.length === 0;
 ---
 
-<BaseLayout
+<ListLayout
   title="Calendar"
-  description={`Community calendar for ${NEIGHBORHOOD} — events and virtual meeting links.`}
+  crumb="Calendar"
+  canonical="/calendar"
+  description={`The community calendar for ${NEIGHBORHOOD}: meetings, elections and neighborhood happenings.`}
+  lead="Meetings, elections and neighborhood happenings. Times are Eastern."
 >
-  <div class="page-section">
-    <div class="cal-head">
-      <div>
-        <p class="eyebrow">Schedule</p>
-        <h1 class="page-title" style="margin: 0;">
-          Community Calendar
-        </h1>
-      </div>
+  <div slot="body" class="list-page__body">
+    <div class="list-page__main calendar-page">
       {calendarId && (
-        <div style="display:flex; gap:11px; flex-wrap:wrap;">
-          <a
-            class="btn"
-            href={addToGoogleUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            + Add to Google Calendar
-          </a>
-          <a class="btn btn--outline" href={icalUrl}>
-            Subscribe (Apple / Outlook)
-          </a>
+        <div class="calendar-page__bar">
+          {asOf && checkedAt && (
+            <p class="calendar-page__as-of">
+              Association Calendar as of{' '}
+              <time datetime={checkedAt}>{asOf}</time>
+            </p>
+          )}
+          <p class="calendar-page__subscribe">
+            <a
+              class="btn btn--small"
+              href={googleSubscribeLink(calendarId)}
+              rel="noopener noreferrer"
+            >
+              Add to Google Calendar
+            </a>
+            <a
+              class="btn btn--small btn--outline"
+              href={icsFeedLink(calendarId)}
+              rel="noopener noreferrer"
+            >
+              Subscribe in Apple or Outlook
+            </a>
+          </p>
         </div>
       )}
-    </div>
+      {unavailable && (
+        <Alert
+          tone="warning"
+          title="The Association Calendar couldn’t be loaded"
+        >
+          It can’t be read just now. The site’s own meetings and elections are
+          below, and the links above open the calendar in your own app.
+        </Alert>
+      )}
 
-    {calendarId ? (
-      <div class="cal-grid">
-        <iframe
-          class="calendar-frame"
-          src={embedSrc}
-          title={`${NEIGHBORHOOD} community calendar`}
-          loading="lazy"
-        ></iframe>
-        <div>
-          <h2 class="side-h2">How the calendar works</h2>
-          <div class="cal-note">
-            <div class="cal-note__title">No login needed</div>
-            Events are posted on the community Google Calendar. Online meetings
-            include a Google Meet link inside the event — just open the event
-            and click to join. Use the buttons above to add the calendar to your
-            phone or computer.
-          </div>
+      <section
+        id="cal"
+        class="list-page__card calendar-month"
+        aria-labelledby="cal-month"
+      >
+        <div class="calendar-month__head">
+          {prevMonth ? (
+            <a
+              class="calendar-month__nav"
+              href={`?month=${prevMonth}#cal`}
+              aria-label="Previous month"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M10 3 5 8l5 5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </a>
+          ) : (
+            <span class="calendar-month__nav" aria-disabled="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M10 3 5 8l5 5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="sr-only">Previous month</span>
+            </span>
+          )}
+          <h2 id="cal-month" class="calendar-month__title">
+            {monthLabel(month)}
+          </h2>
+          {nextMonth ? (
+            <a
+              class="calendar-month__nav"
+              href={`?month=${nextMonth}#cal`}
+              aria-label="Next month"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="m6 3 5 5-5 5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </a>
+          ) : (
+            <span class="calendar-month__nav" aria-disabled="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="m6 3 5 5-5 5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="sr-only">Next month</span>
+            </span>
+          )}
         </div>
-      </div>
-    ) : (
-      <Alert tone="warning" title="Setup needed">
-        The community calendar isn’t connected yet. Make the community Google
-        Calendar public and add its Calendar ID as
-        <code>PUBLIC_GOOGLE_CALENDAR_ID</code> in your <code>.env</code> file
-        (see
-        <code>SETUP.md</code>).
-      </Alert>
-    )}
+
+        <table class="calendar-month__grid">
+          <caption class="sr-only">
+            {monthLabel(month)}. Days with a dot have something on the calendar.
+          </caption>
+          <thead>
+            <tr>
+              {WEEKDAYS.map(([letter, name]) => (
+                <th scope="col" abbr={name}>
+                  <span aria-hidden="true">{letter}</span>
+                  <span class="sr-only">{name}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {monthWeeks(month).map((week) => (
+              <tr>
+                {week.map((day) =>
+                  day ? (
+                    <td>
+                      <a
+                        class:list={[
+                          'calendar-month__day',
+                          {
+                            'calendar-month__day--busy': inMonth.some((item) =>
+                              itemIsOn(item, day),
+                            ),
+                            'calendar-month__day--today': day === today,
+                          },
+                        ]}
+                        href={dayHref(day)}
+                        aria-label={cellLabel(day)}
+                        aria-current={day === selected ? 'true' : undefined}
+                      >
+                        {Number(day.slice(8, 10))}
+                      </a>
+                    </td>
+                  ) : (
+                    <td />
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div class="calendar-month__day-panel">
+          <h3 class="calendar-month__day-title">
+            {selected ? longDayLabel(selected) : 'Pick a day'}
+          </h3>
+          {selected && selectedItems.length === 0 && (
+            <p class="calendar-month__none">
+              Nothing scheduled that day. Days with a dot have something on the
+              calendar.
+            </p>
+          )}
+          {selectedItems.length > 0 && (
+            <ul class="calendar-list">
+              {selectedItems.map((item) => (
+                <li>
+                  {/* An entry already past is in no Upcoming list, so it
+                      carries its #entry-<id> anchor here instead. */}
+                  <CalendarItem
+                    item={item}
+                    calendarId={calendarId}
+                    anchored={item.lastDay < today}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section
+        class="list-page__card calendar-upcoming"
+        aria-labelledby="cal-upcoming"
+      >
+        <h2 id="cal-upcoming" class="list-page__group-title">
+          Upcoming in {monthName(month)}
+        </h2>
+        {nothingAtAll ? (
+          <EmptyState title="Nothing scheduled yet." />
+        ) : upcoming.length === 0 ? (
+          <p class="calendar-upcoming__none">
+            Nothing else on the calendar in {monthName(month)}.
+          </p>
+        ) : (
+          <ul class="calendar-list">
+            {upcoming.map((item) => (
+              <li>
+                <CalendarItem item={item} calendarId={calendarId} anchored />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   </div>
-</BaseLayout>
+</ListLayout>
