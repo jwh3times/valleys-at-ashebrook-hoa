@@ -5,8 +5,9 @@
 //
 // - `calendar:entries` holds the last good entry list, rewritten only when a
 //   fetch returns something different;
-// - `calendar:checked-at` records when Google last answered, rewritten on
-//   every successful read, so an unchanged calendar still reads as current.
+// - `calendar:checked-at` records when Google last answered, through the
+//   Calendar API or its public feed (#738), rewritten on every successful
+//   read, so an unchanged calendar still reads as current.
 //   The page's "as of" line and its 2-hour stale test read it.
 //
 // The refresh runs from the `*/15` cron (`runScheduledJobs`) and, when the
@@ -17,7 +18,8 @@ import {
   calendarRange,
   type CalendarEntry,
 } from '../../lib/calendar';
-import { readCalendarApi } from './google';
+import { CalendarReadError, readCalendarApi } from './google';
+import { readCalendarIcs } from './ics';
 
 export const ENTRIES_KEY = 'calendar:entries';
 export const CHECKED_AT_KEY = 'calendar:checked-at';
@@ -107,7 +109,20 @@ export type CalendarRefresh =
       /** What was read, so a caller need not read KV back (KV is eventually consistent). */
       cache: { entries: CalendarEntry[]; checkedAt: string };
       changed: boolean;
+      /**
+       * Why the Calendar API read failed when the copy came from the public
+       * feed instead (#738); null when the API answered. A run that used the
+       * feed still reports this as its failure.
+       */
+      apiFailure: string | null;
     };
+
+/** The failure a run that refreshed from the public feed reports (#738). */
+export function fallbackFailure(apiFailure: string): Error {
+  return new Error(
+    `${apiFailure}; the copy was refreshed from the public feed`,
+  );
+}
 
 /** Midnight UTC of the day `offset` days after `day`, as RFC 3339. */
 function utcMidnight(day: string, offset: number): string {
@@ -121,8 +136,14 @@ function utcMidnight(day: string, offset: number): string {
  * cache it. With no calendar ID this does nothing: the calendar simply isn't
  * configured (a key alone configures nothing).
  *
- * Throws on any failure (`CalendarConfigError` for an ID with no key, or the
- * read's own error) and then writes nothing, so the last good copy stays.
+ * The Calendar API is read first. When that fails (`CalendarConfigError` for
+ * an ID with no key, or the read's own `CalendarReadError`), the public
+ * `basic.ics` feed is read over the same window instead (#738), and its copy
+ * is cached by the same rules; the result names the API's failure in
+ * `apiFailure`, which the caller still reports.
+ *
+ * Throws when both sources fail, and then writes nothing, so the last good
+ * copy stays.
  */
 export async function refreshAssociationCalendar(
   env: Env,
@@ -131,23 +152,50 @@ export async function refreshAssociationCalendar(
   const now = options.now ?? new Date();
   const { calendarId, apiKey } = calendarConfig(env);
   if (!calendarId) return { outcome: 'unconfigured' };
-  if (!apiKey) throw new CalendarConfigError();
 
   const range = calendarRange(associationDayOf(now));
   // A day of padding each side covers every Eastern-time offset; the reader
   // keeps only what falls in the range.
-  const entries = await readCalendarApi(
-    calendarId,
-    apiKey,
-    utcMidnight(range.start, -1),
-    utcMidnight(range.end, 2),
-    options.timeoutMs ?? CRON_TIMEOUT_MS,
-  );
+  const timeMin = utcMidnight(range.start, -1);
+  const timeMax = utcMidnight(range.end, 2);
+  const timeoutMs = options.timeoutMs ?? CRON_TIMEOUT_MS;
+
+  let entries: CalendarEntry[];
+  let apiFailure: string | null = null;
+  try {
+    if (!apiKey) throw new CalendarConfigError();
+    entries = await readCalendarApi(
+      calendarId,
+      apiKey,
+      timeMin,
+      timeMax,
+      timeoutMs,
+    );
+  } catch (err) {
+    if (!(
+      err instanceof CalendarConfigError || err instanceof CalendarReadError
+    ))
+      throw err;
+    apiFailure = err.message;
+    try {
+      entries = await readCalendarIcs(calendarId, timeMin, timeMax, timeoutMs);
+    } catch (feedErr) {
+      if (!(feedErr instanceof CalendarReadError)) throw feedErr;
+      throw new CalendarReadError(
+        `${apiFailure}, and the fallback failed too: ${feedErr.message}`,
+      );
+    }
+  }
 
   const next = JSON.stringify({ entries });
   const changed = (await env.KV.get(ENTRIES_KEY)) !== next;
   if (changed) await env.KV.put(ENTRIES_KEY, next);
   const checkedAt = now.toISOString();
   await env.KV.put(CHECKED_AT_KEY, checkedAt);
-  return { outcome: 'refreshed', cache: { entries, checkedAt }, changed };
+  return {
+    outcome: 'refreshed',
+    cache: { entries, checkedAt },
+    changed,
+    apiFailure,
+  };
 }

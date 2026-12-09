@@ -448,8 +448,11 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
      (`.dev.vars` locally, `npm run secrets:put -- GOOGLE_CALENDAR_API_KEY` in production).
 
   With no ID the page shows the site's own records, or "Nothing scheduled yet", and the cron does
-  nothing. An ID with no key fails every refresh, so set both together. The step-by-step for the
-  association's own calendar and key lives in the private wiki.
+  nothing. When the Calendar API fails (or there is an ID with no key) the Worker reads the
+  calendar's public `basic.ics` feed instead, which needs no key, so residents still see a current
+  calendar, but every such refresh still fails in the dashboard until the API answers again. Set
+  both together. The step-by-step for the association's own calendar and key lives in the private
+  wiki.
 
 - Web3Forms: create an access key and set `WEB3FORMS_KEY` in `wrangler.toml`.
 

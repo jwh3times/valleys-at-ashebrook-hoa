@@ -466,6 +466,41 @@ function apiAnswer(items: unknown[], nextPageToken?: string) {
   );
 }
 
+/** The public feed's address, which #738 reads when the API fails. */
+const FEED_URL = `https://calendar.google.com/calendar/ical/${encodeURIComponent(CALENDAR_ID)}/public/basic.ics`;
+
+/** POOL_OPENING as the public `basic.ics` feed holds it. */
+const POOL_FEED = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'X-WR-TIMEZONE:America/New_York',
+  'BEGIN:VEVENT',
+  'DTSTART:20261212T150000Z',
+  'DTEND:20261212T170000Z',
+  'UID:pool2026@google.com', // fixture-ok: a Google Calendar UID, whose @google.com suffix the reader strips
+  'X-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij',
+  'LOCATION:Clubhouse pool',
+  'SUMMARY:Pool opening',
+  'END:VEVENT',
+  'END:VCALENDAR',
+  '',
+].join('\r\n');
+
+/** The URLs requested, in order. */
+function requested(stub: { mock: { calls: Parameters<typeof fetch>[] } }) {
+  return stub.mock.calls.map((_, n) => requestedUrl(stub, n));
+}
+
+/** Answers the Calendar API with `api` and the public feed with `feed`. */
+function answering(api: () => Response, feed: () => Response) {
+  return (input: Parameters<typeof fetch>[0]) =>
+    Promise.resolve(
+      String(input instanceof Request ? input.url : input).startsWith(FEED_URL)
+        ? feed()
+        : api(),
+    );
+}
+
 /** What the run stored as the cached entry list. */
 function storedEntries(kv: FakeKV): unknown[] {
   const raw = kv.values.get('calendar:entries');
@@ -543,16 +578,33 @@ describe('the Association Calendar refresh', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
-  it('reports an ID with no key as a failure, without calling Google', async () => {
+  it('reads an ID with no key from the public feed, and reports the failure every run', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { env: calEnv, kv } = calendarEnv({ GOOGLE_CALENDAR_API_KEY: '' });
+    fetchStub.mockImplementation(() =>
+      Promise.resolve(new Response(POOL_FEED)),
+    );
 
     await expect(runScheduledJobs(calEnv, '*/15 * * * *')).rejects.toThrow(
       'scheduled job failed: calendar',
     );
-    expect(fetchStub).not.toHaveBeenCalled();
-    expect(kv.writesTo('calendar:')).toBe(0);
-    expect(error).toHaveBeenCalled();
+    // The API is never asked without a key; the feed needs none.
+    expect(requested(fetchStub).map((u) => u.href)).toEqual([FEED_URL]);
+    expect(storedEntries(kv)).toEqual([
+      expect.objectContaining({ id: 'pool2026', title: 'Pool opening' }),
+    ]);
+    expect(kv.values.get('calendar:checked-at')).toBe(NOW_ISO);
+    expect(error.mock.calls.flat().map(String).join('\n')).toContain(
+      'GOOGLE_CALENDAR_API_KEY',
+    );
+
+    vi.setSystemTime(new Date('2026-12-08T15:15:00.000Z'));
+    await expect(runScheduledJobs(calEnv, '*/15 * * * *')).rejects.toThrow(
+      'scheduled job failed: calendar',
+    );
+    expect(kv.values.get('calendar:checked-at')).toBe(
+      '2026-12-08T15:15:00.000Z',
+    );
   });
 
   it('stores the entries and when Google last answered', async () => {
@@ -626,7 +678,52 @@ describe('the Association Calendar refresh', () => {
     ]);
   });
 
-  it('keeps the last good copy when Google fails, and reports the failure', async () => {
+  it('falls back to the public feed when the API fails, and still reports the failure', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { env: calEnv, kv } = calendarEnv();
+    fetchStub.mockImplementation(
+      answering(
+        () => new Response('nope', { status: 403 }),
+        () => new Response(POOL_FEED),
+      ),
+    );
+
+    await expect(runScheduledJobs(calEnv, '*/15 * * * *')).rejects.toThrow(
+      'scheduled job failed: calendar',
+    );
+
+    expect(requested(fetchStub).map((u) => u.origin)).toEqual([
+      'https://www.googleapis.com',
+      'https://calendar.google.com',
+    ]);
+    expect(storedEntries(kv)).toEqual([
+      {
+        id: 'pool2026',
+        title: 'Pool opening',
+        start: '2026-12-12T15:00:00Z',
+        end: '2026-12-12T17:00:00Z',
+        allDay: false,
+        location: 'Clubhouse pool',
+        description: null,
+        meetLink: 'https://meet.google.com/abc-defg-hij',
+      },
+    ]);
+    expect(kv.values.get('calendar:checked-at')).toBe(NOW_ISO);
+    // The API's status is logged; the key never is.
+    const logged = error.mock.calls.flat().map(String).join('\n');
+    expect(logged).toContain('403');
+    expect(logged).not.toContain('test-calendar-key');
+
+    // The feed copy follows the same only-on-change rule.
+    vi.setSystemTime(new Date('2026-12-08T15:15:00.000Z'));
+    await expect(runScheduledJobs(calEnv, '*/15 * * * *')).rejects.toThrow(
+      'scheduled job failed: calendar',
+    );
+    expect(kv.writes.get('calendar:entries')).toBe(1);
+    expect(kv.writes.get('calendar:checked-at')).toBe(2);
+  });
+
+  it('keeps the last good copy when the API and the feed both fail, and reports the failure', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { env: calEnv, kv } = calendarEnv();
     fetchStub.mockResolvedValueOnce(apiAnswer([POOL_OPENING]));
@@ -634,26 +731,35 @@ describe('the Association Calendar refresh', () => {
     const before = new Map(kv.values);
 
     vi.setSystemTime(new Date('2026-12-08T15:15:00.000Z'));
-    fetchStub.mockResolvedValueOnce(new Response('nope', { status: 403 }));
+    fetchStub.mockImplementation(
+      answering(
+        () => new Response('nope', { status: 403 }),
+        () => new Response('gone', { status: 404 }),
+      ),
+    );
     await expect(runScheduledJobs(calEnv, '*/15 * * * *')).rejects.toThrow(
       'scheduled job failed: calendar',
     );
 
     expect(kv.values).toEqual(before);
-    // The status is logged; the key never is.
+    // Both statuses are logged; the key never is.
     const logged = error.mock.calls.flat().map(String).join('\n');
     expect(logged).toContain('403');
+    expect(logged).toContain('404');
     expect(logged).not.toContain('test-calendar-key');
   });
 
-  it('treats an unreadable answer as a failure', async () => {
+  it('treats an unreadable answer from either source as a failure', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { env: calEnv, kv } = calendarEnv();
-    fetchStub.mockResolvedValue(new Response('<html>', { status: 200 }));
+    fetchStub.mockImplementation(() =>
+      Promise.resolve(new Response('<html>', { status: 200 })),
+    );
 
     await expect(runScheduledJobs(calEnv, '*/15 * * * *')).rejects.toThrow(
       'scheduled job failed: calendar',
     );
+    expect(fetchStub).toHaveBeenCalledTimes(2);
     expect(kv.writesTo('calendar:')).toBe(0);
   });
 

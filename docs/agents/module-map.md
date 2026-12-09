@@ -456,9 +456,16 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
 - `calendar/` (#736): the Community Calendar. `google.ts` reads the Association Calendar
   through Calendar API v3 `events.list` with the server-only `GOOGLE_CALENDAR_API_KEY`, asking
   for `CALENDAR_FIELDS` only (never the organizer, creator or attendees) in a fresh request, and
-  keeps each entry's display fields as plain text. `cache.ts` holds the copy in the `KV`
+  keeps each entry's display fields as plain text. `ics.ts` (#738) is the fallback: it reads the
+  public `basic.ics` feed and expands it with `ical.js` over the same window
+  (`entriesFromIcs`), deriving the API's ids (the `UID` without `@google.com`, plus
+  `_<original start in UTC>` for an instance, or `_<date>` in an all-day series) and the Meet link
+  from `X-GOOGLE-CONFERENCE`; `test/server/calendar-ics.test.ts` holds the two readers to parity
+  on one synthetic calendar. `cache.ts` holds the copy in the `KV`
   namespace (`calendar:entries`, rewritten only on change, and `calendar:checked-at`, on every
-  success) and `refreshAssociationCalendar`; `calendarConfig` reads the build-time
+  success from either source) and `refreshAssociationCalendar`, which reads the feed when the API
+  read fails (or there is no key) and names the API's failure in `apiFailure`, which the cron and
+  the page both still report as a failure; `calendarConfig` reads the build-time
   `PUBLIC_GOOGLE_CALENDAR_ID` (a runtime binding of that name wins). `community.ts`'s
   `fetchCommunityCalendarFor(env, role, { defer })` is the one builder of the Community Calendar:
   the cached entries merged with `fetchCalendarRecordsFor`, refreshing a copy over two hours old

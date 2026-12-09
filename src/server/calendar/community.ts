@@ -15,10 +15,12 @@ import type { Role } from '../authz/guards';
 import { fetchCalendarRecordsFor } from '../content/reads';
 import {
   calendarConfig,
+  fallbackFailure,
   isStale,
   readCalendarCache,
   refreshAssociationCalendar,
   type CalendarCache,
+  type CalendarRefresh,
 } from './cache';
 
 /** How long a page waits for Google when it has no copy at all. */
@@ -43,6 +45,21 @@ function logRefreshFailure(err: unknown) {
     '[calendar] page refresh failed:',
     err instanceof Error ? err.message : 'unknown error',
   );
+}
+
+/**
+ * A page refresh that read the public feed because the API failed (#738)
+ * shows the feed's copy, and logs the API's failure as a failure.
+ */
+function refreshForPage(
+  env: Env,
+  options: { now: Date; timeoutMs?: number },
+): Promise<CalendarRefresh> {
+  return refreshAssociationCalendar(env, options).then((run) => {
+    if (run.outcome === 'refreshed' && run.apiFailure)
+      logRefreshFailure(fallbackFailure(run.apiFailure));
+    return run;
+  });
 }
 
 /**
@@ -115,7 +132,7 @@ async function loadCache(
   const cache = await readCalendarCache(env);
   if (cache.entries === null) {
     try {
-      const run = await refreshAssociationCalendar(env, {
+      const run = await refreshForPage(env, {
         now,
         timeoutMs: EMPTY_CACHE_TIMEOUT_MS,
       });
@@ -126,6 +143,6 @@ async function loadCache(
     }
   }
   if (defer && isStale(cache.checkedAt, now))
-    defer(refreshAssociationCalendar(env, { now }).catch(logRefreshFailure));
+    defer(refreshForPage(env, { now }).catch(logRefreshFailure));
   return cache;
 }
