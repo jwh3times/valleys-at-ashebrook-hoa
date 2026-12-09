@@ -170,6 +170,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `--color-bg` from `src/styles/tokens.css` by hand; `test/unit/tokens-contrast.test.ts` fails when
   the two drift. `src/lib/scheme-control.ts` is that control's enhancement: it repaints exactly as
   the server would render the choice, then saves it in the background. The forms work without it.
+- `src/lib/calendar.ts` (#736) is the Community Calendar's client-safe half: the
+  `CalendarEntry` and `CommunityCalendarItem` shapes, `calendarRange` (this month through
+  `CALENDAR_MONTHS_AHEAD` more), `monthWeeks` for the grid, Eastern-time labels, `linkedText`
+  (bare `https://` URLs as links, nothing else) and Google's subscribe and entry links. The home
+  grid island reuses it.
 - `src/lib/format.ts` contains shared formatting helpers, including `associationDateIso` for the
   `America/New_York` proxy cutoff, unit-tested in `format.test.ts`.
 - `src/lib/season.ts` (#727) is the home hero's season: `heroSeason(day)` maps an Association Day
@@ -395,7 +400,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   using the same `personDisplayLabel` fallback as the meeting reads), the same
   full-detail-on-list shape as `fetchAdminResolutions`/`fetchAdminElections`. Homeowner proxy reads
   use `fetchUpcomingOccasionsFor` (minimal tier-filtered scheduled-event metadata regardless of
-  draft status), `fetchMemberLots` (the caller's active lots and the Persons who may act for them),
+  draft status; `fetchCalendarRecordsFor` is its Community Calendar sibling, every meeting and
+  every undecided election in a day range at the caller's tier, with time and place), `fetchMemberLots` (the caller's active lots and the Persons who may act for them),
   and
   `fetchMemberProxies` (lot-scoped granted/held lists with the ADR 0019 own-lot occasion exception
   and held-row tier redaction); these are not a public or complete tier-gated proxy register.
@@ -439,8 +445,19 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
 - `cleanup/`: retention jobs. `verification.ts` expires completed verification state;
   `reports.ts` purges de-anonymized saved-report text after 90 days and supplies the statement that
   performs the same purge atomically with roster redactions.
-- `scheduled.ts`: `runScheduledJobs(env)`, the body of the Worker's daily `0 7 * * *` cron trigger;
-  it independently runs verification cleanup, saved-report cleanup, ADR 0022 invariants, the
+- `calendar/` (#736): the Community Calendar. `google.ts` reads the Association Calendar
+  through Calendar API v3 `events.list` with the server-only `GOOGLE_CALENDAR_API_KEY`, asking
+  for `CALENDAR_FIELDS` only (never the organizer, creator or attendees) in a fresh request, and
+  keeps each entry's display fields as plain text. `cache.ts` holds the copy in the `KV`
+  namespace (`calendar:entries`, rewritten only on change, and `calendar:checked-at`, on every
+  success) and `refreshAssociationCalendar`; `calendarConfig` reads the build-time
+  `PUBLIC_GOOGLE_CALENDAR_ID` (a runtime binding of that name wins). `community.ts`'s
+  `fetchCommunityCalendarFor(env, role, { defer })` is the one builder of the Community Calendar:
+  the cached entries merged with `fetchCalendarRecordsFor`, refreshing a copy over two hours old
+  through `defer` (the request's `waitUntil`) and waiting briefly when there is no copy at all.
+- `scheduled.ts`: `runScheduledJobs(env, cron)`, the body of both cron triggers, dispatched on
+  `controller.cron`: `*/15 * * * *` refreshes the Association Calendar only; the daily
+  `0 7 * * *` trigger independently runs verification cleanup, saved-report cleanup, ADR 0022 invariants, the
   Drive keepalive (a broken connection is logged, not a failure), the R2 orphan sweep
   (over-threshold or a throw fails the run; it logs counts and document ids, never keys), and
   payment reconciliation (`payments/reconcile.ts`, below; a failed event list or any failed pull

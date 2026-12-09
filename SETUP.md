@@ -89,6 +89,7 @@ and the operator token from 1Password. Both report variable names only.
 | `DRIVE_CLIENT_ID`, `DRIVE_CLIENT_SECRET` (optional)       | Association Google Drive OAuth client (#290)                  |
 | `DRIVE_PICKER_API_KEY`, `DRIVE_PROJECT_NUMBER` (optional) | Google Picker API key and Cloud project number                |
 | `DRIVE_TOKEN_KEY` (optional)                              | Seals the stored Drive refresh token: 32 random bytes, base64 |
+| `GOOGLE_CALENDAR_API_KEY` (optional)                      | Reads the Association Calendar; see section 9                 |
 
 The Drive connection is off unless **all five** `DRIVE_*` secrets are set (and `DRIVE_TOKEN_KEY`
 decodes to exactly 32 bytes); otherwise every `/api/admin/drive/*` route answers 404 and the daily
@@ -109,7 +110,6 @@ Public build-time values are safe to expose and are inlined by Astro:
 
 ```ini
 PUBLIC_GOOGLE_CALENDAR_ID=xxxx@group.calendar.google.com
-PUBLIC_GOOGLE_CALENDAR_TIMEZONE=America/New_York
 ```
 
 Non-secret runtime values live in `wrangler.toml` under `[vars]`:
@@ -435,7 +435,22 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
 
 ## 9. Connect Calendar and Contact Services
 
-- Google Calendar: make the community calendar public and set `PUBLIC_GOOGLE_CALENDAR_ID`.
+- Association Calendar: the calendar page shows the Association Calendar, a public Google
+  Calendar in the Association Google Account, merged with the site's own meetings and elections.
+  The Worker reads it with the Calendar API every 15 minutes (the `*/15 * * * *` cron) and keeps
+  the last good copy in the `KV` namespace; visitors' browsers never contact Google for it.
+  1. Make the calendar public (Settings and sharing > Access permissions > "Make available to
+     public", with "See all event details"), and copy its Calendar ID from "Integrate calendar".
+  2. In a Google Cloud project, enable the Google Calendar API and create an API key restricted to
+     the Calendar API alone. The key is server-only: never reuse the browser-facing Picker key.
+  3. Set the ID as the `PUBLIC_GOOGLE_CALENDAR_ID` build variable (`.env` locally, the Workers
+     Builds build variables in production), and the key as the `GOOGLE_CALENDAR_API_KEY` secret
+     (`.dev.vars` locally, `npm run secrets:put -- GOOGLE_CALENDAR_API_KEY` in production).
+
+  With no ID the page shows the site's own records, or "Nothing scheduled yet", and the cron does
+  nothing. An ID with no key fails every refresh, so set both together. The step-by-step for the
+  association's own calendar and key lives in the private wiki.
+
 - Web3Forms: create an access key and set `WEB3FORMS_KEY` in `wrangler.toml`.
 
 ## 10. Deploy

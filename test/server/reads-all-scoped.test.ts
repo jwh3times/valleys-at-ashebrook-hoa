@@ -113,6 +113,8 @@ const TIER_SCOPED: Record<string, () => Promise<unknown>> = {
   fetchElectionsFor: () => reads.fetchElectionsFor(env, 'visitor'),
   fetchUpcomingOccasionsFor: () =>
     reads.fetchUpcomingOccasionsFor(env, 'visitor', '2020-01-01'),
+  fetchCalendarRecordsFor: () =>
+    reads.fetchCalendarRecordsFor(env, 'visitor', '2020-01-01', '2099-12-31'),
 };
 
 /** Board-only by construction; callable only from a requireBoard-gated route. */

@@ -6,11 +6,7 @@ export default {
     return handle(request, env, ctx);
   },
 
-  scheduled(
-    _controller: ScheduledController,
-    env: Env,
-    _ctx: ExecutionContext,
-  ) {
-    return runScheduledJobs(env);
+  scheduled(controller: ScheduledController, env: Env, _ctx: ExecutionContext) {
+    return runScheduledJobs(env, controller.cron);
   },
 };

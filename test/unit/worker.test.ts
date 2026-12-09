@@ -38,13 +38,17 @@ describe('custom Worker entrypoint', () => {
     expect(handle).toHaveBeenCalledWith(request, env, ctx);
   });
 
-  it('delegates the scheduled trigger to the scheduled jobs', async () => {
+  it('delegates the scheduled trigger to the scheduled jobs, naming its cron', async () => {
     const env = {} as Env;
     runScheduledJobs.mockResolvedValue(undefined);
 
-    await worker.scheduled({} as ScheduledController, env, ctx);
+    await worker.scheduled(
+      { cron: '*/15 * * * *' } as ScheduledController,
+      env,
+      ctx,
+    );
 
-    expect(runScheduledJobs).toHaveBeenCalledWith(env);
+    expect(runScheduledJobs).toHaveBeenCalledWith(env, '*/15 * * * *');
   });
 
   it('lets a failed scheduled job fail the invocation', async () => {

@@ -12,6 +12,7 @@ import {
   or,
   lt,
   gt,
+  lte,
 } from 'drizzle-orm';
 import { getDb } from '../db/client';
 import type { Db } from '../db/client';
@@ -69,6 +70,7 @@ import type {
   ElectionEligibleProperty,
   ProxyDetail,
   UpcomingOccasion,
+  CalendarRecord,
   MemberLot,
   MemberProxyDetail,
   MemberProxyLists,
@@ -1389,6 +1391,80 @@ export async function fetchUpcomingOccasionsFor(
     })),
   ];
   return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * The site's own meetings and elections dated `from` through `to`
+ * (`YYYY-MM-DD`, inclusive), as the Community Calendar shows them (#736).
+ *
+ * Every meeting at the caller's tier counts, board-body and Upcoming ones
+ * included: a meeting's `draft` status is its minutes, not its existence
+ * (ADR 0031). An election counts only while it is `open`. A draft election
+ * isn't published yet, and a closed, certified or void one has nothing left
+ * to schedule, so the status filter is unconditional, a board caller's
+ * included. Like `fetchUpcomingOccasionsFor`, this is the ADR 0019 narrowing:
+ * scheduled existence only (title, day, time, place) at the record's own
+ * tier, never its content.
+ */
+export async function fetchCalendarRecordsFor(
+  env: Env,
+  role: Role,
+  from: string,
+  to: string,
+): Promise<CalendarRecord[]> {
+  const db = getDb(env);
+  const tiers = visibleTiers(role);
+  const [meetingRows, electionRows] = await Promise.all([
+    db
+      .select({
+        id: meetings.id,
+        title: meetings.title,
+        date: meetings.date,
+        startTime: meetings.startTime,
+        location: meetings.location,
+      })
+      .from(meetings)
+      .where(
+        and(
+          gte(meetings.date, from),
+          lte(meetings.date, to),
+          inArray(meetings.visibility, tiers),
+        ),
+      ),
+    db
+      .select({
+        id: elections.id,
+        title: elections.title,
+        date: elections.electionDate,
+      })
+      .from(elections)
+      .where(
+        and(
+          gte(elections.electionDate, from),
+          lte(elections.electionDate, to),
+          eq(elections.status, 'open'),
+          inArray(elections.visibility, tiers),
+        ),
+      ),
+  ]);
+  return [
+    ...meetingRows.map((m) => ({
+      kind: 'meeting' as const,
+      id: m.id,
+      title: m.title,
+      date: m.date,
+      startTime: m.startTime,
+      location: m.location,
+    })),
+    ...electionRows.map((e) => ({
+      kind: 'election' as const,
+      id: e.id,
+      title: e.title,
+      date: e.date,
+      startTime: null,
+      location: null,
+    })),
+  ];
 }
 
 /**

@@ -350,8 +350,9 @@ EMAIL_NOT_VERIFIED` for an existing-but-unverified account versus `401` for anyt
   and its credential cleared. `/privacy` discloses it.
 - **Every response carries baseline security headers.** Middleware sets `X-Content-Type-Options:
 nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and an **enforced**
-  Content-Security-Policy that allowlists only the third-party resources the site uses (the Google
-  Calendar embed, Turnstile, Web3Forms, and the Cloudflare Web Analytics beacon). Fonts are served
+  Content-Security-Policy that allowlists only the third-party resources the site uses (Turnstile,
+  Web3Forms, and the Cloudflare Web Analytics beacon). The calendar page frames nothing: the Worker
+  reads the Association Calendar itself (#736). Fonts are served
   from the site itself (#717), so `font-src` and `style-src` name no third-party host.
   HSTS is enabled at the Cloudflare zone level (`max-age=15552000`, six months; subdomains not
   included; preload off) — a zone-level operator setting, not a repository or Worker header.

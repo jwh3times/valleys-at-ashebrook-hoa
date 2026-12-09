@@ -108,7 +108,6 @@ if (base === null) {
 if (build) {
   run('npm run build', {
     PUBLIC_GOOGLE_CALENDAR_ID: '',
-    PUBLIC_GOOGLE_CALENDAR_TIMEZONE: '',
   });
 }
 if (!existsSync(WORKER_CONFIG)) {

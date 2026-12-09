@@ -2200,6 +2200,19 @@ export interface UpcomingOccasion {
   seats: number | null; // elections only; null for meetings
 }
 
+/**
+ * A site meeting or election as the Community Calendar shows it (#736):
+ * scheduled existence only. Elections have no time or place of their own.
+ */
+export interface CalendarRecord {
+  kind: 'meeting' | 'election';
+  id: string;
+  title: string;
+  date: string; // ISO YYYY-MM-DD
+  startTime: string | null;
+  location: string | null;
+}
+
 export interface MemberProxyDetail extends ProxyDetail {
   occasionTitle: string | null;
   occasionDate: string | null;

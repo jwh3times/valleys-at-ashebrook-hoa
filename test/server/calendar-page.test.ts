@@ -1,0 +1,433 @@
+// #736: `/calendar`, the Community Calendar, rendered through the Astro
+// Container API in the Workers runtime as each caller class. The Association
+// Calendar is seeded straight into KV, and Google is stubbed where a test
+// needs it to answer.
+import { env, applyD1Migrations } from 'cloudflare:test';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import reactServerRenderer from '@astrojs/react/server.js';
+import CalendarPage from '../../src/pages/calendar.astro';
+import { DEFAULT_SITE_SETTINGS } from '../../src/lib/types';
+import type { CalendarEntry } from '../../src/lib/calendar';
+import { associationDay, seedElection, seedMeeting } from './fixtures';
+import { CALLERS, clearSearchTables, type Caller } from './search-fixtures';
+
+const CALENDAR_ID = 'association-calendar@example.test';
+const mutableEnv = env as unknown as Record<string, unknown>;
+
+beforeAll(async () => {
+  await applyD1Migrations(env.DATABASE, env.MIGRATIONS!);
+});
+
+beforeEach(async () => {
+  await clearSearchTables();
+  await env.KV.delete('calendar:entries');
+  await env.KV.delete('calendar:checked-at');
+  // Unconfigured unless a test says otherwise, whatever the machine's .env.
+  mutableEnv.PUBLIC_GOOGLE_CALENDAR_ID = '';
+  delete mutableEnv.GOOGLE_CALENDAR_API_KEY;
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function configure(withKey = true) {
+  mutableEnv.PUBLIC_GOOGLE_CALENDAR_ID = CALENDAR_ID;
+  if (withKey) mutableEnv.GOOGLE_CALENDAR_API_KEY = 'test-calendar-key';
+}
+
+async function seedCache(
+  entries: CalendarEntry[],
+  checkedAt = new Date().toISOString(),
+) {
+  await env.KV.put('calendar:entries', JSON.stringify({ entries }));
+  await env.KV.put('calendar:checked-at', checkedAt);
+}
+
+/** An all-day Association Calendar entry on `day`. */
+function entryOn(day: string, overrides: Partial<CalendarEntry> = {}) {
+  const next = new Date(`${day}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return {
+    id: 'pool2026',
+    title: 'Pool opening',
+    start: day,
+    end: next.toISOString().slice(0, 10),
+    allDay: true,
+    location: 'Clubhouse pool',
+    description: 'Bring towels.\nDetails: https://example.com/pool',
+    meetLink: 'https://meet.google.com/abc-defg-hij',
+    ...overrides,
+  } satisfies CalendarEntry;
+}
+
+async function render(
+  options: {
+    caller?: Caller;
+    query?: Record<string, string>;
+    waitUntil?: (p: Promise<unknown>) => void;
+  } = {},
+) {
+  const container = await AstroContainer.create();
+  container.addServerRenderer({
+    renderer: reactServerRenderer,
+    name: '@astrojs/react',
+  });
+  const url = new URL('http://localhost/calendar');
+  for (const [k, v] of Object.entries(options.query ?? {}))
+    url.searchParams.set(k, v);
+  const locals = {
+    site: DEFAULT_SITE_SETTINGS,
+    authContext: CALLERS[options.caller ?? 'visitor'],
+    ...(options.waitUntil
+      ? { cfContext: { waitUntil: options.waitUntil } }
+      : {}),
+  } as unknown as App.Locals;
+  const res = await container.renderToResponse(CalendarPage, {
+    locals,
+    request: new Request(url),
+  });
+  return res.text();
+}
+
+/** The month and day query that shows Association Day `day`. */
+function showing(day: string) {
+  return { month: day.slice(0, 7), day };
+}
+
+describe('/calendar with no Association Calendar', () => {
+  it('shows the site’s meetings, with no developer notice or subscribe links', async () => {
+    const today = associationDay(0);
+    await seedMeeting('m-pub', {
+      title: 'Annual meeting',
+      date: today,
+      visibility: 'public',
+    });
+
+    const html = await render({ query: showing(today) });
+
+    expect(html).toContain('href="/meetings/m-pub"');
+    expect(html).toContain('Annual meeting');
+    expect(html).not.toContain('Setup needed');
+    expect(html).not.toContain('PUBLIC_GOOGLE_CALENDAR_ID');
+    expect(html).not.toContain('calendar.google.com');
+    expect(html).not.toContain('<iframe');
+    expect(html).not.toMatch(/as of/i);
+  });
+
+  it('says nothing is scheduled yet when there is nothing to show', async () => {
+    // A meeting before this month is outside the calendar's range.
+    await seedMeeting('m-old', {
+      title: 'Last year’s meeting',
+      date: associationDay(-400),
+      visibility: 'public',
+    });
+
+    const html = await render();
+
+    expect(html).not.toContain('Last year’s meeting');
+
+    expect(html).toContain('Nothing scheduled yet');
+    expect(html).not.toContain('Setup needed');
+  });
+});
+
+describe('/calendar tiers', () => {
+  beforeEach(async () => {
+    const day = associationDay(0);
+    await seedMeeting('m-pub', {
+      title: 'Public meeting',
+      date: day,
+      visibility: 'public',
+      status: 'approved',
+    });
+    await seedMeeting('m-own', {
+      title: 'Owners meeting',
+      date: day,
+      visibility: 'homeowner',
+    });
+    await seedMeeting('m-board', {
+      title: 'Board work session',
+      body: 'board',
+      date: day,
+      visibility: 'board',
+      status: 'draft',
+      agenda: 'Discuss the private matter',
+      summaryMd: 'Minutes nobody may read yet',
+      location: 'Clubhouse',
+      startTime: '7:00 PM',
+    });
+    await seedElection('e-open', {
+      title: 'Board election',
+      electionDate: day,
+      status: 'open',
+      visibility: 'public',
+    });
+    await seedElection('e-board', {
+      title: 'Board-only ballot',
+      electionDate: day,
+      status: 'open',
+      visibility: 'board',
+    });
+    await seedElection('e-draft', {
+      title: 'Unpublished ballot',
+      electionDate: day,
+      status: 'draft',
+      visibility: 'public',
+    });
+    await seedElection('e-closed', {
+      title: 'Last year’s election',
+      electionDate: day,
+      status: 'closed',
+      visibility: 'public',
+    });
+  });
+
+  const titles = (html: string) =>
+    [
+      'Public meeting',
+      'Owners meeting',
+      'Board work session',
+      'Board election',
+      'Board-only ballot',
+      'Unpublished ballot',
+    ]
+      .filter((t) => html.includes(t))
+      .sort();
+
+  it('shows a visitor only the public meetings and open elections', async () => {
+    const html = await render({ query: showing(associationDay(0)) });
+
+    expect(titles(html)).toEqual(['Board election', 'Public meeting']);
+    // No link yet: /elections renders no open election to land on.
+    expect(html).not.toContain('/elections#e-e-open');
+    expect(html).not.toContain('Last year’s election');
+  });
+
+  it('adds homeowner meetings for a verified homeowner', async () => {
+    const html = await render({
+      caller: 'homeowner',
+      query: showing(associationDay(0)),
+    });
+
+    expect(titles(html)).toEqual([
+      'Board election',
+      'Owners meeting',
+      'Public meeting',
+    ]);
+  });
+
+  it('shows a board admin board-body and Upcoming meetings, by time and place only', async () => {
+    const html = await render({
+      caller: 'board',
+      query: showing(associationDay(0)),
+    });
+
+    expect(titles(html)).toEqual([
+      'Board election',
+      'Board work session',
+      'Board-only ballot',
+      'Owners meeting',
+      'Public meeting',
+    ]);
+    expect(html).toContain('href="/meetings/m-board"');
+    expect(html).toContain('7:00 PM');
+    expect(html).toContain('Clubhouse');
+    expect(html).not.toContain('Discuss the private matter');
+    expect(html).not.toContain('Minutes nobody may read yet');
+  });
+
+  it('never shows a tenant or an unverified account more than a visitor', async () => {
+    for (const caller of ['tenant', 'unverified'] as const) {
+      const html = await render({ caller, query: showing(associationDay(0)) });
+      expect(titles(html)).toEqual(['Board election', 'Public meeting']);
+    }
+  });
+});
+
+describe('/calendar with the Association Calendar', () => {
+  it('opens a Google-only entry in place, with its details and Meet link', async () => {
+    configure();
+    const day = associationDay(2);
+    await seedCache([
+      entryOn(day, {
+        description:
+          'Bring towels.\nDetails: https://example.com/pool\nOld page: http://example.com/old javascript:alert(1)',
+      }),
+    ]);
+
+    const html = await render({ query: showing(day) });
+
+    expect(html).toMatch(/<details[^>]*id="entry-pool2026"/);
+    expect(html).toContain('aria-label="Join with Google Meet: Pool opening"');
+    expect(html).toContain(
+      'aria-label="Open in Google Calendar: Pool opening"',
+    );
+    expect(html).toContain('http://example.com/old');
+    expect(html).not.toContain('href="http://example.com/old"');
+    expect(html).not.toContain('href="javascript:');
+    expect(html).toContain('Pool opening');
+    expect(html).toContain('Clubhouse pool');
+    expect(html).toContain('href="https://meet.google.com/abc-defg-hij"');
+    // Plain text, with its bare link made a link and nothing else.
+    expect(html).toContain('href="https://example.com/pool"');
+    expect(html).toContain('Open in Google Calendar');
+  });
+
+  // On the first of a month there is no earlier day in it to show.
+  it.runIf(!associationDay(0).endsWith('-01'))(
+    'anchors an entry from an earlier day this month on that day',
+    async () => {
+      configure();
+      const yesterday = associationDay(-1);
+      await seedCache([entryOn(yesterday)]);
+
+      const html = await render({ query: showing(yesterday) });
+
+      expect(html).toMatch(/<details[^>]*id="entry-pool2026"/);
+      expect(html.match(/id="entry-pool2026"/g)).toHaveLength(1);
+    },
+  );
+
+  it('offers Google’s subscribe links and says how old the copy is', async () => {
+    configure();
+    await seedCache([], '2026-12-08T15:00:00.000Z');
+
+    const html = await render();
+
+    const id = encodeURIComponent(CALENDAR_ID);
+    expect(html).toContain(`https://calendar.google.com/calendar/r?cid=${id}`);
+    expect(html).toContain(
+      `https://calendar.google.com/calendar/ical/${id}/public/basic.ics`,
+    );
+    expect(html).toMatch(/Association Calendar as of/);
+    expect(html).toContain('datetime="2026-12-08T15:00:00.000Z"');
+  });
+
+  it('shows the subscribe links and a notice when no copy can be had', async () => {
+    // An ID with no key is a configuration error: nothing can be read.
+    configure(false);
+    const fetchStub = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchStub);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const html = await render();
+
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(html).toContain('The Association Calendar couldn’t be loaded');
+    expect(html).toContain('https://calendar.google.com/calendar/r?cid=');
+    expect(html).not.toContain('Nothing scheduled yet');
+  });
+
+  it('reads Google on the way to the page when it has no copy at all', async () => {
+    configure();
+    const day = associationDay(2);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json({
+          items: [
+            {
+              id: 'cleanup',
+              status: 'confirmed',
+              summary: 'Neighborhood cleanup',
+              start: { date: day },
+              end: { date: day },
+            },
+          ],
+        }),
+      ),
+    );
+
+    const html = await render({ query: showing(day) });
+
+    expect(html).toContain('Neighborhood cleanup');
+    expect(await env.KV.get('calendar:entries')).toContain('cleanup');
+  });
+
+  it('refreshes a copy over two hours old after the page, showing the old copy meanwhile', async () => {
+    configure();
+    const day = associationDay(2);
+    const threeHoursAgo = new Date(Date.now() - 3 * 3600_000).toISOString();
+    await seedCache([entryOn(day)], threeHoursAgo);
+    const fetchStub = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        items: [
+          {
+            id: 'pool2026',
+            status: 'confirmed',
+            summary: 'Pool opening (moved)',
+            start: { date: day },
+            end: { date: day },
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal('fetch', fetchStub);
+    const deferred: Promise<unknown>[] = [];
+
+    const html = await render({
+      query: showing(day),
+      waitUntil: (p) => deferred.push(p),
+    });
+
+    expect(html).toContain('Pool opening');
+    expect(html).not.toContain('Pool opening (moved)');
+    expect(deferred).toHaveLength(1);
+    await Promise.all(deferred);
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(await env.KV.get('calendar:entries')).toContain(
+      'Pool opening (moved)',
+    );
+  });
+
+  it('leaves a fresh copy alone', async () => {
+    configure();
+    await seedCache([entryOn(associationDay(2))]);
+    const fetchStub = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchStub);
+    const deferred: Promise<unknown>[] = [];
+
+    await render({ waitUntil: (p) => deferred.push(p) });
+
+    expect(deferred).toEqual([]);
+    expect(fetchStub).not.toHaveBeenCalled();
+  });
+});
+
+describe('/calendar month grid without JavaScript', () => {
+  it('links each day to its own URL, and pages only within the range', async () => {
+    const today = associationDay(0);
+    const month = today.slice(0, 7);
+    await seedMeeting('m-pub', { date: today, visibility: 'public' });
+
+    const html = await render();
+
+    expect(html).toContain('id="cal"');
+    expect(html).toContain(`href="?month=${month}&amp;day=${today}#cal"`);
+    // The range starts this month: no link back, one link on.
+    expect(html).toMatch(/aria-disabled="true"[^>]*>[^]*?Previous month/);
+    expect(html).toMatch(
+      /href="\?month=\d{4}-\d{2}#cal"[^>]*aria-label="Next month"/,
+    );
+  });
+
+  it('falls back to this month for a month outside the range', async () => {
+    const thisMonth = associationDay(0).slice(0, 7);
+
+    const html = await render({ query: { month: '1999-01' } });
+
+    expect(html).toContain(`href="?month=${thisMonth}&amp;day=`);
+    expect(html).not.toMatch(/href="\?month=1999-01/);
+  });
+});

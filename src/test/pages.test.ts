@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import reactServerRenderer from '@astrojs/react/server.js';
-import CalendarPage from '../pages/calendar.astro';
+import NotFoundPage from '../pages/404.astro';
 import PrivacyPage from '../pages/privacy.astro';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
 
@@ -25,14 +25,18 @@ async function createContainer() {
   return container;
 }
 
-describe('calendar page', () => {
-  it('renders the page heading and shared navigation in default mode', async () => {
+// The shared chrome, on a page that reads nothing at run time. The calendar
+// page was the sample until it began reading the Community Calendar (#736),
+// which needs the Workers runtime; its own suite is
+// test/server/calendar-page.test.ts.
+describe('shared chrome', () => {
+  it('renders the shared navigation in default mode', async () => {
     const container = await createContainer();
-    const html = await container.renderToString(CalendarPage);
+    const html = await container.renderToString(NotFoundPage);
 
-    expect(html).toContain('Community Calendar');
     // Shared header navigation from BaseLayout/Header.
     expect(html).toContain('href="/announcements"');
+    expect(html).toContain('href="/calendar"');
     expect(html).toContain('href="/contact"');
     // Dues is hidden in default (non-official) mode.
     expect(html).not.toContain('href="/dues"');
@@ -40,32 +44,15 @@ describe('calendar page', () => {
 
   it('shows the dues nav link in official mode', async () => {
     const container = await createContainer();
-    const html = await container.renderToString(CalendarPage, {
+    const html = await container.renderToString(NotFoundPage, {
       // Only `site` matters for this render; the rest of App.Locals isn't
-      // touched by the calendar page or shared chrome.
+      // touched by the shared chrome.
       locals: {
         site: { ...DEFAULT_SITE_SETTINGS, officialMode: true },
       } as App.Locals,
     });
 
     expect(html).toContain('href="/dues"');
-  });
-
-  // #721: a page not yet on a page template keeps legacy's centred sheet.
-  it('still sits on the legacy sheet until its template ships', async () => {
-    const container = await createContainer();
-    const html = await container.renderToString(CalendarPage);
-    expect(html).toMatch(/class="site-canvas"[^>]*>\s*<main class="site-main"/);
-  });
-
-  it('shows a setup notice when no calendar id is configured', async () => {
-    const container = await createContainer();
-    const html = await container.renderToString(CalendarPage);
-    expect(html).toContain('Setup needed');
-    // The text wraps around <code> across source lines; the spaces survive.
-    const text = html.replace(/\s+/g, ' ');
-    expect(text).toContain('Calendar ID as <code>PUBLIC_GOOGLE_CALENDAR_ID');
-    expect(text).toContain('(see <code>SETUP.md</code>)');
   });
 });
 
@@ -84,6 +71,19 @@ describe('privacy page', () => {
     expect(html).not.toContain('Voting, proxies, and lot records');
     // Every page's footer links the policy.
     expect(html).toContain('href="/privacy"');
+  });
+
+  // #736: the calendar page no longer embeds Google; the Worker reads it.
+  it('says the site reads the Association Calendar, not the visitor’s browser', async () => {
+    const container = await createContainer();
+    const html = await container.renderToString(PrivacyPage);
+    const text = html.replace(/\s+/g, ' ');
+
+    expect(text).not.toContain('embeds a Google Calendar');
+    expect(text).toContain('The calendar page shows the Association Calendar');
+    expect(text).toContain(
+      'Your browser never contacts Google for the calendar page',
+    );
   });
 
   it('names the board and describes the voting features in official mode', async () => {

@@ -37,7 +37,9 @@ describe('security headers', () => {
     // Enforced (not Report-Only) after the CSP audit confirmed no legitimate
     // resource is blocked.
     const csp = res.headers.get('content-security-policy') ?? '';
-    expect(csp).toContain('calendar.google.com');
+    expect(csp).toContain('frame-src https://challenges.cloudflare.com');
+    // #736: the calendar page frames nothing from Google any more.
+    expect(csp).not.toContain('calendar.google.com');
     // Cloudflare Web Analytics beacon (injected by the edge) is allowed.
     expect(csp).toContain('static.cloudflareinsights.com');
     expect(res.headers.get('content-security-policy-report-only')).toBeNull();
@@ -81,7 +83,7 @@ describe('security headers', () => {
       .find((directive) => directive.startsWith('script-src'));
     expect(firstScriptDirective).not.toContain("'unsafe-inline'");
     expect(firstPolicy).toContain("frame-ancestors 'none'");
-    expect(firstPolicy).toContain('calendar.google.com');
+    expect(firstPolicy).not.toContain('calendar.google.com');
     expect(firstPolicy).not.toContain("'nonce-stale'");
     expect(firstNonce).toMatch(/^[A-Za-z0-9+/]{22}==$/);
     expect(secondNonce).toMatch(/^[A-Za-z0-9+/]{22}==$/);
