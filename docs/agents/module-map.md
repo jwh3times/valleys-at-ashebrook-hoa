@@ -40,7 +40,10 @@ fullName}` list from `GET /api/admin/meetings?roster=people` — plus `fetchLotP
   `setTallies`, `setBallots`, `saveCandidate`, `deleteCandidate`) — the board-only `GET` for
   resolutions, elections, and proxies already returns every record's full detail, so unlike
   meetings/motions none of them has a separate single-record fetch — and proxies-record helpers
-  (`fetchProxies`, `saveProxy`, `deleteProxy`). `setMemberAttendance`, `setMemberVotes`, and
+  (`fetchProxies`, `saveProxy`, `deleteProxy`). `fetchCalendarEntryOptions` (#739) reads the cached
+  Association Calendar entries on one day from `GET /api/admin/calendar-entries` for the meeting and
+  election forms' `CalendarEntryPicker` (`src/components/admin/CalendarEntryPicker.tsx`).
+  `setMemberAttendance`, `setMemberVotes`, and
   `setBallots` each take a `proxyId?: string | null` per entry, replacing the old `viaProxy?:
 boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (reports the
   feature-off `404` as `{ enabled: false, rows: [] }` rather than throwing, so the panel can render
@@ -179,7 +182,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   (`chosenMonth`, `chosenDay`, `itemsInMonth`, `dayCellLabel`), so the island's in-place state
   always matches what the server renders for its URL; `itemHref` (where an item leads, landing an
   Association Calendar entry where `/calendar` renders it anchored) and `nextCalendarItem` (the
-  hero chip's next item within 30 days); and `gridItem`, the slim shape the island is sent.
+  hero chip's next item within 30 days); and `gridItem`, the slim shape the island is sent. A
+  meeting or election item carries the Association Calendar entry it is linked to, if any (#739):
+  `associationItem` is an entry listed on its own, and `nextUpMeeting` and `nextUpLine` pick and
+  word home's phone "Next up" card (the soonest Upcoming meeting the caller can see). The
+  `CalendarEntryOption(s)` shapes are the admin picker's answer.
 - `src/lib/home-query.ts` (#737) is `/`'s URL state: the announcement tab (`category`) and the
   month calendar's `month` and `day`. Each home island's links and in-place URLs carry the other's
   state through `homeHref`, so the address bar always names the page the server would render.
@@ -409,7 +416,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   full-detail-on-list shape as `fetchAdminResolutions`/`fetchAdminElections`. Homeowner proxy reads
   use `fetchUpcomingOccasionsFor` (minimal tier-filtered scheduled-event metadata regardless of
   draft status; `fetchCalendarRecordsFor` is its Community Calendar sibling, every meeting, with its
-  time and place, and every `open` election in a day range at the caller's tier), `fetchMemberLots` (the caller's active lots and the Persons who may act for them),
+  time and place, and every `open` election in a day range at the caller's tier, each with its
+  linked calendar entry id, and a meeting with whether it has an agenda, never the agenda itself), `fetchMemberLots` (the caller's active lots and the Persons who may act for them),
   and
   `fetchMemberProxies` (lot-scoped granted/held lists with the ADR 0019 own-lot occasion exception
   and held-row tier redaction); these are not a public or complete tier-gated proxy register.
@@ -469,7 +477,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `PUBLIC_GOOGLE_CALENDAR_ID` (a runtime binding of that name wins). `community.ts`'s
   `fetchCommunityCalendarFor(env, role, { defer })` is the one builder of the Community Calendar:
   the cached entries merged with `fetchCalendarRecordsFor`, refreshing a copy over two hours old
-  through `defer` (the request's `waitUntil`) and waiting briefly when there is no copy at all.
+  through `defer` (the request's `waitUntil`) and waiting briefly when there is no copy at all. A
+  record linked to an entry (`calendar_entry_id`, #739) shows once: the record supplies the title,
+  tier and page, and Google the day, time, place and Meet link. Only records the caller can see
+  claim their entries, so a board meeting linked to a public entry leaves everyone else the plain
+  Google entry; a record whose entry is gone from the copy shows from its own date and time.
 - `scheduled.ts`: `runScheduledJobs(env, cron)`, the body of both cron triggers, dispatched on
   `controller.cron`: `*/15 * * * *` refreshes the Association Calendar only; the daily
   `0 7 * * *` trigger independently runs verification cleanup, saved-report cleanup, ADR 0022 invariants, the

@@ -94,7 +94,10 @@ column that decides which voter model applies), `kind` (`regular`/`special`/`ann
 `start_time`, `location`, `title`, `summary_md`, `agenda` (nullable plain text, one item per line,
 migration `0050`, #730), `document_id` (the old single minutes link, unread and unwritten since
 Meeting Attachments replaced it in #731; it stays in the table only until a later migration drops it),
-`quorum_required`, `status` (`draft`/`approved`,
+`quorum_required`, `calendar_entry_id` (migration `0053`, #739: the Google entry id of the
+Association Calendar entry the meeting is, nullable, CHECK 1 to 1,024 characters; a soft link, since
+Google owns the entry, so one that is gone leaves the meeting showing from its own date, and only a
+board read returns it), `status` (`draft`/`approved`,
 default `draft`), `visibility` (default `board`), approval provenance
 `approved_at`/`approved_by`/`approved_by_motion_id` (the last references `motions` on
 delete-set-null), and `created_by`. Per
@@ -225,7 +228,8 @@ paper-election workflow plus the default-off conducted-election foundation — p
 referencing `meetings` on delete-set-null (an election may stand alone), `title`, `seats`,
 `election_date`, create-immutable `source` (`recorded`/`conducted`, default `recorded`), `status`
 (`draft`/`open`/`closed`/`certified`/`void`, default `draft`), `visibility` (default `board`),
-certification provenance `certified_at`/`certified_by`, and `created_by`.
+certification provenance `certified_at`/`certified_by`, `calendar_entry_id` (migration `0053`,
+#739, as on `meetings`), and `created_by`.
 `election_eligibility` is unique per `(election_id, property_id)`, cascades with its election,
 restricts property deletion, and stores the non-negative property weight frozen when a conducted
 election first opens. `candidates` references `elections` on delete-cascade, with a nullable
