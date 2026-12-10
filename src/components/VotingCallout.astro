@@ -1,0 +1,24 @@
+---
+// The voting-is-open callout (#741), as Elections, Main and Mobile draw it: a
+// warm band with a still dot in a halo, the headline and the way to the
+// ballot. The canvas draws no motion, so there is none to reduce. The page
+// decides who sees it (`votingCalloutFor`); this only draws it.
+import type { VotingCallout as Callout } from '../lib/voting-callout';
+
+interface Props {
+  callout: Callout;
+}
+
+const { callout } = Astro.props;
+---
+
+<a class="vote-callout" href={callout.href}>
+  <span class="vote-callout__headline">
+    <span class="vote-callout__dot" aria-hidden="true"></span>
+    <strong>{callout.headline}</strong>
+  </span>
+  <span class="vote-callout__link">
+    {callout.linkText}
+    <span aria-hidden="true"> →</span>
+  </span>
+</a>

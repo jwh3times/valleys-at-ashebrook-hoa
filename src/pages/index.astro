@@ -25,6 +25,8 @@ import HeroArt from '../components/home/HeroArt.astro';
 import SiteSearch from '../components/react/SiteSearch';
 import HomeCalendar from '../components/react/HomeCalendar';
 import { fetchCommunityCalendarFor } from '../server/calendar/community';
+import VotingCallout from '../components/VotingCallout.astro';
+import { votingCalloutFor } from '../server/content/open-voting';
 import {
   chipLine,
   chosenDay,
@@ -62,7 +64,7 @@ const official = site.officialMode;
 const role = Astro.locals.authContext?.contentTier ?? 'visitor';
 const now = new Date();
 const cfContext = Astro.locals.cfContext;
-const [announcementRows, calendar] = await Promise.all([
+const [announcementRows, calendar, voting] = await Promise.all([
   fetchAnnouncementsFor(env, role),
   // The Community Calendar at the caller's tier (#737), for the month grid
   // and the hero chip.
@@ -70,7 +72,13 @@ const [announcementRows, calendar] = await Promise.all([
     now,
     defer: cfContext ? (work) => cfContext.waitUntil(work) : undefined,
   }),
+  // #741: "Voting is open" for a verified owner with a ballot still to cast,
+  // decided by the same gate as /vote. A failed read hides it and is logged.
+  votingCalloutFor(env, site, Astro.locals.authContext ?? null),
 ]);
+// Home is public; a render that ran the caller's voting read is not.
+if (voting.callerSpecific)
+  Astro.response.headers.set('Cache-Control', 'private, no-store');
 // Only the fields a card shows go into the island's props.
 const readable = announcementRows.map((a): PreviewAnnouncement => ({
   id: a.id,
@@ -272,6 +280,19 @@ const ownerLine = signInForLine(site);
     </div>
   </section>
 
+  {/* The callout sits in two places, one shown per width (#741): Mobile draws
+      it under the hero, above Next up; Main draws it under the quick links,
+      which overlap the hero's foot there. The other copy is display: none, so
+      it is neither read nor reached by Tab. */}
+  {voting.callout && (
+    <section
+      class="vote-callout-band vote-callout-band--phone"
+      aria-label="Voting"
+    >
+      <VotingCallout callout={voting.callout} />
+    </section>
+  )}
+
   {nextUp && (
     <section class="home-next" aria-label="Next meeting">
       <div class="home-next__head">
@@ -347,6 +368,15 @@ const ownerLine = signInForLine(site);
       </a>
     ))}
   </section>
+
+  {voting.callout && (
+    <section
+      class="vote-callout-band vote-callout-band--wide"
+      aria-label="Voting"
+    >
+      <VotingCallout callout={voting.callout} />
+    </section>
+  )}
 
   <div class="home-news">
     <AnnouncementPreview

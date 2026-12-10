@@ -10,6 +10,9 @@ import { fetchElectionsFor } from '../server/content/reads';
 import { fetchPaperBallotReceipts } from '../server/content/ballot-receipts';
 import { formatDate, formatLotName } from '../lib/format';
 import { electionAnchor } from '../lib/anchors';
+import { DEFAULT_SITE_SETTINGS } from '../lib/types';
+import VotingCallout from '../components/VotingCallout.astro';
+import { votingCalloutFor } from '../server/content/open-voting';
 
 // Read tier-filtered, recorded-only (closed/certified) elections server-side
 // (SEO / first paint / no-JS) — fetchElectionsFor already excludes drafts and
@@ -38,10 +41,15 @@ const receipts =
     ? await fetchPaperBallotReceipts(env, ctx, electionList)
     : null;
 
+// #741: "Voting is open" for a verified owner with a ballot still to cast,
+// decided by the same gate as /vote. A failed read hides it and is logged.
+const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
+const voting = await votingCalloutFor(env, site, ctx);
+
 // Caller-specific HTML must never become cacheable if a zone cache rule is
 // added later. `/elections` is a public page, so the header is set only on the
-// renders that actually carry a receipt.
-if (receipts !== null)
+// renders that actually carry a receipt or ran the voting read.
+if (receipts !== null || voting.callerSpecific)
   Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 /** A share as a bar width, `0%` when there is nothing to divide by. */
@@ -81,6 +89,7 @@ function percent(part: number, whole: number): string {
   </PageBand>
 
   <div class="elections-page">
+    {voting.callout && <VotingCallout callout={voting.callout} />}
     {electionList.length === 0 ? (
       <EmptyState title="No elections have been recorded yet." />
     ) : (

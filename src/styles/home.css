@@ -514,6 +514,19 @@
   text-decoration: underline;
 }
 
+/* ---------- Voting is open (#741) ---------- */
+/* Two copies, one per width: Main draws the band under the quick links, which
+   overlap the hero's foot; Mobile draws it under the hero, above Next up. */
+.vote-callout-band--wide {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 40px 32px 0;
+}
+
+.vote-callout-band--phone {
+  display: none;
+}
+
 /* ---------- Announcements, with the calendar beside them ---------- */
 .home-news {
   display: flex;
@@ -1215,6 +1228,15 @@
 
   .home-hero__chip--beside-card {
     display: none;
+  }
+
+  .vote-callout-band--wide {
+    display: none;
+  }
+
+  .vote-callout-band--phone {
+    display: block;
+    margin: 0 16px 12px;
   }
 
   .home-actions {

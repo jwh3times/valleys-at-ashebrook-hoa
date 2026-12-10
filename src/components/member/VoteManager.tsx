@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import Alert from '../ui/Alert';
 import StatusBadge from '../ui/StatusBadge';
 import ReportMarkdown from '../react/ReportMarkdown';
+import { voteAnchor } from '../../lib/anchors';
 import { formatDate, formatLotName } from '../../lib/format';
 import { handleModalKeyDown } from '../react/modalKeyDown';
 import { castBallot, castMotionVote } from '../../lib/voting';
@@ -20,13 +21,13 @@ export default function VoteManager({ items }: { items: OpenVotingItem[] }) {
         <section
           className="vote-occasion"
           key={`${item.kind}:${item.id}`}
-          aria-labelledby={`vote-${item.kind}-${item.id}`}
+          aria-labelledby={voteAnchor(item.kind, item.id)}
         >
           <div className="vote-occasion__head">
             <StatusBadge tone="accent">Voting open</StatusBadge>
             <h2
               className="vote-occasion__title"
-              id={`vote-${item.kind}-${item.id}`}
+              id={voteAnchor(item.kind, item.id)}
             >
               {item.kind === 'election' ? item.title : 'Member motion'}
             </h2>
