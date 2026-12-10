@@ -610,7 +610,12 @@ describe('Site Search Association Calendar entries (#740)', () => {
       calendarEntry('equal', 'Fence', associationDay(3)),
       calendarEntry('contains', 'Backfence social', associationDay(4)),
     ]);
-    await seedDocument({ id: 'starts', title: 'Fence permits' });
+    // Dated after every entry, so only the rank can put the equal title first.
+    await seedDocument({
+      id: 'starts',
+      title: 'Fence permits',
+      documentDate: '2999',
+    });
     await seedDocument({ id: 'word', title: 'Old fence policy' });
     // Dated after every entry, so only the rank can put it last.
     await seedDocument({
