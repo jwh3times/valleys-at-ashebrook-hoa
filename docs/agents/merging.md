@@ -57,6 +57,12 @@ If it answers `502 Bad Gateway` and the retry says `Merge already in progress`, 
 never land: #581 stayed open for over two minutes. Wait briefly, then retry the merge rather than
 polling.
 
+If it answers `GraphQL: Something went wrong while executing your query`, nothing merged: on #835
+it failed that way twice in a row, with the PR still open, `CLEAN` and on the same head, while
+GitHub's status page read all operational. It is GitHub, not the branch. Stop after the one retry
+`land` allows and run `land` again later: the same command merged #835 about 45 minutes on, with
+nothing changed.
+
 ## After merging
 
 - **Find the Version run by commit.** `gh run list --workflow version.yml --limit 1` right after a
