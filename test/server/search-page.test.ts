@@ -9,11 +9,15 @@ import SearchPage from '../../src/pages/search.astro';
 import NotFoundPage from '../../src/pages/404.astro';
 import { GET } from '../../src/pages/api/content/search';
 import { DEFAULT_SITE_SETTINGS } from '../../src/lib/types';
+import { associationDay } from './fixtures';
 import {
+  calendarEntry,
   CALLERS,
   clearSearchTables,
   enableTenantAccess,
+  resetAssociationCalendar,
   seedAnnouncement,
+  seedCalendarEntries,
   seedDocument,
   type Caller,
 } from './search-fixtures';
@@ -22,7 +26,10 @@ beforeAll(async () => {
   await applyD1Migrations(env.DATABASE, env.MIGRATIONS!);
 });
 
-beforeEach(clearSearchTables);
+beforeEach(async () => {
+  await clearSearchTables();
+  await resetAssociationCalendar();
+});
 
 async function container() {
   const c = await AstroContainer.create();
@@ -214,6 +221,54 @@ describe('/search', () => {
       await seedDocument({ id: `d${i}`, title: `Lantern notice ${i}` });
     }
     expect(rows(await html('lantern'))).toHaveLength(50);
+  });
+});
+
+describe('/search and the Association Calendar (#740)', () => {
+  it('lists an entry as an Event, linked to its month and anchor', async () => {
+    const day = associationDay(3);
+    await seedCalendarEntries([calendarEntry('pool1', 'Pool opening', day)]);
+
+    const page = await html('pool');
+    expect(rows(page)).toEqual([
+      {
+        href: `/calendar?month=${day.slice(0, 7)}&day=${day}#entry-pool1`,
+        title: 'Pool opening',
+      },
+    ]);
+    expect(page).toContain(
+      '<span class="badge search-results__chip">Event</span>',
+    );
+  });
+
+  it('shows no Event, and no error, with no calendar configured', async () => {
+    // A copy left in KV is not read while no calendar ID is set.
+    await env.KV.put(
+      'calendar:entries',
+      JSON.stringify({
+        entries: [calendarEntry('pool1', 'Pool opening', associationDay(3))],
+      }),
+    );
+    await seedDocument({ id: 'd1', title: 'Pool rules' });
+
+    const res = await render('pool');
+    expect(res.status).toBe(200);
+    const page = await res.text();
+    expect(rows(page).map((r) => r.title)).toEqual(['Pool rules']);
+    expect(page).not.toContain('search-results__chip">Event<');
+  });
+
+  it('counts entries inside the 50-result cap', async () => {
+    await seedCalendarEntries([
+      calendarEntry('walk', 'Lantern walk', associationDay(3)),
+    ]);
+    for (let i = 0; i < 55; i++) {
+      await seedDocument({ id: `d${i}`, title: `Lantern notice ${i}` });
+    }
+
+    const listed = rows(await html('lantern'));
+    expect(listed).toHaveLength(50);
+    expect(listed[0].title).toBe('Lantern walk');
   });
 });
 

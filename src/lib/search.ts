@@ -2,8 +2,14 @@
 // (`src/server/content/search.ts`), the `/search` page and the suggestions
 // island, which may not import server code.
 
+/** `calendar-entry` is an Association Calendar entry (#740), under the "Event" chip. */
 export type SearchKind =
-  'document' | 'announcement' | 'meeting' | 'resolution' | 'election';
+  | 'document'
+  | 'announcement'
+  | 'meeting'
+  | 'resolution'
+  | 'election'
+  | 'calendar-entry';
 
 /** One match, as the page lists it and the endpoint returns it. */
 export interface SearchResult {
@@ -11,7 +17,7 @@ export interface SearchResult {
   title: string;
   /** Where the record is shown: its page, its list entry's anchor, or its library row. */
   href: string;
-  /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; null for an undated document. */
+  /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; null for an undated document. An entry's is the day it starts. */
   date: string | null;
   /** The kind chip first, then any second chip (an announcement's category). */
   chips: string[];

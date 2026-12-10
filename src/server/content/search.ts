@@ -1,14 +1,24 @@
 // Site Search (#734, spec #715): one keyword search across documents,
-// announcements, meetings, resolutions and elections, for the `/search` page
-// and `GET /api/content/search`. Both call `runSiteSearch`, so they cannot
-// disagree about what a caller finds or when it is refused.
+// announcements, meetings, resolutions, elections and Association Calendar
+// entries, for the `/search` page and `GET /api/content/search`. Both call
+// `runSiteSearch`, so they cannot disagree about what a caller finds or when
+// it is refused.
 //
 // It is a D1 `LIKE` search over the fields each record's own page shows,
 // never the contents of a document file. Each kind is filtered by exactly the
 // predicate its public read uses, inside the same SQL, so a record above the
 // caller's tier, a draft, or an unpublished announcement is simply absent.
-// No query is stored or logged.
+// Association Calendar entries (#740) are not in D1: they are matched on
+// their title from the cached copy, as the Community Calendar lists them,
+// and placed among the rows by the same ranking. No query is stored or
+// logged.
 import { and, inArray, sql, type SQL } from 'drizzle-orm';
+import { itemHref } from '../../lib/calendar';
+import type { Role } from '../authz/guards';
+import {
+  fetchAssociationEntriesFor,
+  type AssociationCalendarItem,
+} from '../calendar/community';
 import { getDb } from '../db/client';
 import {
   announcements,
@@ -64,10 +74,11 @@ function escapeLike(text: string): string {
 }
 
 /**
- * The first `SEARCH_MAX_WORDS` words, each escaped and cut at a character
- * boundary so its pattern holds at most `SEARCH_WORD_MAX_BYTES` bytes.
+ * The first `SEARCH_MAX_WORDS` words, each cut at a character boundary so
+ * its escaped pattern holds at most `SEARCH_WORD_MAX_BYTES` bytes. The SQL
+ * and the Association Calendar's title match (#740) both search these.
  */
-function searchPatterns(query: string): string[] {
+function searchWords(query: string): string[] {
   return query
     .split(' ')
     .filter(Boolean)
@@ -76,10 +87,9 @@ function searchPatterns(query: string): string[] {
       let kept = '';
       let bytes = 0;
       for (const char of word) {
-        const escaped = escapeLike(char);
-        const size = encoder.encode(escaped).length;
+        const size = encoder.encode(escapeLike(char)).length;
         if (bytes + size > SEARCH_WORD_MAX_BYTES) break;
-        kept += escaped;
+        kept += char;
         bytes += size;
       }
       return kept;
@@ -116,8 +126,128 @@ function rankOf(title: SQL): SQL {
     ELSE 5 END`;
 }
 
+// The Association Calendar is not in D1, so its entries are matched and
+// ranked here by the same rules (#740). SQLite's `lower()` and `LIKE` fold
+// ASCII letters only, and so does this.
+function foldCase(text: string): string {
+  return text.replace(/[A-Z]/g, (c) => c.toLowerCase());
+}
+
+/** Whether every word is in `title`, as `everyWordIn` would find it. */
+function titleHasEveryWord(title: string, words: string[]): boolean {
+  const t = foldCase(title);
+  return words.every((word) => t.includes(foldCase(word)));
+}
+
+/** `rankOf` for a title that holds every word. */
+function titleRank(title: string, query: string): number {
+  const t = foldCase(title);
+  const q = foldCase(query);
+  if (t === q) return 0;
+  if (t.startsWith(q)) return 1;
+  if (` ${t}`.includes(` ${q}`)) return 2;
+  if (t.includes(q)) return 3;
+  return 4;
+}
+
+// What the SQL orders by, so an entry can be placed among its rows.
+interface Ranked {
+  rank: number;
+  date: string | null;
+  /** A document's upload time; null for every other kind. */
+  added: number | null;
+  title: string;
+  id: string;
+  result: SearchResult;
+}
+
+function descending<T extends string | number>(a: T | null, b: T | null) {
+  // SQLite sorts NULL lowest, so last when descending.
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a > b ? -1 : 1;
+}
+
+/** The SQL's `ORDER BY`, in the same order. */
+function compareRanked(a: Ranked, b: Ranked): number {
+  const titleA = foldCase(a.title);
+  const titleB = foldCase(b.title);
+  return (
+    a.rank - b.rank ||
+    // `date IS NULL, date DESC`: an undated document after every dated result.
+    descending(a.date, b.date) ||
+    descending(a.added, b.added) ||
+    (titleA < titleB ? -1 : titleA > titleB ? 1 : 0) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
+}
+
+/**
+ * The SQL's rows, already in order, with the entries placed among them, cut
+ * to `SEARCH_RESULT_LIMIT`. The rows keep the SQL's own order.
+ */
+function mergeRanked(rows: Ranked[], entries: Ranked[]): SearchResult[] {
+  const extra = [...entries].sort(compareRanked);
+  const merged: SearchResult[] = [];
+  let r = 0;
+  let e = 0;
+  while (
+    merged.length < SEARCH_RESULT_LIMIT &&
+    (r < rows.length || e < extra.length)
+  ) {
+    const takeRow =
+      e >= extra.length ||
+      (r < rows.length && compareRanked(rows[r], extra[e]) <= 0);
+    merged.push(takeRow ? rows[r++].result : extra[e++].result);
+  }
+  return merged;
+}
+
+/**
+ * The Association Calendar entries `reader` finds for `query`, ranked: title
+ * only, from the cached copy, public, and none claimed by a record the reader
+ * can see. An entry is the calendar's to show, so a copy that cannot be read
+ * leaves the other kinds' results standing.
+ */
+async function searchCalendarEntries(
+  env: Env,
+  role: Role,
+  today: string,
+  query: string,
+  words: string[],
+): Promise<Ranked[]> {
+  let items: AssociationCalendarItem[];
+  try {
+    items = await fetchAssociationEntriesFor(env, role, today, (entry) =>
+      titleHasEveryWord(entry.title, words),
+    );
+  } catch (err) {
+    console.error(
+      '[search] Association Calendar entries not searched:',
+      err instanceof Error ? err.message : 'unknown error',
+    );
+    return [];
+  }
+  return items.map((item) => ({
+    rank: titleRank(item.title, query),
+    date: item.day,
+    added: null,
+    title: item.title,
+    id: item.id,
+    result: {
+      kind: 'calendar-entry',
+      title: item.title,
+      href: itemHref(item, today),
+      date: item.day,
+      chips: ['Event'],
+      snippet: null,
+    },
+  }));
+}
+
 interface Row {
-  kind: SearchKind;
+  kind: Exclude<SearchKind, 'calendar-entry'>;
   id: string;
   title: string;
   category: string | null;
@@ -125,6 +255,8 @@ interface Row {
   status: string | null;
   snippet: string | null;
   date: string | null;
+  added: number | null;
+  rank: number;
 }
 
 /**
@@ -136,8 +268,10 @@ async function searchSite(
   reader: DocumentReader | null,
   query: string,
 ): Promise<SearchResult[]> {
-  const patterns = searchPatterns(query);
-  const tiers = visibleTiers(reader?.contentTier ?? 'visitor');
+  const words = searchWords(query);
+  const patterns = words.map(escapeLike);
+  const role = reader?.contentTier ?? 'visitor';
+  const tiers = visibleTiers(role);
   const today = associationDateIso();
 
   // A meeting's summary is its Meeting Record, which its page shows only
@@ -152,7 +286,7 @@ async function searchSite(
       sql`, `,
     )}),
     search_query(v) AS (SELECT lower(${query}))
-    SELECT kind, id, title, category, number, status, snippet, date FROM (
+    SELECT kind, id, title, category, number, status, snippet, date, added, rank FROM (
       SELECT 'document' AS kind, ${documents.id} AS id, ${documents.title} AS title,
         ${documents.category} AS category, NULL AS number, NULL AS status,
         ${documents.description} AS snippet, ${documents.documentDate} AS date,
@@ -190,8 +324,14 @@ async function searchSite(
     ORDER BY rank, date IS NULL, date DESC, added DESC, title COLLATE NOCASE, id
     LIMIT ${SEARCH_RESULT_LIMIT}`;
 
-  const rows = await getDb(env).all<Row>(statement);
-  return rows.map(toResult);
+  const [rows, entries] = await Promise.all([
+    getDb(env).all<Row>(statement),
+    searchCalendarEntries(env, role, today, query, words),
+  ]);
+  return mergeRanked(
+    rows.map((row) => ({ ...row, result: toResult(row) })),
+    entries,
+  );
 }
 
 // A resolution's kind chip, saying when it is no longer in force.

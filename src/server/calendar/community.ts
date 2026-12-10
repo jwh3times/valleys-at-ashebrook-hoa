@@ -1,7 +1,7 @@
 // The Community Calendar (#736, #715): the Association Calendar merged with
 // the site's own meetings and elections, at the caller's tier. The one place
-// that builds it, for `/calendar` now and for the home grid, the hero chip,
-// the "Next up" card and Site Search as their slices arrive.
+// that builds it, for `/calendar`, the home grid, the hero chip, the "Next
+// up" card and Site Search's Event kind (#740).
 
 import {
   associationDayOf,
@@ -9,9 +9,11 @@ import {
   calendarRange,
   entryDays,
   sortItems,
+  type CalendarEntry,
   type CalendarRange,
   type CommunityCalendarItem,
 } from '../../lib/calendar';
+import type { CalendarRecord } from '../../lib/types';
 import type { Role } from '../authz/guards';
 import { fetchCalendarRecordsFor } from '../content/reads';
 import {
@@ -89,15 +91,33 @@ export async function fetchCommunityCalendarFor(
       : Promise.resolve<CalendarCache>({ entries: null, checkedAt: null }),
   ]);
 
-  // A linked pair shows once (#739): the record keeps its title, tier and
-  // page, and Google supplies when and where. Only records this caller may
-  // see claim their entries, so a board meeting linked to a public entry
-  // leaves a visitor the plain Google entry, never a hint of the meeting. A
-  // record whose entry is gone or cancelled (no longer in the copy) shows from
-  // its own date and time.
-  const entriesById = new Map(
-    (cache.entries ?? []).map((entry) => [entry.id, entry]),
-  );
+  return {
+    today,
+    range,
+    items: mergeCalendar(records, cache.entries ?? [], range),
+    calendarId,
+    checkedAt: calendarId ? cache.checkedAt : null,
+    unavailable: calendarId !== null && cache.entries === null,
+  };
+}
+
+/**
+ * The site's records and the Association Calendar's entries as one list, in
+ * calendar order.
+ *
+ * A linked pair shows once (#739): the record keeps its title, tier and page,
+ * and Google supplies when and where. Only records this caller may see
+ * (`records` holds no others) claim their entries, so a board meeting linked
+ * to a public entry leaves a visitor the plain Google entry, never a hint of
+ * the meeting. A record whose entry is gone or cancelled (no longer in the
+ * copy) shows from its own date and time.
+ */
+function mergeCalendar(
+  records: CalendarRecord[],
+  entries: CalendarEntry[],
+  range: CalendarRange,
+): CommunityCalendarItem[] {
+  const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
   const claimed = new Set<string>();
   const items: CommunityCalendarItem[] = records.map((r) => {
     const entry =
@@ -122,21 +142,51 @@ export async function fetchCommunityCalendarFor(
         r.kind === 'meeting' ? `/meetings/${encodeURIComponent(r.id)}` : null,
     };
   });
-  for (const entry of cache.entries ?? []) {
+  for (const entry of entries) {
     if (claimed.has(entry.id)) continue;
     const item = associationItem(entry);
     if (item.lastDay < range.start || item.day > range.end) continue;
     items.push(item);
   }
+  return sortItems(items);
+}
 
-  return {
-    today,
-    range,
-    items: sortItems(items),
-    calendarId,
-    checkedAt: calendarId ? cache.checkedAt : null,
-    unavailable: calendarId !== null && cache.entries === null,
-  };
+/** An Association Calendar entry the Community Calendar lists on its own. */
+export type AssociationCalendarItem = Extract<
+  CommunityCalendarItem,
+  { kind: 'association' }
+>;
+
+/**
+ * The Association Calendar entries `role` finds on the Community Calendar
+ * as entries of their own, for Site Search's Event kind (#740): those `only`
+ * keeps, in the range, and claimed by no record the caller may see, so a
+ * linked pair is found once, under the record's own kind.
+ *
+ * It reads the cached copy and nothing else: a search never waits on Google
+ * and never refreshes the copy, and with no calendar configured it reads
+ * nothing. The records are read only when `only` keeps some entry. `today`
+ * is the caller's Association Day, so one request reads one clock.
+ */
+export async function fetchAssociationEntriesFor(
+  env: Env,
+  role: Role,
+  today: string,
+  only: (entry: CalendarEntry) => boolean,
+): Promise<AssociationCalendarItem[]> {
+  if (!calendarConfig(env).calendarId) return [];
+  const entries = ((await readCalendarCache(env)).entries ?? []).filter(only);
+  if (entries.length === 0) return [];
+  const range = calendarRange(today);
+  const records = await fetchCalendarRecordsFor(
+    env,
+    role,
+    range.start,
+    range.end,
+  );
+  return mergeCalendar(records, entries, range).filter(
+    (item): item is AssociationCalendarItem => item.kind === 'association',
+  );
 }
 
 async function loadCache(
