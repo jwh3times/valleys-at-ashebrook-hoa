@@ -30,6 +30,10 @@ beforeEach(() => {
   mocked.fetchMeeting.mockResolvedValue(meetingDetail());
   mocked.fetchProxies.mockResolvedValue([]);
   mocked.fetchAdminDocuments.mockResolvedValue(libraryDocuments);
+  mocked.fetchCalendarEntryOptions.mockResolvedValue({
+    configured: false,
+    entries: [],
+  });
   mockedContent.fetchSiteSettings.mockResolvedValue({
     siteName: 'The Valleys at Ashebrook Residents',
     tagline: '',
@@ -101,6 +105,7 @@ function meetingDetail(
     location: null,
     summaryMd: null,
     agenda: null,
+    calendarEntryId: null,
     attachments: [],
     quorumRequired: null,
     attendance: [],
@@ -206,6 +211,7 @@ describe('MeetingsManager', () => {
           attachments: [],
           quorumRequired: null,
           visibility: 'board',
+          calendarEntryId: null,
         },
         undefined,
       ),
@@ -268,6 +274,7 @@ describe('MeetingsManager', () => {
           agenda: 'Call to order\nBudget review',
           attachments: [{ documentId: 'doc-1', role: 'minutes' }],
           quorumRequired: 5,
+          calendarEntryId: null,
           visibility: 'board',
         },
         'm1',
@@ -2005,5 +2012,158 @@ describe('MeetingsManager', () => {
     expect(
       within(motionRow).getByText(/10 eligible weight \(frozen\)/i),
     ).toBeInTheDocument();
+  });
+});
+
+// #739: the "Association Calendar entry" picker links a meeting to its Association
+// Calendar entry, from the cached entries on the meeting's date.
+describe('MeetingsManager Association Calendar entry picker', () => {
+  const entry = (id: string, title: string) => ({
+    id,
+    title,
+    time: '7:00 PM – 8:30 PM',
+    place: 'Clubhouse',
+  });
+
+  async function addMeetingOn(date: string) {
+    await userEvent.type(
+      screen.getByLabelText(/^title$/i),
+      'September meeting',
+    );
+    const dateInput = screen.getByLabelText(/^date$/i);
+    await userEvent.clear(dateInput);
+    await userEvent.type(dateInput, date);
+  }
+
+  it('lists the entries on the meeting’s date, preselects the only one, and sends it', async () => {
+    mocked.fetchMeetings.mockResolvedValue([]);
+    mocked.saveMeeting.mockResolvedValue(undefined);
+    mocked.fetchCalendarEntryOptions.mockResolvedValue({
+      configured: true,
+      entries: [entry('cal-1', 'Board meeting')],
+    });
+    render(<MeetingsManager />);
+    await screen.findByText(/no meetings.*yet/i);
+
+    await addMeetingOn('2026-09-14');
+
+    const picker = await screen.findByLabelText(/^association calendar entry/i);
+    await waitFor(() => expect(picker).toHaveValue('cal-1'));
+    expect(
+      within(picker).getByRole('option', {
+        name: 'Board meeting · 7:00 PM – 8:30 PM · Clubhouse',
+      }),
+    ).toBeInTheDocument();
+    expect(mocked.fetchCalendarEntryOptions).toHaveBeenLastCalledWith(
+      '2026-09-14',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /add meeting/i }));
+    await waitFor(() =>
+      expect(mocked.saveMeeting).toHaveBeenCalledWith(
+        expect.objectContaining({ calendarEntryId: 'cal-1' }),
+        undefined,
+      ),
+    );
+  });
+
+  it('leaves the choice to the board when several entries share the day', async () => {
+    mocked.fetchMeetings.mockResolvedValue([]);
+    mocked.saveMeeting.mockResolvedValue(undefined);
+    mocked.fetchCalendarEntryOptions.mockResolvedValue({
+      configured: true,
+      entries: [entry('cal-1', 'Pool party'), entry('cal-2', 'Board meeting')],
+    });
+    render(<MeetingsManager />);
+    await screen.findByText(/no meetings.*yet/i);
+
+    await addMeetingOn('2026-09-14');
+    const picker = await screen.findByLabelText(/^association calendar entry/i);
+    await within(picker).findByRole('option', { name: /board meeting/i });
+    expect(picker).toHaveValue('');
+
+    await userEvent.selectOptions(picker, 'cal-2');
+    await userEvent.click(screen.getByRole('button', { name: /add meeting/i }));
+    await waitFor(() =>
+      expect(mocked.saveMeeting).toHaveBeenCalledWith(
+        expect.objectContaining({ calendarEntryId: 'cal-2' }),
+        undefined,
+      ),
+    );
+  });
+
+  it('is not offered while no Association Calendar is configured', async () => {
+    mocked.fetchMeetings.mockResolvedValue([]);
+    render(<MeetingsManager />);
+    await screen.findByText(/no meetings.*yet/i);
+
+    await addMeetingOn('2026-09-14');
+
+    await waitFor(() =>
+      expect(mocked.fetchCalendarEntryOptions).toHaveBeenCalled(),
+    );
+    expect(
+      screen.queryByLabelText(/^association calendar entry/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps a linked meeting’s entry on edit, and None clears it', async () => {
+    mocked.fetchMeetings.mockResolvedValue([meeting]);
+    mocked.fetchMeeting.mockResolvedValue(
+      meetingDetail({ calendarEntryId: 'cal-2' }),
+    );
+    mocked.saveMeeting.mockResolvedValue(undefined);
+    mocked.fetchCalendarEntryOptions.mockResolvedValue({
+      configured: true,
+      entries: [entry('cal-1', 'Pool party'), entry('cal-2', 'Board meeting')],
+    });
+    render(<MeetingsManager />);
+    await screen.findByText('September meeting');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /edit meeting:/i }),
+    );
+    const picker = await screen.findByLabelText(/^association calendar entry/i);
+    await waitFor(() => expect(picker).toHaveValue('cal-2'));
+
+    await userEvent.selectOptions(picker, '');
+    await userEvent.click(
+      screen.getByRole('button', { name: /save meeting/i }),
+    );
+    await waitFor(() =>
+      expect(mocked.saveMeeting).toHaveBeenCalledWith(
+        expect.objectContaining({ calendarEntryId: null }),
+        'm1',
+      ),
+    );
+  });
+
+  it('chooses nothing unasked for an unlinked meeting being edited', async () => {
+    mocked.fetchMeetings.mockResolvedValue([meeting]);
+    mocked.fetchMeeting.mockResolvedValue(meetingDetail());
+    mocked.saveMeeting.mockResolvedValue(undefined);
+    mocked.fetchCalendarEntryOptions.mockResolvedValue({
+      configured: true,
+      entries: [entry('cal-1', 'Board meeting')],
+    });
+    render(<MeetingsManager />);
+    await screen.findByText('September meeting');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /edit meeting:/i }),
+    );
+    const picker = await screen.findByLabelText(/^association calendar entry/i);
+    await within(picker).findByRole('option', { name: /board meeting/i });
+    expect(picker).toHaveValue('');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /save meeting/i }),
+    );
+    await waitFor(() =>
+      expect(mocked.saveMeeting).toHaveBeenCalledWith(
+        expect.objectContaining({ calendarEntryId: null }),
+        'm1',
+      ),
+    );
   });
 });

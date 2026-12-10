@@ -30,12 +30,21 @@ import {
   chosenDay,
   chosenMonth,
   daysAwayLabel,
+  googleEntryLink,
   gridItem,
   itemHref,
   itemsInMonth,
+  longDayLabel,
+  monthName,
   nextCalendarItem,
+  nextUpLine,
+  nextUpMeeting,
   shortDayLabel,
 } from '../lib/calendar';
+
+/** "In 10 days", from the chip's "in 10 days". */
+const capitalize = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
 
 // The season comes from the Association Day on every request (#727).
 const season = heroSeason(associationDateIso());
@@ -110,6 +119,17 @@ const calendarQuery =
 const tabQuery = previewTab === 'all' ? undefined : previewTab;
 // The hero chip: the next item the caller can see within 30 days, if any.
 const next = nextCalendarItem(calendar.items, now);
+// The phone "Next up" card (#739): the soonest Upcoming meeting the caller
+// can see. Add to calendar is Google's page for the meeting's linked entry,
+// where a visitor copies it to their own calendar; the site builds no ICS of
+// its own. On a phone the card stands in for the hero chip, which the canvas
+// leaves off there, so the two never name one meeting twice.
+const nextUp = nextUpMeeting(calendar.items, today);
+const nextUpWhen = nextUp ? capitalize(daysAwayLabel(nextUp.day, today)) : '';
+const nextUpCalendarLink =
+  nextUp?.entry && calendar.calendarId
+    ? googleEntryLink(nextUp.entry.id, calendar.calendarId)
+    : null;
 const description = official
   ? `The official website of ${OFFICIAL_LEGAL_NAME} — announcements, the community calendar, governing documents, dues and board contact.`
   : `An independent, resident-run hub for ${NEIGHBORHOOD} — announcements, the community calendar, and documents in one place.`;
@@ -235,7 +255,13 @@ const ownerLine = signInForLine(site);
         button
       />
       {next && (
-        <a class="home-hero__chip" href={itemHref(next, today)}>
+        <a
+          class:list={[
+            'home-hero__chip',
+            { 'home-hero__chip--beside-card': nextUp !== null },
+          ]}
+          href={itemHref(next, today)}
+        >
           <span class="sr-only">Next on the calendar:</span>
           <span class="home-hero__chip-when">
             {shortDayLabel(next.day)} · {daysAwayLabel(next.day, today)}
@@ -245,6 +271,53 @@ const ownerLine = signInForLine(site);
       )}
     </div>
   </section>
+
+  {nextUp && (
+    <section class="home-next" aria-label="Next meeting">
+      <div class="home-next__head">
+        <div class="home-next__date" aria-hidden="true">
+          <span class="home-next__month">
+            {monthName(nextUp.day.slice(0, 7)).slice(0, 3).toUpperCase()}
+          </span>
+          <span class="home-next__day">{Number(nextUp.day.slice(8, 10))}</span>
+        </div>
+        <div class="home-next__text">
+          <p class="home-next__eyebrow">
+            Next up
+            <span class="home-next__when">{nextUpWhen}</span>
+            <span class="sr-only">, {longDayLabel(nextUp.day)}</span>
+          </p>
+          <p class="home-next__title">
+            <a href={nextUp.href ?? undefined}>{nextUp.title}</a>
+          </p>
+          <p class="home-next__line">{nextUpLine(nextUp)}</p>
+        </div>
+      </div>
+      {(nextUp.hasAgenda || nextUpCalendarLink) && (
+        <div class="home-next__actions">
+          {nextUp.hasAgenda && (
+            <a
+              class="btn"
+              href={`${nextUp.href}#agenda`}
+              aria-label={`Agenda: ${nextUp.title}`}
+            >
+              Agenda
+            </a>
+          )}
+          {nextUpCalendarLink && (
+            <a
+              class="btn btn--outline"
+              href={nextUpCalendarLink}
+              rel="noopener noreferrer"
+              aria-label={`Add to calendar: ${nextUp.title}`}
+            >
+              Add to calendar
+            </a>
+          )}
+        </div>
+      )}
+    </section>
+  )}
 
   <section class="home-actions" aria-label="Quick links">
     {actions.map((action) => (

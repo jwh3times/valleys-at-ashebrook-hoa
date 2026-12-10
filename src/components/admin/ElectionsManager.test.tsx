@@ -28,6 +28,10 @@ beforeEach(() => {
   mocked.fetchLots.mockResolvedValue([]);
   mocked.fetchLotPeople.mockResolvedValue([]);
   mocked.fetchMeetingRosterPeople.mockResolvedValue([]);
+  mocked.fetchCalendarEntryOptions.mockResolvedValue({
+    configured: false,
+    entries: [],
+  });
   mocked.fetchRosterPeople.mockResolvedValue([]);
   mocked.fetchProxies.mockResolvedValue([]);
   mockedContent.fetchSiteSettings.mockResolvedValue({
@@ -94,6 +98,7 @@ function election(overrides: Partial<ElectionDetail> = {}): ElectionDetail {
     },
     eligibleProperties: [],
     ballots: [],
+    calendarEntryId: null,
     ...overrides,
   };
 }
@@ -538,6 +543,7 @@ describe('ElectionsManager', () => {
           meetingId: null,
           visibility: 'board',
           source: 'recorded',
+          calendarEntryId: null,
         },
         undefined,
       ),
@@ -1344,5 +1350,90 @@ describe('ElectionsManager missing paper ballot procedure', () => {
       expect.stringMatching(/does not resume automatically/i),
     );
     confirmSpy.mockRestore();
+  });
+});
+
+// #739: the "Association Calendar entry" picker on the election form.
+describe('ElectionsManager Association Calendar entry picker', () => {
+  it('lists the entries on the election’s date, preselects the only one, and sends it', async () => {
+    mocked.fetchElections.mockResolvedValue([]);
+    mocked.saveElection.mockResolvedValue(undefined);
+    mocked.fetchCalendarEntryOptions.mockResolvedValue({
+      configured: true,
+      entries: [
+        {
+          id: 'cal-vote',
+          title: 'Annual election',
+          time: 'All day',
+          place: null,
+        },
+      ],
+    });
+    render(<ElectionsManager />);
+    await screen.findByText(/no elections yet/i);
+
+    await userEvent.type(
+      screen.getByLabelText(/^title$/i),
+      'Board Election 2026',
+    );
+    const dateInput = screen.getByLabelText(/^election date$/i);
+    await userEvent.clear(dateInput);
+    await userEvent.type(dateInput, '2026-01-15');
+
+    const picker = await screen.findByLabelText(/^association calendar entry/i);
+    await waitFor(() => expect(picker).toHaveValue('cal-vote'));
+    expect(
+      within(picker).getByRole('option', { name: 'Annual election · All day' }),
+    ).toBeInTheDocument();
+    expect(mocked.fetchCalendarEntryOptions).toHaveBeenLastCalledWith(
+      '2026-01-15',
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /^add election$/i }),
+    );
+    await waitFor(() =>
+      expect(mocked.saveElection).toHaveBeenCalledWith(
+        expect.objectContaining({ calendarEntryId: 'cal-vote' }),
+        undefined,
+      ),
+    );
+  });
+
+  it('keeps a linked election’s entry on edit, and None clears it', async () => {
+    mocked.fetchElections.mockResolvedValue([
+      election({
+        id: 'e1',
+        title: 'Board Election 2026',
+        status: 'draft',
+        calendarEntryId: 'cal-vote',
+      }),
+    ]);
+    mocked.saveElection.mockResolvedValue(undefined);
+    mocked.fetchCalendarEntryOptions.mockResolvedValue({
+      configured: true,
+      entries: [
+        { id: 'cal-vote', title: 'Annual election', time: null, place: null },
+      ],
+    });
+    render(<ElectionsManager />);
+    await screen.findByText('Board Election 2026');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /edit board election 2026/i }),
+    );
+    const picker = await screen.findByLabelText(/^association calendar entry/i);
+    await waitFor(() => expect(picker).toHaveValue('cal-vote'));
+
+    await userEvent.selectOptions(picker, '');
+    await userEvent.click(
+      screen.getByRole('button', { name: /save election/i }),
+    );
+    await waitFor(() =>
+      expect(mocked.saveElection).toHaveBeenCalledWith(
+        expect.objectContaining({ calendarEntryId: null }),
+        'e1',
+      ),
+    );
   });
 });

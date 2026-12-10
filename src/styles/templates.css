@@ -1506,6 +1506,17 @@ a.calendar-month__nav:hover {
   margin: 0;
 }
 
+/* A record linked to an Association Calendar entry (#739): the card holds
+   the record's row and, beside it, Google's Meet link. */
+.calendar-item--linked > .calendar-item--record {
+  color: inherit;
+  text-decoration: none;
+}
+
+.calendar-item__record-links {
+  padding: 0 14px 14px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .calendar-item__chevron {
     transition: transform var(--motion-fast) ease;

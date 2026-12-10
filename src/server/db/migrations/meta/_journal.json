@@ -372,6 +372,13 @@
       "when": 1797033600000,
       "tag": "0052_document_dates_and_descriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1797120000000,
+      "tag": "0053_calendar_entry_links",
+      "breakpoints": true
     }
   ]
 }

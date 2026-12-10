@@ -1314,6 +1314,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     source: result.value.source ?? 'recorded',
     status: 'draft',
     visibility: result.value.visibility ?? 'board',
+    calendarEntryId: result.value.calendarEntryId ?? null,
     createdBy: ctx?.userId ?? 'unknown',
     createdAt: now,
     updatedAt: now,
@@ -1365,6 +1366,8 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
   if (input.electionDate !== undefined) set.electionDate = input.electionDate;
   if (input.meetingId !== undefined) set.meetingId = input.meetingId;
   if (input.visibility !== undefined) set.visibility = input.visibility;
+  if (input.calendarEntryId !== undefined)
+    set.calendarEntryId = input.calendarEntryId;
   const updateGuard =
     existing[0].source === 'conducted'
       ? and(

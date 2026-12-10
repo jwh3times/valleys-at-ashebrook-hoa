@@ -72,6 +72,7 @@ function election(overrides: Partial<ElectionDetail> = {}): ElectionDetail {
     },
     eligibleProperties: [],
     ballots: [],
+    calendarEntryId: null,
     ...overrides,
   };
 }

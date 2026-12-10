@@ -463,6 +463,155 @@ describe('/calendar with the Association Calendar', () => {
   });
 });
 
+/** A timed Association Calendar entry on `day`, from 23:00 to 00:30 UTC. */
+function timedEntryOn(day: string, overrides: Partial<CalendarEntry> = {}) {
+  const next = new Date(`${day}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return {
+    id: 'boardmeet',
+    title: 'Google’s own title',
+    start: `${day}T23:00:00Z`,
+    end: `${next.toISOString().slice(0, 10)}T00:30:00Z`,
+    allDay: false,
+    location: 'Clubhouse, upstairs',
+    description: 'Dial-in details from Google.',
+    meetLink: 'https://meet.google.com/xyz-abcd-efg',
+    ...overrides,
+  } satisfies CalendarEntry;
+}
+
+/** "6:00 PM": how Raleigh's clock reads an instant, worked out apart from the site's helpers. */
+function easternClock(instant: string) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(instant));
+}
+
+describe('/calendar Calendar Entry links (#739)', () => {
+  it('shows a linked meeting once, with its own title and page and Google’s time, place and Meet link', async () => {
+    configure();
+    const day = associationDay(2);
+    const entry = timedEntryOn(day);
+    await seedCache([entry]);
+    await seedMeeting('m-linked', {
+      date: day,
+      startTime: '9 AM',
+      location: 'The old room',
+      title: 'Annual meeting',
+      visibility: 'public',
+      calendarEntryId: 'boardmeet',
+    });
+
+    const html = await render({ query: showing(day) });
+
+    expect(html).toContain('href="/meetings/m-linked"');
+    expect(html).toContain('Annual meeting');
+    expect(html).toContain(easternClock(entry.start));
+    expect(html).toContain('Clubhouse, upstairs');
+    expect(html).toContain(
+      'aria-label="Join with Google Meet: Annual meeting"',
+    );
+    expect(html).toContain('href="https://meet.google.com/xyz-abcd-efg"');
+    // Shown once: Google's own copy of the pair is not shown beside it.
+    expect(html).not.toContain('Google’s own title');
+    expect(html).not.toContain('id="entry-boardmeet"');
+    expect(html).not.toContain('9 AM');
+    expect(html).not.toContain('The old room');
+  });
+
+  it('shows a linked open election once, at Google’s time', async () => {
+    configure();
+    const day = associationDay(3);
+    const entry = timedEntryOn(day, { id: 'vote1' });
+    await seedCache([entry]);
+    await seedElection('e-linked', {
+      electionDate: day,
+      status: 'open',
+      visibility: 'public',
+      title: 'Board election',
+      calendarEntryId: 'vote1',
+    });
+
+    const html = await render({ query: showing(day) });
+
+    expect(html).toContain('Board election');
+    expect(html).toContain(easternClock(entry.start));
+    expect(html).not.toContain('Google’s own title');
+    expect(html).not.toContain('id="entry-vote1"');
+  });
+
+  it('shows a record from its own date and time when its entry is gone', async () => {
+    configure();
+    const day = associationDay(2);
+    await seedCache([]);
+    await seedMeeting('m-orphan', {
+      date: day,
+      startTime: '9 AM',
+      location: 'The old room',
+      title: 'Annual meeting',
+      visibility: 'public',
+      calendarEntryId: 'deleted-in-google',
+    });
+
+    const html = await render({ query: showing(day) });
+
+    expect(html).toContain('href="/meetings/m-orphan"');
+    expect(html).toContain('9 AM');
+    expect(html).toContain('The old room');
+  });
+
+  it('shows a linked meeting on the day Google moved its entry to, not its own date', async () => {
+    configure();
+    const ownDay = associationDay(2);
+    const movedTo = associationDay(4);
+    await seedCache([timedEntryOn(movedTo)]);
+    await seedMeeting('m-moved', {
+      date: ownDay,
+      title: 'Annual meeting',
+      visibility: 'public',
+      calendarEntryId: 'boardmeet',
+    });
+
+    const on = (html: string) => {
+      const from = html.indexOf('class="calendar-month__day-panel"');
+      return html.slice(from, html.indexOf('</section>', from));
+    };
+
+    expect(on(await render({ query: showing(movedTo) }))).toContain(
+      'href="/meetings/m-moved"',
+    );
+    expect(on(await render({ query: showing(ownDay) }))).toContain(
+      'Nothing scheduled that day',
+    );
+  });
+
+  it('shows a board meeting linked to a public entry to a visitor as the plain entry, and to the board as the meeting', async () => {
+    configure();
+    const day = associationDay(2);
+    await seedCache([timedEntryOn(day)]);
+    await seedMeeting('m-board', {
+      body: 'board',
+      date: day,
+      title: 'Board work session',
+      visibility: 'board',
+      calendarEntryId: 'boardmeet',
+    });
+
+    const visitor = await render({ query: showing(day) });
+    expect(visitor).toContain('Google’s own title');
+    expect(visitor).toMatch(/<details[^>]*id="entry-boardmeet"/);
+    expect(visitor).not.toContain('Board work session');
+    expect(visitor).not.toContain('/meetings/m-board');
+
+    const board = await render({ caller: 'board', query: showing(day) });
+    expect(board).toContain('Board work session');
+    expect(board).toContain('href="/meetings/m-board"');
+    expect(board).not.toContain('Google’s own title');
+  });
+});
+
 describe('/calendar month grid without JavaScript', () => {
   it('links each day to its own URL, and pages only within the range', async () => {
     const today = associationDay(0);

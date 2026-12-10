@@ -55,6 +55,7 @@ import type {
 } from '../../lib/types';
 import { useAdminResource } from './useAdminResource';
 import ProxyPicker, { proxiesForOccasion } from './ProxyPicker';
+import CalendarEntryPicker from './CalendarEntryPicker';
 
 const BODY_LABELS: Record<MeetingBody, string> = {
   board: 'Board',
@@ -97,6 +98,8 @@ const emptyMeeting = {
   attachments: [] as MeetingAttachment[],
   quorumRequired: '',
   visibility: 'board' as Visibility,
+  // The Association Calendar entry the meeting is (#739).
+  calendarEntryId: null as string | null,
 };
 
 const emptyMotion = {
@@ -431,6 +434,7 @@ export default function MeetingsManager() {
         quorumRequired:
           full.quorumRequired === null ? '' : String(full.quorumRequired),
         visibility: full.visibility,
+        calendarEntryId: full.calendarEntryId,
       });
       toTop();
     } catch (err: unknown) {
@@ -526,6 +530,7 @@ export default function MeetingsManager() {
             ? Number(meetingForm.quorumRequired)
             : null,
           visibility: meetingForm.visibility,
+          calendarEntryId: meetingForm.calendarEntryId,
         };
         if (!editingMeetingId) payload.body = meetingForm.body;
         await saveMeeting(payload, editingMeetingId ?? undefined);
@@ -813,6 +818,15 @@ export default function MeetingsManager() {
             />
           </div>
         </div>
+        <CalendarEntryPicker
+          id="meeting-calendar-entry"
+          date={meetingForm.date}
+          value={meetingForm.calendarEntryId}
+          onChange={(calendarEntryId) =>
+            setMeetingForm((form) => ({ ...form, calendarEntryId }))
+          }
+          preselect={!editingMeetingId}
+        />
         <div className="field-grid" style={{ marginBottom: '16px' }}>
           <div className="field" style={{ margin: 0 }}>
             <label htmlFor="meeting-start-time">Start time (optional)</label>
