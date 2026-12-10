@@ -10,7 +10,7 @@
 //   node .agents/skills/test-prover/mutate.mjs revert   --root <scratch> --base <ref> --file <path> ... --command "<test command>" [run options]
 //   node .agents/skills/test-prover/mutate.mjs teardown --root <scratch>
 //
-//   run options: [--cwd <dir inside the scratch>] [--timeout <seconds>] [--zero-match <text> ...] [--count <regex> ...]
+//   run options: [--cwd <dir inside the scratch, or . for its top>] [--timeout <seconds>] [--zero-match <text> ...] [--count <regex> ...]
 //
 // `setup` adds a detached worktree at the checkout's HEAD under the system's temporary folder, copies
 // the checkout's uncommitted work into it byte for byte (changed, added and untracked files; deleted
@@ -32,10 +32,11 @@
 // `--file` back as it was at `--base` (deleting one the base did not have) for the run. Each prints
 // `outcome`: `red` (the tests ran and failed), `green` (they passed), `zero-match` (it ran no tests),
 // `timeout`, or `error` (the command never ran or never finished on its own: it could not start, the
-// shell did not find it, or a signal ended it), with the exit code, the test count it read, the shell
-// and the output's last lines. After the run every touched file is put back as it was and read back;
-// a file that does not match is an error. An interrupt (SIGINT, SIGTERM) kills the command's process
-// tree and puts the files back before exiting.
+// shell did not find it, or a signal ended it; or `checkoutChanged` is not empty, as above),
+// with the exit code, the test count it read, the shell and the output's last lines. After the run
+// every touched file is put back as it was and read back; a file that does not match is an error. An
+// interrupt (SIGINT, SIGTERM) kills the command's process tree and puts the files back before
+// exiting.
 //
 // The command runs in bash, so one command line works on every machine: Git Bash on Windows (found
 // from git's own install, never WSL's bash), bash elsewhere, sh where there is none. It runs from the
@@ -665,10 +666,12 @@ function realParent(absolute) {
 }
 
 // The path inside the worktree, refusing one that leaves it, reaches into .git, or passes through a
-// folder `setup` linked from the checkout (which would write the checkout's own copy).
-function inside(root, file, { links = [], real = true } = {}) {
+// folder `setup` linked from the checkout (which would write the checkout's own copy). The worktree's
+// top is refused as a file, and accepted as a folder (`top`), where a root-level suite runs.
+function inside(root, file, { links = [], real = true, top = false } = {}) {
   const absolute = path.resolve(root, file);
   const relative = path.relative(root, absolute);
+  if (!relative && top) return { absolute: root, relative: "" };
   if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
     throw new MutateError(`${file} is not inside the worktree`);
   }
@@ -843,7 +846,7 @@ async function withChanges(changes, run) {
 }
 
 async function runAndRead(scratch, options) {
-  const cwd = options.cwd ? inside(scratch.root, options.cwd, { links: scratch.links }).absolute : scratch.root;
+  const cwd = options.cwd ? inside(scratch.root, options.cwd, { links: scratch.links, top: true }).absolute : scratch.root;
   const ran = await runShell(options.run, { cwd, timeoutMs: options.timeoutMs });
   const seen = detect(ran.output, { zeroMatch: options.zeroMatch, count: options.count });
   // A run that rewrote the checkout's dependencies proves nothing, and has broken the checkout.
