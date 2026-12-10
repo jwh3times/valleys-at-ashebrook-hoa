@@ -446,11 +446,16 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   (`documentVisibleTo`, `publishedBy`, the tier list, `PUBLIC_RESOLUTION_STATUSES`,
   `RECORDED_ELECTION_STATUSES`; a meeting's summary is searched only once its minutes are
   approved). The query is normalized (`normalizeSearchQuery` from `src/lib/search.ts`: trimmed,
-  collapsed, 100 characters, 2 at least), cut to 8 words of at most 40 escaped bytes (`searchPatterns`, inside D1's 50-byte
+  collapsed, 100 characters, 2 at least), cut to 8 words of at most 40 escaped bytes (`searchWords`, inside D1's 50-byte
   `LIKE` limit), and each word is bound once in a `search_words` CTE that every field reads. Rank
   is title equal, starts with, a title word starts with, contains, every word in the title, then
   another field (a resolution ranks on its title, not its number); ties go newest first with
-  undated documents last. Only a searchable query spends a token from the `SEARCH_RATE_LIMITER`
+  undated documents last. Association Calendar entries (#740, the `calendar-entry` kind under the
+  "Event" chip) are not in D1: beside the statement, `fetchAssociationEntriesFor` (below) gives
+  the entries whose title holds every word (ASCII case-folded, as SQLite's `LIKE` folds), and
+  `mergeRanked` places them among the rows by `compareRanked`, the statement's `ORDER BY` in
+  JavaScript (`titleRank` is `rankOf` for a title), within the same 50-result cap. A copy that
+  cannot be read is logged and leaves the D1 results standing. Only a searchable query spends a token from the `SEARCH_RATE_LIMITER`
   binding (about 60 a minute per `CF-Connecting-IP`), and a limiter that throws refuses. The
   predicates it shares with `reads.ts` (`publishedBy`, `RECORDED_ELECTION_STATUSES`,
   `PUBLIC_RESOLUTION_STATUSES`) live in `visibility.ts`, so `reads.ts` exports only reads
@@ -481,7 +486,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   record linked to an entry (`calendar_entry_id`, #739) shows once: the record supplies the title,
   tier and page, and Google the day, time, place and Meet link. Only records the caller can see
   claim their entries, so a board meeting linked to a public entry leaves everyone else the plain
-  Google entry; a record whose entry is gone from the copy shows from its own date and time.
+  Google entry; a record whose entry is gone from the copy shows from its own date and time. That
+  merge is `mergeCalendar`, which `fetchAssociationEntriesFor(env, role, today, only)` (#740)
+  reuses for Site Search: the cached entries `only` keeps, in the calendar's range and claimed by
+  no record the caller can see, so a linked pair is found once, as the record. It reads the copy
+  and nothing else (never Google, never a refresh) and, with no calendar configured, nothing at
+  all. The calendar's elections are open ones, which claim their entries, while Site Search lists
+  only recorded elections, so an entry linked to an open election is not found at all (#830).
 - `scheduled.ts`: `runScheduledJobs(env, cron)`, the body of both cron triggers, dispatched on
   `controller.cron`: `*/15 * * * *` refreshes the Association Calendar only; the daily
   `0 7 * * *` trigger independently runs verification cleanup, saved-report cleanup, ADR 0022 invariants, the

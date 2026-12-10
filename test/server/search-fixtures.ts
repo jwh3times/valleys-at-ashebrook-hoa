@@ -3,6 +3,7 @@
 // Every value is synthetic.
 import { env } from 'cloudflare:test';
 import { sql } from 'drizzle-orm';
+import type { CalendarEntry } from '../../src/lib/calendar';
 import type { AuthContext } from '../../src/server/authz/guards';
 import { getDb } from '../../src/server/db/client';
 import { callerContext } from './caller-context';
@@ -59,13 +60,15 @@ export async function seedMeeting(m: {
   status?: 'draft' | 'approved';
   visibility?: 'public' | 'homeowner' | 'board';
   summary?: string | null;
+  calendarEntryId?: string | null;
 }) {
   await getDb(env).run(sql`
     INSERT INTO meetings (id, body, kind, date, title, summary_md, status,
-      visibility, created_by, created_at, updated_at)
+      visibility, calendar_entry_id, created_by, created_at, updated_at)
     VALUES (${m.id}, 'board', ${m.kind ?? 'regular'}, ${m.date ?? '2026-03-01'},
       ${m.title}, ${m.summary ?? null}, ${m.status ?? 'draft'},
-      ${m.visibility ?? 'public'}, 'board-1', ${NOW}, ${NOW})`);
+      ${m.visibility ?? 'public'}, ${m.calendarEntryId ?? null}, 'board-1',
+      ${NOW}, ${NOW})`);
 }
 
 export async function seedResolution(r: {
@@ -92,13 +95,14 @@ export async function seedElection(e: {
   status?: 'draft' | 'open' | 'closed' | 'certified' | 'void';
   visibility?: 'public' | 'homeowner' | 'board';
   date?: string;
+  calendarEntryId?: string | null;
 }) {
   await getDb(env).run(sql`
     INSERT INTO elections (id, title, seats, election_date, source, status,
-      visibility, created_by, created_at, updated_at)
+      visibility, calendar_entry_id, created_by, created_at, updated_at)
     VALUES (${e.id}, ${e.title}, 1, ${e.date ?? '2026-04-01'}, 'recorded',
-      ${e.status ?? 'certified'}, ${e.visibility ?? 'public'}, 'board-1',
-      ${NOW}, ${NOW})`);
+      ${e.status ?? 'certified'}, ${e.visibility ?? 'public'},
+      ${e.calendarEntryId ?? null}, 'board-1', ${NOW}, ${NOW})`);
 }
 
 /** Turn on both gates a tenant's documents need (#294). */
@@ -121,6 +125,50 @@ export async function clearSearchTables() {
   ]) {
     await db.run(sql.raw(`DELETE FROM ${table}`));
   }
+}
+
+const CALENDAR_ID = 'association-calendar@example.test';
+const mutableEnv = env as unknown as Record<string, unknown>;
+
+/**
+ * No Association Calendar and no cached copy, whatever the machine's `.env`
+ * says, until a test seeds one with `seedCalendarEntries`.
+ */
+export async function resetAssociationCalendar() {
+  await env.KV.delete('calendar:entries');
+  await env.KV.delete('calendar:checked-at');
+  mutableEnv.PUBLIC_GOOGLE_CALENDAR_ID = '';
+  delete mutableEnv.GOOGLE_CALENDAR_API_KEY;
+}
+
+/** Configure the Association Calendar and cache these entries as current. */
+export async function seedCalendarEntries(entries: CalendarEntry[]) {
+  mutableEnv.PUBLIC_GOOGLE_CALENDAR_ID = CALENDAR_ID;
+  mutableEnv.GOOGLE_CALENDAR_API_KEY = 'test-calendar-key';
+  await env.KV.put('calendar:entries', JSON.stringify({ entries }));
+  await env.KV.put('calendar:checked-at', new Date().toISOString());
+}
+
+/** An all-day Association Calendar entry on Association Day `day`. */
+export function calendarEntry(
+  id: string,
+  title: string,
+  day: string,
+  overrides: Partial<CalendarEntry> = {},
+): CalendarEntry {
+  const next = new Date(`${day}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return {
+    id,
+    title,
+    start: day,
+    end: next.toISOString().slice(0, 10),
+    allDay: true,
+    location: null,
+    description: null,
+    meetLink: null,
+    ...overrides,
+  };
 }
 
 export const CALLERS = {

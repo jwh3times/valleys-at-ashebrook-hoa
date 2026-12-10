@@ -2,13 +2,25 @@
 // Workers runtime as each caller class. The page's own suite is
 // `search-page.test.ts`. Every seeded value is synthetic.
 import { env, applyD1Migrations } from 'cloudflare:test';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { GET } from '../../src/pages/api/content/search';
 import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { GET } from '../../src/pages/api/content/search';
+import { associationDay } from './fixtures';
+import {
+  calendarEntry,
   CALLERS,
   clearSearchTables,
   enableTenantAccess,
+  resetAssociationCalendar,
   seedAnnouncement,
+  seedCalendarEntries,
   seedDocument,
   seedElection,
   seedMeeting,
@@ -20,7 +32,14 @@ beforeAll(async () => {
   await applyD1Migrations(env.DATABASE, env.MIGRATIONS!);
 });
 
-beforeEach(clearSearchTables);
+beforeEach(async () => {
+  await clearSearchTables();
+  await resetAssociationCalendar();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 interface Result {
   kind: string;
@@ -471,6 +490,169 @@ describe('Site Search results', () => {
       href: '/elections#e-el-1',
       chips: ['Election'],
     });
+  });
+});
+
+describe('Site Search Association Calendar entries (#740)', () => {
+  it('finds an entry by its title and links to its month and anchor', async () => {
+    const day = associationDay(3);
+    await seedCalendarEntries([
+      calendarEntry('pool1', 'Pool opening', day),
+      calendarEntry('yard1', 'Yard sale', day),
+    ]);
+
+    expect(await results('pool')).toEqual([
+      {
+        kind: 'calendar-entry',
+        title: 'Pool opening',
+        href: `/calendar?month=${day.slice(0, 7)}&day=${day}#entry-pool1`,
+        date: day,
+        chips: ['Event'],
+        snippet: null,
+      },
+    ]);
+  });
+
+  it('matches an entry on its title only, every word', async () => {
+    await seedCalendarEntries([
+      calendarEntry('pool1', 'Pool opening', associationDay(3), {
+        description: 'Bring towels.',
+        location: 'Clubhouse pool',
+      }),
+    ]);
+
+    expect(await titles('towels')).toEqual([]);
+    expect(await titles('clubhouse')).toEqual([]);
+    expect(await titles('pool closing')).toEqual([]);
+    expect(await titles('OPENING pool')).toEqual(['Pool opening']);
+  });
+
+  it('shows every caller class the same public entries', async () => {
+    await seedCalendarEntries([
+      calendarEntry('pool1', 'Pool opening', associationDay(3)),
+    ]);
+
+    for (const caller of Object.keys(CALLERS) as Caller[])
+      expect(await titles('pool', caller)).toEqual(['Pool opening']);
+  });
+
+  it('has no Event kind, and no error, with no calendar configured', async () => {
+    // A copy left in KV is not read while no calendar ID is set.
+    await env.KV.put(
+      'calendar:entries',
+      JSON.stringify({
+        entries: [calendarEntry('pool1', 'Pool opening', associationDay(3))],
+      }),
+    );
+    await seedDocument({ id: 'd1', title: 'Pool rules' });
+
+    const found = await results('pool');
+    expect(found.map((r) => r.kind)).toEqual(['document']);
+  });
+
+  it('still answers, without entries, when the cached copy cannot be read', async () => {
+    await seedCalendarEntries([
+      calendarEntry('pool1', 'Pool opening', associationDay(3)),
+    ]);
+    await seedDocument({ id: 'd1', title: 'Pool rules' });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(env.KV, 'get').mockRejectedValue(new Error('KV down'));
+
+    expect(await titles('pool')).toEqual(['Pool rules']);
+  });
+
+  it('leaves out an entry outside the Community Calendar’s range', async () => {
+    // The last day of last month: the range starts on the first of this one.
+    const before = new Date(`${associationDay(0).slice(0, 7)}-01T00:00:00Z`);
+    before.setUTCDate(0);
+    await seedCalendarEntries([
+      calendarEntry('old1', 'Pool closing', before.toISOString().slice(0, 10)),
+    ]);
+
+    expect(await titles('pool')).toEqual([]);
+  });
+
+  it('lists a linked pair once, as the record', async () => {
+    const day = associationDay(3);
+    await seedCalendarEntries([
+      calendarEntry('boardmeet', 'Oak board meeting (Google)', day),
+    ]);
+    await seedMeeting({
+      id: 'm-linked',
+      title: 'Oak board meeting',
+      date: day,
+      visibility: 'public',
+      calendarEntryId: 'boardmeet',
+    });
+
+    expect(await results('oak')).toEqual([
+      expect.objectContaining({ kind: 'meeting', title: 'Oak board meeting' }),
+    ]);
+  });
+
+  it('lists a board meeting’s public entry to a visitor, and the meeting to the board', async () => {
+    const day = associationDay(3);
+    await seedCalendarEntries([calendarEntry('boardmeet', 'Oak session', day)]);
+    await seedMeeting({
+      id: 'm-board',
+      title: 'Oak work session',
+      date: day,
+      visibility: 'board',
+      calendarEntryId: 'boardmeet',
+    });
+
+    expect(await titles('oak')).toEqual(['Oak session']);
+    expect(await titles('oak', 'board')).toEqual(['Oak work session']);
+  });
+
+  it('ranks an entry among the other kinds by the same rule', async () => {
+    await seedCalendarEntries([
+      calendarEntry('equal', 'Fence', associationDay(3)),
+      calendarEntry('contains', 'Backfence social', associationDay(4)),
+    ]);
+    // Dated after every entry, so only the rank can put the equal title first.
+    await seedDocument({
+      id: 'starts',
+      title: 'Fence permits',
+      documentDate: '2999',
+    });
+    await seedDocument({ id: 'word', title: 'Old fence policy' });
+    // Dated after every entry, so only the rank can put it last.
+    await seedDocument({
+      id: 'other',
+      title: 'Yard guide',
+      description: 'About the fence.',
+      documentDate: '2999',
+    });
+
+    expect(await titles('fence')).toEqual([
+      'Fence',
+      'Fence permits',
+      'Old fence policy',
+      'Backfence social',
+      'Yard guide',
+    ]);
+  });
+
+  it('breaks a tie with the other kinds newest first', async () => {
+    const day = associationDay(3);
+    await seedCalendarEntries([calendarEntry('e1', 'Pool party', day)]);
+    await seedAnnouncement({
+      id: 'news',
+      title: 'Pool news',
+      publishOn: '2026-01-05',
+    });
+    await seedMeeting({
+      id: 'later',
+      title: 'Pool meeting',
+      date: '2999-01-01',
+    });
+
+    expect(await titles('pool')).toEqual([
+      'Pool meeting',
+      'Pool party',
+      'Pool news',
+    ]);
   });
 });
 

@@ -49,7 +49,8 @@ to acknowledge within a few days and will coordinate a fix and disclosure timeli
   checked inside the query. The list, the download, a meeting page's attached documents and Site
   Search share one predicate, so they cannot disagree. Site Search (`/search` and
   `GET /api/content/search`) filters each record kind it covers by its list page's own predicate
-  inside its query, so it finds nothing the caller's list pages do not already show.
+  inside its query, and finds Association Calendar entries only as the Community Calendar lists
+  them to the caller, so it finds nothing the caller's pages do not already show.
   The capability is derived per request from a current Tenancy (unvoided, within its dates, on a
   still-current basis Ownership); it is read-only, never raises the content tier, and ends with its
   basis Ownership. A Tenancy is never Lot Authority.
