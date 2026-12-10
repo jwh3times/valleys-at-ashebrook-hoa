@@ -14,6 +14,15 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.25.3] - 2026-12-10
+
+### Changed
+
+- `docs/agents/merging.md` records that when `gh pr merge` answers "GraphQL: Something went wrong
+  while executing your query", nothing merged and the branch is not the cause: stop after the one
+  retry `land` allows and run `land` again later, as cleared it on #835. No change to the site
+  itself.
+
 ## [2.25.2] - 2026-12-10
 
 ### Changed
@@ -6640,7 +6649,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.2...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.3...HEAD
+[2.25.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.2...v2.25.3
 [2.25.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.1...v2.25.2
 [2.25.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.0...v2.25.1
 [2.25.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.24.0...v2.25.0
