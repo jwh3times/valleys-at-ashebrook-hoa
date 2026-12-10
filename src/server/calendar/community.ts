@@ -5,6 +5,7 @@
 
 import {
   associationDayOf,
+  associationItem,
   calendarRange,
   entryDays,
   sortItems,
@@ -88,30 +89,44 @@ export async function fetchCommunityCalendarFor(
       : Promise.resolve<CalendarCache>({ entries: null, checkedAt: null }),
   ]);
 
-  const items: CommunityCalendarItem[] = records.map((r) => ({
-    kind: r.kind,
-    id: r.id,
-    title: r.title,
-    day: r.date,
-    lastDay: r.date,
-    time: r.startTime,
-    place: r.location,
-    // An open election stays unlinked until `/elections` renders open
-    // elections at `#e-<id>` (#715 names that link; the owner chose to wait
-    // for it rather than link to an anchor that isn't there).
-    href: r.kind === 'meeting' ? `/meetings/${encodeURIComponent(r.id)}` : null,
-  }));
-  for (const entry of cache.entries ?? []) {
-    const { day, lastDay } = entryDays(entry);
-    if (lastDay < range.start || day > range.end) continue;
-    items.push({
-      kind: 'association',
-      id: entry.id,
-      title: entry.title,
-      day,
-      lastDay,
+  // A linked pair shows once (#739): the record keeps its title, tier and
+  // page, and Google supplies when and where. Only records this caller may
+  // see claim their entries, so a board meeting linked to a public entry
+  // leaves a visitor the plain Google entry, never a hint of the meeting. A
+  // record whose entry is gone or cancelled (no longer in the copy) shows from
+  // its own date and time.
+  const entriesById = new Map(
+    (cache.entries ?? []).map((entry) => [entry.id, entry]),
+  );
+  const claimed = new Set<string>();
+  const items: CommunityCalendarItem[] = records.map((r) => {
+    const entry =
+      r.calendarEntryId === null
+        ? null
+        : (entriesById.get(r.calendarEntryId) ?? null);
+    if (entry) claimed.add(entry.id);
+    const days = entry ? entryDays(entry) : { day: r.date, lastDay: r.date };
+    return {
+      kind: r.kind,
+      id: r.id,
+      title: r.title,
+      ...days,
+      time: r.startTime,
+      place: r.location,
       entry,
-    });
+      hasAgenda: r.hasAgenda,
+      // An open election stays unlinked until `/elections` renders open
+      // elections at `#e-<id>` (#715 names that link; the owner chose to wait
+      // for it rather than link to an anchor that isn't there).
+      href:
+        r.kind === 'meeting' ? `/meetings/${encodeURIComponent(r.id)}` : null,
+    };
+  });
+  for (const entry of cache.entries ?? []) {
+    if (claimed.has(entry.id)) continue;
+    const item = associationItem(entry);
+    if (item.lastDay < range.start || item.day > range.end) continue;
+    items.push(item);
   }
 
   return {

@@ -902,6 +902,8 @@ export const INPUT_LIMITS = {
   resolutionBody: 20_000,
   candidateStatement: 4_000,
   electionTitle: 200,
+  // A Google Calendar entry id is at most 1024 characters (Calendar API v3).
+  calendarEntryId: 1_024,
 } as const;
 
 /** Max length of a contact value, by the channel it is sent on. */
@@ -974,6 +976,23 @@ function nullableString(
   if (s.length > max)
     return fail(`${label} must be ${max} characters or fewer`);
   return { ok: true, value: s === '' ? null : s };
+}
+
+/**
+ * The Association Calendar entry a meeting or an election is (#739): Google's
+ * entry id as the picker offered it, or null to clear the link. Only its
+ * length is checked: Google owns the entry, and the id the public feed derives
+ * for an imported event need not look like the Calendar API's.
+ */
+function calendarEntryIdField(
+  raw: Record<string, unknown>,
+): InputResult<string | null | undefined> {
+  return nullableString(
+    raw,
+    'calendarEntryId',
+    INPUT_LIMITS.calendarEntryId,
+    'calendarEntryId',
+  );
 }
 
 function statusField(
@@ -1331,6 +1350,11 @@ export interface MeetingDetail extends MeetingSummary {
   summaryMd: string | null;
   agenda: string | null;
   /**
+   * The Association Calendar entry the meeting is linked to (#739). Board-only:
+   * null on every public read.
+   */
+  calendarEntryId: string | null;
+  /**
    * The meeting's attachments, in order. The board read lists every one. The
    * public record read lists only the Minutes attachment, and only when the
    * caller may read its document; the Meeting Notice carries the rest.
@@ -1432,6 +1456,8 @@ export interface MeetingInput {
   attachments?: MeetingAttachmentInput[];
   quorumRequired?: number | null;
   visibility?: Visibility;
+  /** The Association Calendar entry the meeting is (#739); null clears it. */
+  calendarEntryId?: string | null;
 }
 export interface MotionInput {
   meetingId?: string;
@@ -1640,6 +1666,11 @@ export function normalizeMeetingInput(
   if (!visibility.ok) return visibility;
   if (visibility.value !== undefined) out.visibility = visibility.value;
 
+  const calendarEntryId = calendarEntryIdField(r);
+  if (!calendarEntryId.ok) return calendarEntryId;
+  if (calendarEntryId.value !== undefined)
+    out.calendarEntryId = calendarEntryId.value;
+
   return { ok: true, value: out };
 }
 
@@ -1807,6 +1838,11 @@ export interface ElectionDetail extends ElectionSummary {
   eligibleProperties: ElectionEligibleProperty[] | null;
   /** Board-only. Null on every public read — see Task 3. */
   ballots: BallotRow[] | null;
+  /**
+   * The Association Calendar entry the election is linked to (#739).
+   * Board-only: null on every public read.
+   */
+  calendarEntryId: string | null;
 }
 
 export interface BallotRow {
@@ -1892,6 +1928,8 @@ export interface ElectionInput {
   meetingId?: string | null;
   visibility?: Visibility;
   source?: ElectionSource;
+  /** The Association Calendar entry the election is (#739); null clears it. */
+  calendarEntryId?: string | null;
 }
 
 export interface CandidateInput {
@@ -1974,6 +2012,11 @@ export function normalizeElectionInput(
   const visibility = visibilityField(r, 'visibility');
   if (!visibility.ok) return visibility;
   if (visibility.value !== undefined) out.visibility = visibility.value;
+
+  const calendarEntryId = calendarEntryIdField(r);
+  if (!calendarEntryId.ok) return calendarEntryId;
+  if (calendarEntryId.value !== undefined)
+    out.calendarEntryId = calendarEntryId.value;
 
   return { ok: true, value: out };
 }
@@ -2211,6 +2254,10 @@ export interface CalendarRecord {
   date: string; // ISO YYYY-MM-DD
   startTime: string | null;
   location: string | null;
+  /** The Association Calendar entry the record is linked to (#739), or null. */
+  calendarEntryId: string | null;
+  /** A meeting with an agenda (#739); false for an election. */
+  hasAgenda: boolean;
 }
 
 export interface MemberProxyDetail extends ProxyDetail {

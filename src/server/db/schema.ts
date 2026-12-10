@@ -120,6 +120,11 @@ export const meetings = sqliteTable(
     // Declared for this meeting rather than computed: quorum rules vary by body
     // and by the association's own bylaws, so the number is entered, not derived.
     quorumRequired: integer('quorum_required'),
+    // The Association Calendar entry this meeting is (#739, migration 0053):
+    // Google's entry id as the cached copy carries it, or null. A soft link,
+    // since Google owns the entry; one that is gone leaves the meeting showing
+    // from its own date.
+    calendarEntryId: text('calendar_entry_id'),
     status: text('status', { enum: ['draft', 'approved'] })
       .notNull()
       .default('draft'),
@@ -1049,6 +1054,9 @@ export const elections = sqliteTable(
       .default('board'),
     certifiedAt: integer('certified_at', { mode: 'timestamp' }),
     certifiedBy: text('certified_by'),
+    // The Association Calendar entry this election is (#739, migration
+    // 0053), as on `meetings`.
+    calendarEntryId: text('calendar_entry_id'),
     createdBy: text('created_by').notNull(),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),

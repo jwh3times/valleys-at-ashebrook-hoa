@@ -33,6 +33,16 @@ const place = itemPlace(item);
 const meta = [dayLabel(item.day), time, place].filter((part): part is string =>
   Boolean(part),
 );
+// A record linked to an Association Calendar entry (#739) takes Google's Meet
+// link. The row is itself a link, so the Meet link sits beside it, and the
+// two share one card: the wrapper takes the card's look, and the row none.
+const recordMeetLink =
+  item.kind === 'association' ? null : (item.entry?.meetLink ?? null);
+const Row = item.kind !== 'association' && item.href !== null ? 'a' : 'div';
+const Wrapper = recordMeetLink ? 'div' : Fragment;
+const wrapperProps = recordMeetLink
+  ? { class: 'calendar-item calendar-item--linked' }
+  : {};
 ---
 
 {item.kind === 'association' ? (
@@ -121,48 +131,55 @@ const meta = [dayLabel(item.day), time, place].filter((part): part is string =>
       </p>
     </div>
   </details>
-) : item.href === null ? (
-  <div class="calendar-item calendar-item--record">
-    <span class="calendar-item__text">
-      <span class="calendar-item__title">{item.title}</span>
-      <span class="calendar-item__meta">
-        <span class="calendar-item__kind">{KIND_LABELS[item.kind]}</span>
-        {meta.map((part) => (
-          <>
-            <span aria-hidden="true">·</span>
-            <span>{part}</span>
-          </>
-        ))}
-      </span>
-    </span>
-  </div>
 ) : (
-  <a class="calendar-item calendar-item--record" href={item.href}>
-    <span class="calendar-item__text">
-      <span class="calendar-item__title">{item.title}</span>
-      <span class="calendar-item__meta">
-        <span class="calendar-item__kind">{KIND_LABELS[item.kind]}</span>
-        {meta.map((part) => (
-          <>
-            <span aria-hidden="true">·</span>
-            <span>{part}</span>
-          </>
-        ))}
-      </span>
-    </span>
-    <svg
-      class="calendar-item__chevron"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.8"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
+  <Wrapper {...wrapperProps}>
+    <Row
+      class:list={[
+        { 'calendar-item': !recordMeetLink },
+        'calendar-item--record',
+      ]}
+      href={item.href ?? undefined}
     >
-      <path d="m9 6 6 6-6 6" />
-    </svg>
-  </a>
+      <span class="calendar-item__text">
+        <span class="calendar-item__title">{item.title}</span>
+        <span class="calendar-item__meta">
+          <span class="calendar-item__kind">{KIND_LABELS[item.kind]}</span>
+          {meta.map((part) => (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{part}</span>
+            </>
+          ))}
+        </span>
+      </span>
+      {item.href !== null && (
+        <svg
+          class="calendar-item__chevron"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      )}
+    </Row>
+    {recordMeetLink && (
+      <p class="calendar-item__links calendar-item__record-links">
+        <a
+          class="btn btn--small"
+          href={recordMeetLink}
+          rel="noopener noreferrer"
+          aria-label={`Join with Google Meet: ${item.title}`}
+        >
+          Join with Google Meet
+        </a>
+      </p>
+    )}
+  </Wrapper>
 )}

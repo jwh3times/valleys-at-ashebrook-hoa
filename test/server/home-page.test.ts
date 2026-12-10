@@ -17,7 +17,7 @@ import { DEFAULT_SITE_SETTINGS, type SiteSettings } from '../../src/lib/types';
 import { getDb } from '../../src/server/db/client';
 import { announcements } from '../../src/server/db/schema';
 import { callerContext } from './caller-context';
-import { associationDay, seedMeeting } from './fixtures';
+import { associationDay, seedElection, seedMeeting } from './fixtures';
 import { CALLERS, clearSearchTables } from './search-fixtures';
 import { dayLabel, monthLabel } from '../../src/lib/calendar';
 
@@ -438,7 +438,7 @@ describe('the month calendar and the hero chip', () => {
 
   /** The hero chip's markup, or '' when there is none. */
   function chip(html: string): string {
-    const at = html.indexOf('class="home-hero__chip"');
+    const at = html.search(/class="home-hero__chip[ "]/);
     if (at < 0) return '';
     const from = html.lastIndexOf('<a', at);
     return html.slice(from, html.indexOf('</a>', at) + 4);
@@ -589,6 +589,164 @@ describe('the month calendar and the hero chip', () => {
     );
     expect(strayDay).toContain(
       `href="/?category=community&amp;month=${thisMonth}#news"`,
+    );
+  });
+});
+
+// #739: the phone "Next up" card, the soonest Upcoming meeting the caller can
+// see, as Mobile draws it under the hero.
+describe('the phone Next up card', () => {
+  const mutableEnv = env as unknown as Record<string, unknown>;
+  const CALENDAR_ID = 'association-calendar@example.test';
+
+  beforeEach(async () => {
+    await clearSearchTables();
+    await env.KV.delete('calendar:entries');
+    await env.KV.delete('calendar:checked-at');
+    mutableEnv.PUBLIC_GOOGLE_CALENDAR_ID = '';
+    delete mutableEnv.GOOGLE_CALENDAR_API_KEY;
+  });
+
+  /** The card's markup, or '' when there is none. */
+  const card = (html: string) => region(html, 'Next meeting');
+
+  /** The hero chip's opening tag, or '' when there is none. */
+  const chipTag = (html: string) =>
+    html.match(/<a class="home-hero__chip[ "][^>]*>/)?.[0] ?? '';
+
+  it('shows the soonest Upcoming meeting, how far off it is, and its agenda', async () => {
+    const day = associationDay(10);
+    await seedMeeting('m-next', {
+      title: 'Annual meeting',
+      date: day,
+      visibility: 'public',
+      startTime: '7:00 PM',
+      location: 'Clubhouse',
+      agenda: 'Call to order\nBudget',
+    });
+    await seedMeeting('m-later', {
+      title: 'Later meeting',
+      date: associationDay(20),
+      visibility: 'public',
+    });
+    await seedMeeting('m-past', {
+      title: 'Past meeting',
+      date: associationDay(-1),
+      visibility: 'public',
+    });
+
+    const next = card(await renderHome());
+
+    expect(next).toContain('In 10 days');
+    expect(next).toContain('Annual meeting');
+    expect(next).toContain('7:00 PM · Clubhouse');
+    expect(next).toContain(
+      `>${monthLabel(day.slice(0, 7)).slice(0, 3).toUpperCase()}<`,
+    );
+    expect(next).toContain(`>${Number(day.slice(8, 10))}<`);
+    expect(next).toContain('href="/meetings/m-next#agenda"');
+    expect(next).not.toContain('Add to calendar');
+    expect(next).not.toContain('Later meeting');
+    expect(next).not.toContain('Past meeting');
+  });
+
+  it.each([
+    [0, 'Today'],
+    [1, 'Tomorrow'],
+  ])('labels a meeting %i days off as %s', async (offset, label) => {
+    await seedMeeting('m-soon', {
+      date: associationDay(offset),
+      visibility: 'public',
+    });
+
+    expect(card(await renderHome())).toContain(`>${label}<`);
+  });
+
+  it('offers Add to calendar, and no Agenda, for a meeting linked to its Association Calendar entry with no agenda', async () => {
+    mutableEnv.PUBLIC_GOOGLE_CALENDAR_ID = CALENDAR_ID;
+    mutableEnv.GOOGLE_CALENDAR_API_KEY = 'test-calendar-key';
+    const day = associationDay(4);
+    await env.KV.put(
+      'calendar:entries',
+      JSON.stringify({
+        entries: [
+          {
+            id: 'meet1',
+            title: 'Google’s copy',
+            start: `${day}T23:00:00Z`,
+            end: `${day}T23:59:00Z`,
+            allDay: false,
+            location: null,
+            description: null,
+            meetLink: 'https://meet.google.com/abc-defg-hij',
+          },
+        ],
+      }),
+    );
+    await env.KV.put('calendar:checked-at', new Date().toISOString());
+    await seedMeeting('m-linked', {
+      title: 'Budget meeting',
+      date: day,
+      visibility: 'public',
+      startTime: '9 AM',
+      calendarEntryId: 'meet1',
+    });
+
+    const next = card(await renderHome());
+
+    expect(next).toContain('Budget meeting');
+    // Google's time, and its Meet link standing in for a place.
+    expect(next).not.toContain('9 AM');
+    expect(next).toContain('Google Meet');
+    expect(next).toMatch(
+      /<a[^>]*href="https:\/\/www\.google\.com\/calendar\/event\?eid=[^"]+"[^>]*>\s*Add to calendar/,
+    );
+    expect(next).not.toContain('Agenda');
+  });
+
+  it('is hidden, and the hero chip shown on every screen, when no meeting is Upcoming', async () => {
+    await seedMeeting('m-past', {
+      title: 'Past meeting',
+      date: associationDay(-1),
+      visibility: 'public',
+    });
+    await seedElection('e-open', {
+      title: 'Board election',
+      electionDate: associationDay(3),
+      status: 'open',
+      visibility: 'public',
+    });
+
+    const html = await renderHome();
+
+    expect(card(html)).toBe('');
+    expect(chipTag(html)).not.toBe('');
+    expect(chipTag(html)).not.toContain('home-hero__chip--beside-card');
+  });
+
+  it('hides the hero chip on a phone while the card is shown', async () => {
+    await seedMeeting('m-next', {
+      date: associationDay(2),
+      visibility: 'public',
+    });
+
+    const html = await renderHome();
+
+    expect(card(html)).not.toBe('');
+    expect(chipTag(html)).toContain('home-hero__chip--beside-card');
+  });
+
+  it('never shows a visitor a board meeting', async () => {
+    await seedMeeting('m-board', {
+      title: 'Board work session',
+      body: 'board',
+      date: associationDay(1),
+      visibility: 'board',
+    });
+
+    expect(card(await renderHome())).toBe('');
+    expect(card(await renderHome({}, CALLERS.board))).toContain(
+      'Board work session',
     );
   });
 });

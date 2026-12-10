@@ -57,6 +57,14 @@ export type CommunityCalendarItem =
       time: string | null;
       place: string | null;
       /**
+       * The Association Calendar entry the record is linked to (#739), when
+       * the cached copy has it. Google then supplies the day, time, place and
+       * Meet link, and the record its title, tier and page.
+       */
+      entry: CalendarEntry | null;
+      /** A meeting with an agenda, for the phone "Next up" card's Agenda link (#739). */
+      hasAgenda: boolean;
+      /**
        * The page the item leads to, or null for none. An open election has
        * none yet: `/elections` renders only closed and certified ones, and a
        * link must lead to a record that renders for the same caller.
@@ -137,6 +145,24 @@ export function entryDays(entry: CalendarEntry): {
   return { day, lastDay: day };
 }
 
+/** An Association Calendar entry as the Community Calendar lists it on its own. */
+export function associationItem(
+  entry: CalendarEntry,
+): Extract<CommunityCalendarItem, { kind: 'association' }> {
+  return {
+    kind: 'association',
+    id: entry.id,
+    title: entry.title,
+    ...entryDays(entry),
+    entry,
+  };
+}
+
+/** The parts that are there, as one line: "7:00 PM · Clubhouse". */
+export function dotLine(parts: Array<string | null | undefined>): string {
+  return parts.filter((part): part is string => Boolean(part)).join(' · ');
+}
+
 /**
  * A month as the grid draws it: weeks from Sunday, each seven cells, a cell
  * holding its day or null outside the month.
@@ -204,10 +230,14 @@ export function clockLabel(instant: string): string {
   return clock.format(new Date(instant));
 }
 
-/** When an item happens, as a line of text: "10:00 AM – 12:00 PM", "All day". */
+/**
+ * When an item happens, as a line of text: "10:00 AM – 12:00 PM", "All day".
+ * Google's entry says it whenever there is one: an Association Calendar
+ * entry's own, or the one a record is linked to (#739).
+ */
 export function itemTimeLabel(item: CommunityCalendarItem): string | null {
-  if (item.kind !== 'association') return item.time;
   const { entry } = item;
+  if (!entry) return item.kind === 'association' ? null : item.time;
   if (entry.allDay)
     return item.lastDay === item.day
       ? 'All day'
@@ -215,9 +245,10 @@ export function itemTimeLabel(item: CommunityCalendarItem): string | null {
   return `${clockLabel(entry.start)} – ${clockLabel(entry.end)}`;
 }
 
-/** Where an item happens, if it says. */
+/** Where an item happens, if it says: Google's place whenever there is an entry. */
 export function itemPlace(item: CommunityCalendarItem): string | null {
-  return item.kind === 'association' ? item.entry.location : item.place;
+  if (item.entry) return item.entry.location;
+  return item.kind === 'association' ? null : item.place;
 }
 
 /**
@@ -249,9 +280,13 @@ const clock24 = new Intl.DateTimeFormat('en-US', {
  * all-day items first, and a meeting whose time can't be read last.
  */
 function startMinutes(item: CommunityCalendarItem): number {
-  if (item.kind !== 'association') return clockMinutes(item.time) ?? 24 * 60;
-  if (item.entry.allDay) return -1;
-  const parts = clock24.formatToParts(new Date(item.entry.start));
+  const { entry } = item;
+  if (!entry)
+    return item.kind === 'association'
+      ? -1
+      : (clockMinutes(item.time) ?? 24 * 60);
+  if (entry.allDay) return -1;
+  const parts = clock24.formatToParts(new Date(entry.start));
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((p) => p.type === type)?.value ?? 0);
   return part('hour') * 60 + part('minute');
@@ -422,7 +457,7 @@ export function nextCalendarItem(
         item.day >= today &&
         item.day <= last &&
         !(
-          item.kind === 'association' &&
+          item.entry &&
           !item.entry.allDay &&
           Date.parse(item.entry.end) <= now.getTime()
         ),
@@ -440,15 +475,69 @@ export function shortDayLabel(day: string): string {
  * · Clubhouse". An entry gives its start time only, and an all-day one none.
  */
 export function chipLine(item: CommunityCalendarItem): string {
-  const time =
-    item.kind !== 'association'
-      ? item.time
-      : item.entry.allDay
-        ? null
-        : clockLabel(item.entry.start);
-  return [item.title, time, itemPlace(item)]
-    .filter((part): part is string => Boolean(part))
-    .join(' · ');
+  return dotLine([item.title, itemStartLabel(item), itemPlace(item)]);
+}
+
+/**
+ * When an item starts, for a one-line mention: Google's start time when an
+ * entry says it, none for an all-day one, else the time the board typed.
+ */
+function itemStartLabel(item: CommunityCalendarItem): string | null {
+  const { entry } = item;
+  if (entry) return entry.allDay ? null : clockLabel(entry.start);
+  return item.kind === 'association' ? null : item.time;
+}
+
+/** A meeting on the Community Calendar. */
+export type CalendarMeeting = Exclude<
+  CommunityCalendarItem,
+  { kind: 'association' }
+> & { kind: 'meeting' };
+
+/** One Association Calendar entry as the admin forms' picker lists it (#739). */
+export interface CalendarEntryOption {
+  id: string;
+  title: string;
+  /** "6:00 PM – 7:30 PM", "All day". */
+  time: string | null;
+  place: string | null;
+}
+
+/** The picker's answer: the day's entries, or that no calendar is set up. */
+export interface CalendarEntryOptions {
+  configured: boolean;
+  entries: CalendarEntryOption[];
+}
+
+/**
+ * The phone "Next up" card's meeting (#739): the soonest Upcoming one, a
+ * meeting on today's Association Day or later. `items` must be in calendar
+ * order (`sortItems`) and hold only what the caller may see.
+ */
+export function nextUpMeeting(
+  items: CommunityCalendarItem[],
+  today: string,
+): CalendarMeeting | null {
+  return (
+    items.find(
+      (item): item is CalendarMeeting =>
+        item.kind === 'meeting' && item.day >= today,
+    ) ?? null
+  );
+}
+
+/**
+ * The card's line under the title: "Wed · 7:00 PM · Clubhouse". A meeting
+ * held only on Google Meet names it in place of a place.
+ */
+export function nextUpLine(meeting: CalendarMeeting): string {
+  const weekday = new Date(`${meeting.day}T12:00:00Z`).toLocaleDateString(
+    'en-US',
+    { weekday: 'short', timeZone: 'UTC' },
+  );
+  const place =
+    itemPlace(meeting) ?? (meeting.entry?.meetLink ? 'Google Meet' : null);
+  return dotLine([weekday, itemStartLabel(meeting), place]);
 }
 
 /** How far `day` is from `today`: "today", "tomorrow", "in 10 days". */

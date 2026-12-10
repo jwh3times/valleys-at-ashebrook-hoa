@@ -658,6 +658,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     agenda: fields.agenda ?? null,
     quorumRequired: fields.quorumRequired ?? null,
     visibility: fields.visibility ?? 'board',
+    calendarEntryId: fields.calendarEntryId ?? null,
     createdBy: ctx?.userId ?? 'unknown',
     createdAt: now,
     updatedAt: now,

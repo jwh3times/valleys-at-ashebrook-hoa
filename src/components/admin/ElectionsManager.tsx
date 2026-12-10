@@ -37,6 +37,7 @@ import type {
 import type { LotPeople } from '../../lib/admin';
 import { useAdminResource } from './useAdminResource';
 import ProxyPicker, { proxiesForOccasion } from './ProxyPicker';
+import CalendarEntryPicker from './CalendarEntryPicker';
 
 // Render order for the list: a board member managing an election is almost
 // always looking at what's still open, so drafts lead, followed by closed
@@ -62,6 +63,8 @@ const emptyElection = {
   meetingId: '',
   visibility: 'board' as Visibility,
   source: 'recorded' as ElectionSource,
+  // The Association Calendar entry the election is (#739).
+  calendarEntryId: null as string | null,
 };
 
 const emptyCandidate = { fullName: '', statementMd: '', personId: '' };
@@ -263,6 +266,7 @@ export default function ElectionsManager() {
       meetingId: e.meetingId ?? '',
       visibility: e.visibility,
       source: e.source,
+      calendarEntryId: e.calendarEntryId,
     });
     setMsg('');
     toTop();
@@ -302,6 +306,7 @@ export default function ElectionsManager() {
           meetingId: electionForm.meetingId || null,
           visibility: electionForm.visibility,
           source: electionForm.source,
+          calendarEntryId: electionForm.calendarEntryId,
         };
         await saveElection(data, editingElectionId ?? undefined);
         resetElection();
@@ -633,6 +638,15 @@ export default function ElectionsManager() {
             />
           </div>
         </div>
+        <CalendarEntryPicker
+          id="election-calendar-entry"
+          date={electionForm.electionDate}
+          value={electionForm.calendarEntryId}
+          onChange={(calendarEntryId) =>
+            setElectionForm((form) => ({ ...form, calendarEntryId }))
+          }
+          preselect={!editingElectionId}
+        />
         <div className="field" style={{ marginBottom: '16px' }}>
           <label htmlFor="election-visibility">Visibility</label>
           <select

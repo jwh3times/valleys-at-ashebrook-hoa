@@ -218,6 +218,104 @@
   font-weight: 700;
 }
 
+/* The phone "Next up" card (#739), as Mobile draws it under the hero: the
+   soonest Upcoming meeting. Main has no such card, so it shows on a phone
+   only, where it stands in for the hero chip. */
+.home-next {
+  display: none;
+}
+
+.home-next__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.home-next__date {
+  display: flex;
+  flex: 0 0 60px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  line-height: 1;
+}
+
+.home-next__month {
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.home-next__day {
+  margin-top: 3px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 750;
+}
+
+.home-next__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-next__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-next__when {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.home-next__title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.home-next__title a {
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.home-next__title a:hover {
+  text-decoration: underline;
+}
+
+.home-next__line {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.home-next__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.home-next__actions .btn {
+  flex: 1;
+}
+
 /* The hero's search (#735), as Main draws it: a Search button in the box. */
 .home-search {
   margin-top: 6px;
@@ -1102,6 +1200,21 @@
 
   .home-hero__lede {
     font-size: 16px;
+  }
+
+  .home-next {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0 16px;
+    padding: 18px;
+    border: 1px solid var(--color-border);
+    border-radius: 22px;
+    background: var(--color-surface);
+  }
+
+  .home-hero__chip--beside-card {
+    display: none;
   }
 
   .home-actions {

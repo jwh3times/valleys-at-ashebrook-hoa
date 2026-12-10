@@ -209,6 +209,13 @@ against a database that lacks them. It is additive and no earlier Worker names t
 apply it with `npm run db:migrate:remote` any time before the merge, never after. The reviewed
 Document Date backfill (SETUP.md §7) needs the column too, so it runs after the apply.
 
+**`0053` is the same ordering as `0042`, for `meetings.calendar_entry_id` and
+`elections.calendar_entry_id`.** Every read that selects a whole meeting or election row names the
+column — a meeting's record page, `/elections`, and the admin meeting and election reads — and so
+does the Community Calendar's record read behind `/calendar` and home, so the #739 Worker fails
+each against a database that lacks it. It is additive and no earlier Worker names the columns, so
+apply it with `npm run db:migrate:remote` any time before the merge, never after.
+
 ## The ledger
 
 One line per migration. The files themselves are the detail; this table exists so you can find
@@ -262,6 +269,7 @@ which migration introduced a shape without reading every file.
 | `0050`        | Adds nullable `meetings.agenda TEXT`, no default and no rebuild: a meeting's agenda, one item per line, part of its Meeting Notice (#730, ADR 0031, spec #715). **Not safe in either order:** a meeting's page and the admin single-meeting read select it, so apply it before the merge.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `0051`        | Creates `meeting_documents`, the Meeting Attachments (#731, spec #715): meeting, document, `role` (CHECK in `agenda`/`minutes`/`treasurers_report`/`supporting`) and `position`, keyed on `(meeting_id, document_id)`, with a partial unique index for one `minutes` row per meeting, a unique `(meeting_id, position)`, and CASCADE on both keys. Backfills each `meetings.document_id` as a `minutes` row at position 0 and leaves the column, unread, for the Worker before #731. **Not safe in either order**: apply before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                    |
 | `0052`        | Adds nullable `documents.description` (CHECK 1 to 300 characters) and `documents.document_date` (CHECK on the `YYYY` / `YYYY-MM` / `YYYY-MM-DD` shapes, month `01`-`12`, day `01`-`31`, so never padded) in place, no rebuild: the Document Description and Document Date (#732, spec #715, #702). **Not safe in either order**: the admin list and every document write name both columns, so apply it before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                                                                                                                                     |
+| `0053`        | Adds nullable `meetings.calendar_entry_id` and `elections.calendar_entry_id` (CHECK 1 to 1,024 characters, no default) in place, no rebuild: the Association Calendar entry the record is, a soft link to Google's entry id (#739, spec #715). **Not safe in either order**: the meeting, election and calendar reads name both columns, so apply it before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                                                                                                                                                                                        |
 
 ### `0024`-`0029`: the table-rebuild migrations
 

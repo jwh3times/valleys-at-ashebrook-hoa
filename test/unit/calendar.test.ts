@@ -25,6 +25,8 @@ function meeting(
     lastDay: day,
     time: '7:00 PM',
     place: null,
+    entry: null,
+    hasAgenda: false,
     href: `/meetings/${id}`,
     ...extra,
   };
@@ -39,6 +41,8 @@ function election(id: string, day: string): CommunityCalendarItem {
     lastDay: day,
     time: null,
     place: null,
+    entry: null,
+    hasAgenda: false,
     href: null,
   };
 }

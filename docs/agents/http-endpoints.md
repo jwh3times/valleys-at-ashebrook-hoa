@@ -192,7 +192,11 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   whole set of Meeting Attachments in order (#731): `400` for a repeated document, a second Minutes,
   an unknown role, more than 50 attachments or a document that does not exist, and on `PATCH` an
   omitted `attachments`
-  leaves the set as it is. The meeting write and the replacement set run in one batch, so a
+  leaves the set as it is. Both also take an optional `calendarEntryId` (#739), the Association
+  Calendar entry the meeting is: trimmed, at most 1,024 characters (`400` when longer), with blank
+  or `null` clearing the link and an edit that omits it leaving it as it is. Only its length is
+  checked, since Google owns the entry. The board reads return it; the public meeting reads always
+  return `null` for it. The meeting write and the replacement set run in one batch, so a
   document or the meeting deleted after the preflight fails it on a foreign key and answers `409`
   with nothing written; `DELETE` returns `409` on an approved meeting (unapprove first), `409` if
   any motion belonging to it is cited as a resolution's adopting motion (see the resolutions
@@ -245,6 +249,15 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   `representedByPersonId`/`castByPersonId` is `400`, since who acted
   lives on the canonical proxy row, never beside it. All verbs on both routes are
   `requireBoard`-gated.
+- The admin meeting and election forms' Association Calendar entry picker (#739):
+  `GET /api/admin/calendar-entries?date=YYYY-MM-DD`, `requireBoard`-gated. `400` when `date` is
+  missing or not a real calendar day (`isoDateOrError`). With no calendar ID configured it answers
+  `{ configured: false, entries: [] }`; otherwise `{ configured: true, entries }`, the cached
+  Association Calendar entries on that Association Day as `{ id, title, time, place }`, in calendar
+  order. It reads only the KV copy, never Google, so it answers while Google is down. While that
+  copy comes from the public feed (#738), an event imported from another calendar carries an id the
+  Calendar API does not use, so a link chosen then may stop matching once the API answers again (an
+  accepted limit: the record then shows from its own date).
 - Board-only resolutions book (standing rules the board adopts; a durable record — amending one
   creates a **new** resolution that supersedes the old, forming a walkable chain; see
   [ADR 0016](../adr/0016-resolutions-supersession-chain.md)): `/api/admin/resolutions` supports
@@ -273,7 +286,9 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   totals nested and, board-only, its per-lot eligibility and ballot lists — the same
   full-detail-on-list shape as `/api/admin/resolutions`. `POST` creates a `draft` election with
   create-immutable `source: 'recorded' | 'conducted'`; `PATCH` edits
-  `title`/`seats`/`electionDate`/`meetingId`/`visibility` only — `status`, `source`, and
+  `title`/`seats`/`electionDate`/`meetingId`/`visibility`/`calendarEntryId` only (`calendarEntryId`,
+  #739, is accepted on the create too, with the meetings route's rules, and returned only on the
+  board read) — `status`, `source`, and
   certification provenance are transition-only and rejected on key presence by
   `normalizeElectionInput`, and every conducted-election field is frozen after first open.
   `open` accepts only a public- or homeowner-visible conducted draft with at least one

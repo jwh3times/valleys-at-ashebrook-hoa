@@ -537,6 +537,7 @@ async function assembleMeetingDetail(
     location: m.location,
     summaryMd: m.summaryMd,
     agenda: m.agenda,
+    calendarEntryId: includeProxyIds ? m.calendarEntryId : null,
     attachments: attachmentRows,
     quorumRequired: m.quorumRequired,
     motionCount: motionRows.length,
@@ -1225,6 +1226,7 @@ async function assembleElectionDetail(
     },
     eligibleProperties: includeBallots ? eligibility.rows : null,
     ballots: ballotRows,
+    calendarEntryId: includeBallots ? row.calendarEntryId : null,
   };
 }
 
@@ -1422,6 +1424,10 @@ export async function fetchCalendarRecordsFor(
         date: meetings.date,
         startTime: meetings.startTime,
         location: meetings.location,
+        calendarEntryId: meetings.calendarEntryId,
+        // Whether there is an agenda, never the agenda itself: the calendar
+        // shows only scheduled existence.
+        hasAgenda: sql<number>`${meetings.agenda} IS NOT NULL`,
       })
       .from(meetings)
       .where(
@@ -1436,6 +1442,7 @@ export async function fetchCalendarRecordsFor(
         id: elections.id,
         title: elections.title,
         date: elections.electionDate,
+        calendarEntryId: elections.calendarEntryId,
       })
       .from(elections)
       .where(
@@ -1455,6 +1462,8 @@ export async function fetchCalendarRecordsFor(
       date: m.date,
       startTime: m.startTime,
       location: m.location,
+      calendarEntryId: m.calendarEntryId,
+      hasAgenda: Boolean(m.hasAgenda),
     })),
     ...electionRows.map((e) => ({
       kind: 'election' as const,
@@ -1463,6 +1472,8 @@ export async function fetchCalendarRecordsFor(
       date: e.date,
       startTime: null,
       location: null,
+      calendarEntryId: e.calendarEntryId,
+      hasAgenda: false,
     })),
   ];
 }

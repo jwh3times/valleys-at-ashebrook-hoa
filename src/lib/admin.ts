@@ -47,6 +47,7 @@ import {
   CITING_RECORD_PHRASE,
   type CitingRecordKind,
 } from './document-citations';
+import type { CalendarEntryOptions } from './calendar';
 
 /**
  * Every admin request goes through here — reads as well as writes — so that a
@@ -1192,6 +1193,20 @@ export async function deleteCandidate(id: string): Promise<void> {
     'DELETE',
     { id },
     'Delete failed',
+  );
+}
+
+// ---------- Calendar entries ----------
+// The cached Association Calendar entries on one day, for the meeting and
+// election forms' "Calendar entry" picker (#739).
+export async function fetchCalendarEntryOptions(
+  date: string,
+): Promise<CalendarEntryOptions> {
+  return adminRequest(
+    `/api/admin/calendar-entries?date=${encodeURIComponent(date)}`,
+    'GET',
+    undefined,
+    'Load calendar entries failed',
   );
 }
 
