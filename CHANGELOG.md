@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.27.4] - 2026-12-11
+
+### Fixed
+
+- The `/calendar` linked-meeting test no longer fails when it runs in a minute ending in 9 (such as 10:59 AM Eastern). It read the page's "Association Calendar as of" time as the meeting's own "9 AM"; it now checks only the calendar below that line, with the check time fixed so the old mistake fails every run (#836).
+
 ## [2.27.3] - 2026-12-11
 
 ### Changed
@@ -6699,7 +6705,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.3...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.4...HEAD
+[2.27.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.3...v2.27.4
 [2.27.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.2...v2.27.3
 [2.27.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.1...v2.27.2
 [2.27.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.0...v2.27.1
