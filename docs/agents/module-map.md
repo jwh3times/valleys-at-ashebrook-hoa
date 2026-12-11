@@ -221,7 +221,14 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   shows only resolutions in force, so a link to a superseded or repealed one goes to
   `/resolutions?status=all#r-<number>`. A library category is a view of its own,
   `/documents?category=<category>` (`libraryHref`, #733), which home's resource cards link to, and
-  a document's entry is `/documents?doc=<id>#row-<id>`.
+  a document's entry is `/documents?doc=<id>#row-<id>`. `voteAnchor(kind, id)` (`vote-<kind>-<id>`,
+  #741) is an occasion's heading id on `/vote`, set by `VoteManager` and linked by the
+  voting-is-open callout.
+- `src/lib/voting-callout.ts` (#741) is the voting-is-open callout's wording, a pure module:
+  `votingCallout(items)` keeps the occasions where some lot has not cast and words the headline,
+  link text and `/vote` link for them, or returns `null`. Who gets a callout is decided server-side
+  by `src/server/content/open-voting.ts`; see
+  [`voting-and-ballots.md`](./voting-and-ballots.md#the-voting-is-open-callout).
 - `src/lib/lot-records.ts` (#291, ADR 0024; dues vocabulary added by ADR 0025, #295 slice 4) is a
   pure module holding Lot Record display vocabulary — `LOT_VIOLATION_CATEGORY_LABELS`,
   `LOT_VIOLATION_STATUS_LABELS`, `LOT_RECORD_REASON_LABELS`, `LOT_RECORD_EVENT_LABELS`, and now
@@ -386,7 +393,12 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   proxy-holder Person's Lot Authority), `voting-reads.ts`
   (`fetchOpenVotingFor`, the server-only caller-specific projection of visible open occasions,
   eligible own/proxied lots, frozen weights, valid provenance options, candidates, and `hasCast`
-  receipts; it never reads `ballot_choices` or returns live tallies), and `voting.ts`
+  receipts; it never reads `ballot_choices` or returns live tallies), `open-voting.ts` (#741:
+  `openVotingFor`, the one gate in front of that read for `/vote` and the voting-is-open callout —
+  both flags literal `true`, then a session, then the `member` capability and a Lot — and
+  `votingCalloutFor`, which turns it into home's and `/elections`' callout, reports whether the
+  caller-specific read ran so the page can send `private, no-store`, and logs and hides a failed
+  read), and `voting.ts`
   (`normalizeVoteAction`, preflight error mapping, and atomic election/motion casting whose SQL
   repeats visibility, authority, frozen eligibility, open state, feature flags, and duplicate
   exclusion at the mutation boundary). `reads.ts` also

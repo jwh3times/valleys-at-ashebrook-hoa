@@ -237,8 +237,8 @@ to acknowledge within a few days and will coordinate a fix and disclosure timeli
   opens and casts without deleting open state, snapshots, turnout, votes, or retained choices;
   re-enabling resumes an occasion that is still open.
 - **The homeowner voting experience preserves finality and selection non-disclosure.** There is no
-  GET voting API: the feature-gated SSR `/vote` page calls the server-only `fetchOpenVotingFor`
-  projection, which returns visible open occasions and eligible lots the caller controls directly
+  GET voting API: the feature-gated SSR `/vote` page reaches the server-only `fetchOpenVotingFor`
+  projection through `openVotingFor` (`src/server/content/open-voting.ts`), which returns visible open occasions and eligible lots the caller controls directly
   or through a held proxy, their frozen weights and provenance options, election candidates, and
   only a `hasCast` receipt — never a retained ballot choice or live conducted-election tally. Before
   `POST /api/vote` sends either `castBallot` or `castMotionVote`, the labeled modal review names the
@@ -253,6 +253,13 @@ to acknowledge within a few days and will coordinate a fix and disclosure timeli
   remain attributable and board-visible, and the board-only correction workflow may replace them
   after voting closes. Admin election history exposes turnout and final aggregate results without a
   lot-to-choice link.
+- **The voting-is-open callout shows a caller only what `/vote` would.** Home and `/elections`
+  run the same `openVotingFor` gate as `/vote` (#741), so only a caller `/vote` would show ballots
+  to sees the callout, and it names at most an occasion's title or its meeting's date and whether
+  any of the caller's lots has yet to cast. Because both pages are otherwise public, any render that
+  ran this caller-specific read, ballot found or not, is sent `Cache-Control: private, no-store`,
+  so the HTML can never become cacheable if a zone cache rule is added later. A failed read hides
+  the callout and logs only the error message.
 - **Homeowner verification is possession-based, throttled, and answers uniformly regardless of
   whether anything matched — including in how long it takes.** `POST /api/verify/request` takes
   `{ address, name, channel, turnstileToken }` and, once past the write freeze/session/Turnstile

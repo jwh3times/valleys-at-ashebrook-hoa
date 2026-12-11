@@ -107,8 +107,12 @@ preserving who the proxy names while still following a consolidated caller to th
 Frozen eligibility, not current Lot status, remains the authority on whether one of those Lots
 counts for the already-open occasion.
 
-**There is no GET voting API.** The feature-gated SSR `/vote` page calls that read model directly.
-`POST /api/vote` accepts `castBallot` and `castMotionVote` only.
+**There is no GET voting API.** The feature-gated SSR `/vote` page reaches that read model through
+`openVotingFor` (`src/server/content/open-voting.ts`, #741), the one gate for who sees open voting:
+`off` unless both flags are literal `true` (the page then renders the generic 404), `signed-out`,
+`unverified` without the `member` capability and a Lot (rank alone never qualifies), and otherwise
+`eligible` with the read model's items. `POST /api/vote` accepts `castBallot` and `castMotionVote`
+only.
 
 `test/server/voting-guards.test.ts` pins the handler's fixed gate order (flags → Origin → media
 type → session → role) and `test/server/write-freeze.test.ts` pins that the freeze sits ahead of
@@ -138,6 +142,24 @@ no receipt on a failed response.
 
 `.oxlintrc.jsonc` disables `jsx-a11y/no-noninteractive-element-interactions` for `VoteManager.tsx`
 alone, because its `role="dialog"` element legitimately owns that focus trap.
+
+## The voting-is-open callout
+
+Home and `/elections` show a "Voting is open" callout (`src/components/VotingCallout.astro`, #741)
+to an `eligible` caller with at least one occasion where some lot of theirs has not cast.
+`votingCalloutFor` (`src/server/content/open-voting.ts`) runs the same `openVotingFor` gate as
+`/vote`, so the callout never names an occasion the Vote page would not show. The pure
+`votingCallout` (`src/lib/voting-callout.ts`) words it: one election by its title, one motion by its meeting's date ("a
+motion from the Oct 14 member meeting"; motions open only from member meetings), linked to that
+occasion's heading on `/vote` (`voteAnchor`, `vote-<kind>-<id>`); several occasions are counted by
+kind ("an election and a motion", "2 elections") and linked to `/vote`. It carries nothing beyond
+what `/vote` itself shows the caller — titles, a meeting date, and whether a lot has cast.
+
+Both pages are public, so a render that ran the caller's voting read is sent
+`Cache-Control: private, no-store`, whether or not it found a ballot. A failed read hides the
+callout rather than failing the page, and logs `[voting] open-voting read failed:` with the error
+message only. Home draws the callout twice, one copy per width (`src/styles/home.css` hides the
+other): on a phone under the hero, above the "Next up" card, and wider under the quick links.
 
 ## The board surface
 
