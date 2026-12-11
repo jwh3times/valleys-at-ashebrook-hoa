@@ -1,13 +1,29 @@
+import { useRef, useState } from 'react';
 import { fetchSiteSettings } from '../../lib/content';
-import { saveSite, setSiteGate } from '../../lib/admin';
+import {
+  removeHeroPhoto,
+  saveHeroPhotoText,
+  saveSite,
+  setSiteGate,
+  uploadHeroPhoto,
+} from '../../lib/admin';
 import {
   DEFAULT_SITE_SETTINGS,
   POPULAR_SEARCH_MAX_LENGTH,
   POPULAR_SEARCHES_MAX,
   SITE_GATE_KEYS,
+  type HeroPhoto,
   type SiteGateKey,
   type SiteSettings,
 } from '../../lib/types';
+import {
+  HERO_PHOTO_ALT_MAX,
+  HERO_PHOTO_CREDIT_MAX,
+  HERO_PHOTO_DEFAULT_ALT,
+  HERO_PHOTO_MAX_SIZE_TEXT,
+  HERO_PHOTO_MIN_WIDTH_TEXT,
+  heroPhotoUrl,
+} from '../../lib/hero-photo';
 import { HERO_HEADING } from '../../lib/site';
 import { useAdminResource } from './useAdminResource';
 
@@ -98,7 +114,7 @@ export default function SiteManager() {
     );
 
   return (
-    <form className="admin-panel" onSubmit={handleSave}>
+    <div className="admin-panel">
       <div className="admin-bar">
         <h1>Site Settings</h1>
       </div>
@@ -154,7 +170,27 @@ export default function SiteManager() {
         ))}
       </div>
 
-      <div className="panel-card" style={{ maxWidth: '620px' }}>
+      <form
+        className="panel-card"
+        style={{ maxWidth: '620px' }}
+        onSubmit={handleSave}
+      >
+        <div className="field">
+          <label style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <input
+              type="checkbox"
+              checked={site.heroPhotoMode}
+              onChange={(e) =>
+                setSite({ ...site, heroPhotoMode: e.target.checked })
+              }
+            />
+            <span>Show the hero photo on the home page</span>
+          </label>
+          <p style={HELP_STYLE}>
+            Shows the entrance-sign photo below in place of the seasonal
+            picture, once one is uploaded. Turning this off keeps the photo.
+          </p>
+        </div>
         <div className="field">
           <label htmlFor="site-welcome-heading">
             Welcome heading (home page)
@@ -266,7 +302,240 @@ export default function SiteManager() {
             {busy ? 'Saving…' : 'Save settings'}
           </button>
         </div>
-      </div>
-    </form>
+      </form>
+
+      <HeroPhotoCard
+        photo={site.heroPhoto}
+        busy={busy}
+        run={run}
+        reload={reload}
+      />
+    </div>
+  );
+}
+
+const HELP_STYLE = {
+  fontSize: '13px',
+  color: 'var(--color-text-muted)',
+  marginTop: '6px',
+} as const;
+
+interface HeroPhotoCardProps {
+  photo: HeroPhoto | null;
+  busy: boolean;
+  run: (action: () => Promise<void>, successMsg: string) => Promise<void>;
+  reload: () => Promise<void>;
+}
+
+/**
+ * The home hero photo (#742): the stored photo, with its text editable and a
+ * one-step removal, and an upload that replaces it. Each action posts to
+ * `/api/admin/site/hero-photo` and reloads, so the card shows what is stored.
+ */
+function HeroPhotoCard({ photo, busy, run, reload }: HeroPhotoCardProps) {
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [alt, setAlt] = useState(HERO_PHOTO_DEFAULT_ALT);
+  const [credit, setCredit] = useState('');
+  const [permission, setPermission] = useState(false);
+  const [storedAlt, setStoredAlt] = useState(photo?.alt ?? '');
+  const [storedCredit, setStoredCredit] = useState(photo?.credit ?? '');
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  // A different stored photo (an upload, a removal, a reload) resets the
+  // fields that edit it.
+  const [shownId, setShownId] = useState(photo?.id ?? null);
+  if ((photo?.id ?? null) !== shownId) {
+    setShownId(photo?.id ?? null);
+    setStoredAlt(photo?.alt ?? '');
+    setStoredCredit(photo?.credit ?? '');
+  }
+
+  function choose(next: File | null) {
+    setFile(next);
+    setPreview(null);
+    if (!next) return;
+    // A data: URL, which the admin CSP's img-src already allows.
+    const reader = new FileReader();
+    reader.onload = () =>
+      setPreview(typeof reader.result === 'string' ? reader.result : null);
+    reader.readAsDataURL(next);
+  }
+
+  function handleUpload(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return;
+    void run(async () => {
+      await uploadHeroPhoto(file, alt, credit, permission);
+      setFile(null);
+      setPreview(null);
+      setPermission(false);
+      setCredit('');
+      setAlt(HERO_PHOTO_DEFAULT_ALT);
+      if (fileInput.current) fileInput.current.value = '';
+      await reload();
+    }, 'Hero photo uploaded.');
+  }
+
+  function handleSaveText(e: React.FormEvent) {
+    e.preventDefault();
+    if (!photo) return;
+    void run(async () => {
+      try {
+        await saveHeroPhotoText(photo.id, storedAlt, storedCredit);
+      } finally {
+        await reload();
+      }
+    }, 'Hero photo text saved.');
+  }
+
+  function handleRemove() {
+    if (!photo) return;
+    void run(async () => {
+      try {
+        await removeHeroPhoto(photo.id);
+      } finally {
+        await reload();
+      }
+    }, 'Hero photo removed.');
+  }
+
+  return (
+    <section
+      className="panel-card"
+      style={{ maxWidth: '620px', marginTop: '18px' }}
+      aria-labelledby="hero-photo-heading"
+    >
+      <h2 id="hero-photo-heading" style={{ marginTop: 0 }}>
+        Home hero photo
+      </h2>
+      {photo ? (
+        <form onSubmit={handleSaveText}>
+          <img
+            src={heroPhotoUrl(photo.id, 400, 'webp')}
+            alt={photo.alt}
+            width={400}
+            style={{ maxWidth: '100%', height: 'auto', borderRadius: '14px' }}
+          />
+          <div className="field">
+            <label htmlFor="hero-photo-stored-alt">
+              Alt text for the current photo
+            </label>
+            <input
+              id="hero-photo-stored-alt"
+              type="text"
+              required
+              maxLength={HERO_PHOTO_ALT_MAX}
+              value={storedAlt}
+              onChange={(e) => setStoredAlt(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="hero-photo-stored-credit">
+              Credit for the current photo (optional)
+            </label>
+            <input
+              id="hero-photo-stored-credit"
+              type="text"
+              maxLength={HERO_PHOTO_CREDIT_MAX}
+              value={storedCredit}
+              onChange={(e) => setStoredCredit(e.target.value)}
+            />
+          </div>
+          <div className="btn-row">
+            <button className="btn btn--small" type="submit" disabled={busy}>
+              Save photo text
+            </button>
+            <button
+              className="btn btn--small btn--danger"
+              type="button"
+              disabled={busy}
+              onClick={handleRemove}
+            >
+              Remove hero photo
+            </button>
+          </div>
+        </form>
+      ) : (
+        <p style={HELP_STYLE}>
+          No photo is uploaded, so the home page shows the seasonal picture.
+        </p>
+      )}
+
+      <form onSubmit={handleUpload} style={{ marginTop: '18px' }}>
+        <h3 style={{ margin: 0 }}>
+          {photo ? 'Replace the photo' : 'Upload a photo'}
+        </h3>
+        <p style={HELP_STYLE}>
+          A JPEG, PNG, WebP or HEIC photo of the entrance sign, at most{' '}
+          {HERO_PHOTO_MAX_SIZE_TEXT} and at least {HERO_PHOTO_MIN_WIDTH_TEXT}{' '}
+          pixels wide. The site keeps resized copies with location and camera
+          data removed, never the original.
+        </p>
+        <div className="field">
+          <label htmlFor="hero-photo-file">Photo</label>
+          <input
+            id="hero-photo-file"
+            ref={fileInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,.heic"
+            onChange={(e) => choose(e.target.files?.[0] ?? null)}
+          />
+        </div>
+        {preview && (
+          <img
+            src={preview}
+            alt={alt.trim() || 'The chosen upload'}
+            style={{ maxWidth: '100%', height: 'auto', borderRadius: '14px' }}
+            onError={() => setPreview(null)}
+          />
+        )}
+        <div className="field">
+          <label htmlFor="hero-photo-alt">Alt text</label>
+          <input
+            id="hero-photo-alt"
+            type="text"
+            required
+            maxLength={HERO_PHOTO_ALT_MAX}
+            value={alt}
+            onChange={(e) => setAlt(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="hero-photo-credit">
+            Photo credit (optional): the photographer’s name
+          </label>
+          <input
+            id="hero-photo-credit"
+            type="text"
+            maxLength={HERO_PHOTO_CREDIT_MAX}
+            value={credit}
+            onChange={(e) => setCredit(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <input
+              type="checkbox"
+              checked={permission}
+              onChange={(e) => setPermission(e.target.checked)}
+            />
+            <span>
+              I have the photographer’s permission to show this photo, and to
+              credit them as above.
+            </span>
+          </label>
+        </div>
+        <div className="btn-row">
+          <button
+            className="btn btn--small"
+            type="submit"
+            disabled={busy || !file || !permission}
+          >
+            Upload photo
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }

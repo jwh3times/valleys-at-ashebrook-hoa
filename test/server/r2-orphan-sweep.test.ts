@@ -161,6 +161,22 @@ describe('the R2 orphan sweep', () => {
     ]);
   });
 
+  it('never touches the hero photo’s copies under site/hero/ (#742)', async () => {
+    deleting();
+    const copies = [
+      'site/hero/3f2c8a1e-5b7d-4c9a-8e21-6d4b0f9a7c13/1200.avif',
+      'site/hero/3f2c8a1e-5b7d-4c9a-8e21-6d4b0f9a7c13/800.webp',
+    ];
+    await put(...copies, 'documents/gone/a.pdf');
+    expect(await sweepR2Orphans(env, { now: later() })).toMatchObject({
+      mode: 'deleted',
+      documents: ['gone'],
+      twins: [],
+      deleted: 1,
+    });
+    expect(await keys()).toEqual(copies);
+  });
+
   it('reports but deletes nothing while the write freeze is on', async () => {
     deleting();
     await freeze();

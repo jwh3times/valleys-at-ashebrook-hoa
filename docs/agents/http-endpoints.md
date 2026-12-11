@@ -168,6 +168,34 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   a `setting_changes` INSERT gated on `changes() = 1` from that `UPDATE`. The admin Site Settings
   panel (`SiteManager`) calls this per-toggle with the value it loaded as `expected`, shows the
   `409` message, and reloads either way so the checkbox settles to what is actually stored.
+  `PUT` saves photo mode (`heroPhotoMode`, #742), a presentation field like the rest, but keeps the
+  stored `heroPhoto` whatever the body sends, by the same in-SQL preserve (`settings.value ->
+'$.heroPhoto'`, re-parsed with `json()`), and a first-ever `PUT` stores none: only the hero-photo
+  routes below write it.
+- The home hero photo (#742), `requireBoard`-gated: `/api/admin/site/hero-photo` supports
+  `POST`/`PATCH`/`DELETE`, none of which touches `heroPhotoMode`. `POST` is a multipart upload
+  (`photo`, `alt`, `credit`, `permission`), sent by the Site Settings island; after `requireBoard`
+  (write freeze `503`, `401`, `403`) it answers `400` for a body that is not a form, no photo, no
+  `permission=on` (never stored), blank alt text or alt text over 250 or a credit over 100
+  characters (`parseHeroPhotoText`); `413` over 20 MB, before the binding reads it; `415` when the
+  `IMAGES` binding's `info` fails or names a type other than JPEG, PNG, WebP or HEIC; `400` under
+  1,200 px wide; `422` when a conversion fails; `500` when an R2 write fails (its partial copies
+  removed). Then the six copies are under `site/hero/<id>/` (a new id), and the `site` row's
+  `heroPhoto` is compare-and-swapped on the id stored when the upload began (seeding the defaults
+  row first): a lost race is `409`, with the new copies deleted. Only after the swap are the old
+  copies deleted, best effort. It answers `201 { heroPhoto }`. `PATCH { id, alt, credit }` edits
+  the text (`400` on bad text, `409` unless `id` is the stored photo, `204`); both are replaced, so
+  a body without `credit` clears it. The `IMAGES` binding may name a HEIC upload `image/heic`,
+  `image/heif` or `image/avif` (HEIF containers both); `image/avif` is accepted only from an
+  upload whose type or name says HEIC. `DELETE { id }` clears
+  `heroPhoto` by the same compare-and-swap (`409` unless `id` is stored), then deletes the copies;
+  `204`. Malformed JSON is `400`.
+- The hero photo's copies (#742): `GET /media/hero/<id>/<width>.<avif|webp>`, public and
+  outside `/api/`. Only the six names an upload writes, under the id the `site` settings store now,
+  are looked up, so nothing else in the bucket is reachable and a removed photo stops being served
+  even if deleting its copies failed; anything else, or a missing copy, is `404`. It
+  answers the format's type, `nosniff`, and `Cache-Control: public, max-age=31536000, immutable`,
+  safe because every upload gets a new id.
 - Board-only meeting administration (board and member meetings — proxies recorded by the board or granted
   online by a homeowner attach to member attendance/votes and election ballots):
   `/api/admin/meetings` supports `GET`/`POST`/`PATCH`/`DELETE`.

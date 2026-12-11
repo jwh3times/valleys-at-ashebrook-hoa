@@ -21,6 +21,8 @@
 //   URLs without JavaScript, and in place with it (#733);
 // - on `/`, the hero search as a GET form to `/search` and its Popular
 //   chips as links without JavaScript, and its suggestions with it (#735);
+// - on `/` in the flags pass, the seeded hero photo shown and loaded, so that
+//   pass's home scans are photo mode's (#742);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -1132,4 +1134,45 @@ export function defineHomeCalendarCheck(pass: Pass): void {
     ).toBe(true);
     await context.close();
   });
+}
+
+/**
+ * Photo mode (#742): the pass that seeds the hero photo really shows it, so
+ * its scans of `/` are scans of photo mode and not of the seasonal hero. The
+ * photo has to load from `/media/hero/`, at a phone and a wide width.
+ */
+export function defineHeroPhotoCheck(pass: Pass): void {
+  for (const width of [390, 1280]) {
+    test(`/ shows the seeded hero photo at ${width} px`, async ({
+      browser,
+      baseURL,
+    }) => {
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'visitor',
+        'dusk',
+        { viewport: { width, height: 900 } },
+      );
+      const page = await context.newPage();
+      await page.goto('/');
+      const photo = page.locator('.home-hero__photo img');
+      await expect(photo).toHaveAttribute('alt', SEED.heroPhoto.alt);
+      await expect(photo).toBeVisible();
+      await expect
+        .poll(
+          () =>
+            photo.evaluate(
+              (img: HTMLImageElement) => img.complete && img.naturalWidth,
+            ),
+          { message: 'the photo loads from /media/hero/' },
+        )
+        .toBeGreaterThan(0);
+      await expect(page.locator('.home-hero__credit')).toHaveText(
+        `Photo by ${SEED.heroPhoto.credit}`,
+      );
+      await context.close();
+    });
+  }
 }

@@ -7,7 +7,8 @@ import { isWriteFrozen } from '../authz/write-freeze';
 // `docs:dedupe`'s missed twins all leave objects behind; this finds them.
 //
 // It touches two key shapes and nothing else, so a prefix added later (ADR
-// 0024's Lot Records) is safe by construction:
+// 0024's Lot Records, the hero photo's `site/hero/` from #742) is safe by
+// construction:
 //   - `documents/<id>/<name>`, an orphan when no row has that exact r2_key.
 //     The upload route and the import scripts sanitize names differently, so
 //     the key is never rebuilt from a row's filename.

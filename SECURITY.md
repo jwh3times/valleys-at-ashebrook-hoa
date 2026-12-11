@@ -404,6 +404,13 @@ nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and 
   library offers to Open, #733; each stored type is chosen from the extension, never from the
   client), with text sent as UTF-8 and text shown in place sent as `text/plain`, and given a
   sanitized filename.
+- **The home hero photo is converted, never stored as uploaded** (#742). Only a board admin can
+  upload it, with alt text and a confirmation that the board may use it. The upload is capped in
+  size, its type is read by the Cloudflare Images binding rather than taken from the client (JPEG,
+  PNG, WebP or HEIC only), and it is kept only as resized AVIF and WebP copies, formats that
+  discard EXIF metadata such as location; the original is never written. The public
+  `/media/hero/` route serves only the copies of the photo stored now, by their fixed names, with
+  `nosniff`, so it reaches nothing else in the bucket, and a removed photo stops being served.
 - **Secrets never live in the repo.** Runtime secrets (auth, Resend, Twilio, Turnstile) are set as
   Cloudflare Worker secrets via `wrangler secret put` (see `SETUP.md`); only `PUBLIC_*` build-time
   variables are non-secret. `.env` files are git-ignored.

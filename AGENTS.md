@@ -298,7 +298,8 @@ the caller's tier — so the response never confirms such a record exists.
 Astro sessions, required by the adapter — the adapter enables Astro sessions against it by default
 even though app auth uses Better Auth's D1 sessions rather than `Astro.session`), `DOCS` (R2
 document storage), `SEARCH_RATE_LIMITER` (a Workers Rate Limiting binding, Site Search's per-IP
-limit), and `AI` (Workers AI / AI Search, pointed at the `AI_SEARCH_INSTANCE` var;
+limit), `IMAGES` (the Images binding, which converts the home hero photo at upload into copies in
+`DOCS` under `site/hero/`, #742), and `AI` (Workers AI / AI Search, pointed at the `AI_SEARCH_INSTANCE` var;
 answer generation additionally requires the `ANTHROPIC_API_KEY` secret). The AI Search data source
 is scoped to the `rag/` folder only, so it indexes the Markdown twins and never the human-readable
 originals.

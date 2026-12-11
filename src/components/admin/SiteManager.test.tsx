@@ -3,9 +3,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const saveSite = vi.fn().mockResolvedValue(undefined);
 const setSiteGate = vi.fn().mockResolvedValue(undefined);
+const uploadHeroPhoto = vi.fn();
+const saveHeroPhotoText = vi.fn().mockResolvedValue(undefined);
+const removeHeroPhoto = vi.fn().mockResolvedValue(undefined);
 vi.mock('../../lib/admin', () => ({
   saveSite: (...a: unknown[]) => saveSite(...a),
   setSiteGate: (...a: unknown[]) => setSiteGate(...a),
+  uploadHeroPhoto: (...a: unknown[]) => uploadHeroPhoto(...a),
+  saveHeroPhotoText: (...a: unknown[]) => saveHeroPhotoText(...a),
+  removeHeroPhoto: (...a: unknown[]) => removeHeroPhoto(...a),
 }));
 
 const defaultSettings = {
@@ -174,5 +180,124 @@ describe('SiteManager gate toggles', () => {
         /official mode off, a blank field uses the built-in text/i,
       ),
     ).toBeInTheDocument();
+  });
+});
+
+// #742: photo mode travels in the blob save; the photo itself is uploaded,
+// edited and removed through its own routes, from its own card.
+describe('SiteManager hero photo', () => {
+  const PHOTO = {
+    id: '3f2c8a1e-5b7d-4c9a-8e21-6d4b0f9a7c13',
+    alt: 'The old sign',
+    credit: 'B. Neighbor',
+  };
+
+  beforeEach(() => {
+    saveSite.mockClear();
+    uploadHeroPhoto.mockReset();
+    uploadHeroPhoto.mockResolvedValue({ ...PHOTO, id: 'new' });
+    saveHeroPhotoText.mockClear();
+    removeHeroPhoto.mockClear();
+    fetchSiteSettings.mockClear();
+    fetchSiteSettings.mockResolvedValue({
+      ...defaultSettings,
+      heroPhotoMode: false,
+      heroPhoto: null,
+    });
+  });
+
+  it('saves the photo mode switch through the blob save', async () => {
+    render(<SiteManager />);
+    fireEvent.click(
+      await screen.findByRole('checkbox', { name: /show the hero photo/i }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /save settings/i }));
+    await waitFor(() => expect(saveSite).toHaveBeenCalledTimes(1));
+    expect(saveSite.mock.calls[0][0]).toMatchObject({ heroPhotoMode: true });
+  });
+
+  it('uploads the chosen photo with its alt text, credit and permission, then reloads', async () => {
+    render(<SiteManager />);
+    const file = new File(['bytes'], 'sign.jpg', { type: 'image/jpeg' });
+    fireEvent.change(await screen.findByLabelText(/^photo$/i), {
+      target: { files: [file] },
+    });
+    const alt = screen.getByLabelText(/^alt text$/i);
+    expect(alt).toHaveValue('The Valleys at Ashebrook entrance sign');
+    fireEvent.change(screen.getByLabelText(/^photo credit/i), {
+      target: { value: 'A. Neighbor' },
+    });
+    const upload = screen.getByRole('button', { name: /upload photo/i });
+    expect(upload).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: /permission/i }));
+    fireEvent.click(upload);
+    await waitFor(() => expect(uploadHeroPhoto).toHaveBeenCalledTimes(1));
+    expect(uploadHeroPhoto).toHaveBeenCalledWith(
+      file,
+      'The Valleys at Ashebrook entrance sign',
+      'A. Neighbor',
+      true,
+    );
+    await waitFor(() => expect(fetchSiteSettings).toHaveBeenCalledTimes(2));
+    expect(saveSite).not.toHaveBeenCalled();
+  });
+
+  it('shows the server’s message when an upload is refused', async () => {
+    uploadHeroPhoto.mockRejectedValue(
+      new Error(
+        'The photo must be at least 1,200 pixels wide; this one is 800.',
+      ),
+    );
+    render(<SiteManager />);
+    fireEvent.change(await screen.findByLabelText(/^photo$/i), {
+      target: { files: [new File(['b'], 's.png', { type: 'image/png' })] },
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: /permission/i }));
+    fireEvent.click(screen.getByRole('button', { name: /upload photo/i }));
+    expect(
+      await screen.findByText(/at least 1,200 pixels wide/i),
+    ).toBeInTheDocument();
+  });
+
+  it('edits the stored photo’s alt text and credit without an upload', async () => {
+    fetchSiteSettings.mockResolvedValue({
+      ...defaultSettings,
+      heroPhotoMode: true,
+      heroPhoto: PHOTO,
+    });
+    render(<SiteManager />);
+    const alt = await screen.findByLabelText(
+      /^alt text for the current photo/i,
+    );
+    expect(alt).toHaveValue('The old sign');
+    fireEvent.change(alt, { target: { value: 'The sign at dusk' } });
+    fireEvent.change(screen.getByLabelText(/^credit for the current photo/i), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /save photo text/i }));
+    await waitFor(() =>
+      expect(saveHeroPhotoText).toHaveBeenCalledWith(
+        PHOTO.id,
+        'The sign at dusk',
+        '',
+      ),
+    );
+    expect(uploadHeroPhoto).not.toHaveBeenCalled();
+  });
+
+  it('removes the stored photo in one action, without asking', async () => {
+    const confirm = vi.spyOn(window, 'confirm');
+    fetchSiteSettings.mockResolvedValue({
+      ...defaultSettings,
+      heroPhotoMode: true,
+      heroPhoto: PHOTO,
+    });
+    render(<SiteManager />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /remove hero photo/i }),
+    );
+    await waitFor(() => expect(removeHeroPhoto).toHaveBeenCalledWith(PHOTO.id));
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 });

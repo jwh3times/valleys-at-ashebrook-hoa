@@ -48,9 +48,9 @@ export interface PageRoute {
 const BOTH: Pass[] = ['default', 'flags'];
 
 export const ROUTES: PageRoute[] = [
-  // #700 also scans home once in photo mode with a seeded synthetic photo.
-  // Photo mode doesn't exist yet: the hero photo slice adds that scan, and
-  // the photo to the seed, when it builds the mode.
+  // #700 also scans home in photo mode with a seeded synthetic photo: the
+  // flags pass carries photo mode and the photo (#742), so home is scanned
+  // there in photo mode and in the default pass with the seasonal hero.
   {
     file: 'src/pages/index.astro',
     url: '/',

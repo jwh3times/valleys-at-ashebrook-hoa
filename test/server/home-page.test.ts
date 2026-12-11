@@ -65,6 +65,70 @@ describe('the seasonal hero', () => {
   });
 });
 
+describe('photo mode (#742)', () => {
+  const PHOTO = {
+    id: '3f2c8a1e-5b7d-4c9a-8e21-6d4b0f9a7c13',
+    alt: 'The entrance sign in spring',
+    credit: 'A. Neighbor',
+  };
+
+  it('shows the stored photo in place of the seasonal art, with its alt text and credit', async () => {
+    const html = await renderHome({ heroPhotoMode: true, heroPhoto: PHOTO });
+    expect(heroTag(html)).toContain('data-season="photo"');
+    expect(html).not.toContain('home-hero__art');
+    const base = `/media/hero/${PHOTO.id}`;
+    expect(html).toContain(
+      `<source type="image/avif" srcset="${base}/400.avif 400w, ${base}/800.avif 800w, ${base}/1200.avif 1200w"`,
+    );
+    expect(html).toContain(
+      `<source type="image/webp" srcset="${base}/400.webp 400w, ${base}/800.webp 800w, ${base}/1200.webp 1200w"`,
+    );
+    const img = html.match(/<picture>.*?<img[^>]*>/s)?.[0] ?? '';
+    expect(img).toContain(`src="${base}/800.webp"`);
+    expect(img).toContain(`alt="${PHOTO.alt}"`);
+    expect(html).toContain('Photo by A. Neighbor');
+  });
+
+  it('names the place in the eyebrow, in day and dusk', async () => {
+    const html = await renderHome({ heroPhotoMode: true, heroPhoto: PHOTO });
+    expect(html).toContain(
+      '<span class="home-hero__eyebrow-day">Raleigh, North Carolina</span>',
+    );
+    expect(html).toContain(
+      '<span class="home-hero__eyebrow-dusk">Raleigh, North Carolina</span>',
+    );
+  });
+
+  it('shows no credit line when the credit is blank', async () => {
+    const html = await renderHome({
+      heroPhotoMode: true,
+      heroPhoto: { ...PHOTO, credit: '' },
+    });
+    expect(html).toContain('<picture');
+    expect(html).not.toContain('Photo by');
+  });
+
+  it('renders the seasonal hero while no photo is stored', async () => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: Date.parse('2026-07-04T16:00:00Z'),
+    });
+    const html = await renderHome({ heroPhotoMode: true, heroPhoto: null });
+    expect(heroTag(html)).toContain('data-season="summer"');
+    expect(html).toContain('home-hero__art');
+    expect(html).not.toContain('<picture');
+    expect(html).toContain(
+      '<span class="home-hero__eyebrow-day">Summer in the City of Oaks</span>',
+    );
+  });
+
+  it('keeps the seasonal hero, and the stored photo unshown, while the switch is off', async () => {
+    const html = await renderHome({ heroPhotoMode: false, heroPhoto: PHOTO });
+    expect(heroTag(html)).not.toContain('data-season="photo"');
+    expect(html).not.toContain('<picture');
+  });
+});
+
 describe('the hero copy', () => {
   const HEADING =
     '<h1 class="home-hero__title">Home, in the City of Oaks.</h1>';

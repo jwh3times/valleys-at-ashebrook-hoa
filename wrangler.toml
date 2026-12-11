@@ -38,6 +38,12 @@ R2_SWEEP_DELETE = "true"
 [ai]
 binding = "AI"
 
+# Images binding: converts the home hero photo at upload (#742) to resized
+# AVIF and WebP copies, stored in DOCS under site/hero/. The Astro adapter
+# would add this binding itself; declaring it here makes the dependency explicit.
+[images]
+binding = "IMAGES"
+
 # Site Search's rate limit (#734): about 60 searches a minute per client IP,
 # for `/search` and `GET /api/content/search`. The namespace id is an integer
 # unique in the Cloudflare account; a binding sharing it would share counters.

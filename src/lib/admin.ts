@@ -8,6 +8,7 @@ import type {
   DuesSettings,
   SiteSettings,
   SiteGateKey,
+  HeroPhoto,
   LotSummary,
   MemberUser,
   DuplicatesView,
@@ -657,6 +658,55 @@ export async function saveDues(dues: DuesSettings): Promise<void> {
 
 export async function saveSite(site: SiteSettings): Promise<void> {
   await adminRequest('/api/admin/site', 'PUT', site, 'Save site failed');
+}
+
+/**
+ * Uploads a new home hero photo (#742) as a multipart form, which the server
+ * converts and stores before it replaces the current one. Answers the stored
+ * photo; a refusal throws the server's message, as `adminRequest` does.
+ */
+export async function uploadHeroPhoto(
+  photo: File,
+  alt: string,
+  credit: string,
+  permission: boolean,
+): Promise<HeroPhoto> {
+  const form = new FormData();
+  form.set('photo', photo);
+  form.set('alt', alt);
+  form.set('credit', credit);
+  if (permission) form.set('permission', 'on');
+  const res = await fetch('/api/admin/site/hero-photo', {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok)
+    throw new Error((await res.text()) || `Upload failed: ${res.status}`);
+  return ((await res.json()) as { heroPhoto: HeroPhoto }).heroPhoto;
+}
+
+/** Changes the stored hero photo's alt text and credit, with no new upload. */
+export async function saveHeroPhotoText(
+  id: string,
+  alt: string,
+  credit: string,
+): Promise<void> {
+  await adminRequest(
+    '/api/admin/site/hero-photo',
+    'PATCH',
+    { id, alt, credit },
+    'Save failed',
+  );
+}
+
+/** Removes the hero photo; photo mode is left as it is. */
+export async function removeHeroPhoto(id: string): Promise<void> {
+  await adminRequest(
+    '/api/admin/site/hero-photo',
+    'DELETE',
+    { id },
+    'Remove failed',
+  );
 }
 
 /**
