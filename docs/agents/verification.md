@@ -137,7 +137,10 @@ job also reads one
 painted colour, which is quality rather than behaviour (#768): the shared page band
 (`page-band`) on the Long text pages (`/privacy`, `/about`, the 404), the List pages
 (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
-`ground` by day and at dusk, which the stylesheet tests cannot show through the cascade.
+`ground` by day and at dusk, which the stylesheet tests cannot show through the cascade. It also
+confirms that the `flags` pass's `/` is photo mode (#742), so that pass's home scans are photo
+mode's: at 390 and 1280 px the seeded hero photo shows with its alt text and credit and loads from
+`/media/hero/`.
 Run it locally with `npm run test:pages`, the same command CI runs (after
 `npx playwright install --only-shell chromium` once):
 
@@ -167,7 +170,11 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `/elections` receipt says so), and seeds a renter's Tenancy on a second Lot with a live tenancy
   invitation,
   plus, on the homeowner's own Lot, an unclaimed Tenancy and an open tenancy request, so
-  `/tenants` is scanned with its row actions (#725).
+  `/tenants` is scanned with its row actions (#725). It also turns on photo mode with a synthetic
+  hero photo (`SEED.heroPhoto`, a drawn scene, not a photograph), whose six copies
+  `scripts/test-pages.ts` writes to that pass's local R2 from `test/pages/fixtures/hero-photo.*`, so
+  home is scanned and shot in photo mode there and with the seasonal hero in the default pass
+  (#742).
   `scripts/test-pages.ts` stores that invitation's token as the app does, HMAC-SHA256 under the
   run's own `BETTER_AUTH_SECRET` in hex (`hashInvitationToken`); should the two drift,
   `/tenant-invite` renders its broken-link notice and fails its main-content check.

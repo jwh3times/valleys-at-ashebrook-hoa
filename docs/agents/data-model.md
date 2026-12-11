@@ -65,7 +65,9 @@ which writes only `site`, never moves it; the site JSON includes `officialMode` 
 fail-closed/default-false `liveVotingEnabled` flag — per #363/ADR 0024 both are transition-only:
 `PUT /api/admin/site` preserves whatever is already stored for every key in `SITE_GATE_KEYS`
 regardless of the request body, and a gate changes only through the audited compare-and-swap
-described in [`http-endpoints.md`](./http-endpoints.md)), `setting_changes` (the append-only audit
+described in [`http-endpoints.md`](./http-endpoints.md); the same `PUT` also keeps the stored
+`heroPhoto`, the home hero photo's id, alt text and credit, which only the hero-photo routes write,
+while `heroPhotoMode` beside it is a plain presentation field, #742), `setting_changes` (the append-only audit
 ledger for that compare-and-swap: `id`, `key`, `old_value`/`new_value` as literal `'true'`/`'false'`
 text, `acting_account_id` with no FK, indexed `recorded_at`; no route may `UPDATE` or `DELETE` a
 row here, only `INSERT` — a static scan in `test/unit/setting-changes-append-only.test.ts` holds

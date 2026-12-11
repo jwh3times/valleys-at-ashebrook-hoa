@@ -68,6 +68,12 @@ needs no create command: it comes into being with the deploy. Its `namespace_id`
 integer no other rate-limit binding in the Cloudflare account uses, because bindings that share
 one share their counters; change it if another Worker in your account already uses it.
 
+The Images binding (`IMAGES`, an `[images]` block in `wrangler.toml`) needs no create command
+either: it comes into being with the deploy, on the Images Free plan every account starts on. It
+converts the home hero photo a board admin uploads in **Site Settings** into resized copies stored
+in the documents bucket under `site/hero/`. Each upload is three unique transformations (the AVIF
+and WebP copies of one width count once), well inside the Free plan's 5,000 a month.
+
 ## 3. Configure Secrets and Public Values
 
 Server secrets are set locally in `.dev.vars` and in production with Cloudflare Worker secrets.
