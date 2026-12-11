@@ -494,7 +494,9 @@ describe('/calendar Calendar Entry links (#739)', () => {
     configure();
     const day = associationDay(2);
     const entry = timedEntryOn(day);
-    await seedCache([entry]);
+    // Checked at a time whose "as of" line reads "9 AM", the record's own
+    // time (#836): the assertions below must read the calendar, not that line.
+    await seedCache([entry], '2026-12-08T14:09:00.000Z');
     await seedMeeting('m-linked', {
       date: day,
       startTime: '9 AM',
@@ -517,8 +519,13 @@ describe('/calendar Calendar Entry links (#739)', () => {
     // Shown once: Google's own copy of the pair is not shown beside it.
     expect(html).not.toContain('Google’s own title');
     expect(html).not.toContain('id="entry-boardmeet"');
-    expect(html).not.toContain('9 AM');
-    expect(html).not.toContain('The old room');
+    // The record's own time and place give way to Google's, in the month and
+    // its lists. The "as of" line above them holds a time of its own.
+    expect(html).toContain('Dec 8, 9:09 AM');
+    const calendar = html.slice(html.indexOf('id="cal"'));
+    expect(calendar).toContain('href="/meetings/m-linked"');
+    expect(calendar).not.toContain('9 AM');
+    expect(calendar).not.toContain('The old room');
   });
 
   it('shows a linked open election once, at Google’s time', async () => {
