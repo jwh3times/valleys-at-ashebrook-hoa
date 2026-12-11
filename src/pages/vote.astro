@@ -5,20 +5,16 @@ import PageBand from '../components/PageBand.astro';
 import EmptyState from '../components/ui/EmptyState';
 import VoteManager from '../components/member/VoteManager.tsx';
 import { DEFAULT_SITE_SETTINGS } from '../lib/types';
-import { fetchOpenVotingFor } from '../server/content/voting-reads';
+import { openVotingFor } from '../server/content/open-voting';
 
 const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
-if (!site.officialMode || !site.liveVotingEnabled) {
+// The same gate decides the voting-is-open callout on home and /elections
+// (#741): both flags, then Lot authority (`member` and a Lot), not rank.
+const voting = await openVotingFor(env, site, Astro.locals.authContext ?? null);
+if (voting.state === 'off') {
   return Astro.rewrite('/404');
 }
-
-const ctx = Astro.locals.authContext ?? null;
-// A capability question: acting here needs Lot authority (`member`), not rank.
-// Identical under legacy synthesis; under derived, a board member owning no Lot
-// is not "verified" for these member actions, matching the API gates.
-const verified =
-  ctx !== null && ctx.capabilities.has('member') && ctx.lotIds.length > 0;
-const items = verified ? await fetchOpenVotingFor(env, ctx) : [];
+const items = voting.state === 'eligible' ? voting.items : [];
 ---
 
 <BaseLayout
@@ -32,13 +28,13 @@ const items = verified ? await fetchOpenVotingFor(env, ctx) : [];
     lead="Each lot you can vote for gets its own ballot. Every ballot is final once cast."
   />
   <div class="vote-page">
-    {!ctx ? (
+    {voting.state === 'signed-out' ? (
       <EmptyState title="Sign in to see the ballots for your lots.">
         <a slot="action" href="/login" class="btn">
           Sign in
         </a>
       </EmptyState>
-    ) : !verified ? (
+    ) : voting.state === 'unverified' ? (
       <EmptyState title="Verify your property before you can vote.">
         <a slot="action" href="/verify-property" class="btn">
           Verify your property

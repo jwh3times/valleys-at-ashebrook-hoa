@@ -113,6 +113,7 @@ const ALL = [
   'accent-soft',
   'accent-text',
   'on-accent',
+  'accent-ring',
   'info',
   'info-soft',
   'danger',

@@ -208,7 +208,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `components.css` (#718): `btn` and its modifiers, `chip`, `field`, `input`, `check`, `switch`,
   `file-picker`, `data-table` (with `data-table--stack`, whose rows stack on a phone, #725) and
   `stat-card`, plus the classes the `src/components/ui/` wrappers emit (use the
-  wrapper, not its classes). The site header and footer (`site-header`, `site-menu`,
+  wrapper, not its classes), and the voting-is-open callout's `vote-callout` (#741, drawn by
+  `src/components/VotingCallout.astro`). The site header and footer (`site-header`, `site-menu`,
   `site-footer`) are in `templates.css` (#719), and so are the page templates' blocks: the band
   the Long text, List, Detail, Elections and Vote pages share, `page-band__*`
   (`src/components/PageBand.astro`, #724, with its `page-band--elections` and `page-band--vote`
@@ -228,8 +229,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `home-actions`/`home-action`, `home-news`, `home-announcements`/`home-announcement`,
   `home-tabs` (the announcement category tabs, #728), `home-calendar` (the month calendar, #737,
   whose card reuses `/calendar`'s `calendar-month` grid from `templates.css`), `home-hero__chip`
-  (the next item on the calendar, #737), `home-owners`, `home-resources`/`home-resource` and
-  `home-arrow`.
+  (the next item on the calendar, #737), `home-owners`, `home-resources`/`home-resource`,
+  `home-arrow`, and `vote-callout-band` (the voting-is-open callout's phone and wide copies, #741).
   A page gets its template's classes by importing that template's layout from `src/layouts/` and
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it

@@ -2,6 +2,7 @@
 // shared link can land on one. The List pages build them here, and so should
 // anything that links to an entry, such as Site Search (#734), so the two
 // cannot drift. A link puts the anchor through `encodeURIComponent`.
+import type { OpenVotingItem } from './types';
 
 /** `/announcements#a-<id>`. */
 export function announcementAnchor(id: string): string {
@@ -11,6 +12,14 @@ export function announcementAnchor(id: string): string {
 /** `/elections#e-<id>`. */
 export function electionAnchor(id: string): string {
   return `e-${id}`;
+}
+
+/**
+ * `/vote#vote-<kind>-<id>`: an occasion's heading on the Vote page, which the
+ * voting-is-open callout links to (#741).
+ */
+export function voteAnchor(kind: OpenVotingItem['kind'], id: string): string {
+  return `vote-${kind}-${id}`;
 }
 
 /**

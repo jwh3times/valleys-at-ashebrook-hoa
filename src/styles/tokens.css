@@ -24,6 +24,7 @@
      primarySoft   --color-primary-soft     onPrimary     --color-on-primary
      (none)        --color-focus
      (chip ink)    --color-on-accent        (Main's hero chip, #737)
+     accentRing    --color-accent-ring      (Elections' callout dot halo, #741)
      (dialog scrim) --color-scrim
      ground        --color-ground           (the page artboards' band; not on the sheet)
 
@@ -54,6 +55,10 @@
   --color-accent: light-dark(#e8a33d, #f2b65a);
   --color-accent-soft: light-dark(#fbebd2, #3a2c14);
   --color-accent-text: light-dark(#7a4a08, #f6d39a);
+  /* The halo round the voting-is-open callout's dot (#741): the Elections
+     artboard's `accentRing`. Decoration beside text, never under it, so it
+     has no contrast pairing. */
+  --color-accent-ring: light-dark(#e8a33d38, #f2b65a2e);
   /* Text on an accent fill: the hero chip's day (#737), dark on both sides. */
   --color-on-accent: light-dark(#3b2604, #3b2604);
   --color-info: light-dark(#2b4c8c, #afc3e6);
