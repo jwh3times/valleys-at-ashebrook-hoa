@@ -37,7 +37,8 @@ A PR that touches `src/pages`, `src/components`, `src/layouts` or `src/styles` g
   1280 and 390 px in day and dusk, and name, for each changed page, the canvas artboard in `design/`
   it matches.
 - **Checklist:** tick a box only after doing the check in a browser on the changed pages, with one
-  line on how:
+  line on how. The live site does not have the branch; serve it as
+  [verification](./verification.md#the-pages-check) says ("The Redesign checklist by hand"):
   - [ ] Keyboard: tab through each changed page. Focus is always visible, nothing traps it, and the
         sticky header never hides it (SC 2.4.7, 2.4.11, 2.1.2).
   - [ ] Dusk non-text contrast: borders, focus rings and icons reach 3:1 (SC 1.4.11).
