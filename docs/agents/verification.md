@@ -201,6 +201,17 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `home-search--suggestions--day.png` (#735); whenever `/resolutions` is, the List filters check saves the
   open sheet as `list-filters--sheet--390--day.png`. Every run, filtered or not, deletes and rebuilds `.wrangler/pages/`
   first, so copy out any screenshot you still need before the next run.
+- **The Redesign checklist by hand** ([`open-pr.md`](./open-pr.md#redesign-check)) runs on the
+  harness, not the live site: Workers Builds only uploads a version for a branch other than
+  `main`, with no preview URL. After `npm run test:pages`, serve `dist/` with the harness's own
+  command from `playwright.config.ts`, paths absolute (a relative `--env-file` is read against
+  `dist/server/` and silently skipped): `npx wrangler dev -c dist/server/wrangler.json --local
+--persist-to <abs>/.wrangler/pages/<pass> --env-file <abs>/.wrangler/pages/<pass>.env --ip
+127.0.0.1 --port <8791|8792> --inspector-port <9291|9292>`. Open `http://localhost:<port>`
+  and sign in by loading `.wrangler/pages/auth/<pass>-<board|homeowner>.json` as Playwright's
+  `storageState`; admin Site Settings is `/admin?section=site`. Stop the server before the next
+  run. A keyboard walk must read `:focus-within` rings too: home's search draws its ring on the
+  form, not the input.
 - **No retries.** Read a red with `/ci-triage`; never re-run it to green.
 - **The time limit.** One job while it stays under 10 minutes. Past that, split it into parallel
   shards with Playwright's `--shard` rather than dropping scans; a sharded run needs its observed
