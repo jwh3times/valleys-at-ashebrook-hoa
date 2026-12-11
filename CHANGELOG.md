@@ -14,6 +14,19 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.26.0] - 2026-12-10
+
+### Added
+
+- A "Voting is open" callout on the home page and at the top of `/elections` (#741). It shows to a
+  verified owner while an open election or member motion still has one of their Lots uncast, and
+  links to their ballot on `/vote`: "Voting is open: 2027 board election" for one election, "a
+  motion from the Nov 11 member meeting" for one motion, and a count ("an election and a motion")
+  with "Go to your ballots" for several. It goes once every Lot has voted. On a phone, home shows
+  it under the hero, above "Next up"; on a wider screen, under the quick links. It shows only while
+  the site is in official mode with live voting on, and if the voting read fails the page loads
+  without it. A page that showed it, or checked for it, is never cached.
+
 ## [2.25.3] - 2026-12-10
 
 ### Changed
@@ -6649,7 +6662,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.3...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.26.0...HEAD
+[2.26.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.3...v2.26.0
 [2.25.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.2...v2.25.3
 [2.25.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.1...v2.25.2
 [2.25.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.0...v2.25.1
