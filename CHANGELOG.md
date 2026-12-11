@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.27.2] - 2026-12-11
+
+### Changed
+
+- chore(deps-dev): bump `oxlint` from `1.96.0` to `1.97.0` in the oxlint group (#843)
+
 ## [2.27.1] - 2026-12-11
 
 ### Changed
@@ -6687,7 +6693,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.2...HEAD
+[2.27.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.1...v2.27.2
 [2.27.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.0...v2.27.1
 [2.27.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.26.0...v2.27.0
 [2.26.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.25.3...v2.26.0
