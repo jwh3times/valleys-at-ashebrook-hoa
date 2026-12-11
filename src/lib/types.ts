@@ -1,4 +1,5 @@
 // Shared data shapes for site content.
+import { normalizeHeroPhoto } from './hero-photo';
 
 export type Visibility = 'public' | 'homeowner' | 'board';
 
@@ -203,6 +204,30 @@ export interface SiteSettings {
    * most `POPULAR_SEARCH_MAX_LENGTH` characters. An empty list hides the line.
    */
   popularSearches: string[];
+  /**
+   * Photo mode (#742): show the stored hero photo in place of the seasonal
+   * hero. A presentation field, not a gate: it travels in the Site Settings
+   * `PUT`. It shows the photo only while `heroPhoto` holds one, and turning it
+   * off keeps the photo.
+   */
+  heroPhotoMode: boolean;
+  /**
+   * The stored hero photo (#742), or null when none is. Only the hero-photo
+   * routes write it; the Site Settings `PUT` keeps whatever is stored.
+   */
+  heroPhoto: HeroPhoto | null;
+}
+
+/**
+ * The hero photo (#742): the id of its copies under `site/hero/<id>/` in R2,
+ * served at `/media/hero/<id>/`, and the text shown with it.
+ */
+export interface HeroPhoto {
+  id: string;
+  /** Required: the photo is the hero's main content. */
+  alt: string;
+  /** The photographer's name, shown as "Photo by …"; blank shows no credit. */
+  credit: string;
 }
 
 /** The most Popular chips Site Settings keeps (#735). */
@@ -687,6 +712,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   disclaimerText: '',
   aboutBody: '',
   popularSearches: ['Fence', 'Budget', 'Minutes'],
+  heroPhotoMode: false,
+  heroPhoto: null,
 };
 
 /**
@@ -719,6 +746,8 @@ export function normalizeSiteSettings(raw: unknown): SiteSettings {
     disclaimerText: str(r.disclaimerText, DEFAULT_SITE_SETTINGS.disclaimerText),
     aboutBody: str(r.aboutBody, DEFAULT_SITE_SETTINGS.aboutBody),
     popularSearches: normalizePopularSearches(r.popularSearches),
+    heroPhotoMode: r.heroPhotoMode === true,
+    heroPhoto: normalizeHeroPhoto(r.heroPhoto),
   };
 }
 

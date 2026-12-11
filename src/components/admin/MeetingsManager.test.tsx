@@ -48,6 +48,8 @@ beforeEach(() => {
     disclaimerText: '',
     aboutBody: '',
     popularSearches: [],
+    heroPhotoMode: false,
+    heroPhoto: null,
   });
 });
 
@@ -1730,6 +1732,8 @@ describe('MeetingsManager', () => {
       disclaimerText: '',
       aboutBody: '',
       popularSearches: [],
+      heroPhotoMode: false,
+      heroPhoto: null,
     });
     mocked.fetchMeetings.mockResolvedValue([memberMeeting]);
     mocked.fetchMeeting.mockResolvedValue(
@@ -1764,6 +1768,8 @@ describe('MeetingsManager', () => {
       disclaimerText: '',
       aboutBody: '',
       popularSearches: [],
+      heroPhotoMode: false,
+      heroPhoto: null,
     });
     mocked.fetchMeetings.mockResolvedValue([memberMeeting]);
     mocked.fetchMeeting.mockResolvedValue(

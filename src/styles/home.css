@@ -77,6 +77,68 @@
   --season-berry: light-dark(#b3261e, #d6453b);
 }
 
+/* Photo mode (#742): no art, so only the ground the text sits on. */
+.home-hero[data-season='photo'] {
+  --season-ground: light-dark(#f6f4ee, #0b1513);
+  --season-street: light-dark(#e2dccd, #16221e);
+  --season-eyebrow: light-dark(#1f5a45, #7ccba4);
+}
+
+/* The entrance-sign photo, beside the text as Main draws it. It is never
+   dimmed: no rule here or under a dusk scheme filters or fades it. */
+.home-hero__photo {
+  position: absolute;
+  top: 48px;
+  left: calc(50% + 60px);
+  /* Main draws 600px at 1440; narrower, it keeps a 32px gutter on the right. */
+  width: min(600px, calc(50% - 92px));
+  aspect-ratio: 1;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--color-border);
+  box-shadow: var(--shadow-pop);
+}
+
+.home-hero__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The credit sits on its own dark pill, so it reads over any photo. */
+.home-hero__credit {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  max-width: calc(100% - 40px);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: rgb(16 32 27 / 85%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Below the full width the text column would run under the photo, so the
+   photo becomes a band above the text, as Mobile draws it. */
+@media (max-width: 1239px) {
+  .home-hero__photo {
+    top: 16px;
+    right: 32px;
+    left: 32px;
+    width: auto;
+    height: 320px;
+    aspect-ratio: auto;
+    border-radius: var(--radius-lg);
+  }
+
+  .home-hero[data-season='photo'] .home-hero__text {
+    padding-top: 368px;
+  }
+}
+
 .home-hero__art {
   position: absolute;
   top: 0;
@@ -1188,9 +1250,26 @@
     display: block;
   }
 
-  .home-hero__text {
+  .home-hero__text,
+  .home-hero[data-season='photo'] .home-hero__text {
     gap: 14px;
     padding: 214px 20px 28px;
+  }
+
+  .home-hero__photo {
+    top: 8px;
+    right: 16px;
+    left: 16px;
+    height: 190px;
+    border-radius: 22px;
+  }
+
+  .home-hero__credit {
+    bottom: 12px;
+    left: 12px;
+    max-width: calc(100% - 24px);
+    padding: 6px 12px;
+    font-size: 12px;
   }
 
   .home-hero__eyebrow {

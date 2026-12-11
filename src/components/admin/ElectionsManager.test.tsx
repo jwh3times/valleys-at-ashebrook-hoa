@@ -48,6 +48,8 @@ beforeEach(() => {
     disclaimerText: '',
     aboutBody: '',
     popularSearches: [],
+    heroPhotoMode: false,
+    heroPhoto: null,
   });
 });
 
@@ -283,6 +285,8 @@ describe('ElectionsManager', () => {
       disclaimerText: '',
       aboutBody: '',
       popularSearches: [],
+      heroPhotoMode: false,
+      heroPhoto: null,
     });
     mocked.fetchElections.mockResolvedValue([
       election({
@@ -316,6 +320,8 @@ describe('ElectionsManager', () => {
       disclaimerText: '',
       aboutBody: '',
       popularSearches: [],
+      heroPhotoMode: false,
+      heroPhoto: null,
     });
     mocked.fetchElections.mockResolvedValue([
       election({

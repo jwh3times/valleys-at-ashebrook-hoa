@@ -111,6 +111,12 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `isSearchable` (the island asks for suggestions only for a query the server would search), and
   `searchHref` (`/search?q=`, a Popular chip's link) and `searchEndpoint`
   (`/api/content/search?q=`, what the suggestions read).
+- `src/lib/hero-photo.ts` (#742) holds the home hero photo's client-safe half: the widths and
+  formats each upload is converted to, the upload limits (`HERO_PHOTO_MAX_BYTES`,
+  `HERO_PHOTO_MIN_WIDTH`, `HERO_PHOTO_TYPES`), the alt text default and limits with
+  `parseHeroPhotoText` (the routes' and the island's one rule), the photo-mode eyebrow, the copies'
+  R2 prefix and `/media/hero/` URLs (`heroPhotoUrl`, `heroPhotoSrcset`), and `shownHeroPhoto`,
+  the photo home shows: the stored one while `heroPhotoMode` is on, else none.
 - `src/components/ListFilters.tsx` (#723, #733) is the List template's filters: the column or
   sheet (`ListFilterSheet`) and the line above the list (`ListToolbar`), with each option's count,
   the sheet's Clear and "Show N" button, and the active filter's chip. `ListLayout` renders them on
@@ -739,13 +745,22 @@ personId, associationDay)` returns each Lot's itemized entries from the caller's
   `db/chunked.ts` (`chunkedIn`, D1's 100-bound-parameter limit).
 - `documents/sweep.ts`: `sweepR2Orphans(env, opts)`, the daily R2 orphan sweep (#442). Lists only
   `documents/` and `rag/`; a `documents/<id>/<name>` object is an orphan when no `documents` row has
-  that exact `r2_key`, a `rag/<id>.md` twin when no row has that id; other keys are never touched.
-  Objects younger than 7 days (R2 `uploaded`) are spared. It deletes only when the Worker var
+  that exact `r2_key`, a `rag/<id>.md` twin when no row has that id; other keys are never touched,
+  the hero photo's `site/hero/` copies (#742) among them. Objects younger than 7 days (R2 `uploaded`) are spared. It deletes only when the Worker var
   `R2_SWEEP_DELETE` is exactly `"true"`, as `wrangler.toml` sets it; otherwise it only reports. When
   deleting it skips during the write freeze (freeze read before rows, both after the listing),
   deletes nothing and returns `over-threshold` past `ORPHAN_THRESHOLD` (50), deletes at most 100 per run, and throws past 20 list pages
   per prefix. Any code that uploads to R2 before writing its row (the import scripts) must run under
   the freeze for this reason.
+- `site/hero-photo.ts` (#742): the home hero photo's server half. `inspectHeroPhoto` reads an
+  upload's format and width through the `IMAGES` binding (null for a non-image or a type outside
+  JPEG, PNG, WebP and HEIC), `convertHeroPhoto` makes the six copies (400, 800 and 1,200 px, AVIF
+  and WebP; neither format keeps EXIF, and the binding applies the orientation first) and throws on
+  any failure before anything is stored, `storeHeroCopies` writes them under `site/hero/<id>/`
+  (removing its own partial set if a write fails) and `deleteHeroCopies` removes one photo's.
+  `storedHeroPhotoId` reads the stored id raw, `swapHeroPhoto` compare-and-swaps the `site`
+  settings' `heroPhoto` on it (seeding the defaults row first) and `editHeroPhotoText` changes the
+  alt text and credit only while the id is still stored. None of them touches `heroPhotoMode`.
 - `drive/`: the association's Google Drive connection (#290 slice 2, ADR 0027) — the site's first
   stored third-party credential. `config.ts` (`driveConfig`) returns null unless all five `DRIVE_*`
   secrets are set and the key decodes to 32 bytes; every route then 404s and the keepalive skips.

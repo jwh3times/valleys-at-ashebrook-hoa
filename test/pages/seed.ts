@@ -95,6 +95,11 @@ const FLAGS_ON_SETTINGS = {
   liveVotingEnabled: true,
   lotRecordsEnabled: true,
   tenantAccessEnabled: true,
+  // #700 scans home in photo mode with a seeded synthetic photo (#742). This
+  // pass carries it, so the default pass keeps the seasonal hero; the copies
+  // are written to local R2 by scripts/test-pages.ts.
+  heroPhotoMode: true,
+  heroPhoto: SEED.heroPhoto,
 };
 
 /**

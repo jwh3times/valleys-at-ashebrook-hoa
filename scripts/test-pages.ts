@@ -151,6 +151,22 @@ for (const pass of PASSES) {
   const seedFile = join(HARNESS_DIR, `${pass}-seed.sql`);
   writeFileSync(seedFile, seedSql(pass, passwordHash, invitationTokenHash));
   run(`${wrangler.replace('%s', 'execute')} --file "${seedFile}"`);
+
+  if (pass === 'flags') {
+    // The seeded hero photo's six copies (#742), as an upload writes them
+    // (`HERO_PHOTO_WIDTHS` and `HERO_PHOTO_FORMATS` in src/lib/hero-photo.ts).
+    // Every width is the same synthetic fixture; the page only needs each
+    // name to answer with an image of its type.
+    for (const width of [400, 800, 1200]) {
+      for (const extension of ['avif', 'webp']) {
+        const key = `ashebrook-hoa-docs/site/hero/${SEED.heroPhoto.id}/${width}.${extension}`;
+        const fixture = resolve(`test/pages/fixtures/hero-photo.${extension}`);
+        run(
+          `npx wrangler r2 object put "${key}" --file "${fixture}" --content-type image/${extension} --local -c ${WORKER_CONFIG} --persist-to "${resolve(persistDir(pass))}"`,
+        );
+      }
+    }
+  }
 }
 
 let shots: string[];

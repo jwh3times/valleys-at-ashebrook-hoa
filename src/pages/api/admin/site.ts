@@ -53,6 +53,18 @@ function preserveGatesOnConflict(): string {
 }
 
 /**
+ * The `json_set` pair that keeps the stored hero photo (#742) on a `PUT`,
+ * whatever the body sends for it: the hero-photo routes own it, and a stale
+ * Site Settings tab must neither bring back a removed photo (whose copies are
+ * gone) nor drop a newer one. `->` returns the stored value as JSON text,
+ * quoted even when it is a string, so `json(...)` never meets malformed input;
+ * a missing or invalid value writes JSON null.
+ */
+const PRESERVE_HERO_PHOTO =
+  `'$.heroPhoto', json(CASE WHEN json_valid(settings.value) ` +
+  `THEN settings.value -> '$.heroPhoto' END)`;
+
+/**
  * `PUT` replaces the presentation fields (name, tagline, welcome copy, the
  * disclaimer, the about body) but PRESERVES the stored value of every gate
  * key, ignoring whatever the body sends for it. #363: a stale Site Settings
@@ -91,6 +103,9 @@ export const PUT: APIRoute = async ({ request, locals }) => {
   const normalized = normalizeSiteSettings(parsed.value);
   const forInsert: SiteSettings = { ...normalized };
   for (const key of SITE_GATE_KEYS) forInsert[key] = DEFAULT_SITE_SETTINGS[key];
+  // The hero photo (#742) is written only by its own routes, which store its
+  // copies first; a form cannot name one, even on a first-ever save.
+  forInsert.heroPhoto = null;
   const value = JSON.stringify(forInsert);
   const nowSeconds = Math.floor(Date.now() / 1000);
 
@@ -100,7 +115,8 @@ export const PUT: APIRoute = async ({ request, locals }) => {
      ON CONFLICT(key) DO UPDATE SET
        value = json_set(
          excluded.value,
-         ${preserveGatesOnConflict()}
+         ${preserveGatesOnConflict()},
+         ${PRESERVE_HERO_PHOTO}
        ),
        updated_at = excluded.updated_at`,
   )

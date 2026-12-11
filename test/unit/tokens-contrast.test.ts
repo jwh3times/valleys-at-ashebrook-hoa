@@ -197,9 +197,11 @@ describe('the home hero (#727)', () => {
   /** What the hero's text can sit on: the ground, and on a phone the street. */
   const STOPS = ['ground', 'street'];
 
-  it('paints every season, each with an opaque eyebrow and stops', () => {
+  it('paints every season and photo mode, each with an opaque eyebrow and stops', () => {
     expect([...palettes.keys()].sort()).toEqual([
       'fall',
+      // Photo mode (#742) has no art, but its eyebrow and text sit on its ground.
+      'photo',
       'spring',
       'summer',
       'winter',

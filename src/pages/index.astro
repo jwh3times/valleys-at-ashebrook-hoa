@@ -21,6 +21,12 @@ import {
 } from '../server/content/homeowner-items';
 import { associationDateIso } from '../lib/format';
 import { HERO_EYEBROW, heroSeason } from '../lib/season';
+import {
+  HERO_PHOTO_EYEBROW,
+  heroPhotoSrcset,
+  heroPhotoUrl,
+  shownHeroPhoto,
+} from '../lib/hero-photo';
 import HeroArt from '../components/home/HeroArt.astro';
 import SiteSearch from '../components/react/SiteSearch';
 import HomeCalendar from '../components/react/HomeCalendar';
@@ -48,14 +54,23 @@ import {
 const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
-// The season comes from the Association Day on every request (#727).
-const season = heroSeason(associationDateIso());
-const eyebrow = HERO_EYEBROW[season];
+/** The hero photo's rendered width: a band below 1240px, else 600px square. */
+const HERO_PHOTO_SIZES =
+  '(max-width: 639px) calc(100vw - 32px), (max-width: 1239px) calc(100vw - 64px), 600px';
 
 // Astro.locals.site is set by middleware on every real request; fall back to
 // the default so this page is renderable via the Astro Container API too.
 const site = Astro.locals.site ?? DEFAULT_SITE_SETTINGS;
 const official = site.officialMode;
+
+// The season comes from the Association Day on every request (#727). Photo
+// mode (#742) shows the stored photo in place of the season's art, only while
+// a photo is stored, and names the place in the eyebrow.
+const photo = shownHeroPhoto(site);
+const season = heroSeason(associationDateIso());
+const eyebrow = photo
+  ? { day: HERO_PHOTO_EYEBROW, dusk: HERO_PHOTO_EYEBROW }
+  : HERO_EYEBROW[season];
 
 // The announcements preview (#728): the three newest the caller may read, for
 // All and for each category with something in it, filtered before the limit.
@@ -236,9 +251,39 @@ const ownerLine = signInForLine(site);
 ---
 
 <BaseLayout title="Home" description={description} sheet={false} canonical="/">
-  <section class="home-hero" data-season={season}>
+  <section class="home-hero" data-season={photo ? 'photo' : season}>
     <div class="home-hero__scene">
-      <HeroArt season={season} />
+      {photo ? (
+        <figure class="home-hero__photo">
+          <picture>
+            <source
+              type="image/avif"
+              srcset={heroPhotoSrcset(photo.id, 'avif')}
+              sizes={HERO_PHOTO_SIZES}
+            />
+            <source
+              type="image/webp"
+              srcset={heroPhotoSrcset(photo.id, 'webp')}
+              sizes={HERO_PHOTO_SIZES}
+            />
+            <img
+              src={heroPhotoUrl(photo.id, 800, 'webp')}
+              alt={photo.alt}
+              width="1200"
+              height="1200"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </picture>
+          {photo.credit && (
+            <figcaption class="home-hero__credit">
+              Photo by {photo.credit}
+            </figcaption>
+          )}
+        </figure>
+      ) : (
+        <HeroArt season={season} />
+      )}
     </div>
     <div class="home-hero__text">
       <p class="home-hero__eyebrow">

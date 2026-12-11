@@ -19,6 +19,17 @@ export const SEED = {
   /** One password for both seeded accounts. It exists only in local D1. */
   password: 'pages-harness-password',
 
+  /**
+   * The hero photo (#742), seeded in the flags-on pass only, with photo mode
+   * on: its copies are `test/pages/fixtures/hero-photo.*`, a drawn scene of
+   * plain shapes, not a photograph.
+   */
+  heroPhoto: {
+    id: '7d1e4c2b-8a3f-4b6e-9c5d-0f2a1b3c4d5e',
+    alt: 'A drawn entrance sign between two oaks (sample)',
+    credit: 'Sample Photographer',
+  },
+
   lotId: 'pages-lot-1',
   lotAddress: '101 Synthetic Oak Lane',
   /** The homeowner's Lot on the plat, so the voting pages name "Lot 12". */
