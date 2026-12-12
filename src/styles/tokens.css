@@ -89,6 +89,14 @@
   --color-canopy-middle: light-dark(#d2803a, #7e4420);
   --color-canopy-front: light-dark(#e3a857, #9a5a28);
   --color-canopy-glint: light-dark(#f0cb86, #b87a3c);
+  /* The admin sidebar's dark band (#743): the Admin artboard's `side`, the
+     links and group titles on it (`sideInk`, `sideMuted`), and the current
+     page's link (`sideActive`, `sideActiveInk`). Dark in day and dusk. */
+  --color-band: light-dark(#10201b, #07100e);
+  --color-on-band: light-dark(#d6e2dc, #d6e2dc);
+  --color-on-band-muted: light-dark(#9fb2a9, #8fa39a);
+  --color-band-active: light-dark(#1f5a45, #173a2f);
+  --color-on-band-active: light-dark(#ffffff, #ffffff);
 
   /* Radius */
   --radius-sm: 10px;

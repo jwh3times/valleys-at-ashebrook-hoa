@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { authClient } from '../../lib/auth-client';
-import { invitationReturnPath } from '../../lib/return-path';
+import {
+  invitationReturnPath,
+  returnPathAfterSignIn,
+} from '../../lib/return-path';
 import Alert from '../ui/Alert';
 
 /**
@@ -59,11 +62,13 @@ export function GoogleSignInButton({ label }: { label: string }) {
     setBusy(true);
     try {
       // On success the client navigates to Google; this page does not return.
-      // An invited tenant comes back to the invitation either way (#294).
+      // An invited tenant comes back to the invitation either way (#294). A
+      // board admin sent here from an admin page goes back to it (#743); a
+      // new account holds no board access, so it goes on to verify.
       const invitation = invitationReturnPath(window.location.search);
       const result = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: invitation ?? '/',
+        callbackURL: returnPathAfterSignIn(window.location.search),
         newUserCallbackURL: invitation ?? '/verify-property',
         errorCallbackURL: '/login',
       });

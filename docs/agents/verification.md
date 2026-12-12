@@ -185,14 +185,18 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `target-size` at 44 px with the spacing
   exception off; no running animation after load under reduced motion; no horizontal scroll at
   320 px; and with JavaScript off a 200 and the page's main content. `/admin`'s named exception is
-  `ADMIN_NO_JS` in the route list, filled in as each admin surface arrives.
+  `ADMIN_NO_JS` in the route list, filled in as each admin surface arrives: with JavaScript off the
+  Overview renders, and every panel slug (from `src/lib/admin-sections.ts`) shows "This panel needs
+  JavaScript" with its island hidden (#743). That block is shown by `@media (scripting: none)`, not
+  a `<noscript>`: Playwright's JavaScript-off mode parses `<noscript>` as text, as a parser with
+  scripting on does, so its content never shows there.
 - **The known-violations list**, `test/pages/known-violations.json`, holds page × rule rows: axe
   rule ids plus `no-js-main-content`, `reflow-320` and `reduced-motion`. A finding it doesn't name
   fails its test. A full run fails when a listed finding no longer occurs, so remove the row in the
   change that fixes it, and the run fails when the list gained a row over the base commit
   (`PAGES_BASE`, else the merge base with `origin/main`): it may only shrink. A slice that rebuilds a
   page leaves that page with no rows, and the list is empty when the redesign ends. It was seeded on
-  2026-12-02 with 83 rows.
+  2026-12-02 with 83 rows, and #743 removed the last two, `/admin`'s.
 - **Screenshots** of the pages a change touches (every page when shared UI changes) at 1280 and
   390 px in day and dusk land in `.wrangler/pages/screenshots/`, uploaded as the 90-day
   `pages-screenshots` artifact for the PR's Redesign check. `PAGES_SCREENSHOTS=all` takes every
@@ -209,7 +213,7 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 --persist-to <abs>/.wrangler/pages/<pass> --env-file <abs>/.wrangler/pages/<pass>.env --ip
 127.0.0.1 --port <8791|8792> --inspector-port <9291|9292>`. Open `http://localhost:<port>`
   and sign in by loading `.wrangler/pages/auth/<pass>-<board|homeowner>.json` as Playwright's
-  `storageState`; admin Site Settings is `/admin?section=site`. Stop the server before the next
+  `storageState`; admin Site Settings is `/admin/site-settings`. Stop the server before the next
   run. A keyboard walk must read `:focus-within` rings too: home's search draws its ring on the
   form, not the input.
 - **No retries.** Read a red with `/ci-triage`; never re-run it to green.
@@ -240,7 +244,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   (#726): `record-note`, `elections-page`, `election-card`, `candidate-row`, `turnout` and
   `election-receipt`, and `vote-page`, `vote-occasion`, `vote-card`, `vote-candidate`,
   `vote-option`, `vote-mark`, `vote-choice`, `vote-provenance`, `vote-receipt` and `vote-dialog`.
-  A meeting's previous and next links are `meeting-steps` (#730), in `templates.css` too.
+  A meeting's previous and next links are `meeting-steps` (#730), in `templates.css` too, and so
+  is the admin shell (#743): `admin-page__*`, `admin-nav__*` (the sidebar on the `--color-band`
+  tokens), `admin-top__*`, the Overview's `admin-switch*`, `admin-card` and `admin-quick`, and
+  `admin-check`, a checkbox drawn as a whole-row 44 px target.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,

@@ -140,7 +140,7 @@ describe('security headers', () => {
   it('sets headers on the /admin redirect too', async () => {
     const res = await call('/admin', async () => new Response('ok'));
     expect([301, 302, 307, 308]).toContain(res.status);
-    expect(res.headers.get('location')).toBe('/login');
+    expect(res.headers.get('location')).toBe('/login?next=%2Fadmin');
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   });
 

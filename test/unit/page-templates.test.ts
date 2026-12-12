@@ -35,6 +35,9 @@ const TEMPLATES: Record<string, string> = {
   'src/pages/vote.astro': 'BaseLayout',
   // Home has its own design, the seasonal hero, on BaseLayout (#727).
   'src/pages/index.astro': 'BaseLayout',
+  // The admin shell (#743).
+  'src/pages/admin/index.astro': 'AdminLayout',
+  'src/pages/admin/[section].astro': 'AdminLayout',
 };
 
 /** The layouts a page's frontmatter imports, by file name. */

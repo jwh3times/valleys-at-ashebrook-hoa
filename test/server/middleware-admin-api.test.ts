@@ -232,10 +232,35 @@ describe('middleware leaves neighbouring paths alone', () => {
     expect(reached).toBe(false);
   });
 
-  it('still redirects an anonymous caller away from the /admin page', async () => {
-    const { res } = await run('/admin');
+  it('still redirects an anonymous caller away from the /admin page, with the page as next', async () => {
+    const { res, reached } = await run('/admin');
     expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('/login');
+    expect(res.headers.get('location')).toBe('/login?next=%2Fadmin');
+    expect(reached).toBe(false);
+  });
+
+  it('carries an admin panel path and its query as next', async () => {
+    role = 'homeowner';
+    const { res, reached } = await run('/admin/meetings?new');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe(
+      '/login?next=%2Fadmin%2Fmeetings%3Fnew',
+    );
+    expect(reached).toBe(false);
+  });
+
+  it('does not redirect a page that only shares the /admin prefix', async () => {
+    // /administrators is not an admin page, so it goes on to its own route
+    // (or the site's 404) rather than to sign-in.
+    const { res, reached } = await run('/administrators');
+    expect(res.status).toBe(200);
+    expect(reached).toBe(true);
+  });
+
+  it('lets a board admin through to the admin page', async () => {
+    role = 'board';
+    const { reached } = await run('/admin/announcements');
+    expect(reached).toBe(true);
   });
 
   it('applies security headers to a gated response', async () => {

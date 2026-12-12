@@ -155,6 +155,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   arguments, and `MemberAttendanceRow`/`MemberVoteRow`/`BallotRow`'s `proxyId` field (board-only,
   `null` on every public read — `viaProxy` on all three is now derived as `proxyId !== null` rather
   than a stored column).
+- `src/lib/admin-sections.ts` (#743) is the admin shell's section list: `ADMIN_SECTION_GROUPS` (the
+  sidebar's six groups), `ADMIN_SECTIONS` (every panel slug, in order), `ADMIN_OVERVIEW` and
+  `adminSection(slug)`, null for an unknown slug or the reserved `jump`. The shell, the admin page
+  suite and the `pages` check's `ADMIN_NO_JS` all read it, so a new panel is one entry here plus
+  its island in `src/pages/admin/[section].astro`.
 - `src/lib/site.ts` contains branding constants and official-mode presentation logic: the header's
   `siteNav` (the neighborhood links, `GOVERNANCE_LINKS` for the Governance menu, and Contact),
   `brandTag`, `accountNav` and `accountMenuLinks` (the signed-in caller's account menu), the
@@ -282,7 +287,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   through. `getAuthContext(request, env, associationDay)` resolves the session and always calls
   `deriveAccess` against current D1 facts. No cutover setting or stored role selects another model.
   `associationDay` is computed once by middleware or `resolveAuthContext`, never trusted from
-  caller-controlled data. `guards.ts` defines `AuthContext`: `userId`, nullable `personId`, a
+  caller-controlled data. `admin-page.ts` (#743) is the admin pages' own guard:
+  `adminPageRedirect(authContext, url)` answers `/login?next=<path and query>` for any caller
+  without `board`, failing closed on a missing context, through `adminSignInLocation`, which the
+  middleware's `/admin*` redirect shares; `adminAccountEmail` reads the shell's "Signed in as".
+  `guards.ts` defines `AuthContext`: `userId`, nullable `personId`, a
   capability set (`member`, `board`, `systemAdmin`), `lotIds`, `contentTier`, and
   `hasCurrentBoardTerm`. System Administration implies Board Access; neither implies Lot
   Authority or member access. `requireCapability` gates actions; `requireRole` is for content tiers.
@@ -559,7 +568,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `fetchMemberTenancies` and `fetchAdminTenancyRequests`.
 - Client: `src/lib/invitation-token.ts` (the 43-char base64url token shape) and `src/lib/return-path.ts`
   (login, register and Google sign-in honour `next` only when it is exactly
-  `/tenant-invite?token=<token>`, so it is no open redirect); `src/lib/refusal-message.ts` (shows a
+  `/tenant-invite?token=<token>`, or, since #743, exactly `/admin` or a path under `/admin/` with
+  its query (`adminReturnPath`, refusing `//`, a backslash, a scheme, a fragment and dot segments),
+  so it is no open redirect); `src/lib/refusal-message.ts` (shows a
   JSON refusal's `message`, else the plain text); member `TenantClaimButton` (the `/tenant-invite` island);
   `maskContact` and `dayAfter` in `src/lib/format.ts`; `src/components/react/modalKeyDown.ts`
   (shared Escape/focus-trap handler for dialogs); admin `QueueDialog`/`RequestQueue` (the Tenants

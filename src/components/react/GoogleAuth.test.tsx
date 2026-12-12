@@ -63,6 +63,27 @@ describe('GoogleSignInButton', () => {
     });
   });
 
+  it('returns a board admin to the admin page that sent them to sign in', async () => {
+    window.history.replaceState(
+      {},
+      '',
+      `/login?next=${encodeURIComponent('/admin/meetings?new')}`,
+    );
+    auth.signIn.social.mockResolvedValue({ error: null });
+    render(<GoogleSignInButton label="Sign in with Google" />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Sign in with Google' }),
+    );
+    // A brand-new Google account holds no board access, so it still goes on
+    // to verify a property.
+    expect(auth.signIn.social).toHaveBeenCalledWith({
+      provider: 'google',
+      callbackURL: '/admin/meetings?new',
+      newUserCallbackURL: '/verify-property',
+      errorCallbackURL: '/login',
+    });
+  });
+
   it('shows an actionable message when Google cannot be started', async () => {
     auth.signIn.social.mockResolvedValue({
       error: { code: 'PROVIDER_NOT_FOUND', message: 'Provider not found' },

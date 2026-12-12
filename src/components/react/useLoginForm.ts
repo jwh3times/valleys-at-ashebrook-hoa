@@ -1,14 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { authClient } from '../../lib/auth-client';
 
-type LoginCopy = {
-  signInFailed: string;
-  resetNeedsEmail: string;
-  resetFailed: string;
-  resetSent: string;
-};
-
-const DEFAULT_COPY: LoginCopy = {
+const messages = {
   signInFailed:
     'We could not sign you in. Check your email and password — and if you have not confirmed your email address yet, use the link from your sign-up email first.',
   resetNeedsEmail: 'Enter your email first, then click reset.',
@@ -17,13 +10,10 @@ const DEFAULT_COPY: LoginCopy = {
 };
 
 export function useLoginForm({
-  copy = DEFAULT_COPY,
   onSignIn,
 }: {
-  copy?: Partial<LoginCopy>;
   onSignIn?: () => void;
 } = {}) {
-  const messages = { ...DEFAULT_COPY, ...copy };
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');

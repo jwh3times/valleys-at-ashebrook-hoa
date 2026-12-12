@@ -1,0 +1,103 @@
+---
+// One admin panel per URL (#743, spec #715): `/admin/<slug>`. Each manager
+// mounts unchanged as a `client:load` island, posting to the existing
+// `/api/admin/*` JSON routes; admin writes need JavaScript in this effort, so
+// with it off the panel says so instead of sitting on "Loading…". Review,
+// Reports and Compliance gain a server-rendered first view later (#747).
+//
+// The board check comes before the slug lookup, so a caller without `board`
+// is sent to sign in from any `/admin/*` path and never learns which slugs
+// exist. An unknown slug, an old section key (`party-roster`, `board`,
+// `site`) and the reserved `jump` answer the generic 404.
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { adminPageRedirect } from '../../server/authz/admin-page';
+import { adminSection } from '../../lib/admin-sections';
+import AnnouncementsManager from '../../components/admin/AnnouncementsManager';
+import DocumentsManager from '../../components/admin/DocumentsManager';
+import MeetingsManager from '../../components/admin/MeetingsManager';
+import ResolutionsManager from '../../components/admin/ResolutionsManager';
+import ElectionsManager from '../../components/admin/ElectionsManager';
+import ProxiesManager from '../../components/admin/ProxiesManager';
+import BoardServicePanel from '../../components/admin/BoardServicePanel';
+import ReviewPanel from '../../components/admin/ReviewPanel';
+import RosterAdminPanel from '../../components/admin/RosterAdminPanel';
+import TenantsPanel from '../../components/admin/TenantsPanel';
+import AccessPanel from '../../components/admin/AccessPanel';
+import BoardAccessManager from '../../components/admin/BoardAccessManager';
+import LotViolationsManager from '../../components/admin/LotViolationsManager';
+import CompliancePanel from '../../components/admin/CompliancePanel';
+import DuesManager from '../../components/admin/DuesManager';
+import DuesLedgerManager from '../../components/admin/DuesLedgerManager';
+import PaymentsManager from '../../components/admin/PaymentsManager';
+import AssistantChat from '../../components/admin/AssistantChat';
+import ReportsManager from '../../components/admin/ReportsManager';
+import DuplicatesManager from '../../components/admin/DuplicatesManager';
+import SiteManager from '../../components/admin/SiteManager';
+import DriveConnectionCard, {
+  DriveStatusLine,
+} from '../../components/admin/DriveConnectionCard';
+
+const redirect = adminPageRedirect(Astro.locals.authContext, Astro.url);
+if (redirect) return Astro.redirect(redirect);
+
+const section = adminSection(Astro.params.section);
+if (!section) return Astro.rewrite('/404');
+
+const slug = section.slug;
+---
+
+<AdminLayout title={section.label} current={`/admin/${slug}`} heading={false}>
+  {/*
+    Shown only with scripting off, by `@media (scripting: none)`, which also
+    hides the island. Not a <noscript>: a parser that has scripting on keeps
+    its content as text, and Playwright's JavaScript-off mode is one.
+  */}
+  <div class="admin-page__no-js">
+    <div class="admin-page__head">
+      <p class="admin-page__eyebrow">{section.group}</p>
+      <h1 class="admin-page__title">{section.label}</h1>
+    </div>
+    <p class="admin-page__needs-js">
+      This panel needs JavaScript. Turn it on to use {section.label}, or go back
+      to the <a href="/admin">Overview</a>.
+    </p>
+  </div>
+  {/*
+    One line per slug, not a slug-to-component map: Astro hydrates a
+    client:load island only when the compiler can see which import it is,
+    and a component picked from a map at run time has no such path.
+  */}
+  <div class="admin-page__island">
+    {slug === 'announcements' && <AnnouncementsManager client:load />}
+    {slug === 'documents' && (
+      <>
+        <DriveStatusLine client:load />
+        <DocumentsManager client:load />
+      </>
+    )}
+    {slug === 'meetings' && <MeetingsManager client:load />}
+    {slug === 'resolutions' && <ResolutionsManager client:load />}
+    {slug === 'elections' && <ElectionsManager client:load />}
+    {slug === 'proxies' && <ProxiesManager client:load />}
+    {slug === 'board-service' && <BoardServicePanel client:load />}
+    {slug === 'review' && <ReviewPanel client:load />}
+    {slug === 'roster' && <RosterAdminPanel client:load />}
+    {slug === 'tenants' && <TenantsPanel client:load />}
+    {slug === 'access' && <AccessPanel client:load />}
+    {slug === 'board-access' && <BoardAccessManager client:load />}
+    {slug === 'lot-records' && <LotViolationsManager client:load />}
+    {slug === 'compliance' && <CompliancePanel client:load />}
+    {slug === 'dues' && <DuesManager client:load />}
+    {slug === 'dues-ledger' && <DuesLedgerManager client:load />}
+    {slug === 'payments' && <PaymentsManager client:load />}
+    {slug === 'assistant' && <AssistantChat client:load />}
+    {slug === 'reports' && <ReportsManager client:load />}
+    {slug === 'duplicates' && <DuplicatesManager client:load />}
+    {slug === 'site-settings' && (
+      <>
+        <SiteManager client:load />
+        <DriveConnectionCard client:load />
+      </>
+    )}
+  </div>
+</AdminLayout>

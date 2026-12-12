@@ -479,6 +479,22 @@ describe('GET /api/admin/drive/callback', () => {
     expect(calls).toEqual([]);
   });
 
+  it('lands back on Site Settings, where the Drive card is', async () => {
+    configure();
+    const { state, cookie } = await begin();
+    stubGoogle();
+    const res = await finish(
+      state,
+      cookie,
+      systemAdmin(),
+      'error=access_denied',
+    );
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe(
+      '/admin/site-settings?drive=cancelled',
+    );
+  });
+
   it('refuses a grant without drive.file, and revokes it', async () => {
     configure();
     const { state, cookie } = await begin();

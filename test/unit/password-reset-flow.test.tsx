@@ -16,7 +16,6 @@ import {
   LoginForm,
   ResetPasswordForm,
 } from '../../src/components/react/AuthForms';
-import AdminLogin from '../../src/components/admin/Login';
 
 function fillResetForm(password: string, confirmPassword = password) {
   fireEvent.change(screen.getByLabelText(/^new password$/i), {
@@ -130,22 +129,6 @@ describe('forgot-password reset request targets', () => {
     await waitFor(() =>
       expect(authClientMock.requestPasswordReset).toHaveBeenCalledWith({
         email: 'resident@example.com',
-        redirectTo: '/reset-password',
-      }),
-    );
-  });
-
-  it('sends board reset emails back to the reset-password page', async () => {
-    render(<AdminLogin />);
-
-    fireEvent.change(screen.getByLabelText('Email'), {
-      target: { value: 'board@example.com' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /forgot password/i }));
-
-    await waitFor(() =>
-      expect(authClientMock.requestPasswordReset).toHaveBeenCalledWith({
-        email: 'board@example.com',
         redirectTo: '/reset-password',
       }),
     );
