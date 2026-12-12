@@ -205,7 +205,7 @@ day-idempotent by `operation_key = grant-revalidation:<grant>:<day>`, with error
 evaluation cannot 500 on a ledger failure.
 
 Board sign-in access has its own admin panel — **Board access** (`BoardAccessManager`) —
-distinct from the **Board** panel (`BoardServicePanel`) that records who serves. Neither sense
+distinct from the **Board service** panel (`BoardServicePanel`, named **Board** before #743) that records who serves. Neither sense
 ever writes the other's data.
 
 ## Recorded plat Lot numbers

@@ -75,7 +75,7 @@ async function promote(
   );
   if (!termId)
     return new Response(
-      'The linked person holds no current or scheduled Board Term — record the term on the Board panel before granting Board Access.',
+      'The linked person holds no current or scheduled Board Term — record the term on the Board service panel before granting Board Access.',
       { status: 409 },
     );
 
@@ -113,7 +113,7 @@ async function demote(
   const grantIds = await liveGrantIdsFor(env.DATABASE, accountId, 'board');
   if (grantIds.length === 0)
     return new Response(
-      'This account holds no Board Access to revoke — board service is recorded on the Board panel and access on the Access panel.',
+      'This account holds no Board Access to revoke — board service is recorded on the Board service panel and access on the Access panel.',
       { status: 409 },
     );
 

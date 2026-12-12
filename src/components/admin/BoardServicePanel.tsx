@@ -30,7 +30,7 @@ import {
 import { associationDateIso } from '../../lib/format';
 import { useAdminResource } from './useAdminResource';
 
-// ADR 0022 phase 3e (#221): the Board panel over /api/admin/board-service.
+// ADR 0022 phase 3e (#221): the Board service panel (`/admin/board-service`) over /api/admin/board-service.
 //
 // The three ending kinds are three separately named controls — "End term"
 // (it ran and stopped), "Cancel term" (it never started), "Void term" (it was

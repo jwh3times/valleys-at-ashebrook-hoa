@@ -113,7 +113,7 @@ API routes live under `src/pages/api/`:
   flat `{id, fullName}` list of `people` — excluding consolidated parties, names rendered through
   `personDisplayLabel` — from `GET /api/admin/meetings?roster=people` instead. The legacy "The
   Board" editor stayed retired; the writable board-service surface is now the phase-3e (#221)
-  **Board** panel (`BoardServicePanel`), which writes `board_terms`/
+  **Board service** panel (`BoardServicePanel`), which writes `board_terms`/
   `board_office_assignments` through `/api/admin/board-service` (see the ADR 0022 roster routes
   below), not the legacy `board_people`/`board_terms` tables.
   `POST /api/admin/documents` hashes uploads, blocks exact duplicates, warns on near duplicates,

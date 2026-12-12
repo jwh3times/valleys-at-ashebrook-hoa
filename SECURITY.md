@@ -341,7 +341,7 @@ EMAIL_NOT_VERIFIED` for an existing-but-unverified account versus `401` for anyt
   freeze to lift. A frozen request answers `503`, never `404`, so a frozen site does not
   appear to mask a surface's existence. Reading the setting fails closed: an error is treated as
   frozen, and an absent row is the normal un-frozen state. It is written only by direct D1 access
-  (`wrangler d1 execute`); it is not exposed in the admin Site panel, because pausing the site is an
+  (`wrangler d1 execute`); it is not exposed in the admin Site Settings panel, because pausing the site is an
   operator action rather than a board decision.
 - **The site holds one stored third-party credential: the association's Google Drive connection
   (ADR 0027, #290).** A System Administrator connects it through Google's OAuth consent; the
