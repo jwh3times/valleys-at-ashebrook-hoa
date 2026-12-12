@@ -23,8 +23,10 @@ the companion's own `.gitignore` and are never committed to it.
 
 - `dist/`, `.output/`, `.astro/`, `coverage/` — build, Astro and coverage output.
 - `test-results/`, `playwright-report/` — Playwright output.
-- `.superpowers/`, `docs/superpowers/`, `.scratch/` — scratch areas this repository declares, once
+- `.superpowers/`, `docs/superpowers/` — git-ignored scratch areas this repository declares, once
   no live branch depends on them.
+- `.scratch/` — a scratch area too, but **not** git-ignored: a file left there is committed by
+  `git add -A`, so remove it (or move it to the session scratchpad) before staging.
 
 ## Never-remove paths
 
