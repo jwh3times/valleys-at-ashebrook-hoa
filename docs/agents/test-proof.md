@@ -27,6 +27,9 @@ heading is one setting. The account of how a test here passes without proving an
   - One test by name: `npm run test:pages -- --no-build -g "<name>"`. A filtered run skips the
     stale-row check, so a mutation that should make a known row stale needs the full run.
   - The count is Playwright's `N passed` line.
+  - `ports: 8791, 8792, 9291, 9292`, the HTTP and inspector ports of the two wrangler servers the
+    harness starts (`PORTS` in `test/pages/harness.ts`). The config never reuses a server, so a
+    busy port already fails the run; `mutate.mjs` refuses it first and names the port.
   - The scratch worktree links `node_modules`; the browser needs
     `npx playwright install --only-shell chromium` once per machine.
 - repo root: `scripts/*.test.mjs`, node's built-in test runner.
