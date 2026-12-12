@@ -29,6 +29,8 @@ heading is one setting. The account of how a test here passes without proving an
   - The count is Playwright's `N passed` line.
   - The scratch worktree links `node_modules`; the browser needs
     `npx playwright install --only-shell chromium` once per machine.
+  - `ports: 8791, 8792, 9291, 9292`, the two wrangler servers' HTTP and inspector ports (`PORTS`
+    in `test/pages/harness.ts`).
 - repo root: `scripts/*.test.mjs`, node's built-in test runner.
   - One file: `node --test <file>`; one test by name:
     `node --test --test-name-pattern="<name>" <file>`, with `<name>` regex-escaped.
