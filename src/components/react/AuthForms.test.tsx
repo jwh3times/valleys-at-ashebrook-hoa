@@ -162,11 +162,22 @@ describe('returning to a tenant invitation', () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith(INVITE));
   });
 
+  it('goes back to the admin page that sent a board admin to sign in', async () => {
+    arriveWith('/admin/documents?new');
+    auth.signIn.email.mockResolvedValue({ error: null });
+    render(<LoginForm />);
+    await fillAndSubmit('Sign in', LOGIN_FIELDS);
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith('/admin/documents?new'),
+    );
+  });
+
   // One test per value, so each reports on its own.
   it.each([
     `//evil.example${INVITE}`,
     `https://evil.example${INVITE}`,
-    '/admin',
+    '//evil.example/admin',
+    '/administrators',
     `${INVITE}&extra=1`,
     '/tenant-invite?token=short',
   ])('goes home for next=%s', async (next) => {

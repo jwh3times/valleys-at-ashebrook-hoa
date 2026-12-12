@@ -152,7 +152,7 @@ src/
     api/              Same-origin API endpoints (content, admin, auth, verify, files)
   layouts/            Shared page shell (BaseLayout) and the page-template layouts
   components/         Header/Footer + React islands
-    admin/            The board admin app
+    admin/            The admin panels' islands, mounted by src/pages/admin/
     home/             The home page's seasonal hero illustration
     member/           Verified-homeowner islands
     react/            Public-page and sign-in islands
@@ -178,14 +178,15 @@ src/server/db/migrations/   D1 migration files
 
 ## How content is edited
 
-Board members go to `/admin`, sign in with their email + password (Better Auth), and manage
+Board members go to `/admin` (signed out, they are sent to `/login` and brought back to the page
+they asked for), where an Overview links to one page per panel, `/admin/<panel>`, and manage
 announcements, documents, duplicate cleanup, dues, site text, the board roster, meetings,
 resolutions, recorded and conducted elections, proxies, and saved AI reports through on-screen
-forms. Board admin sign-in access itself is also managed in the admin app, under **Board access**: a board admin can promote another account to `board` and demote a board admin (the last
+forms. Board admin sign-in access itself is also managed in the admin area, under **Board access**: a board admin can promote another account to `board` and demote a board admin (the last
 remaining board admin can't be demoted), which supports handing the site off to a new
 board over time. A board admin can't escalate their own access beyond `board`, and
 the Better Auth admin plugin's impersonation/ban/set-role endpoints are not granted to
-board sessions. A separate **Board** tab records who serves on the board and their terms of
+board sessions. A separate **Board service** panel records who serves on the board and their terms of
 service, independent of who can sign in. The _first_ System Administrator account is bootstrapped
 through a permanent, fail-closed `POST /api/bootstrap/board` endpoint that links an
 already-signed-in account to an existing roster Person and self-disables once its one-time

@@ -66,6 +66,18 @@ describe('SiteManager gate toggles', () => {
     );
   });
 
+  it('gives Official mode and Live voting the anchors the admin Overview links to (#743)', async () => {
+    const { container } = render(<SiteManager />);
+    const official = await screen.findByRole('checkbox', {
+      name: /official mode/i,
+    });
+    const live = screen.getByRole('checkbox', { name: /live voting/i });
+    expect(container.querySelector('#official-mode')).toContainElement(
+      official,
+    );
+    expect(container.querySelector('#live-voting')).toContainElement(live);
+  });
+
   it('calls the audited transition when live voting is toggled on', async () => {
     render(<SiteManager />);
     const toggle = await screen.findByRole('checkbox', {

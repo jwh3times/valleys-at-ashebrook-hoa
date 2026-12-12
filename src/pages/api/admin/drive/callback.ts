@@ -35,12 +35,13 @@ type Outcome =
   | 'conflict'
   | 'save-failed';
 
-/** Back to the admin panel, which reads `drive` to explain what happened. */
+/** Back to Site Settings, whose Drive card reads `drive` to explain what
+ * happened (#743). */
 function finish(outcome: Outcome): Response {
   return new Response(null, {
     status: 302,
     headers: {
-      location: `/admin?drive=${outcome}`,
+      location: `/admin/site-settings?drive=${outcome}`,
       'set-cookie': `${OAUTH_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`,
       'cache-control': 'no-store',
     },

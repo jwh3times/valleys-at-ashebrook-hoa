@@ -1,0 +1,331 @@
+// The admin shell (#743, spec #715): `/admin` is the Overview and
+// `/admin/[section]` one panel per slug, each page making its own board check
+// on top of the middleware's. Rendered through the Astro Container API inside
+// the Workers runtime, which never runs middleware, so this suite is the
+// enforced layer for the page guard, as the all-gated suites are for the API.
+import { env, applyD1Migrations } from 'cloudflare:test';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import reactServerRenderer from '@astrojs/react/server.js';
+import AdminOverviewPage from '../../src/pages/admin/index.astro';
+import AdminSectionPage from '../../src/pages/admin/[section].astro';
+import NotFoundPage from '../../src/pages/404.astro';
+import { ADMIN_SECTIONS } from '../../src/lib/admin-sections';
+import { DEFAULT_SITE_SETTINGS, type SiteSettings } from '../../src/lib/types';
+import type { AuthContext } from '../../src/server/authz/guards';
+import { callerContext } from './caller-context';
+
+const BOARD_ID = 'admin-pages-board';
+const BOARD_EMAIL = 'admin-pages-board@example.test';
+
+beforeAll(async () => {
+  await applyD1Migrations(env.DATABASE, env.MIGRATIONS!);
+  await env.DATABASE.prepare(
+    'INSERT OR IGNORE INTO users (id, name, email, email_verified) VALUES (?, ?, ?, 1)',
+  )
+    .bind(BOARD_ID, 'Admin Pages Board', BOARD_EMAIL)
+    .run();
+});
+
+async function makeContainer() {
+  const container = await AstroContainer.create();
+  container.addServerRenderer({
+    renderer: reactServerRenderer,
+    name: '@astrojs/react',
+  });
+  container.insertPageRoute('/404', NotFoundPage);
+  return container;
+}
+
+/** A board admin with no Lot, the permission matrix's board caller. */
+const board = () => callerContext(BOARD_ID, 'board', []);
+
+/** Every caller without `board`: anonymous, a signed-in account with no
+ * verified property, and a verified homeowner. */
+const NON_BOARD: [string, () => AuthContext | null][] = [
+  ['anonymous', () => null],
+  [
+    'signed-in unverified',
+    () => callerContext('admin-pages-visitor', 'visitor', []),
+  ],
+  [
+    'verified homeowner',
+    () => callerContext('admin-pages-owner', 'homeowner', ['admin-pages-lot']),
+  ],
+];
+
+function locals(
+  authContext: AuthContext | null,
+  site: SiteSettings = DEFAULT_SITE_SETTINGS,
+): App.Locals {
+  return { authContext, site } as App.Locals;
+}
+
+async function renderOverview(
+  path: string,
+  authContext: AuthContext | null,
+  site?: SiteSettings,
+) {
+  const container = await makeContainer();
+  return container.renderToResponse(AdminOverviewPage, {
+    request: new Request(`http://localhost${path}`),
+    locals: locals(authContext, site),
+  });
+}
+
+async function renderSection(
+  section: string,
+  authContext: AuthContext | null,
+  query = '',
+) {
+  const container = await makeContainer();
+  return container.renderToResponse(AdminSectionPage, {
+    request: new Request(`http://localhost/admin/${section}${query}`),
+    params: { section },
+    locals: locals(authContext),
+  });
+}
+
+/** The admin sidebar, by its accessible name. */
+function sidebar(html: string): string {
+  const nav = html.match(
+    /<nav[^>]*aria-label="Admin sections"[\s\S]*?<\/nav>/,
+  )?.[0];
+  expect(nav, 'the admin sidebar').toBeDefined();
+  return nav!;
+}
+
+/** The hrefs of the sidebar links marked as the current page. */
+function currentLinks(html: string): string[] {
+  return [...sidebar(html).matchAll(/<a\b[^>]*>/g)]
+    .map((m) => m[0])
+    .filter((tag) => tag.includes('aria-current="page"'))
+    .map((tag) => tag.match(/href="([^"]*)"/)![1]);
+}
+
+describe('the admin section list', () => {
+  it('names each panel once, by the slugs the spec gives', () => {
+    const slugs = ADMIN_SECTIONS.map((s) => s.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const slug of slugs) expect(slug).toMatch(/^[a-z]+(-[a-z]+)*$/);
+    // The old section keys are gone, and `jump` is reserved for jump search.
+    for (const gone of ['party-roster', 'board', 'site', 'jump', 'overview']) {
+      expect(slugs).not.toContain(gone);
+    }
+    expect(ADMIN_SECTIONS.find((s) => s.slug === 'board-service')?.label).toBe(
+      'Board service',
+    );
+  });
+});
+
+describe('admin panel pages', () => {
+  describe.each(ADMIN_SECTIONS.map((s) => [s.slug, s.label] as const))(
+    '/admin/%s',
+    (slug, label) => {
+      it('renders the panel for a board admin, its link marked current', async () => {
+        const res = await renderSection(slug, board());
+        expect(res.status).toBe(200);
+        const html = await res.text();
+        expect(currentLinks(html)).toEqual([`/admin/${slug}`]);
+        // Every manager is a JavaScript island with its own heading. Without
+        // JavaScript the page names the panel and says it needs JavaScript,
+        // rather than sitting on "Loading…" or a form that cannot submit.
+        // (That the block shows only then is the `pages` check's to prove.)
+        const noJs = html.match(
+          /<div class="admin-page__no-js">([\s\S]*?)<\/div>\s*<div class="admin-page__island">/,
+        )?.[1];
+        expect(
+          [...(noJs ?? '').matchAll(/<h1[^>]*>([^<]*)<\/h1>/g)].map(
+            (m) => m[1],
+          ),
+        ).toEqual([label]);
+        expect(noJs).toContain('This panel needs JavaScript');
+        expect(html).toMatch(
+          /<div class="admin-page__island">\s*(<script>[\s\S]*?<\/script>)?\s*<astro-island[^>]*client="load"/,
+        );
+      });
+
+      it.each(NON_BOARD)(
+        'sends a %s caller to sign in, with the panel as next',
+        async (_name, caller) => {
+          const res = await renderSection(slug, caller(), '?new');
+          expect(res.status).toBe(302);
+          expect(res.headers.get('location')).toBe(
+            `/login?next=${encodeURIComponent(`/admin/${slug}?new`)}`,
+          );
+        },
+      );
+    },
+  );
+
+  it.each([
+    'no-such-panel',
+    'party-roster',
+    'board',
+    'site',
+    'overview',
+    'jump',
+  ])('answers 404 to a board admin for the unknown slug %s', async (slug) => {
+    const res = await renderSection(slug, board());
+    expect(res.status).toBe(404);
+  });
+
+  it.each(NON_BOARD)(
+    'sends a %s caller to sign in from an unknown slug, never confirming it is unknown',
+    async (_name, caller) => {
+      const res = await renderSection('no-such-panel', caller());
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe(
+        '/login?next=%2Fadmin%2Fno-such-panel',
+      );
+    },
+  );
+
+  it('links Site Settings from the sidebar under its new slug', async () => {
+    const html = await (await renderSection('documents', board())).text();
+    expect(sidebar(html)).toContain('href="/admin/site-settings"');
+  });
+});
+
+describe('the admin Overview', () => {
+  it('renders for a board admin, with Overview marked current', async () => {
+    const res = await renderOverview('/admin', board());
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(currentLinks(html)).toEqual(['/admin']);
+    expect(html).toMatch(/<h1[^>]*>Overview<\/h1>/);
+  });
+
+  it('shows who is signed in and offers sign-out, rendered on the server', async () => {
+    const html = await (await renderOverview('/admin', board())).text();
+    expect(html).toContain('Signed in as');
+    expect(html).toContain(BOARD_EMAIL);
+    expect(html).toContain('Sign out');
+  });
+
+  it('groups the sidebar into the six sections of the spec', async () => {
+    const html = sidebar(
+      await (await renderOverview('/admin', board())).text(),
+    );
+    const titles = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map(
+      (m) => m[1],
+    );
+    expect(titles).toEqual([
+      'Content',
+      'Governance',
+      'People and access',
+      'Lots and money',
+      'Tools',
+      'Settings',
+    ]);
+    // Every panel is a real link, so Back, refresh and bookmarks work.
+    for (const { slug } of ADMIN_SECTIONS) {
+      expect(html).toContain(`href="/admin/${slug}"`);
+    }
+  });
+
+  it('shows Official mode and Live voting read-only, each linking to Site Settings', async () => {
+    const html = await (
+      await renderOverview('/admin', board(), {
+        ...DEFAULT_SITE_SETTINGS,
+        officialMode: true,
+        liveVotingEnabled: false,
+      })
+    ).text();
+    const switches = html.match(
+      /<section[^>]*aria-label="Site switches"[\s\S]*?<\/section>/,
+    )?.[0];
+    expect(switches).toBeDefined();
+    expect(switches).toContain('Official mode');
+    expect(switches).toContain('HOA branding, dues and proxies');
+    expect(switches).toContain('Live voting');
+    expect(switches).toContain(
+      'Opening and casting ballots online (needs official mode)',
+    );
+    expect(switchStates(switches!)).toEqual({
+      'Official mode': 'On',
+      'Live voting': 'Off',
+    });
+    // Read-only: links to the switches, never a control that flips one.
+    expect(switches).not.toMatch(/<(input|button|form)\b/);
+    const hrefs = [...switches!.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    expect(hrefs).toHaveLength(2);
+    for (const href of hrefs) expect(href).toMatch(/^\/admin\/site-settings#/);
+  });
+
+  it('shows a switch as off unless its setting is literally true', async () => {
+    const html = await (
+      await renderOverview('/admin', board(), {
+        ...DEFAULT_SITE_SETTINGS,
+        officialMode: 'true' as unknown as boolean,
+        liveVotingEnabled: 1 as unknown as boolean,
+      })
+    ).text();
+    const switches = html.match(
+      /<section[^>]*aria-label="Site switches"[\s\S]*?<\/section>/,
+    )![0];
+    expect(switchStates(switches)).toEqual({
+      'Official mode': 'Off',
+      'Live voting': 'Off',
+    });
+  });
+
+  it('links the four quick actions to their panels with ?new', async () => {
+    const html = await (await renderOverview('/admin', board())).text();
+    const quick = html.match(/<ul class="admin-quick">([\s\S]*?)<\/ul>/)?.[1];
+    const links = [...(quick ?? '').matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map(
+      ([link]) => [link.match(/href="([^"]*)"/)?.[1], texts(link).join(' ')],
+    );
+    expect(links).toEqual([
+      ['/admin/announcements?new', 'New announcement'],
+      ['/admin/documents?new', 'Upload a document'],
+      ['/admin/meetings?new', 'Schedule a meeting'],
+      ['/admin/resolutions?new', 'Record a resolution'],
+    ]);
+  });
+
+  it('renders the Overview for a bare legacy ?section= link', async () => {
+    const res = await renderOverview('/admin?section=site', board());
+    expect(res.status).toBe(200);
+    expect(currentLinks(await res.text())).toEqual(['/admin']);
+  });
+
+  it.each(NON_BOARD)(
+    'sends a %s caller to sign in, with /admin and its query as next',
+    async (_name, caller) => {
+      const res = await renderOverview('/admin?drive=connected', caller());
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe(
+        '/login?next=%2Fadmin%3Fdrive%3Dconnected',
+      );
+    },
+  );
+
+  it('never renders the Overview for a non-board caller', async () => {
+    for (const [, caller] of NON_BOARD) {
+      const html = await (await renderOverview('/admin', caller())).text();
+      expect(html).not.toContain('Site switches');
+      expect(html).not.toContain('Quick actions');
+    }
+  });
+});
+
+/** Each switch's visible label and the state shown beside it, by link. */
+function switchStates(section: string): Record<string, string> {
+  const states: Record<string, string> = {};
+  for (const [link] of section.matchAll(/<a\b[\s\S]*?<\/a>/g)) {
+    // Label, hint, state, then the visually hidden "where it goes" text,
+    // which is not on screen.
+    const [label, , state, more] = texts(link);
+    expect(more).toBe(', change it in Site Settings');
+    states[label] = state;
+  }
+  return states;
+}
+
+/** The text nodes of an HTML fragment, trimmed, in order. */
+function texts(html: string): string[] {
+  return [...html.matchAll(/>([^<]*)</g)]
+    .map((m) => m[1].trim())
+    .filter(Boolean);
+}

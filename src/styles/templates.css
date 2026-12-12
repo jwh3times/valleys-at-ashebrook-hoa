@@ -4318,3 +4318,564 @@ a.calendar-month__nav:hover {
 .doc-group__label {
   scroll-margin-top: 96px;
 }
+
+/* =========================================================================
+   The admin shell (#743): the Admin and PhoneAdmin artboards. A sidebar of
+   links on the dark band beside the page, a top bar, and the page. On a
+   phone the sidebar is a popover sheet from the left, opened by Menu; on a
+   wide screen the same element stands in place, as the List filters do.
+   ========================================================================= */
+body.body--bare {
+  background: var(--color-bg);
+}
+
+.admin-page {
+  display: flex;
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text-strong);
+}
+
+.admin-page__skip {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.admin-page__skip:focus {
+  top: 12px;
+}
+
+/* ---------- The sidebar ---------- */
+.admin-nav {
+  inset: 0 auto 0 0;
+  width: min(300px, 86vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 16px 14px 24px;
+  overflow-y: auto;
+  border: 0;
+  background: var(--color-band);
+  color: var(--color-on-band);
+  transition: translate var(--motion-fast) ease-out;
+}
+
+.admin-nav:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@starting-style {
+  .admin-nav:popover-open {
+    translate: -100% 0;
+  }
+}
+
+.admin-nav::backdrop {
+  background: var(--color-scrim);
+}
+
+.admin-nav__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-nav__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--color-on-band-active);
+  text-decoration: none;
+}
+
+.admin-nav__brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.admin-nav__name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.admin-nav__tag {
+  color: var(--color-on-band-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-nav__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-on-band);
+  cursor: pointer;
+}
+
+.admin-nav__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-nav__title {
+  margin: 0 0 4px;
+  padding: 0 10px;
+  color: var(--color-on-band-muted);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-nav__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-nav__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--color-on-band);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.admin-nav__link:hover {
+  background: var(--color-band-active);
+  color: var(--color-on-band-active);
+}
+
+/* The ring stands clear of the link's fill, on the band itself: against the
+   current link's band-active fill day's ring would be only 2.2:1. */
+.admin-nav__link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.admin-nav__link[aria-current='page'] {
+  background: var(--color-band-active);
+  color: var(--color-on-band-active);
+  font-weight: 700;
+}
+
+.admin-nav__icon {
+  flex: none;
+}
+
+@media (min-width: 900px) {
+  /* The popover is shown in place: out of the top layer, beside the page. */
+  .admin-nav,
+  .admin-nav:popover-open {
+    display: flex;
+    flex: 0 0 264px;
+    flex-direction: column;
+    gap: 18px;
+    position: sticky;
+    top: 0;
+    width: auto;
+    height: 100vh;
+    translate: none;
+  }
+
+  .admin-nav__close {
+    display: none;
+  }
+}
+
+/* ---------- The top bar and the page ---------- */
+.admin-page__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.admin-top__menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* A wide screen shows the sidebar in place, so it needs no Menu button. */
+@media (min-width: 900px) {
+  .admin-top__menu {
+    display: none;
+  }
+}
+
+.admin-top__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.admin-top__account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-top__who {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.admin-top__who-label {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.admin-top__who-email {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px;
+}
+
+.admin-page__main:focus {
+  outline: none;
+}
+
+.admin-page__eyebrow {
+  margin: 0 0 4px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.admin-page__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+/* A manager brings its own padding from legacy until its restyle. */
+.admin-page__main .admin-panel {
+  padding: 0;
+}
+
+/* Until each panel's restyle (#748–#754), a legacy row action meets the
+   44 px target inside the shell. */
+.admin-page__main .row-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* A checkbox as a whole-row 44 px target (#743), the way the Form template's
+   choices are: the native input is stretched over its label and made
+   transparent, and the square mark beside the label is drawn. Not the
+   components layer's `.check`, whose 20px input is itself the target axe
+   measures, which fails the pages check's 44px. */
+.admin-check {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-strong);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-check input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.admin-check__mark {
+  flex: none;
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 5px;
+  background: var(--color-surface);
+}
+
+.admin-check:has(input:checked) .admin-check__mark {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+/* Checked: a tick in the surface colour on the primary fill. */
+.admin-check:has(input:checked) .admin-check__mark::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 5px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--color-on-primary);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+.admin-check:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Admin writes need JavaScript (#715): with it off the panel's island is
+   hidden, and the panel's heading and the notice stand in its place. With it
+   on, or in a browser without the `scripting` query, the island shows and the
+   no-JS block stays out of the page and the accessibility tree. */
+.admin-page__no-js {
+  display: none;
+}
+
+.admin-page__needs-js {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--color-info-soft);
+  color: var(--color-text-strong);
+}
+
+@media (scripting: none) {
+  .admin-page__no-js {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .admin-page__island {
+    display: none;
+  }
+}
+
+/* ---------- The Overview ---------- */
+.admin-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-switch {
+  display: flex;
+  position: relative;
+  flex: 1 1 280px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 14px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.admin-switch:hover {
+  border-color: var(--color-border-strong);
+}
+
+.admin-switch__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-switch__label {
+  font-weight: 700;
+}
+
+.admin-switch__hint {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.admin-switch__state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-switch__state--on {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* Read out, not shown: where the switch's link goes. */
+.admin-switch__more {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.admin-switch__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.admin-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.admin-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-quick__action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-quick__action:hover {
+  background: var(--color-primary-soft);
+}
+
+@media (max-width: 639px) {
+  .admin-top {
+    padding: 10px 16px;
+  }
+
+  .admin-page__main {
+    padding: 20px 16px 48px;
+  }
+
+  .admin-page__title {
+    font-size: 32px;
+  }
+
+  /* One row of Menu, View site and Sign out, with who is signed in on a
+     short line beneath. */
+  .admin-top {
+    gap: 8px;
+  }
+
+  .admin-top__actions,
+  .admin-top__account {
+    display: contents;
+  }
+
+  .admin-top__account .btn {
+    margin-left: auto;
+  }
+
+  .admin-top__who {
+    flex: 1 0 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    order: 1;
+  }
+
+  .admin-top__who-label,
+  .admin-top__who-email {
+    font-size: 13px;
+  }
+}
