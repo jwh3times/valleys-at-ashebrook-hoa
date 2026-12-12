@@ -33,26 +33,37 @@ import { useAdminResource } from './useAdminResource';
  * form sends. Each toggle instead calls the audited compare-and-swap
  * transition directly, with the value the form loaded with as `expected`,
  * so a stale tab cannot revert a gate someone else already changed.
+ *
+ * Each field carries an `anchor` id, so the admin Overview links straight to
+ * Official mode and Live voting (#743).
  */
-const GATE_COPY: Record<SiteGateKey, { label: string; help: string }> = {
+const GATE_COPY: Record<
+  SiteGateKey,
+  { label: string; help: string; anchor: string }
+> = {
   officialMode: {
     label: 'Official mode',
+    anchor: 'official-mode',
     help: 'When off, the site presents as an unofficial resident-run hub: it shows a “not affiliated with the HOA” disclaimer and hides the dues and board features. Turn this on only if the HOA board formally adopts this site.',
   },
   liveVotingEnabled: {
     label: 'Live voting',
+    anchor: 'live-voting',
     help: 'Enables homeowner election ballots and member-motion votes. Turning this off pauses every open vote without closing it or deleting received votes.',
   },
   lotRecordsEnabled: {
     label: 'Lot records',
+    anchor: 'lot-records',
     help: 'Publishes each lot’s own private records — dues balances and violations — to the people who hold that lot, and opens the board’s data entry for them. Official mode must be on as well. Turn this on only once the records are loaded and checked: a homeowner reading their own balance is the point, and a wrong one is worse than none.',
   },
   tenantAccessEnabled: {
     label: 'Tenant access',
+    anchor: 'tenant-access',
     help: 'Lets owners ask for accounts for their tenants, which the board approves, and lets approved tenants see the homeowner documents marked Tenant-Visible. Official mode must be on as well. Mark the documents tenants should see before turning this on: until then a tenant sees only the public site.',
   },
   onlinePaymentsEnabled: {
     label: 'Online payments',
+    anchor: 'online-payments',
     help: 'Lets homeowners pay dues online from their lot records page, by bank account or card. Official mode and lot records must be on as well, and the payment provider must be set up for this site. Turning this off stops new payments only: a payment already started is still recorded when it settles.',
   },
 };
@@ -142,6 +153,7 @@ export default function SiteManager() {
         {SITE_GATE_KEYS.map((key, i) => (
           <div
             className="field"
+            id={GATE_COPY[key].anchor}
             style={{ margin: i === 0 ? 0 : '18px 0 0' }}
             key={key}
           >

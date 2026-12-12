@@ -84,7 +84,7 @@ describe('route protection', () => {
       ) => Promise<Response>
     )(fakeContext('/admin'), async () => new Response('ok'));
     expect([301, 302, 307, 308]).toContain(res.status);
-    expect(res.headers.get('location')).toBe('/login');
+    expect(res.headers.get('location')).toBe('/login?next=%2Fadmin');
   });
 
   it('allows an anonymous visitor through a public path', async () => {

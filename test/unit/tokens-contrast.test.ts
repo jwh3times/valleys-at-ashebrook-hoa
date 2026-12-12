@@ -75,6 +75,15 @@ const TEXT: Array<[string, string]> = [
   // The Form template's panel (#722): its heading and its text.
   ['on-art-strong', 'art'],
   ['on-art', 'art'],
+  // The admin sidebar's band (#743): its links and group titles, and the
+  // current page's link on its fill.
+  ['on-band', 'band'],
+  ['on-band-muted', 'band'],
+  ['on-band-active', 'band-active'],
+  // The sidebar's brand name on the band, and a panel page's "needs
+  // JavaScript" notice on its tint.
+  ['on-band-active', 'band'],
+  ['text-strong', 'info-soft'],
 ];
 
 // Input borders, button fills and the focus ring against what they sit on.
@@ -94,6 +103,10 @@ const NON_TEXT: Array<[string, string]> = [
   // The page band (#768): the focus ring and an input border on it.
   ['focus', 'ground'],
   ['border-strong', 'ground'],
+  // The admin sidebar (#743): the focus ring on its band. A link's ring is
+  // offset clear of its fill (`.admin-nav__link:focus-visible`), so it never
+  // sits on band-active, against which day's ring is only 2.2:1.
+  ['focus', 'band'],
 ];
 
 const ALL = [
@@ -132,6 +145,11 @@ const ALL = [
   'canopy-middle',
   'canopy-front',
   'canopy-glint',
+  'band',
+  'on-band',
+  'on-band-muted',
+  'band-active',
+  'on-band-active',
 ];
 
 const tokens = colourTokens(TOKENS);

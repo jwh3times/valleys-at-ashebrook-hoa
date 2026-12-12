@@ -10,7 +10,11 @@ Two rules govern this whole surface and are stated once here rather than repeate
   handler independently opens with its own guard. The per-route call is the enforced and tested
   layer; the middleware gate is the production backstop. See
   [ADR 0013](../adr/0013-admin-api-gated-in-middleware.md) and the Roles & access section of
-  `AGENTS.md`. Both the namespace backstop and the write freeze classify the path Astro will
+  `AGENTS.md`. The admin pages follow the same rule (#743): middleware redirects a caller without
+  `board` away from `/admin*`, each page makes its own check with `adminPageRedirect`, both
+  redirecting to `/login?next=<path and query>`, and `test/server/admin-pages.test.ts` enumerates
+  every admin slug as the enforced layer. Sign-in honours `next` only as exactly `/admin` or a path
+  under `/admin/` (`adminReturnPath` in `src/lib/return-path.ts`), besides the tenant invitation. Both the namespace backstop and the write freeze classify the path Astro will
   actually route to, not the one on the wire: `routedPathname`
   (`src/server/authz/request-path.ts`) repeatedly decodes the pathname the same way Astro's own
   route matching does (capped at 10 iterations, falling back to the partial decode on a malformed
@@ -60,8 +64,8 @@ API routes live under `src/pages/api/`:
 - The caller's own access: `GET /api/me` returns `{ capabilities, contentTier }` from the same
   `AuthContext` every route gate reads (`401` when anonymous, `no-store`). It sits outside the
   gated prefixes on purpose — any signed-in account may ask about itself — and answers about the
-  caller alone. The admin `useAuth` hook shows the board panels only when `capabilities` includes
-  `board`, never from the Better Auth session's compatibility `role`, and re-reads on every sign-in (#212).
+  caller alone. Nothing in the site reads it since #743: the admin shell, whose retired `useAuth`
+  hook it served (#212), now checks `board` on the server, in each admin page's frontmatter.
 - Default-off live homeowner voting: `POST /api/vote` accepts `castBallot` and `castMotionVote`
   only; there is no GET voting endpoint. Middleware is the namespace backstop and the handler calls
   `requireVotingApi` independently. Its fixed guard order is: literal-boolean `officialMode` plus

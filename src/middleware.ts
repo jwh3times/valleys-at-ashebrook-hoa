@@ -14,6 +14,7 @@ import { routedPathname } from './server/authz/request-path';
 import { getSiteSettings } from './server/content/settings';
 import { DEFAULT_SITE_SETTINGS } from './lib/types';
 import { lotRecordsVisible } from './server/lot-records/gate';
+import { adminSignInLocation } from './server/authz/admin-page';
 
 // Enumerated from the code's external dependencies plus what Cloudflare's edge
 // injects: Turnstile (script+frame), Web3Forms (connect), and the Cloudflare Web Analytics beacon
@@ -288,8 +289,14 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
         response = await next();
       }
     }
-  } else if (path.startsWith('/admin') && !ctx?.capabilities.has('board')) {
-    response = context.redirect('/login', 302);
+  } else if (isAdminPage(path) && !ctx?.capabilities.has('board')) {
+    // The admin shell repeats this check itself (#743). Both send the page,
+    // query included, as `next`, which sign-in honours only for an admin
+    // page (`adminReturnPath`).
+    response = context.redirect(
+      adminSignInLocation(path, context.url.search),
+      302,
+    );
   } else if (
     path.startsWith('/homeowner') &&
     (!ctx || !ctx.capabilities.has('member'))

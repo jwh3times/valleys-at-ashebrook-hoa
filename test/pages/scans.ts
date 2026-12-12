@@ -346,6 +346,9 @@ export function defineScans(pass: Pass): void {
           for (const url of ADMIN_NO_JS.needsJs) {
             await page.goto(url);
             await expect(page.getByText(NEEDS_JS_NOTICE).first()).toBeVisible();
+            // The notice stands in place of the panel: the server-rendered
+            // island, whose form could not submit, stays hidden (#743).
+            await expect(page.locator('.admin-page__island')).toBeHidden();
           }
         }
         await context.close();

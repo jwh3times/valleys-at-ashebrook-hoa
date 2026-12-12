@@ -189,21 +189,13 @@ export default function AnnouncementsManager() {
             placeholder="Write the announcement…"
           />
         </div>
-        <label
-          style={{
-            display: 'flex',
-            gap: '0.5rem',
-            alignItems: 'center',
-            fontSize: '14px',
-            marginBottom: '18px',
-          }}
-        >
+        <label className="admin-check" style={{ marginBottom: '18px' }}>
           <input
             type="checkbox"
             checked={form.pinned}
             onChange={(e) => setForm({ ...form, pinned: e.target.checked })}
-            style={{ width: 'auto' }}
           />
+          <span className="admin-check__mark" aria-hidden="true" />
           Pin to top
         </label>
         <div className="field-grid" style={{ marginBottom: '18px' }}>

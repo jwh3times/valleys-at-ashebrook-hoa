@@ -7,6 +7,7 @@
 // harness seed (`seed.ts`) writes.
 
 import { SEED } from './seed-ids.ts';
+import { ADMIN_SECTIONS } from '../../src/lib/admin-sections.ts';
 
 /** Who a scan signs in as. Access is derived from the seeded roster. */
 export type Caller = 'visitor' | 'homeowner' | 'board';
@@ -86,8 +87,17 @@ export const ROUTES: PageRoute[] = [
     url: '/admin',
     callers: ['board'],
     passes: ['default'],
-    // The admin shell's navigation; see ADMIN_NO_JS for the named exception.
-    main: { selector: 'nav' },
+    // The Overview, rendered on the server (#743); see ADMIN_NO_JS for the
+    // named exception on the panels.
+    main: { text: 'Quick actions' },
+  },
+  {
+    file: 'src/pages/admin/[section].astro',
+    url: '/admin/announcements',
+    callers: ['board'],
+    passes: ['default'],
+    // A panel is a JavaScript island; with it off, the notice (#743).
+    main: { text: 'This panel needs JavaScript' },
   },
   {
     file: 'src/pages/announcements.astro',
@@ -255,9 +265,10 @@ export const ROUTES: PageRoute[] = [
  * The named `/admin` exception of the redesign (#715): with JavaScript off,
  * the shell, navigation, Overview, jump search and the first view of Review,
  * Reports and Compliance render server content, and every other panel shows
- * NEEDS_JS_NOTICE. Each list gains its entries in the slice that delivers the
- * surface; until then `/admin` is a client-only app and its no-JS gap is on
- * the known-violations list.
+ * NEEDS_JS_NOTICE with the panel's island hidden. Each list gains its
+ * entries in the slice that delivers the surface: the shell and Overview
+ * arrived with #743, jump search arrives with #746 and the three server-read
+ * panels with #747, which move from `needsJs` to `serverRendered`.
  */
 export const ADMIN_NO_JS: {
   /** Admin URLs that must render this text with JavaScript off. */
@@ -265,8 +276,12 @@ export const ADMIN_NO_JS: {
   /** Admin URLs that must show the needs-JavaScript notice instead. */
   needsJs: string[];
 } = {
-  serverRendered: [],
-  needsJs: [],
+  serverRendered: [
+    { url: '/admin', text: 'Quick actions' },
+    // A legacy `?section=` link lands on the Overview: there is no shim.
+    { url: '/admin?section=site', text: 'Quick actions' },
+  ],
+  needsJs: ADMIN_SECTIONS.map(({ slug }) => `/admin/${slug}`),
 };
 
 export const NEEDS_JS_NOTICE = 'This panel needs JavaScript';

@@ -20,8 +20,11 @@ const DISCONNECT_WARNING =
 const MANUAL_REVOKE =
   "Disconnected. Google didn't confirm removing the site's access, so remove it yourself: in the association Google account, open Security → Your connections to third-party apps & services, and remove the site.";
 
-/** The `?drive=` outcome Google's redirect brought back, read once. */
+/** The `?drive=` outcome Google's redirect brought back, read once. The
+ * server renders this island too (#743) and has no `window`; the card shows
+ * nothing until its status loads, so the two renders still agree. */
 function takeOutcome(): string | null {
+  if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   const outcome = params.get('drive');
   if (!outcome) return null;
@@ -162,7 +165,7 @@ export function DriveStatusLine() {
     <p className="muted panel-pad">
       {text}{' '}
       <a
-        href="/admin?section=site"
+        href="/admin/site-settings"
         aria-label="Manage the Google Drive connection"
       >
         Manage

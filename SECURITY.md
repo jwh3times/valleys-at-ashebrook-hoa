@@ -304,9 +304,9 @@ the information matches our records, a code has been sent.' }` for success, an u
 EMAIL_NOT_VERIFIED` for an existing-but-unverified account versus `401` for anything else, and
   sign-up returns `422 USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` for a taken address. On a
   roster-backed neighborhood site, confirming from a form response that a given address has an
-  account is itself a membership disclosure, so `useLoginForm` (backing both the public sign-in
-  form and `src/components/admin/Login.tsx`) always shows its own `copy.signInFailed` and
-  `copy.resetFailed` instead of `result.error.message`, and `RegisterForm`
+  account is itself a membership disclosure, so `useLoginForm` (backing the sign-in form, the
+  only one since the admin shell's own was retired in #743) always shows its own `signInFailed` and
+  `resetFailed` messages instead of `result.error.message`, and `RegisterForm`
   (`src/components/react/AuthForms.tsx`) shows one constant message for every sign-up outcome. On
   a sign-up error, `RegisterForm` also fires `authClient.sendVerificationEmail` and discards its
   result, so an existing-but-unverified address quietly gets a fresh link while an already-verified

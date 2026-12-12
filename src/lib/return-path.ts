@@ -26,7 +26,32 @@ export function invitationNextQuery(search: string): string {
   return invitation ? `?next=${encodeURIComponent(invitation)}` : '';
 }
 
-/** Where to go after signing in: the invitation, else home. */
+// An admin page sends a signed-out board admin to sign in with the page as
+// `next` (#743), so a deep link survives sign-in.
+const ADMIN_PREFIX = /^\/admin(?:[/?]|$)/;
+const PARSE_BASE = 'https://return-path.invalid';
+
+/** The admin page named by `next` in `search`, or null. Only exactly
+ * `/admin` or a path under `/admin/` is honoured, with its query: never `//`,
+ * a backslash, a control character, a scheme, a fragment or a dot segment
+ * (encoded or not). The page is returned only when parsing it as a URL
+ * changes nothing, so what the browser follows is what was checked. */
+export function adminReturnPath(search: string): string | null {
+  const next = new URLSearchParams(search).get('next');
+  if (next === null || !ADMIN_PREFIX.test(next)) return null;
+  // eslint-disable-next-line no-control-regex
+  if (/\/\/|\\|[\u0000-\u001f\u007f]/.test(next)) return null;
+  const url = new URL(next, PARSE_BASE);
+  if (url.origin !== PARSE_BASE) return null;
+  if (url.pathname !== '/admin' && !url.pathname.startsWith('/admin/')) {
+    return null;
+  }
+  const page = `${url.pathname}${url.search}`;
+  return page === next ? page : null;
+}
+
+/** Where to go after signing in: the invitation, else the admin page that
+ * sent the caller here, else home. */
 export function returnPathAfterSignIn(search: string): string {
-  return invitationReturnPath(search) ?? '/';
+  return invitationReturnPath(search) ?? adminReturnPath(search) ?? '/';
 }

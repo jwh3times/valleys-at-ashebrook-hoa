@@ -147,7 +147,7 @@ describe('DriveStatusLine', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Manage the Google Drive connection' }),
-    ).toHaveAttribute('href', '/admin?section=site');
+    ).toHaveAttribute('href', '/admin/site-settings');
   });
 
   it('shows nothing to a board admin who cannot manage it', async () => {

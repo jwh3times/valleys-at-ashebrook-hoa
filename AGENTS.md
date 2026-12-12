@@ -19,7 +19,9 @@ The app is an Astro SSR app (`output: 'server'`) on **Cloudflare Workers** via t
 **KV** (Astro sessions). Auth is **Better Auth** with email/password and the admin plugin.
 Homeowner sign-up is verified against the roster by a one-time code to the phone or email already
 on file (Resend for email, Twilio for SMS, gated by Cloudflare Turnstile). Board members manage
-all content at `/admin`. `SETUP.md` is the human deployment guide.
+all content at `/admin`: a server-rendered shell (`src/layouts/AdminLayout.astro`) whose Overview
+is `/admin` and whose panels are one URL each, `/admin/<slug>`, every manager a `client:load`
+island that says it needs JavaScript when it is off. `SETUP.md` is the human deployment guide.
 
 ## Project Structure & Module Organization
 
@@ -329,6 +331,14 @@ exported verb rejects an anonymous caller, so a new endpoint cannot ship ungated
 `test/server/permission-matrix.test.ts` asserts every route's **declared capability against every
 caller class**, including a board caller who owns no Lot. Per #206 the matrix outlives the ADR
 0022 migration rather than retiring at the flip.
+
+The admin pages are gated the same way (#743): middleware redirects a caller without `board` away
+from `/admin*`, and **each admin page repeats the check in its own frontmatter** with
+`adminPageRedirect` (`src/server/authz/admin-page.ts`), both sending the caller to
+`/login?next=<path and query>`. `test/server/admin-pages.test.ts` is the enforced layer: it renders
+`/admin` and every slug in `src/lib/admin-sections.ts` through the Container API for a board admin
+and for each non-board caller class, and an unknown slug answers `404`. A new admin page calls the
+guard before it reads anything.
 
 `/api/webhooks/*` has no session and no middleware gate: its caller is a payment provider proving
 itself by signature (ADR 0025). `test/server/webhook-routes-all-gated.test.ts` is therefore its only

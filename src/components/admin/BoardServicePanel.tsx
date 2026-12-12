@@ -354,7 +354,7 @@ export default function BoardServicePanel() {
   return (
     <div className="admin-panel">
       <div className="admin-bar">
-        <h1>Board</h1>
+        <h1>Board service</h1>
       </div>
       <p className="admin-panel__intro">
         Board service terms and office assignments. A term is qualified by a lot
