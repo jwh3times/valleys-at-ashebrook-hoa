@@ -14,6 +14,13 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.28.2] - 2026-12-11
+
+### Changed
+
+- The agent workspace notes now say `.scratch/` is not git-ignored, so a file left there is
+  committed with the rest of a change.
+
 ## [2.28.1] - 2026-12-11
 
 ### Changed
@@ -6748,7 +6755,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.28.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.28.2...HEAD
+[2.28.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.28.1...v2.28.2
 [2.28.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.28.0...v2.28.1
 [2.28.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.5...v2.28.0
 [2.27.5]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.27.4...v2.27.5
