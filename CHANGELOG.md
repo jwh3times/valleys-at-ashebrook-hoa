@@ -14,6 +14,16 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.29.1] - 2026-12-13
+
+### Security
+
+- The release App's private key, `RELEASE_APP_PRIVATE_KEY`, is now an environment secret of the
+  `release` environment, whose deployment-branch policy admits only `main`, instead of a
+  repository secret that a workflow on any branch could read. The Version job declares
+  `environment: release` to read it; the workflow header and `docs/agents/ci-and-release.md` say
+  where the key lives and why.
+
 ## [2.29.0] - 2026-12-13
 
 ### Added
@@ -6787,7 +6797,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.0...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.1...HEAD
+[2.29.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.0...v2.29.1
 [2.29.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.28.4...v2.29.0
 [2.28.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.28.3...v2.28.4
 [2.28.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.28.2...v2.28.3
