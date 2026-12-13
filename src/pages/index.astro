@@ -32,6 +32,8 @@ import SiteSearch from '../components/react/SiteSearch';
 import HomeCalendar from '../components/react/HomeCalendar';
 import { fetchCommunityCalendarFor } from '../server/calendar/community';
 import VotingCallout from '../components/VotingCallout.astro';
+import HomeFaq from '../components/home/HomeFaq.astro';
+import { fetchFaqEntriesFor } from '../server/content/faq';
 import { votingCalloutFor } from '../server/content/open-voting';
 import {
   chipLine,
@@ -79,7 +81,7 @@ const eyebrow = photo
 const role = Astro.locals.authContext?.contentTier ?? 'visitor';
 const now = new Date();
 const cfContext = Astro.locals.cfContext;
-const [announcementRows, calendar, voting] = await Promise.all([
+const [announcementRows, calendar, voting, faq] = await Promise.all([
   fetchAnnouncementsFor(env, role),
   // The Community Calendar at the caller's tier (#737), for the month grid
   // and the hero chip.
@@ -90,6 +92,8 @@ const [announcementRows, calendar, voting] = await Promise.all([
   // #741: "Voting is open" for a verified owner with a ballot still to cast,
   // decided by the same gate as /vote. A failed read hides it and is logged.
   votingCalloutFor(env, site, Astro.locals.authContext ?? null),
+  // #744: the FAQ Entries the site's switches make true, in the board's order.
+  fetchFaqEntriesFor(env, site),
 ]);
 // Home is public; a render that ran the caller's voting read is not.
 if (voting.callerSpecific)
@@ -567,4 +571,6 @@ const ownerLine = signInForLine(site);
       </div>
     </section>
   )}
+
+  {faq.length > 0 && <HomeFaq entries={faq} />}
 </BaseLayout>

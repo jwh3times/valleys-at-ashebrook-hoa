@@ -1,0 +1,59 @@
+---
+// The home page's FAQ (#744, spec #715), drawn as Main draws it: the intro
+// beside an accordion. Native <details name="faq">, first open, so it opens
+// and closes without JavaScript; a browser without `name` support lets
+// several stay open. An answer is plain text, split into paragraphs on blank
+// lines and never read as markup. The page leaves this out when no entry
+// matches, so it is only rendered with at least one.
+import { LIBRARY_DEFAULT, libraryHref } from '../../lib/library';
+import { answerParagraphs, type FaqEntry } from '../../lib/faq';
+
+interface Props {
+  entries: FaqEntry[];
+}
+
+const { entries } = Astro.props;
+const howTo = libraryHref({ ...LIBRARY_DEFAULT, category: 'FAQs & How-To' });
+---
+
+<section class="home-faq" aria-labelledby="home-faq">
+  <div class="home-faq__intro">
+    <p class="home-section__eyebrow">Common questions</p>
+    <h2 id="home-faq" class="home-section__title home-section__title--large">
+      New here, or looking for something?
+    </h2>
+    <p class="home-faq__lede">Quick answers to what neighbors ask most.</p>
+    <p class="home-faq__more">
+      <a href="/contact">Send a question</a>
+      <a href={howTo}>More how-to guides in the library</a>
+    </p>
+  </div>
+  <div class="home-faq__list">
+    {entries.map((entry, i) => (
+      <details class="home-faq__item" name="faq" open={i === 0}>
+        <summary class="home-faq__question">
+          <span class="home-faq__text">{entry.question}</span>
+          <span class="home-faq__icon" aria-hidden="true">
+            <svg viewBox="0 0 14 14" focusable="false">
+              <path d="M7 2v10M2 7h10" />
+            </svg>
+          </span>
+        </summary>
+        <div class="home-faq__answer">
+          {answerParagraphs(entry.answer).map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+          {entry.links.length > 0 && (
+            <ul class="home-faq__links">
+              {entry.links.map((link) => (
+                <li>
+                  <a href={link.target}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </details>
+    ))}
+  </div>
+</section>

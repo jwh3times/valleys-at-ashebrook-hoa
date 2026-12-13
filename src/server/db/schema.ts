@@ -40,6 +40,7 @@ import {
   ANNOUNCEMENT_CATEGORY_KEYS,
   MEETING_ATTACHMENT_ROLES,
 } from '../../lib/types';
+import { FAQ_SHOWN_WHEN } from '../../lib/faq';
 
 // Re-export the Better-Auth-generated tables so one schema covers everything.
 export * from './auth-schema';
@@ -464,6 +465,39 @@ export const announcements = sqliteTable(
     index('announcements_visibility_publish_on_idx').on(
       t.visibility,
       t.publishOn,
+    ),
+  ],
+);
+
+// #744: FAQ Entries, the board's questions on the home page. All public, so
+// no tier column. Migration 0054 holds every limit, the both-or-neither link
+// pairs and the link-target shape in CHECKs; `src/lib/faq.ts` holds the same
+// limits for the route and the editor. `position` is the board's order with no
+// unique index, so a reorder can rewrite every row in one statement.
+export const faqEntries = sqliteTable(
+  'faq_entries',
+  {
+    id: text('id').primaryKey(),
+    question: text('question').notNull(),
+    answer: text('answer').notNull(),
+    link1Label: text('link1_label'),
+    link1Target: text('link1_target'),
+    link2Label: text('link2_label'),
+    link2Target: text('link2_target'),
+    shownWhen: text('shown_when', { enum: FAQ_SHOWN_WHEN }).notNull(),
+    position: integer('position').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [
+    index('faq_entries_position_idx').on(t.position),
+    check(
+      'faq_entries_shown_when_check',
+      sql`${t.shownWhen} IN ('always', 'resident_mode', 'official_mode', 'live_voting_off', 'live_voting_on')`,
+    ),
+    check(
+      'faq_entries_position_check',
+      sql`typeof(${t.position}) = 'integer' AND ${t.position} >= 0`,
     ),
   ],
 );
