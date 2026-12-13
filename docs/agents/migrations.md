@@ -216,6 +216,12 @@ does the Community Calendar's record read behind `/calendar` and home, so the #7
 each against a database that lacks it. It is additive and no earlier Worker names the columns, so
 apply it with `npm run db:migrate:remote` any time before the merge, never after.
 
+**`0054` is the same ordering again, for `faq_entries`.** The home page reads the table on every
+render (`fetchFaqEntriesFor`), and the admin FAQ panel and `/api/admin/faq` read and write it, so
+the #744 Worker fails `/` itself against a database that lacks it. It is additive and no earlier
+Worker names the table, so apply it with `npm run db:migrate:remote` any time before the merge,
+never after. Its seeded entries are then live as soon as the #744 Worker deploys.
+
 ## The ledger
 
 One line per migration. The files themselves are the detail; this table exists so you can find
@@ -270,6 +276,7 @@ which migration introduced a shape without reading every file.
 | `0051`        | Creates `meeting_documents`, the Meeting Attachments (#731, spec #715): meeting, document, `role` (CHECK in `agenda`/`minutes`/`treasurers_report`/`supporting`) and `position`, keyed on `(meeting_id, document_id)`, with a partial unique index for one `minutes` row per meeting, a unique `(meeting_id, position)`, and CASCADE on both keys. Backfills each `meetings.document_id` as a `minutes` row at position 0 and leaves the column, unread, for the Worker before #731. **Not safe in either order**: apply before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                    |
 | `0052`        | Adds nullable `documents.description` (CHECK 1 to 300 characters) and `documents.document_date` (CHECK on the `YYYY` / `YYYY-MM` / `YYYY-MM-DD` shapes, month `01`-`12`, day `01`-`31`, so never padded) in place, no rebuild: the Document Description and Document Date (#732, spec #715, #702). **Not safe in either order**: the admin list and every document write name both columns, so apply it before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                                                                                                                                     |
 | `0053`        | Adds nullable `meetings.calendar_entry_id` and `elections.calendar_entry_id` (CHECK 1 to 1,024 characters, no default) in place, no rebuild: the Association Calendar entry the record is, a soft link to Google's entry id (#739, spec #715). **Not safe in either order**: the meeting, election and calendar reads name both columns, so apply it before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                                                                                                                                                                                        |
+| `0054`        | Creates `faq_entries`, the home page's FAQ Entries (#744, spec #715): question, plain-text answer, two optional label/target link pairs, `shown_when` and `position`, with CHECKs for every length limit, both-or-neither link pairs, the link-target shape and the five conditions, and a plain (not unique) `position` index; seeds the six approved entries. **Not safe in either order**: home reads the table on every render, so apply it before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                                                                                             |
 
 ### `0024`-`0029`: the table-rebuild migrations
 
@@ -362,6 +369,7 @@ Dates are Association Days (America/New_York); `d1_migrations.applied_at` record
 | `0050`         | 2026-12-07 | From #801's branch, before its merge: the meeting pages and the admin editor name `agenda`.      |
 | `0051`         | 2026-12-07 | From #805's branch, before its merge: the meeting pages and editor read `meeting_documents`.     |
 | `0052`         | 2026-12-07 | From #807's branch, before its merge: the admin list and every document write name both columns. |
+| `0053`         | 2026-12-09 | From #829's branch, before its merge: home, `/calendar` and the meeting pages read both links.   |
 
 ## The drizzle-kit ALTER trap
 
