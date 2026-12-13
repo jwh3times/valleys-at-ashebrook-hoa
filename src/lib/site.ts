@@ -1,6 +1,7 @@
 // Central branding + site-mode presentation logic.
 // Pure module (no server/runtime imports) so it is usable in .astro, React islands, and unit tests.
 import type { SiteSettings } from './types';
+import { blankLineParagraphs } from './format';
 
 export const SITE_NAME = 'The Valleys at Ashebrook Residents';
 export const NEIGHBORHOOD = 'The Valleys at Ashebrook';
@@ -174,10 +175,7 @@ export function aboutDescription(
 export function aboutParagraphs(s: Pick<SiteSettings, 'aboutBody'>): string[] {
   const body = s.aboutBody.trim();
   if (!body) return DISCLAIMER_LONG;
-  return body
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  return blankLineParagraphs(body);
 }
 
 /** The home hero's built-in heading, in both modes (#676 §2). */

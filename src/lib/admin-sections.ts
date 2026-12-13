@@ -1,7 +1,7 @@
 // The admin panels and the sidebar's groups (#743, spec #715). One URL per
 // panel: `/admin/<slug>`, slugs kebab-case labels. `/admin` itself is the
 // Overview, so `overview` is no slug, and `jump` is reserved for jump search
-// (#746). The FAQ panel joins Content with the FAQ feature (#744).
+// (#746). The FAQ panel joined Content with the FAQ feature (#744).
 
 export interface AdminSection {
   slug: string;
@@ -32,6 +32,9 @@ const ICONS = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   card: 'M3 6h18v13H3zM3 10h18M7 15h4',
   chat: 'M4 5h16v11H8l-4 4z',
+  // The home page's FAQs & How-To card draws the same mark.
+  question:
+    'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01',
   chart: 'M4 20V10M10 20V4M16 20v-7',
   copy: 'M8 8h12v12H8zM4 16V4h12',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L6 7.5 4 7 3 10l2 1v2l-2 1 1 3 2-.5 1.5 1.5-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3-2-1z',
@@ -52,6 +55,7 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
       { slug: 'documents', label: 'Documents', icon: ICONS.doc },
       { slug: 'meetings', label: 'Meetings', icon: ICONS.cal },
       { slug: 'resolutions', label: 'Resolutions', icon: ICONS.check },
+      { slug: 'faq', label: 'FAQ', icon: ICONS.question },
     ],
   },
   {
