@@ -190,7 +190,11 @@ pushes them in one `chore(release): v<x.y.z> [skip ci]` commit that deletes the 
 tags each merge commit and creates its GitHub Release from the section. The push uses a token from
 the release GitHub App, the `main` ruleset's one bypass actor, since `GITHUB_TOKEN` cannot bypass a
 ruleset; the App's client ID is the `RELEASE_APP_CLIENT_ID` variable and its key the
-`RELEASE_APP_PRIVATE_KEY` secret. `[skip ci]` keeps the stamp commit from starting `build` or
+`RELEASE_APP_PRIVATE_KEY` secret. That key is an environment secret of the `release` environment,
+and the Version job declares `environment: release`. The environment's deployment-branch policy
+admits only `main`, so a workflow on another branch cannot read the key, as it could a repository
+secret. The environment, its policy and the secret are set in repository settings, not in code.
+`[skip ci]` keeps the stamp commit from starting `build` or
 `Version` again, and Cloudflare Workers Builds skips it too, though its documentation mentions only
 build watch paths: the `Workers Builds` check run on the v2.11.40 stamp commit reported `skipped`,
 with no watch path configured. So a stamp commit deploys nothing. CodeQL's default setup ignores
