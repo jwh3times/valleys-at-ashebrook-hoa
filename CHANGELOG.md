@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.29.2] - 2026-12-13
+
+### Changed
+
+- Take the latest shared skills and scripts from `jwh3times/skills` (#855)
+
 ## [2.29.1] - 2026-12-13
 
 ### Security
@@ -6797,7 +6803,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.2...HEAD
+[2.29.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.1...v2.29.2
 [2.29.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.0...v2.29.1
 [2.29.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.28.4...v2.29.0
 [2.28.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.28.3...v2.28.4
