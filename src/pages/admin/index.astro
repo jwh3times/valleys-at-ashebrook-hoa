@@ -1,13 +1,22 @@
 ---
 // The admin Overview (#743): what the board starts from. The two site
 // switches, read-only, each linking to its field in Site Settings, and the
-// quick actions that open a panel's create form. The attention tiles, badges
-// and Coming up arrive with the attention module (#745). A bare legacy
+// quick actions that open a panel's create form, what needs a board admin
+// (the attention tiles, #745), and what is coming up in the next 60 days.
+// Every count is read here, after the board check, so a caller without
+// `board` never receives one; there is no JSON endpoint. A bare legacy
 // `/admin?section=…` link lands here too: there is no shim (#715).
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { adminPageRedirect } from '../../server/authz/admin-page';
 import { DEFAULT_SITE_SETTINGS } from '../../lib/types';
-import { associationDateIso } from '../../lib/format';
+import { associationDateIso, dayOfMonth, shortMonth } from '../../lib/format';
+import { adminSection } from '../../lib/admin-sections';
+import { env } from 'cloudflare:workers';
+import {
+  COMING_UP_DAYS,
+  readAttentionCounts,
+  readComingUp,
+} from '../../server/admin/attention';
 
 const redirect = adminPageRedirect(Astro.locals.authContext, Astro.url);
 if (redirect) return Astro.redirect(redirect);
@@ -36,6 +45,49 @@ const today = new Date(`${associationDateIso()}T12:00:00Z`).toLocaleDateString(
   { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' },
 );
 
+const [attention, comingUp] = await Promise.all([
+  readAttentionCounts(env),
+  readComingUp(env, associationDateIso()),
+]);
+
+// Each tile names its queue and the panel that holds it, with that panel's
+// sidebar icon. The payment tile is absent while no provider is configured.
+const tiles = [
+  {
+    slug: 'tenants',
+    label: 'Tenancy requests waiting',
+    count: attention.tenancyRequests,
+  },
+  {
+    slug: 'review',
+    label: 'Open review flags',
+    count: attention.reviewFlags,
+  },
+  {
+    slug: 'payments',
+    label: 'Payment exceptions to resolve',
+    count: attention.paymentExceptions,
+  },
+  {
+    slug: 'duplicates',
+    label: 'Identical documents',
+    count: attention.identicalDocuments,
+  },
+].flatMap(({ slug, label, count }) => {
+  const section = adminSection(slug);
+  return count === null || !section
+    ? []
+    : [
+        {
+          href: `/admin/${slug}`,
+          label,
+          count,
+          where: section.label,
+          icon: section.icon,
+        },
+      ];
+});
+
 const quickActions = [
   { href: '/admin/announcements?new', label: 'New announcement' },
   { href: '/admin/documents?new', label: 'Upload a document' },
@@ -44,7 +96,12 @@ const quickActions = [
 ];
 ---
 
-<AdminLayout title="Overview" current="/admin" eyebrow={today}>
+<AdminLayout
+  title="Overview"
+  current="/admin"
+  eyebrow={today}
+  attention={attention}
+>
   <section class="admin-switches" aria-label="Site switches">
     {switches.map((item) => (
       <a class="admin-switch" href={item.href}>
@@ -69,30 +126,104 @@ const quickActions = [
     ))}
   </section>
 
-  <section class="admin-card" aria-labelledby="admin-quick-actions">
-    <h2 class="admin-card__title" id="admin-quick-actions">
-      Quick actions
+  <section class="admin-attention" aria-labelledby="admin-attention">
+    <h2 class="admin-attention__title" id="admin-attention">
+      Needs attention
     </h2>
-    <ul class="admin-quick">
-      {quickActions.map((action) => (
+    <ul class="admin-attention__tiles">
+      {tiles.map((tile) => (
         <li>
-          <a class="admin-quick__action" href={action.href}>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            {action.label}
+          {/* Warm while something waits, cool at zero. */}
+          <a
+            class={
+              tile.count > 0 ? 'admin-tile admin-tile--warm' : 'admin-tile'
+            }
+            href={tile.href}
+          >
+            <span class="admin-tile__top">
+              <span class="admin-tile__icon">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={tile.icon} />
+                </svg>
+              </span>
+              <span class="admin-tile__count">{tile.count}</span>
+            </span>
+            <span class="admin-tile__label">{tile.label}</span>
+            <span class="admin-tile__where">{tile.where}</span>
           </a>
         </li>
       ))}
     </ul>
   </section>
+
+  <div class="admin-overview__pair">
+    <section class="admin-card" aria-labelledby="admin-quick-actions">
+      <h2 class="admin-card__title" id="admin-quick-actions">
+        Quick actions
+      </h2>
+      <ul class="admin-quick">
+        {quickActions.map((action) => (
+          <li>
+            <a class="admin-quick__action" href={action.href}>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              {action.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="admin-card" aria-labelledby="admin-coming-up">
+      <h2 class="admin-card__title" id="admin-coming-up">
+        Coming up
+      </h2>
+      {comingUp.length === 0 ? (
+        <p class="admin-upcoming__empty">
+          Nothing scheduled in the next {COMING_UP_DAYS} days
+        </p>
+      ) : (
+        <ul class="admin-upcoming">
+          {comingUp.map((item) => (
+            <li>
+              <a class="admin-upcoming__item" href={item.href}>
+                <time datetime={item.date} class="admin-upcoming__date">
+                  <span class="admin-upcoming__month">
+                    {shortMonth(item.date)}
+                  </span>
+                  <span class="admin-upcoming__day">
+                    {dayOfMonth(item.date)}
+                  </span>
+                </time>
+                <span class="admin-upcoming__text">
+                  <span class="admin-upcoming__title">{item.title}</span>
+                  <span class="admin-upcoming__meta">{item.meta}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  </div>
 </AdminLayout>

@@ -9,7 +9,9 @@
 // is sent to sign in from any `/admin/*` path and never learns which slugs
 // exist. An unknown slug, an old section key (`party-roster`, `board`,
 // `site`) and the reserved `jump` answer the generic 404.
+import { env } from 'cloudflare:workers';
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import { readAttentionCounts } from '../../server/admin/attention';
 import { adminPageRedirect } from '../../server/authz/admin-page';
 import { adminSection } from '../../lib/admin-sections';
 import AnnouncementsManager from '../../components/admin/AnnouncementsManager';
@@ -45,9 +47,16 @@ const section = adminSection(Astro.params.section);
 if (!section) return Astro.rewrite('/404');
 
 const slug = section.slug;
+// The sidebar's badges, read fresh on every request after the board check.
+const attention = await readAttentionCounts(env);
 ---
 
-<AdminLayout title={section.label} current={`/admin/${slug}`} heading={false}>
+<AdminLayout
+  title={section.label}
+  current={`/admin/${slug}`}
+  heading={false}
+  attention={attention}
+>
   {/*
     Shown only with scripting off, by `@media (scripting: none)`, which also
     hides the island. Not a <noscript>: a parser that has scripting on keeps
