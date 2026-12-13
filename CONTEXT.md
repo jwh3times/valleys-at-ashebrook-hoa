@@ -327,7 +327,7 @@ The Board's AI helper in the admin panel, which answers questions in prose from 
 _Avoid_: Search, AI search, chatbot
 
 **FAQ Entry**:
-A question and short public answer a board admin publishes on the home page, shown only while the site's settings make its answer true. Every visitor sees the same entries; where the true answer differs between settings, each version is its own FAQ Entry. It is not a document, and Site Search does not cover it. Planned for the redesign; not built yet.
+A question and short public answer a board admin publishes on the home page, shown only while the site's settings make its answer true. Every visitor sees the same entries; where the true answer differs between settings, each version is its own FAQ Entry. It is not a document, and Site Search does not cover it. Each carries one Shown-when condition (always, resident mode, official mode, live voting off or live voting on) and up to two links.
 _Avoid_: FAQ document, help article, "FAQs & How-To" (that is a document category)
 
 **Association Calendar**:

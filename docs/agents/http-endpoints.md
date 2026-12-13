@@ -309,6 +309,25 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   can never be bypassed through a plain field write; `PATCH` also returns `409` if it would clear
   `effective_date` on a non-draft resolution. `DELETE` removes only a `draft` that nothing
   supersedes.
+- Board-only FAQ Entries (#744, spec #715): `/api/admin/faq` supports `GET`/`POST`/`PATCH`/`PUT`/
+  `DELETE`, each opening with `requireBoard`. Writes are live on the next home render, with no
+  draft and no audit. `GET` returns every entry whatever its Shown-when condition
+  (`fetchAdminFaqEntries`), ordered by `position` then `id`. `POST` and `PATCH` validate the body
+  through `normalizeFaqInput` (`src/lib/faq.ts`; `400` with its message on a blank or over-long
+  field, more than two links, a link missing its label or target, a target that is not a
+  site-relative path or an `https://` URL, or an unknown `shownWhen`). `POST` answers `201 { id }`
+  and places the entry last, at `max(position) + 1` computed inside the `INSERT`. `PATCH` (by `id`)
+  replaces every field, keeps the entry's place, and answers `204`, or `404` for an unknown `id`
+  (`.returning`). A row migration `0054`'s CHECKs refuse still answers `400`, never `500`: the
+  route matches the `faq_entries_` constraint names down the error's `cause` chain. `PUT { order }`
+  reorders: `order` must be a non-empty list of distinct non-empty ids, else `400`. The reorder is
+  one `UPDATE` over `json_each` of a single bound JSON array (D1's 100-parameter cap never binds),
+  and its `WHERE` re-checks that the list names exactly the entries there are now — the table's
+  count and the count of listed ids present both equal the list's length — so a list an add or a
+  delete has made stale changes nothing and answers `409` (`meta.changes` differs from the list's
+  length), never half-applying; success is `204`. `DELETE` (by `id`) answers `204`, or `404` for
+  an unknown `id`. The home page reads the table itself (`fetchFaqEntriesFor`), not through this
+  route.
 - Board-only elections record (recorded paper elections plus the default-off conducted-election
   lifecycle foundation; see [ADR 0017](../adr/0017-elections-secret-by-construction.md) and
   [ADR 0020](../adr/0020-digital-ballot-box.md)): `/api/admin/elections` supports

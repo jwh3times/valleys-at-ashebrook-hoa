@@ -16,6 +16,7 @@ import AnnouncementsManager from '../../components/admin/AnnouncementsManager';
 import DocumentsManager from '../../components/admin/DocumentsManager';
 import MeetingsManager from '../../components/admin/MeetingsManager';
 import ResolutionsManager from '../../components/admin/ResolutionsManager';
+import FaqManager from '../../components/admin/FaqManager';
 import ElectionsManager from '../../components/admin/ElectionsManager';
 import ProxiesManager from '../../components/admin/ProxiesManager';
 import BoardServicePanel from '../../components/admin/BoardServicePanel';
@@ -77,6 +78,7 @@ const slug = section.slug;
     )}
     {slug === 'meetings' && <MeetingsManager client:load />}
     {slug === 'resolutions' && <ResolutionsManager client:load />}
+    {slug === 'faq' && <FaqManager client:load />}
     {slug === 'elections' && <ElectionsManager client:load />}
     {slug === 'proxies' && <ProxiesManager client:load />}
     {slug === 'board-service' && <BoardServicePanel client:load />}

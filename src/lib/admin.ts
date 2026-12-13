@@ -49,6 +49,7 @@ import {
   type CitingRecordKind,
 } from './document-citations';
 import type { CalendarEntryOptions } from './calendar';
+import type { FaqEntry, FaqInput } from './faq';
 
 /**
  * Every admin request goes through here — reads as well as writes — so that a
@@ -465,6 +466,35 @@ export async function deleteAnnouncement(id: string): Promise<void> {
     { id },
     'Delete failed',
   );
+}
+
+// ---------- FAQ (#744) ----------
+
+/** Every FAQ Entry, whatever its condition, in the board's order. */
+export async function fetchFaqEntries(): Promise<FaqEntry[]> {
+  return adminRequest<FaqEntry[]>(
+    '/api/admin/faq',
+    'GET',
+    undefined,
+    'Could not load the FAQ',
+  );
+}
+
+/** A new entry, or entry `id` with every field replaced. */
+export async function saveFaqEntry(
+  input: FaqInput,
+  id?: string,
+): Promise<void> {
+  await adminSave('/api/admin/faq', input, id);
+}
+
+/** Every entry's id, top first; a stale list answers 409. */
+export async function reorderFaqEntries(order: string[]): Promise<void> {
+  await adminRequest('/api/admin/faq', 'PUT', { order }, 'Reorder failed');
+}
+
+export async function deleteFaqEntry(id: string): Promise<void> {
+  await adminRequest('/api/admin/faq', 'DELETE', { id }, 'Delete failed');
 }
 
 // ---------- Documents ----------

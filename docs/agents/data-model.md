@@ -162,6 +162,25 @@ positive integer `vote_weight` and nullable `retired_day`/`retired_at`), and Bet
 (`users`, `sessions`, `accounts`, `verifications`). The party roster supplies verification
 and authorization; legacy owner, link, and verification tables were removed by `0037`.
 
+## FAQ Entries
+
+`faq_entries` (migration `0054`, #744, spec #715) holds the home page's FAQ Entries (see
+`CONTEXT.md`). Every entry is public, so there is no tier column, and there is no draft state or
+audit: a write is live on the next home render. Columns: `question`, `answer` (plain text, split
+into paragraphs on blank lines when shown, never rendered as markup), up to two links as
+`link1_label`/`link1_target` and `link2_label`/`link2_target`, `shown_when`, `position`,
+`created_at` and `updated_at`. The CHECKs hold every limit `src/lib/faq.ts` holds for the route and
+the editor: `question` 1 to 160 characters and `answer` 1 to 1,500, each non-blank once trimmed;
+each link's label and target both set or both `NULL`; a label non-blank and at most 60 characters;
+a target at most 500 characters with no whitespace or backslash, and either a site-relative path
+(one leading `/`, never `//`) or an `https://` URL, so it cannot name another origin by a trick or
+a script by its scheme. `shown_when` is one of `always`, `resident_mode`, `official_mode`,
+`live_voting_off`, `live_voting_on` — one condition, never a combination; `live_voting_on` holds
+only when `officialMode` and `liveVotingEnabled` are both literal `true` (`faqConditionsFor`).
+`position` is the board's order, top first, an integer of at least 0 with a plain index and **no
+unique index**, so a reorder can rewrite every row in one statement; readers break a tie by `id`.
+The migration seeds the six approved entries.
+
 ## The party roster, audit ledger, and cutover tables
 
 [ADR 0022](../adr/0022-party-roster-derived-access.md) adds a durable party roster, an immutable

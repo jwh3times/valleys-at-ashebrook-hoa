@@ -202,7 +202,19 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   month calendar's `month` and `day`. Each home island's links and in-place URLs carry the other's
   state through `homeHref`, so the address bar always names the page the server would render.
 - `src/lib/format.ts` contains shared formatting helpers, including `associationDateIso` for the
-  `America/New_York` proxy cutoff, unit-tested in `format.test.ts`.
+  `America/New_York` proxy cutoff, unit-tested in `format.test.ts`, and `blankLineParagraphs`, the
+  one rule for board-entered plain text shown as paragraphs (split on blank lines, trimmed, empties
+  dropped, never parsed as markup), shared by `aboutParagraphs` in `src/lib/site.ts` and the home
+  page's FAQ answers (#744).
+- `src/lib/faq.ts` (#744) is the FAQ Entry vocabulary, client-safe and shared by
+  `/api/admin/faq`, the home page and the admin `FaqManager`, so the editor's limits and the
+  server's are the same numbers (migration `0054`'s CHECKs repeat them in the database): the
+  length limits, `FAQ_SHOWN_WHEN` and its editor labels, `FAQ_GENTLE_LIMIT` (above it the editor
+  suggests trimming the list), `normalizeFaqInput` (the route's body parser), `isFaqLinkTarget`
+  (a site-relative path or an `https://` URL, refused rather than cleaned up), and
+  `faqConditionsFor(site)`, the Shown-when conditions the site's switches make true —
+  `live_voting_on` only when `officialMode` and `liveVotingEnabled` are both literal `true`, the
+  voting code's own test, so a non-literal flag reads as off.
 - `src/lib/season.ts` (#727) is the home hero's season: `heroSeason(day)` maps an Association Day
   (`associationDateIso()`, so the hero turns on the right day in `America/New_York`) to one of
   `SEASONS` by month, and `HERO_EYEBROW` holds each season's day and dusk eyebrow. The home page
@@ -455,6 +467,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   site flags, each item shown only under the rule its own page
   uses (`lotRecordsVisible`, official mode, official mode with live voting), so no line names a
   page that would answer 404.
+  `content/` also has `faq.ts` (#744): `fetchFaqEntriesFor(env, site)`, home's read, which keeps
+  only the entries whose Shown-when condition `faqConditionsFor` makes true (every entry is public,
+  so there is no tier filter), and `fetchAdminFaqEntries(env)`, every entry for the board; both
+  order by `position`, then `id`. `linkColumns` maps an entry's links onto the table's two pairs
+  for `/api/admin/faq`'s writes.
   `content/` also has `ballot-receipts.ts` (`fetchPaperBallotReceipts`, #302/ADR 0026): a
   caller-specific read for `/elections`, deliberately a sibling of `voting-reads.ts` rather than an
   export of `reads.ts` (its signature fits none of the three shapes `reads-all-scoped.test.ts`
