@@ -107,6 +107,25 @@ export function suggestedKeepId(members: DocLike[]): string {
   })[0].id;
 }
 
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+/**
+ * Whether a stored content hash is one to trust: a lowercase-hex SHA-256.
+ * Anything else is treated as no hash, and the Duplicates panel hashes the
+ * file again.
+ */
+export function validContentHash(value: string | null): value is string {
+  return typeof value === 'string' && SHA256_HEX.test(value);
+}
+
+/**
+ * Whether a group still needs the board: some member is not yet kept on
+ * purpose. Fully kept groups stay hidden until a matching upload resets one.
+ */
+export function hasUnverifiedMember(group: DupeGroup): boolean {
+  return group.members.some((m) => m.keepVerifiedAt == null);
+}
+
 /** Group documents by identical content hash (null hashes ignored). Size >= 2. */
 export function groupExact(docs: DocLike[]): DupeGroup[] {
   const byHash = new Map<string, DocLike[]>();

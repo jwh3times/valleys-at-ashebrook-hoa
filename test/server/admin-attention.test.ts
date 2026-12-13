@@ -1,7 +1,8 @@
 import { env, applyD1Migrations } from 'cloudflare:test';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  readAttentionCounts,
+  readAttention,
+  readAttentionBadges,
   readComingUp,
 } from '../../src/server/admin/attention';
 import { seedElection, seedMeeting } from './fixtures';
@@ -77,6 +78,28 @@ describe('readComingUp', () => {
         meta: 'Agenda not posted yet',
         href: '/admin/meetings',
       },
+    ]);
+  });
+});
+
+describe('readComingUp on a busy day', () => {
+  it('lists two meetings on one day by their start time', async () => {
+    await seedMeeting('evening', {
+      date: '2026-12-20',
+      startTime: '19:00',
+      title: 'Evening meeting',
+    });
+    await seedMeeting('morning', {
+      date: '2026-12-20',
+      startTime: '09:00',
+      title: 'Morning meeting',
+    });
+
+    const items = await readComingUp(env, TODAY);
+
+    expect(items.map((i) => i.title)).toEqual([
+      'Morning meeting',
+      'Evening meeting',
     ]);
   });
 });
@@ -197,7 +220,13 @@ describe('readComingUp with the dues due date', () => {
   });
 });
 
-describe('readAttentionCounts', () => {
+/** A queue's count on its Overview tile, or undefined with no tile. */
+async function tileCount(slug: string): Promise<number | undefined> {
+  const { tiles } = await readAttention(env, TODAY);
+  return tiles.find((tile) => tile.slug === slug)?.count;
+}
+
+describe('the attention counts', () => {
   it('counts every copy in an identical group that a copy still leaves unchecked', async () => {
     // Three identical copies, one kept on purpose: all three are counted.
     await seedDocument('a1', 'Pool rules', HASH_A, true);
@@ -222,9 +251,7 @@ describe('readAttentionCounts', () => {
     await seedDocument('g1', 'Upper hash', 'A'.repeat(64));
     await seedDocument('g2', 'Upper hash', 'A'.repeat(64));
 
-    const counts = await readAttentionCounts(env);
-
-    expect(counts.identicalDocuments).toBe(3);
+    expect(await tileCount('duplicates')).toBe(3);
   });
 
   describe('payment exceptions', () => {
@@ -236,18 +263,14 @@ describe('readAttentionCounts', () => {
       await seedPaymentException('x-open-2');
       await seedPaymentException('x-resolved', true);
 
-      const counts = await readAttentionCounts(env);
-
-      expect(counts.paymentExceptions).toBe(2);
+      expect(await tileCount('payments')).toBe(2);
     });
 
     it('has no payment count at all with no provider configured', async () => {
       unconfigurePayments();
       await seedPaymentException('x-open');
 
-      const counts = await readAttentionCounts(env);
-
-      expect(counts.paymentExceptions).toBeNull();
+      expect(await tileCount('payments')).toBeUndefined();
     });
   });
 
@@ -257,9 +280,7 @@ describe('readAttentionCounts', () => {
     await seedReviewFlag('flag-open-3', 'open');
     await seedReviewFlag('flag-resolved', 'resolved');
 
-    const counts = await readAttentionCounts(env);
-
-    expect(counts.reviewFlags).toBe(3);
+    expect(await tileCount('review')).toBe(3);
   });
 
   it('counts only the Tenancy Requests still waiting for a decision', async () => {
@@ -268,8 +289,29 @@ describe('readAttentionCounts', () => {
     await seedTenancyRequest('refused', 'refused');
     await seedTenancyRequest('withdrawn', 'withdrawn');
 
-    const counts = await readAttentionCounts(env);
+    expect(await tileCount('tenants')).toBe(2);
+  });
+});
 
-    expect(counts.tenancyRequests).toBe(2);
+describe('readAttentionBadges', () => {
+  afterEach(() => unconfigurePayments());
+
+  it('counts the badged queues, matching the Overview, and never Duplicates', async () => {
+    configurePayments();
+    await seedTenancyRequest('req-1');
+    await seedReviewFlag('flag-1', 'open');
+    await seedReviewFlag('flag-2', 'open');
+    await seedPaymentException('x-1');
+    await seedDocument('a1', 'Pool rules', HASH_A);
+    await seedDocument('a2', 'Pool rules (1)', HASH_A);
+
+    const badges = await readAttentionBadges(env);
+
+    expect(badges).toEqual({ tenants: 1, review: 2, payments: 1 });
+    expect((await readAttention(env, TODAY)).badges).toEqual(badges);
+  });
+
+  it('has no payments badge with no provider configured', async () => {
+    expect(await readAttentionBadges(env)).toEqual({ tenants: 0, review: 0 });
   });
 });

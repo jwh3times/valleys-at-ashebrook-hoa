@@ -73,7 +73,7 @@ interface Tile {
   href: string;
   count: string;
   label: string;
-  where: string;
+  panel: string;
   warm: boolean;
 }
 
@@ -85,13 +85,13 @@ function tiles(html: string): Tile[] {
   expect(section, 'the Needs attention section').toBeDefined();
   return [
     ...section!.matchAll(
-      /<a class="admin-tile( admin-tile--warm)?" href="([^"]*)">[\s\S]*?<span class="admin-tile__count">([^<]*)<\/span>[\s\S]*?<span class="admin-tile__label">([^<]*)<\/span>\s*<span class="admin-tile__where">([^<]*)<\/span>/g,
+      /<a class="admin-tile( admin-tile--warm)?" href="([^"]*)">[\s\S]*?<span class="admin-tile__count">([^<]*)<\/span>[\s\S]*?<span class="admin-tile__label">([^<]*)<\/span>\s*<span class="admin-tile__panel">([^<]*)<\/span>/g,
     ),
   ].map((m) => ({
     href: m[2],
     count: m[3],
     label: m[4],
-    where: m[5],
+    panel: m[5],
     warm: Boolean(m[1]),
   }));
 }
@@ -121,21 +121,21 @@ describe('the Overview for a board admin', () => {
         href: '/admin/tenants',
         count: '3',
         label: 'Tenancy requests waiting',
-        where: 'Tenants',
+        panel: 'Tenants',
         warm: true,
       },
       {
         href: '/admin/review',
         count: '1',
         label: 'Open review flags',
-        where: 'Review',
+        panel: 'Review',
         warm: true,
       },
       {
         href: '/admin/duplicates',
         count: '2',
         label: 'Identical documents',
-        where: 'Duplicates',
+        panel: 'Duplicates',
         warm: true,
       },
     ]);
@@ -162,7 +162,7 @@ describe('the Overview for a board admin', () => {
       href: '/admin/payments',
       count: '1',
       label: 'Payment exceptions to resolve',
-      where: 'Payments',
+      panel: 'Payments',
       warm: true,
     });
   });

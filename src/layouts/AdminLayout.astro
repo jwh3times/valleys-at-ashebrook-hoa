@@ -14,7 +14,7 @@ import BaseLayout from './BaseLayout.astro';
 import SignOutButton from '../components/react/SignOutButton';
 import { ADMIN_OVERVIEW, ADMIN_SECTION_GROUPS } from '../lib/admin-sections';
 import { adminAccountEmail } from '../server/authz/admin-page';
-import type { AttentionCounts } from '../server/admin/attention';
+import type { AttentionBadges } from '../server/admin/attention';
 
 interface Props {
   /** The document title and the page heading. */
@@ -29,21 +29,13 @@ interface Props {
    */
   heading?: boolean;
   /**
-   * The attention module's counts, read by the page after its board check,
-   * for the badges on the queues' links.
+   * The attention module's badge counts, by slug, read by the page after
+   * its board check. A badge shows only above zero.
    */
-  attention: AttentionCounts;
+  badges: AttentionBadges;
 }
 
-const { title, current, eyebrow, heading = true, attention } = Astro.props;
-
-// The queues a badge counts, by slug. Hidden at zero (and while payments are
-// off, when the count is null).
-const badges: Record<string, number | null> = {
-  tenants: attention.tenancyRequests,
-  review: attention.reviewFlags,
-  payments: attention.paymentExceptions,
-};
+const { title, current, eyebrow, heading = true, badges } = Astro.props;
 const userId = Astro.locals.authContext?.userId;
 const email = userId ? await adminAccountEmail(env, userId) : null;
 

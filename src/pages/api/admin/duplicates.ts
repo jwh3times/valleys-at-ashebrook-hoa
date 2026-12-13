@@ -15,6 +15,8 @@ import {
   groupExact,
   groupNear,
   autoResolvableExact,
+  hasUnverifiedMember,
+  validContentHash,
   type DocLike,
   type DupeGroup,
 } from '../../../server/content/dedupe';
@@ -23,12 +25,6 @@ export const prerender = false;
 
 const BACKFILL_ATTEMPT_CAP = 5;
 const BACKFILL_BYTE_CAP = 8 * 1024 * 1024;
-const SHA256_HEX = /^[0-9a-f]{64}$/;
-
-function validContentHash(value: string | null): value is string {
-  return typeof value === 'string' && SHA256_HEX.test(value);
-}
-
 function serialize(group: DupeGroup, matchKind: 'exact' | 'near') {
   const visibilityTiers = new Set(group.members.map((m) => m.visibility));
   const auto = matchKind === 'exact' ? autoResolvableExact(group) : null;
@@ -142,18 +138,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
     keepVerifiedAt: r.keepVerifiedAt ?? null,
   }));
 
-  // A group is worth showing only while at least one member is still
-  // unverified. Fully-kept groups are hidden until a matching upload resets
-  // one of them (see the documents upload endpoint).
-  const hasUnverified = (g: DupeGroup) =>
-    g.members.some((m) => m.keepVerifiedAt == null);
-
   return Response.json({
     exact: groupExact(docs)
-      .filter(hasUnverified)
+      .filter(hasUnverifiedMember)
       .map((g) => serialize(g, 'exact')),
     near: groupNear(docs)
-      .filter(hasUnverified)
+      .filter(hasUnverifiedMember)
       .map((g) => serialize(g, 'near')),
     remaining,
   });

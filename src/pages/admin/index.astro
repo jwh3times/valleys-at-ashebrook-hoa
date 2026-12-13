@@ -12,11 +12,7 @@ import { DEFAULT_SITE_SETTINGS } from '../../lib/types';
 import { associationDateIso, dayOfMonth, shortMonth } from '../../lib/format';
 import { adminSection } from '../../lib/admin-sections';
 import { env } from 'cloudflare:workers';
-import {
-  COMING_UP_DAYS,
-  readAttentionCounts,
-  readComingUp,
-} from '../../server/admin/attention';
+import { COMING_UP_DAYS, readAttention } from '../../server/admin/attention';
 
 const redirect = adminPageRedirect(Astro.locals.authContext, Astro.url);
 if (redirect) return Astro.redirect(redirect);
@@ -45,44 +41,24 @@ const today = new Date(`${associationDateIso()}T12:00:00Z`).toLocaleDateString(
   { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' },
 );
 
-const [attention, comingUp] = await Promise.all([
-  readAttentionCounts(env),
-  readComingUp(env, associationDateIso()),
-]);
+const {
+  tiles: queues,
+  badges,
+  comingUp,
+} = await readAttention(env, associationDateIso());
 
 // Each tile names its queue and the panel that holds it, with that panel's
-// sidebar icon. The payment tile is absent while no provider is configured.
-const tiles = [
-  {
-    slug: 'tenants',
-    label: 'Tenancy requests waiting',
-    count: attention.tenancyRequests,
-  },
-  {
-    slug: 'review',
-    label: 'Open review flags',
-    count: attention.reviewFlags,
-  },
-  {
-    slug: 'payments',
-    label: 'Payment exceptions to resolve',
-    count: attention.paymentExceptions,
-  },
-  {
-    slug: 'duplicates',
-    label: 'Identical documents',
-    count: attention.identicalDocuments,
-  },
-].flatMap(({ slug, label, count }) => {
+// sidebar icon. The module leaves out a queue whose feature is off.
+const tiles = queues.flatMap(({ slug, label, count }) => {
   const section = adminSection(slug);
-  return count === null || !section
+  return !section
     ? []
     : [
         {
           href: `/admin/${slug}`,
           label,
           count,
-          where: section.label,
+          panel: section.label,
           icon: section.icon,
         },
       ];
@@ -96,12 +72,7 @@ const quickActions = [
 ];
 ---
 
-<AdminLayout
-  title="Overview"
-  current="/admin"
-  eyebrow={today}
-  attention={attention}
->
+<AdminLayout title="Overview" current="/admin" eyebrow={today} badges={badges}>
   <section class="admin-switches" aria-label="Site switches">
     {switches.map((item) => (
       <a class="admin-switch" href={item.href}>
@@ -159,7 +130,7 @@ const quickActions = [
               <span class="admin-tile__count">{tile.count}</span>
             </span>
             <span class="admin-tile__label">{tile.label}</span>
-            <span class="admin-tile__where">{tile.where}</span>
+            <span class="admin-tile__panel">{tile.panel}</span>
           </a>
         </li>
       ))}

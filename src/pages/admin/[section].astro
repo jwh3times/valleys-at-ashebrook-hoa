@@ -11,7 +11,7 @@
 // `site`) and the reserved `jump` answer the generic 404.
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { readAttentionCounts } from '../../server/admin/attention';
+import { readAttentionBadges } from '../../server/admin/attention';
 import { adminPageRedirect } from '../../server/authz/admin-page';
 import { adminSection } from '../../lib/admin-sections';
 import AnnouncementsManager from '../../components/admin/AnnouncementsManager';
@@ -48,14 +48,14 @@ if (!section) return Astro.rewrite('/404');
 
 const slug = section.slug;
 // The sidebar's badges, read fresh on every request after the board check.
-const attention = await readAttentionCounts(env);
+const badges = await readAttentionBadges(env);
 ---
 
 <AdminLayout
   title={section.label}
   current={`/admin/${slug}`}
   heading={false}
-  attention={attention}
+  badges={badges}
 >
   {/*
     Shown only with scripting off, by `@media (scripting: none)`, which also

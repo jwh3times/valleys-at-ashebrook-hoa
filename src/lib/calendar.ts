@@ -432,7 +432,7 @@ export function calendarEntryAnchor(id: string): string {
 export const NEXT_ITEM_DAYS = 30;
 
 /** `YYYY-MM-DD` plus `n` days. */
-function addDays(day: string, n: number): string {
+export function addDays(day: string, n: number): string {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);

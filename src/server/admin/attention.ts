@@ -4,29 +4,28 @@
 // check, fresh on every request.
 import { getDb } from '../db/client';
 import { and, asc, gte, lte, ne, sql } from 'drizzle-orm';
-import { elections, meetings } from '../db/schema';
+import { documents, elections, meetings } from '../db/schema';
 import { paymentProviderFor } from '../payments/registry';
+import { listOpenPaymentExceptions } from '../payments/board';
 import { getDuesSettings } from '../content/settings';
+import {
+  groupExact,
+  hasUnverifiedMember,
+  validContentHash,
+} from '../content/dedupe';
 import { agendaItems } from '../../lib/meetings';
+import { addDays } from '../../lib/calendar';
 
-export interface AttentionCounts {
-  /** Tenancy Requests still waiting for a decision. */
-  tenancyRequests: number;
-  /** Review Flags still open. */
-  reviewFlags: number;
-  /**
-   * Payment exceptions with no resolution, or null while no payment provider
-   * is configured: then every payment surface is absent, this tile included.
-   */
-  paymentExceptions: number | null;
-  /**
-   * Documents sharing a content hash with another, in a group where some copy
-   * is not yet kept on purpose (`keep_verified_at` unset): the exact groups
-   * the Duplicates panel shows. Near-duplicates are not counted, since
-   * scoring them is too costly per request (#674).
-   */
-  identicalDocuments: number;
+/** One queue on the Overview's Needs attention tiles. */
+export interface AttentionTile {
+  /** The admin panel that holds the queue. */
+  slug: string;
+  label: string;
+  count: number;
 }
+
+/** The sidebar's badges: each badged queue's count by its panel's slug. */
+export type AttentionBadges = Record<string, number>;
 
 /** One dated item on the Overview's Coming up list. */
 export interface ComingUpItem {
@@ -43,12 +42,148 @@ export interface ComingUpItem {
 export const COMING_UP_DAYS = 60;
 
 /** The most items Coming up lists. */
-export const COMING_UP_LIMIT = 5;
+const COMING_UP_LIMIT = 5;
 
-/** The Association Day `days` after `day`, both `YYYY-MM-DD`. */
-function addDays(day: string, days: number): string {
-  const [y, m, d] = day.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+async function countRows(
+  env: Env,
+  query: ReturnType<typeof sql>,
+): Promise<number> {
+  const row = await getDb(env).get<{ n: number }>(query);
+  return row?.n ?? 0;
+}
+
+/**
+ * Documents in the Duplicates panel's exact groups: sharing a trusted content
+ * hash with another, where some copy is not yet kept on purpose. Grouped by
+ * the panel's own rules, so the tile and the panel cannot disagree.
+ * Near-duplicates are not counted, since scoring them is too costly per
+ * request (#674).
+ */
+async function countIdenticalDocuments(env: Env): Promise<number> {
+  const rows = await getDb(env)
+    .select({
+      id: documents.id,
+      title: documents.title,
+      filename: documents.filename,
+      visibility: documents.visibility,
+      sizeBytes: documents.sizeBytes,
+      contentType: documents.contentType,
+      contentHash: documents.contentHash,
+      uploadedAt: documents.uploadedAt,
+      keepVerifiedAt: documents.keepVerifiedAt,
+    })
+    .from(documents);
+  return groupExact(
+    rows.map((r) => ({
+      ...r,
+      contentHash: validContentHash(r.contentHash) ? r.contentHash : null,
+    })),
+  )
+    .filter(hasUnverifiedMember)
+    .reduce((n, group) => n + group.members.length, 0);
+}
+
+/**
+ * Every queue the board is told about, in the artboard's order. `read`
+ * answers null when the queue's feature is off: payment exceptions while no
+ * payment provider is configured, when every payment surface is absent.
+ * Duplicates is a tool, not a queue someone waits in, so it has a tile and no
+ * sidebar badge.
+ */
+const QUEUES: {
+  slug: string;
+  label: string;
+  badge: boolean;
+  read: (env: Env) => Promise<number | null>;
+}[] = [
+  {
+    slug: 'tenants',
+    label: 'Tenancy requests waiting',
+    badge: true,
+    read: (env) =>
+      countRows(
+        env,
+        sql`SELECT count(*) AS n FROM tenancy_requests WHERE status = 'open'`,
+      ),
+  },
+  {
+    slug: 'review',
+    label: 'Open review flags',
+    badge: true,
+    read: (env) =>
+      countRows(
+        env,
+        sql`SELECT count(*) AS n FROM review_flags WHERE status = 'open'`,
+      ),
+  },
+  {
+    slug: 'payments',
+    label: 'Payment exceptions to resolve',
+    badge: true,
+    read: async (env) =>
+      paymentProviderFor(env)
+        ? (await listOpenPaymentExceptions(env)).length
+        : null,
+  },
+  {
+    slug: 'duplicates',
+    label: 'Identical documents',
+    badge: false,
+    read: countIdenticalDocuments,
+  },
+];
+
+type Queue = (typeof QUEUES)[number];
+
+async function readTiles(
+  env: Env,
+  queues: Queue[],
+): Promise<(AttentionTile & { badge: boolean })[]> {
+  const counts = await Promise.all(queues.map((q) => q.read(env)));
+  return queues.flatMap((q, i) => {
+    const count = counts[i];
+    return count === null
+      ? []
+      : [{ slug: q.slug, label: q.label, count, badge: q.badge }];
+  });
+}
+
+function badgesOf(
+  tiles: (AttentionTile & { badge: boolean })[],
+): AttentionBadges {
+  return Object.fromEntries(
+    tiles.filter((t) => t.badge).map((t) => [t.slug, t.count]),
+  );
+}
+
+/** The sidebar's badge counts, for every admin page but the Overview. */
+export async function readAttentionBadges(env: Env): Promise<AttentionBadges> {
+  return badgesOf(
+    await readTiles(
+      env,
+      QUEUES.filter((q) => q.badge),
+    ),
+  );
+}
+
+/** Everything the Overview shows: its tiles, the badges and Coming up. */
+export async function readAttention(
+  env: Env,
+  today: string,
+): Promise<{
+  tiles: AttentionTile[];
+  badges: AttentionBadges;
+  comingUp: ComingUpItem[];
+}> {
+  const [tiles, comingUp] = await Promise.all([
+    readTiles(env, QUEUES),
+    readComingUp(env, today),
+  ]);
+  return {
+    tiles: tiles.map(({ slug, label, count }) => ({ slug, label, count })),
+    badges: badgesOf(tiles),
+    comingUp,
+  };
 }
 
 // A month by name or its common short form, then a day of the month, as in
@@ -117,7 +252,7 @@ export async function readComingUp(
       })
       .from(meetings)
       .where(and(gte(meetings.date, today), lte(meetings.date, last)))
-      .orderBy(asc(meetings.date))
+      .orderBy(asc(meetings.date), asc(meetings.startTime))
       .limit(COMING_UP_LIMIT),
     // A voided election is not happening.
     db
@@ -166,43 +301,4 @@ export async function readComingUp(
   return items
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, COMING_UP_LIMIT);
-}
-
-async function count(env: Env, query: ReturnType<typeof sql>): Promise<number> {
-  const row = await getDb(env).get<{ n: number }>(query);
-  return row?.n ?? 0;
-}
-
-/** The queue counts behind the Overview's tiles and the sidebar's badges. */
-export async function readAttentionCounts(env: Env): Promise<AttentionCounts> {
-  return {
-    tenancyRequests: await count(
-      env,
-      sql`SELECT count(*) AS n FROM tenancy_requests WHERE status = 'open'`,
-    ),
-    reviewFlags: await count(
-      env,
-      sql`SELECT count(*) AS n FROM review_flags WHERE status = 'open'`,
-    ),
-    paymentExceptions: paymentProviderFor(env)
-      ? await count(
-          env,
-          sql`SELECT count(*) AS n FROM payment_exceptions x
-              WHERE NOT EXISTS (SELECT 1 FROM payment_exception_resolutions r
-                                 WHERE r.exception_id = x.id)`,
-        )
-      : null,
-    // A hash counts only in the shape the Duplicates panel trusts (64
-    // lowercase hex characters); the panel treats anything else as no hash.
-    identicalDocuments: await count(
-      env,
-      sql`SELECT count(*) AS n FROM documents
-          WHERE content_hash IN (
-            SELECT content_hash FROM documents
-             WHERE length(content_hash) = 64
-               AND content_hash NOT GLOB '*[^0-9a-f]*'
-             GROUP BY content_hash
-            HAVING count(*) >= 2 AND sum(keep_verified_at IS NULL) > 0)`,
-    ),
-  };
 }
