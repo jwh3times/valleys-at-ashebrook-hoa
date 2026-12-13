@@ -370,6 +370,7 @@ Dates are Association Days (America/New_York); `d1_migrations.applied_at` record
 | `0051`         | 2026-12-07 | From #805's branch, before its merge: the meeting pages and editor read `meeting_documents`.     |
 | `0052`         | 2026-12-07 | From #807's branch, before its merge: the admin list and every document write name both columns. |
 | `0053`         | 2026-12-09 | From #829's branch, before its merge: home, `/calendar` and the meeting pages read both links.   |
+| `0054`         | 2026-12-13 | From #856's branch, before its merge: the home page reads `faq_entries` on every render.         |
 
 ## The drizzle-kit ALTER trap
 
