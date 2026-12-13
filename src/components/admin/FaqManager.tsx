@@ -13,12 +13,13 @@ import {
   FAQ_QUESTION_MAX,
   FAQ_SHOWN_WHEN,
   FAQ_SHOWN_WHEN_LABELS,
-  isFaqLinkTarget,
+  normalizeFaqInput,
   type FaqEntry,
   type FaqInput,
   type FaqLink,
   type FaqShownWhen,
 } from '../../lib/faq';
+import type { InputResult } from '../../lib/types';
 import { useAdminResource } from './useAdminResource';
 
 // #744 (spec #715): the board's FAQ Entries, live on save. Every entry is
@@ -61,31 +62,15 @@ function rowName(entry: FaqEntry, items: FaqEntry[]): string {
     : entry.question;
 }
 
-/** The editor's fields as the route takes them, or what is wrong with them. */
-function toInput(form: Form): { input: FaqInput } | { error: string } {
-  if (!form.question.trim()) return { error: 'An entry needs a question.' };
-  if (!form.answer.trim()) return { error: 'An entry needs an answer.' };
-  const links: FaqLink[] = [];
-  for (const [i, link] of form.links.entries()) {
-    const label = link.label.trim();
-    const target = link.target.trim();
-    if (!label && !target) continue;
-    if (!label) return { error: `Link ${i + 1} needs a label.` };
-    if (!target) return { error: `Link ${i + 1} needs an address.` };
-    if (!isFaqLinkTarget(target))
-      return {
-        error: `Link ${i + 1} must go to a page on this site, starting with /, or to an https:// address.`,
-      };
-    links.push({ label, target });
-  }
-  return {
-    input: {
-      question: form.question.trim(),
-      answer: form.answer.trim(),
-      links,
-      shownWhen: form.shownWhen,
-    },
-  };
+/**
+ * The editor's fields checked by the route's own rules, so the two cannot
+ * disagree. A link pair left wholly blank is no link.
+ */
+function toInput(form: Form): InputResult<FaqInput> {
+  return normalizeFaqInput({
+    ...form,
+    links: form.links.filter((l) => l.label.trim() || l.target.trim()),
+  });
 }
 
 export default function FaqManager() {
@@ -126,14 +111,14 @@ export default function FaqManager() {
 
   async function save() {
     const checked = toInput(form);
-    if ('error' in checked) {
-      setMsg(`Error: ${checked.error}`);
+    if (!checked.ok) {
+      setMsg(`Error: ${checked.error}.`);
       return;
     }
     const id = editing?.id;
     await run(
       async () => {
-        await saveFaqEntry(checked.input, id);
+        await saveFaqEntry(checked.value, id);
         reset();
         await reload();
       },
@@ -184,8 +169,8 @@ export default function FaqManager() {
       </p>
       {items.length > FAQ_GENTLE_LIMIT && (
         <p className="notice" style={{ marginBottom: '18px' }}>
-          The FAQ has {items.length} entries. It reads best with no more than
-          eight, so consider combining or removing a few.
+          The FAQ has {items.length} entries. It reads best with no more than{' '}
+          {FAQ_GENTLE_LIMIT}, so consider combining or removing a few.
         </p>
       )}
 

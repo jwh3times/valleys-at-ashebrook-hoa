@@ -1,3 +1,15 @@
+/**
+ * Board-entered plain text as paragraphs: split on blank lines, each trimmed,
+ * empties dropped. Never parsed as markup. The /about override and FAQ
+ * answers share this one rule.
+ */
+export function blankLineParagraphs(text: string): string[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 /** Format an ISO date string (YYYY-MM-DD) as a friendly long date. */
 export function formatDate(iso: string): string {
   if (!iso) return '';

@@ -63,14 +63,6 @@ export function faqConditionsFor(
   ];
 }
 
-/** The answer's paragraphs: split on blank lines, never parsed as markup. */
-export function answerParagraphs(answer: string): string[] {
-  return answer
-    .split(/\n[ \t]*\n/)
-    .map((p) => p.trim())
-    .filter((p) => p !== '');
-}
-
 /**
  * A site-relative path (one leading slash, not `//`) or an `https://` URL,
  * with no backslash or whitespace. Anything else could name another origin or
@@ -102,7 +94,7 @@ function parseLinks(raw: unknown): InputResult<FaqLink[]> {
     if (!label) return fail('Each link needs a label');
     if (label.length > FAQ_LINK_LABEL_MAX)
       return fail(`A link label is at most ${FAQ_LINK_LABEL_MAX} characters`);
-    if (!target) return fail(`The link “${label}” needs a target`);
+    if (!target) return fail(`The link “${label}” needs an address`);
     if (!isFaqLinkTarget(target))
       return fail(
         `The link “${label}” must go to a page on this site (starting with /) or an https:// address, at most ${FAQ_LINK_TARGET_MAX} characters`,

@@ -3,7 +3,12 @@
 import { asc, inArray } from 'drizzle-orm';
 import { getDb } from '../db/client';
 import { faqEntries } from '../db/schema';
-import { faqConditionsFor, type FaqEntry, type FaqLink } from '../../lib/faq';
+import {
+  faqConditionsFor,
+  type FaqEntry,
+  type FaqLink,
+  type FaqShownWhen,
+} from '../../lib/faq';
 import type { SiteSettings } from '../../lib/types';
 
 type Row = typeof faqEntries.$inferSelect;
@@ -37,24 +42,28 @@ export function linkColumns(links: FaqLink[]) {
   };
 }
 
-/** The entries these settings make true, in the board's order. */
-export async function fetchFaqEntriesFor(
+/** Entries in the board's order (a tie by id), limited to `shownWhen` if given. */
+async function readEntries(
   env: Env,
-  site: Pick<SiteSettings, 'officialMode' | 'liveVotingEnabled'>,
+  shownWhen?: FaqShownWhen[],
 ): Promise<FaqEntry[]> {
   const rows = await getDb(env)
     .select()
     .from(faqEntries)
-    .where(inArray(faqEntries.shownWhen, faqConditionsFor(site)))
+    .where(shownWhen ? inArray(faqEntries.shownWhen, shownWhen) : undefined)
     .orderBy(asc(faqEntries.position), asc(faqEntries.id));
   return rows.map(toEntry);
 }
 
+/** The entries these settings make true, in the board's order. */
+export function fetchFaqEntriesFor(
+  env: Env,
+  site: Pick<SiteSettings, 'officialMode' | 'liveVotingEnabled'>,
+): Promise<FaqEntry[]> {
+  return readEntries(env, faqConditionsFor(site));
+}
+
 /** Every entry, whatever its condition, in the board's order. */
-export async function fetchAdminFaqEntries(env: Env): Promise<FaqEntry[]> {
-  const rows = await getDb(env)
-    .select()
-    .from(faqEntries)
-    .orderBy(asc(faqEntries.position), asc(faqEntries.id));
-  return rows.map(toEntry);
+export function fetchAdminFaqEntries(env: Env): Promise<FaqEntry[]> {
+  return readEntries(env);
 }

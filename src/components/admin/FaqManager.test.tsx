@@ -90,13 +90,13 @@ describe('the FAQ panel', () => {
     fetchFaqEntries.mockResolvedValue(eight);
     const { unmount } = render(<FaqManager />);
     await screen.findByRole('button', { name: 'Edit FAQ entry: Q0?' });
-    expect(screen.queryByText(/more than eight/)).toBeNull();
+    expect(screen.queryByText(/no more than 8,/)).toBeNull();
     unmount();
 
     fetchFaqEntries.mockResolvedValue([...eight, entry('e8', 'Q8?')]);
     render(<FaqManager />);
     await screen.findByRole('button', { name: 'Edit FAQ entry: Q8?' });
-    expect(screen.getByText(/more than eight/)).toBeInTheDocument();
+    expect(screen.getByText(/no more than 8,/)).toBeInTheDocument();
   });
 
   it('adds an entry with its condition and links', async () => {

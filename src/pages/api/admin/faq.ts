@@ -17,11 +17,13 @@ export const prerender = false;
 /**
  * A row migration 0054's CHECKs refused. The route checks the same limits
  * first, so this is the backstop for a limit the two ever disagree on: still
- * a 400, never a 500. Drizzle wraps D1's error, so look down the `cause` chain.
+ * a 400, never a 500. Matched by the constraints' own `faq_entries_` names, so
+ * a CHECK on some other table is never mistaken for one. Drizzle wraps D1's
+ * error, so look down the `cause` chain.
  */
 function isCheckFailure(err: unknown): boolean {
   for (let e: unknown = err; e instanceof Error; e = e.cause)
-    if (e.message.includes('CHECK constraint failed')) return true;
+    if (/CHECK constraint failed: faq_entries_/.test(e.message)) return true;
   return false;
 }
 
@@ -95,10 +97,13 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
     : new Response('FAQ entry not found', { status: 404 });
 };
 
-/** The ids of every entry in their order. */
+/**
+ * The ids of every entry in their order. An empty list orders nothing, and
+ * would otherwise pass the staleness check by changing zero of zero rows.
+ */
 function parseOrder(body: unknown): string[] | null {
   const order = (body as Record<string, unknown> | null | undefined)?.order;
-  if (!Array.isArray(order)) return null;
+  if (!Array.isArray(order) || order.length === 0) return null;
   if (!order.every((id) => typeof id === 'string' && id !== '')) return null;
   if (new Set(order).size !== order.length) return null;
   return order as string[];

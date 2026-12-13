@@ -292,6 +292,7 @@ describe('reordering', () => {
   it.each<[string, unknown]>([
     ['no order', {}],
     ['an order that is not a list', { order: 'a,b' }],
+    ['an empty order', { order: [] }],
     ['an entry named twice', { order: ['x', 'x'] }],
     ['an id that is not text', { order: [1] }],
   ])('refuses %s with 400', async (_name, body) => {

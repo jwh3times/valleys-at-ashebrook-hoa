@@ -6,7 +6,8 @@
 // lines and never read as markup. The page leaves this out when no entry
 // matches, so it is only rendered with at least one.
 import { LIBRARY_DEFAULT, libraryHref } from '../../lib/library';
-import { answerParagraphs, type FaqEntry } from '../../lib/faq';
+import { blankLineParagraphs } from '../../lib/format';
+import type { FaqEntry } from '../../lib/faq';
 
 interface Props {
   entries: FaqEntry[];
@@ -40,7 +41,7 @@ const howTo = libraryHref({ ...LIBRARY_DEFAULT, category: 'FAQs & How-To' });
           </span>
         </summary>
         <div class="home-faq__answer">
-          {answerParagraphs(entry.answer).map((paragraph) => (
+          {blankLineParagraphs(entry.answer).map((paragraph) => (
             <p>{paragraph}</p>
           ))}
           {entry.links.length > 0 && (
