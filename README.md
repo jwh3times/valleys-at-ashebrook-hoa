@@ -179,8 +179,9 @@ src/server/db/migrations/   D1 migration files
 ## How content is edited
 
 Board members go to `/admin` (signed out, they are sent to `/login` and brought back to the page
-they asked for), where an Overview links to one page per panel, `/admin/<panel>`, and manage
-announcements, documents, duplicate cleanup, dues, site text, the board roster, meetings,
+they asked for), where an Overview shows what is waiting and coming up and links to one page per
+panel, `/admin/<panel>`, and manage announcements, the FAQ, documents, duplicate cleanup, dues,
+site text, the board roster, meetings,
 resolutions, recorded and conducted elections, proxies, and saved AI reports through on-screen
 forms. The "Jump to a section or record" field at the top of every admin page finds a panel, a
 record (drafts included) or a Lot by name and opens it in its panel. Board admin sign-in access itself is also managed in the admin area, under **Board access**: a board admin can promote another account to `board` and demote a board admin (the last

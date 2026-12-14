@@ -213,8 +213,13 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 --persist-to <abs>/.wrangler/pages/<pass> --env-file <abs>/.wrangler/pages/<pass>.env --ip
 127.0.0.1 --port <8791|8792> --inspector-port <9291|9292>`. Open `http://localhost:<port>`
   and sign in by loading `.wrangler/pages/auth/<pass>-<board|homeowner>.json` as Playwright's
-  `storageState`; admin Site Settings is `/admin/site-settings`. Stop the server before the next
-  run. A keyboard walk must read `:focus-within` rings too: home's search draws its ring on the
+  `storageState`; admin Site Settings is `/admin/site-settings`. Stop the whole server before the
+  next run, not only the shell or background task that started it: on 2026-12-14 a checklist walk's
+  server on 8791 was stopped that way, but its wrangler node process survived and kept respawning
+  `workerd`, which held `.wrangler/pages`, so the next `npm run test:pages` failed at once with
+  `EPERM, Permission denied: '...\.wrangler\pages'`. On Windows, find the processes whose command
+  line names the port or `.wrangler/pages` (PowerShell's `Get-CimInstance Win32_Process`), stop
+  the wrangler node parent and its `workerd` children, then run again. A keyboard walk must read `:focus-within` rings too: home's search draws its ring on the
   form, not the input.
 - **No retries.** Read a red with `/ci-triage`; never re-run it to green.
 - **The time limit.** One job while it stays under 10 minutes. Past that, split it into parallel
@@ -257,8 +262,9 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `home-actions`/`home-action`, `home-news`, `home-announcements`/`home-announcement`,
   `home-tabs` (the announcement category tabs, #728), `home-calendar` (the month calendar, #737,
   whose card reuses `/calendar`'s `calendar-month` grid from `templates.css`), `home-hero__chip`
-  (the next item on the calendar, #737), `home-owners`, `home-resources`/`home-resource`,
-  `home-arrow`, and `vote-callout-band` (the voting-is-open callout's phone and wide copies, #741).
+  (the next item on the calendar, #737), `home-next` (the phone-only Next up card for the soonest
+  meeting, #739), `home-owners`, `home-resources`/`home-resource`, `home-faq` (Common questions,
+  #744), `home-arrow`, and `vote-callout-band` (the voting-is-open callout's phone and wide copies, #741).
   A page gets its template's classes by importing that template's layout from `src/layouts/` and
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it

@@ -112,6 +112,13 @@ extract CodeQL CLI`). One language's job is red, the rollup shows `skipping`, an
   What cleared it was a new Workers Builds API token: the user created one in the Cloudflare
   dashboard and retried the build, which passed, and the merge's production build passed after
   it. Rotating the token is the user's step; `land` stops on this red and asks.
+- **`Workers Builds` is refused by Cloudflare's API rate limit.** The Worker builds, then its
+  upload is refused with `code: 971` and a "retry after" a number of seconds (53 on #855,
+  2026-12-13). Three builds had run within about eight minutes (two catch-ups of #855 and #857's
+  merge), and the same check had passed on the PR's previous head minutes earlier, and on `main`.
+  It is not the token failure above, so a new token does not apply. What cleared it: after the wait,
+  an empty commit pushed to the PR branch on the user's word; every check, `Workers Builds`
+  included, passed on the new head. `land` stops on this red and asks.
 
 ## Worker types drift on a Dependabot PR
 
