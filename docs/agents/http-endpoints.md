@@ -798,8 +798,9 @@ invalid-invitation` for every unknown, expired, used, superseded or contact-gone
     `redactionCleanup`, operational only), `GET /api/admin/access-denials`
     (`accessDenialDetail`), and `GET /api/admin/audit-integrity` (`auditIntegrityViews`). These
     capabilities come only with a live `system_admin` grant; everyone else receives `403`. The
-    three reads live in `src/server/admin/compliance.ts`, which `/admin/compliance` also calls
-    through `readCompliance`, checking each part's capability before that part's read (#747).
+    three GET reads live in `src/server/admin/compliance.ts`, which `/admin/compliance` also calls
+    through `readComplianceRecord`, checking each part's capability before that part's read and
+    rendering the capability card unless all three were read (#747).
   - Member correction requests: `GET /api/member/roster-self` (own Person, Contact Methods,
     Ownerships, Representations, open requests — never the ledger, never another party's data)
     and `GET`/`POST`/`DELETE /api/member/correction-requests` (own name and own Contact Methods
