@@ -4,16 +4,22 @@
 // the Workers runtime, which never runs middleware, so this suite is the
 // enforced layer for the page guard, as the all-gated suites are for the API.
 import { env, applyD1Migrations } from 'cloudflare:test';
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import reactServerRenderer from '@astrojs/react/server.js';
 import AdminOverviewPage from '../../src/pages/admin/index.astro';
 import AdminSectionPage from '../../src/pages/admin/[section].astro';
+import AdminJumpPage from '../../src/pages/admin/jump.astro';
 import NotFoundPage from '../../src/pages/404.astro';
 import { ADMIN_SECTIONS } from '../../src/lib/admin-sections';
 import { DEFAULT_SITE_SETTINGS, type SiteSettings } from '../../src/lib/types';
 import type { AuthContext } from '../../src/server/authz/guards';
 import { callerContext } from './caller-context';
+import {
+  clearSearchTables,
+  seedAnnouncement,
+  seedDocument,
+} from './search-fixtures';
 
 const BOARD_ID = 'admin-pages-board';
 const BOARD_EMAIL = 'admin-pages-board@example.test';
@@ -329,3 +335,121 @@ function texts(html: string): string[] {
     .map((m) => m[1].trim())
     .filter(Boolean);
 }
+
+describe('/admin/jump', () => {
+  beforeEach(async () => {
+    await clearSearchTables();
+  });
+
+  async function renderJump(query: string, authContext: AuthContext | null) {
+    const container = await makeContainer();
+    return container.renderToResponse(AdminJumpPage, {
+      request: new Request(`http://localhost/admin/jump${query}`),
+      locals: locals(authContext),
+    });
+  }
+
+  /** Each group's heading and its rows' links, in order. */
+  function groups(html: string): Record<string, string[]> {
+    const found: Record<string, string[]> = {};
+    for (const [, heading, body] of html.matchAll(
+      /<h2 class="admin-jump__heading"[^>]*>([^<]*)<\/h2>([\s\S]*?)<\/ul>/g,
+    )) {
+      found[heading.trim()] = [
+        ...body.matchAll(/<a class="admin-jump__row" href="([^"]*)"/g),
+      ].map((m) => m[1].replaceAll('&amp;', '&'));
+    }
+    return found;
+  }
+
+  it('lists sections, records and Lots for a board admin, drafts included', async () => {
+    await seedDocument({ id: 'jump-doc', title: 'Pool rules' });
+    await seedAnnouncement({
+      id: 'jump-ann',
+      title: 'Pool opening',
+      publishOn: null,
+    });
+    const res = await renderJump('?q=pool', board());
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('<h1 class="admin-page__title">Jump search</h1>');
+    expect(groups(html)).toEqual({
+      // Ranked alike, so the dated upload comes first.
+      Records: [
+        '/admin/documents?edit=jump-doc',
+        '/admin/announcements?edit=jump-ann',
+      ],
+    });
+    expect(html).toContain('2 results for “pool”');
+    expect(html).toContain('Not published');
+  });
+
+  it('asks for two characters before it searches', async () => {
+    for (const query of ['', '?q=', '?q=p']) {
+      const html = await (await renderJump(query, board())).text();
+      expect(html).toContain('Type at least two characters');
+      expect(groups(html)).toEqual({});
+    }
+  });
+
+  it('says when nothing matches', async () => {
+    const html = await (await renderJump('?q=zzyzx', board())).text();
+    expect(html).toContain('Nothing matches “zzyzx”');
+    expect(groups(html)).toEqual({});
+  });
+
+  it.each(NON_BOARD)(
+    'sends a %s caller to sign in with the search as next, and shows nothing',
+    async (_name, caller) => {
+      await seedDocument({
+        id: 'jump-doc',
+        title: 'Pool rules',
+        visibility: 'board',
+      });
+      const res = await renderJump('?q=pool', caller());
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe(
+        '/login?next=%2Fadmin%2Fjump%3Fq%3Dpool',
+      );
+      expect(await res.text()).not.toContain('Pool rules');
+    },
+  );
+});
+
+describe('the jump search field', () => {
+  /** The first control after the skip link, as an opening tag. */
+  function firstControl(html: string): string {
+    const after = html.slice(html.indexOf('class="admin-page__skip"'));
+    const tag = after
+      .slice(after.indexOf('</a>'))
+      .match(/<(a|input|button|select|textarea)\b[^>]*>/)?.[0];
+    expect(tag, 'a control after the skip link').toBeDefined();
+    return tag!;
+  }
+
+  it('is the first control after the skip link on every admin page', async () => {
+    const pages = [
+      await renderOverview('/admin', board()),
+      await renderSection('documents', board()),
+    ];
+    for (const res of pages) {
+      const html = await res.text();
+      expect(firstControl(html)).toMatch(/name="q"/);
+      expect(html).toMatch(
+        /<form[^>]*role="search"[^>]*action="\/admin\/jump"[^>]*method="get"/,
+      );
+      expect(html).toContain('Jump to a section or record');
+    }
+  });
+
+  it('keeps the query in the field on /admin/jump', async () => {
+    const container = await makeContainer();
+    const html = await (
+      await container.renderToResponse(AdminJumpPage, {
+        request: new Request('http://localhost/admin/jump?q=pool'),
+        locals: locals(board()),
+      })
+    ).text();
+    expect(firstControl(html)).toMatch(/value="pool"/);
+  });
+});

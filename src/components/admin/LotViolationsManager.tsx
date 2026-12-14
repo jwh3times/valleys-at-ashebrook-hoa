@@ -25,6 +25,17 @@ import {
   LOT_VIOLATION_CATEGORY_LABELS as CATEGORY_LABELS,
   LOT_VIOLATION_STATUS_LABELS as STATUS_LABELS,
 } from '../../lib/lot-records';
+import { RecordNotFound, replaceSearchParam } from './useEditParam';
+
+/**
+ * The Lot `?lot=` names (#746): jump search links a Lot here. The server
+ * renders "Loading…" whatever it says, so its render and the hydrating one
+ * still agree.
+ */
+function lotFromUrl(): string {
+  if (typeof window === 'undefined') return '';
+  return new URLSearchParams(window.location.search).get('lot') ?? '';
+}
 
 /**
  * The board's Lot Record surface (ADR 0024, #291 slice 3).
@@ -81,7 +92,9 @@ export default function LotViolationsManager() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
-  const [filterLotId, setFilterLotId] = useState('');
+  const [filterLotId, setFilterLotId] = useState(lotFromUrl);
+  /** Whether `?lot=` named a Lot the list lacks. */
+  const [lotMissing, setLotMissing] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -142,7 +155,23 @@ export default function LotViolationsManager() {
     if (isStale()) return;
     if (site) setGateOff(!(site.officialMode && site.lotRecordsEnabled));
     setLots(properties);
+    // A `?lot=` naming no Lot shows every Lot, and says so. An empty list
+    // may be a failed read, so it proves nothing either way.
+    const wanted = lotFromUrl();
+    if (
+      wanted &&
+      properties.length > 0 &&
+      !properties.some((l) => l.id === wanted)
+    ) {
+      setLotMissing(true);
+      setFilterLotId('');
+    }
   }, []);
+
+  // The URL follows the filter, so copying or refreshing it keeps the Lot.
+  useEffect(() => {
+    replaceSearchParam('lot', filterLotId || null);
+  }, [filterLotId]);
 
   useEffect(() => {
     // The documented mount-fetch shape: a memoized loader as the effect's
@@ -328,6 +357,7 @@ export default function LotViolationsManager() {
           {banner}
         </div>
       )}
+      <RecordNotFound show={lotMissing} />
 
       {loadError ? (
         <div className="panel-card" style={{ marginBottom: '26px' }}>
@@ -459,7 +489,10 @@ export default function LotViolationsManager() {
           // returns, and a filter changed mid-flight would label those rows
           // with the wrong lot.
           disabled={busy}
-          onChange={(e) => setFilterLotId(e.target.value)}
+          onChange={(e) => {
+            setLotMissing(false);
+            setFilterLotId(e.target.value);
+          }}
         >
           <option value="">Every lot</option>
           {lots.map((lot) => (

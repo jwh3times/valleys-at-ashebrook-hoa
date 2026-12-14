@@ -4329,8 +4329,15 @@ body.body--bare {
   background: var(--color-bg);
 }
 
+/* The top bar comes first in the markup, so jump search is the first control
+   after the skip link (#746); grid areas still draw the sidebar on the left. */
 .admin-page {
-  display: flex;
+  display: grid;
+  grid-template-areas:
+    'top'
+    'main';
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
   background: var(--color-bg);
   color: var(--color-text-strong);
@@ -4521,10 +4528,18 @@ body.body--bare {
 
 @media (min-width: 900px) {
   /* The popover is shown in place: out of the top layer, beside the page. */
+  .admin-page {
+    grid-template-areas:
+      'nav top'
+      'nav main';
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+
   .admin-nav,
   .admin-nav:popover-open {
     display: flex;
-    flex: 0 0 264px;
+    grid-area: nav;
+    align-self: start;
     flex-direction: column;
     gap: 18px;
     position: sticky;
@@ -4540,14 +4555,8 @@ body.body--bare {
 }
 
 /* ---------- The top bar and the page ---------- */
-.admin-page__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
 .admin-top {
+  grid-area: top;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -4556,6 +4565,12 @@ body.body--bare {
   padding: 12px 28px;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
+}
+
+/* Jump search (#746): Site Search's field, at the Admin artboard's width. */
+.admin-top__jump {
+  flex: 1 1 340px;
+  max-width: 420px;
 }
 
 .admin-top__menu {
@@ -4613,6 +4628,7 @@ body.body--bare {
 }
 
 .admin-page__main {
+  grid-area: main;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -5015,6 +5031,58 @@ body.body--bare {
 .admin-upcoming__empty {
   margin: 0;
   font-size: 15px;
+}
+
+/* Jump search's page (#746): what the top bar's field found, by kind. */
+.admin-jump__note,
+.admin-jump__count {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.admin-jump__heading {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.admin-jump__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-jump__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  min-height: 44px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.admin-jump__list li:first-child .admin-jump__row {
+  border-top: 0;
+}
+
+.admin-jump__row:hover .admin-jump__title {
+  text-decoration: underline;
+}
+
+.admin-jump__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-jump__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 @media (max-width: 639px) {

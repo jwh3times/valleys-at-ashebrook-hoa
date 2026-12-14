@@ -583,3 +583,53 @@ describe('the whole panel', () => {
     expect(screen.getByText('Boat parked in the street')).toBeInTheDocument();
   });
 });
+
+describe('?lot= (#746)', () => {
+  it('starts filtered to the Lot the URL names', async () => {
+    window.history.replaceState(null, '', '/admin/lot-records?lot=lot-b');
+    render(<LotViolationsManager />);
+    await loaded();
+    expect(mocked.fetchLotViolations).toHaveBeenCalledWith('lot-b');
+    expect(mocked.fetchLotViolations).not.toHaveBeenCalledWith(undefined);
+    expect(screen.getByLabelText(/show violations for/i)).toHaveValue('lot-b');
+  });
+
+  it('keeps ?lot= in step with the filter', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/admin/lot-records?lot=lot-b');
+    render(<LotViolationsManager />);
+    await loaded();
+    const filter = screen.getByLabelText(/show violations for/i);
+    await user.selectOptions(filter, '1 Ashebrook Lane');
+    expect(window.location.search).toBe('?lot=lot-a');
+    await user.selectOptions(filter, 'Every lot');
+    expect(window.location.search).toBe('');
+  });
+
+  it('shows every Lot and says so when the URL names an unknown one', async () => {
+    window.history.replaceState(null, '', '/admin/lot-records?lot=gone');
+    render(<LotViolationsManager />);
+    expect(
+      await screen.findByText('That record wasn’t found.'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(mocked.fetchLotViolations).toHaveBeenLastCalledWith(undefined),
+    );
+    expect(screen.getByLabelText(/show violations for/i)).toHaveValue('');
+    expect(window.location.search).toBe('');
+  });
+
+  it('keeps the Lot and claims nothing when the Lot list fails to load', async () => {
+    // An empty list may be a failed read, so it proves no Lot is missing.
+    mocked.fetchLots.mockResolvedValue([]);
+    window.history.replaceState(null, '', '/admin/lot-records?lot=lot-b');
+    render(<LotViolationsManager />);
+    await loaded();
+    await waitFor(() => expect(mocked.fetchLots).toHaveBeenCalled());
+    expect(
+      screen.queryByText('That record wasn’t found.'),
+    ).not.toBeInTheDocument();
+    expect(mocked.fetchLotViolations).toHaveBeenLastCalledWith('lot-b');
+    expect(window.location.search).toBe('?lot=lot-b');
+  });
+});

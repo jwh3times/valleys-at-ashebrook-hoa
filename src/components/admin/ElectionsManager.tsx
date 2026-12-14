@@ -36,6 +36,7 @@ import type {
 } from '../../lib/types';
 import type { LotPeople } from '../../lib/admin';
 import { useAdminResource } from './useAdminResource';
+import { RecordNotFound, useEditParam } from './useEditParam';
 import ProxyPicker, { proxiesForOccasion } from './ProxyPicker';
 import CalendarEntryPicker from './CalendarEntryPicker';
 
@@ -199,6 +200,12 @@ export default function ElectionsManager() {
   const [electionForm, setElectionForm] = useState(emptyElection);
   const [editingElectionId, setEditingElectionId] = useState<string | null>(
     null,
+  );
+  const missing = useEditParam(
+    elections,
+    loading,
+    editingElectionId,
+    startEdit,
   );
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -571,6 +578,7 @@ export default function ElectionsManager() {
           {msg}
         </div>
       )}
+      <RecordNotFound show={missing} />
 
       <form
         className="panel-card"

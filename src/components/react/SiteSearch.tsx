@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   isSearchable,
+  jumpEndpoint,
   normalizeSearchQuery,
   searchEndpoint,
   searchHref,
@@ -23,6 +24,10 @@ import { isPlainClick } from '../ListFilters';
 // shares (`runSiteSearch`), the arrow keys choose one, Enter opens it,
 // Escape closes the list, and a polite live region says how many there are.
 // The Popular chips are links to `/search?q=<word>`; here they fill the field.
+//
+// With `jump`, the same field is admin jump search (#746), in the admin top
+// bar: a GET form to `/admin/jump`, suggesting up to 8 from the board-only
+// `/api/admin/jump`, with no Popular chips.
 
 /** What a suggestion shows: the endpoint's result, less the page-only parts. */
 export type Suggestion = Pick<
@@ -32,10 +37,13 @@ export type Suggestion = Pick<
 
 /** The most suggestions shown. */
 const SUGGESTIONS_MAX = 6;
+/** Jump search's: one section, record or Lot per row, so a few more fit. */
+const JUMP_SUGGESTIONS_MAX = 8;
 /** How long typing must pause before the field asks. */
 const SUGGEST_DELAY_MS = 200;
 
 const PLACEHOLDER = 'Try “fence”, “covenants” or “minutes”';
+const JUMP_LABEL = 'Jump to a section or record';
 
 const subscribeNever = () => () => {};
 
@@ -65,9 +73,10 @@ interface Answer {
 export default function SiteSearch({
   id,
   query = '',
-  popular,
-  signedOut,
+  popular = [],
+  signedOut = false,
   button = false,
+  jump = false,
   className,
 }: {
   /** The field's id; the listbox and options are named after it. */
@@ -75,11 +84,13 @@ export default function SiteSearch({
   /** The query the page was rendered for. */
   query?: string;
   /** The Popular chips; none hides the line. */
-  popular: string[];
+  popular?: string[];
   /** Whether to add the sign-in hint to "Nothing matches". */
-  signedOut: boolean;
+  signedOut?: boolean;
   /** Whether the form has a visible Search button. */
   button?: boolean;
+  /** Admin jump search (#746) in place of Site Search. */
+  jump?: boolean;
   className?: string;
 }) {
   const hydrated = useHydrated();
@@ -116,14 +127,17 @@ export default function SiteSearch({
     inflight.current = controller;
     let found: Suggestion[] | null = null;
     try {
-      const res = await fetch(searchEndpoint(q), {
+      const res = await fetch(jump ? jumpEndpoint(q) : searchEndpoint(q), {
         signal: controller.signal,
         headers: { accept: 'application/json' },
       });
       if (res.ok) {
         const body = (await res.json()) as { results?: unknown };
         if (Array.isArray(body.results))
-          found = (body.results as Suggestion[]).slice(0, SUGGESTIONS_MAX);
+          found = (body.results as Suggestion[]).slice(
+            0,
+            jump ? JUMP_SUGGESTIONS_MAX : SUGGESTIONS_MAX,
+          );
       }
     } catch {
       // Offline, aborted or unreadable: the form still submits to /search.
@@ -221,12 +235,12 @@ export default function SiteSearch({
       <div className="site-search__box">
         <form
           role="search"
-          action="/search"
+          action={jump ? '/admin/jump' : '/search'}
           method="get"
           className="library-search site-search__form"
         >
           <label htmlFor={id} className="sr-only">
-            Search the site
+            {jump ? JUMP_LABEL : 'Search the site'}
           </label>
           <svg
             className="library-search__icon"
@@ -258,7 +272,7 @@ export default function SiteSearch({
             name="q"
             defaultValue={query}
             autoComplete="off"
-            placeholder={PLACEHOLDER}
+            placeholder={jump ? JUMP_LABEL : PLACEHOLDER}
             {...combobox}
             onChange={(event) => {
               setActive(-1);
@@ -314,7 +328,12 @@ export default function SiteSearch({
                 </a>
               ))}
             </div>
-            {nothing && answer && (
+            {nothing && answer && jump && (
+              <p className="site-search__nothing">
+                Nothing matches “{answer.query}”.
+              </p>
+            )}
+            {nothing && answer && !jump && (
               <p className="site-search__nothing">
                 Nothing matches “{answer.query}”. Try a broader word, or{' '}
                 <a href="/documents">browse the document library</a>.

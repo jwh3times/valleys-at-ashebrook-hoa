@@ -20,6 +20,7 @@ import {
   type AnnouncementState,
 } from '../../lib/types';
 import { useAdminResource } from './useAdminResource';
+import { RecordNotFound, useEditParam } from './useEditParam';
 
 type Form = AnnouncementFields & { publishOn: string };
 
@@ -90,6 +91,8 @@ export default function AnnouncementsManager() {
     setForm(empty);
   }
 
+  const missing = useEditParam(items, loading, editing?.id ?? null, startEdit);
+
   async function act(chosen: AnnouncementAction) {
     // Picking today to schedule is the same as Publish now (spec #715).
     const today = associationDateIso();
@@ -156,6 +159,7 @@ export default function AnnouncementsManager() {
           {msg}
         </div>
       )}
+      <RecordNotFound show={missing} />
 
       <form
         className="panel-card"

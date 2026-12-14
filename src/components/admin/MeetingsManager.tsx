@@ -54,6 +54,7 @@ import type {
   MeetingAttachmentRole,
 } from '../../lib/types';
 import { useAdminResource } from './useAdminResource';
+import { RecordNotFound, useEditParam } from './useEditParam';
 import ProxyPicker, { proxiesForOccasion } from './ProxyPicker';
 import CalendarEntryPicker from './CalendarEntryPicker';
 
@@ -262,6 +263,12 @@ export default function MeetingsManager() {
 
   const [meetingForm, setMeetingForm] = useState(emptyMeeting);
   const [editingMeetingId, setEditingMeetingId] = useState<string | null>(null);
+  const missing = useEditParam(
+    meetings,
+    loading,
+    editingMeetingId,
+    startEditMeeting,
+  );
   // Set while startEditMeeting's detail fetch is in flight, so the "Edit"
   // button can show feedback without flashing blank fields into edit mode
   // before the meeting's real startTime/location/summaryMd/attachments/
@@ -742,6 +749,7 @@ export default function MeetingsManager() {
           {msg}
         </div>
       )}
+      <RecordNotFound show={missing} />
 
       <form
         className="panel-card"

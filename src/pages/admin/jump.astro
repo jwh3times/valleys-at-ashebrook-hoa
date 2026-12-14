@@ -1,0 +1,77 @@
+---
+// Admin jump search without JavaScript (#746, spec #715): the top bar's
+// field submits here. The same `runJumpSearch` answers `/api/admin/jump`, so
+// the page and the field's suggestions cannot disagree. Sections, records
+// (drafts and every tier included, each opening in its panel by `?edit=`)
+// and Lots by address, at most 8 of each; never a person.
+//
+// `jump` is reserved in the section list, so this static route is the only
+// page at `/admin/jump`. The board check comes first, as on every admin page.
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { readAttentionBadges } from '../../server/admin/attention';
+import { runJumpSearch, type JumpResult } from '../../server/admin/jump';
+import { adminPageRedirect } from '../../server/authz/admin-page';
+
+const redirect = adminPageRedirect(Astro.locals.authContext, Astro.url);
+if (redirect) return Astro.redirect(redirect);
+
+const [badges, jump] = await Promise.all([
+  readAttentionBadges(env),
+  runJumpSearch(env, Astro.url.searchParams.get('q')),
+]);
+
+const groups: { id: string; heading: string; rows: JumpResult[] }[] = [
+  { id: 'jump-sections', heading: 'Sections', rows: jump.sections },
+  { id: 'jump-records', heading: 'Records', rows: jump.records },
+  { id: 'jump-lots', heading: 'Lots', rows: jump.lots },
+].filter((group) => group.rows.length > 0);
+
+const count = groups.reduce((n, group) => n + group.rows.length, 0);
+---
+
+<AdminLayout
+  title="Jump search"
+  current="/admin/jump"
+  badges={badges}
+  jumpQuery={jump.query}
+>
+  {!jump.searched && (
+    <p class="admin-jump__note">
+      Type at least two characters in “Jump to a section or record” above to
+      find a panel, a record or a Lot.
+    </p>
+  )}
+  {jump.searched && count === 0 && (
+    <p class="admin-jump__note">
+      Nothing matches “{jump.query}”. Try another word from a title or an
+      address. People are not searched: find them in Roster.
+    </p>
+  )}
+  {count > 0 && (
+    <p class="admin-jump__count">
+      {count} {count === 1 ? 'result' : 'results'} for “{jump.query}”
+    </p>
+  )}
+  {groups.map((group) => (
+    <section class="admin-card admin-jump" aria-labelledby={group.id}>
+      <h2 class="admin-jump__heading" id={group.id}>
+        {group.heading}
+      </h2>
+      <ul class="admin-jump__list" role="list">
+        {group.rows.map((row) => (
+          <li>
+            <a class="admin-jump__row" href={row.href}>
+              <span class="admin-jump__title">{row.title}</span>
+              <span class="admin-jump__chips">
+                {row.chips.map((chip) => (
+                  <span class="badge">{chip}</span>
+                ))}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</AdminLayout>

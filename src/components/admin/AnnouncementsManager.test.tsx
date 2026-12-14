@@ -339,3 +339,47 @@ describe('AnnouncementsManager', () => {
     ]);
   });
 });
+
+describe('AnnouncementsManager ?edit= (#746)', () => {
+  beforeEach(() => {
+    window.scrollTo = vi.fn();
+  });
+
+  it('opens the record ?edit= names once the list loads', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/admin/announcements?edit=scheduled-1#top',
+    );
+    render(<AnnouncementsManager />);
+    expect(await screen.findByDisplayValue('Holiday lights')).toBe(
+      screen.getByLabelText('Title'),
+    );
+    expect(window.location.search).toBe('?edit=scheduled-1');
+    expect(window.location.hash).toBe('#top');
+    expect(
+      screen.queryByText('That record wasn’t found.'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the list and says so for an unknown id, dropping it from the URL', async () => {
+    window.history.replaceState(null, '', '/admin/announcements?edit=gone-1');
+    render(<AnnouncementsManager />);
+    expect(
+      await screen.findByText('That record wasn’t found.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue('');
+    expect(window.location.search).toBe('');
+  });
+
+  it('keeps ?edit= in step as records are opened and the editor closes', async () => {
+    window.history.replaceState(null, '', '/admin/announcements?edit=gone-1');
+    await openEditor('Pool closure');
+    expect(window.location.search).toBe('?edit=announcement-1');
+    expect(
+      screen.queryByText('That record wasn’t found.'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(window.location.search).toBe('');
+  });
+});
