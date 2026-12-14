@@ -1443,3 +1443,34 @@ describe('ElectionsManager Association Calendar entry picker', () => {
     );
   });
 });
+
+describe('?edit= (#746)', () => {
+  beforeEach(() => {
+    window.scrollTo = vi.fn();
+  });
+
+  it('opens an election its row offers to edit', async () => {
+    mocked.fetchElections.mockResolvedValue([election()]);
+    window.history.replaceState(null, '', '/admin/elections?edit=e1');
+    render(<ElectionsManager />);
+    expect(await screen.findByDisplayValue('Board Election 2026')).toBe(
+      screen.getByLabelText('Title'),
+    );
+    expect(window.location.search).toBe('?edit=e1');
+  });
+
+  it('leaves a certified election closed and says why', async () => {
+    mocked.fetchElections.mockResolvedValue([
+      election({ status: 'certified' }),
+    ]);
+    window.history.replaceState(null, '', '/admin/elections?edit=e1');
+    render(<ElectionsManager />);
+    expect(
+      await screen.findByText('That election can no longer be edited.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByDisplayValue('Board Election 2026'),
+    ).not.toBeInTheDocument();
+    expect(window.location.search).toBe('');
+  });
+});

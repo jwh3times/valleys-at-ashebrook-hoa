@@ -54,6 +54,7 @@ import type {
   MeetingAttachmentRole,
 } from '../../lib/types';
 import { useAdminResource } from './useAdminResource';
+import { EditParamNotice, useEditParam } from './useEditParam';
 import ProxyPicker, { proxiesForOccasion } from './ProxyPicker';
 import CalendarEntryPicker from './CalendarEntryPicker';
 
@@ -165,6 +166,7 @@ export default function MeetingsManager() {
   const {
     data: meetings,
     loading,
+    loadError,
     reload,
     busy,
     msg,
@@ -262,6 +264,13 @@ export default function MeetingsManager() {
 
   const [meetingForm, setMeetingForm] = useState(emptyMeeting);
   const [editingMeetingId, setEditingMeetingId] = useState<string | null>(null);
+  const editNotice = useEditParam({
+    items: meetings,
+    loading,
+    loadFailed: loadError !== '',
+    editingId: editingMeetingId,
+    open: startEditMeeting,
+  });
   // Set while startEditMeeting's detail fetch is in flight, so the "Edit"
   // button can show feedback without flashing blank fields into edit mode
   // before the meeting's real startTime/location/summaryMd/attachments/
@@ -742,6 +751,7 @@ export default function MeetingsManager() {
           {msg}
         </div>
       )}
+      <EditParamNotice notice={editNotice} />
 
       <form
         className="panel-card"

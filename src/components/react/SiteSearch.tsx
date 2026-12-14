@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   isSearchable,
+  jumpEndpoint,
   normalizeSearchQuery,
   searchEndpoint,
   searchHref,
@@ -23,6 +24,10 @@ import { isPlainClick } from '../ListFilters';
 // shares (`runSiteSearch`), the arrow keys choose one, Enter opens it,
 // Escape closes the list, and a polite live region says how many there are.
 // The Popular chips are links to `/search?q=<word>`; here they fill the field.
+//
+// With `jump`, the same field is admin jump search (#746), in the admin top
+// bar: a GET form to `/admin/jump`, suggesting up to 8 from the board-only
+// `/api/admin/jump`, with no Popular chips.
 
 /** What a suggestion shows: the endpoint's result, less the page-only parts. */
 export type Suggestion = Pick<
@@ -30,12 +35,43 @@ export type Suggestion = Pick<
   'kind' | 'title' | 'href' | 'chips'
 >;
 
-/** The most suggestions shown. */
-const SUGGESTIONS_MAX = 6;
 /** How long typing must pause before the field asks. */
 const SUGGEST_DELAY_MS = 200;
 
-const PLACEHOLDER = 'Try “fence”, “covenants” or “minutes”';
+/** What differs between Site Search and admin jump search. */
+interface SearchMode {
+  /** The no-JavaScript page the form submits to. */
+  action: string;
+  /** The endpoint the suggestions read. */
+  endpoint: (q: string) => string;
+  /** The most suggestions shown. */
+  max: number;
+  label: string;
+  placeholder: string;
+  /** Whether "nothing matches" points to the document library. */
+  libraryHint: boolean;
+}
+
+const SITE_SEARCH: SearchMode = {
+  action: '/search',
+  endpoint: searchEndpoint,
+  max: 6,
+  label: 'Search the site',
+  placeholder: 'Try “fence”, “covenants” or “minutes”',
+  libraryHint: true,
+};
+
+const JUMP_LABEL = 'Jump to a section or record';
+
+const JUMP_SEARCH: SearchMode = {
+  action: '/admin/jump',
+  endpoint: jumpEndpoint,
+  // One section, record or Lot per row, so a few more fit.
+  max: 8,
+  label: JUMP_LABEL,
+  placeholder: JUMP_LABEL,
+  libraryHint: false,
+};
 
 const subscribeNever = () => () => {};
 
@@ -65,9 +101,10 @@ interface Answer {
 export default function SiteSearch({
   id,
   query = '',
-  popular,
-  signedOut,
+  popular = [],
+  signedOut = false,
   button = false,
+  jump = false,
   className,
 }: {
   /** The field's id; the listbox and options are named after it. */
@@ -75,13 +112,16 @@ export default function SiteSearch({
   /** The query the page was rendered for. */
   query?: string;
   /** The Popular chips; none hides the line. */
-  popular: string[];
+  popular?: string[];
   /** Whether to add the sign-in hint to "Nothing matches". */
-  signedOut: boolean;
+  signedOut?: boolean;
   /** Whether the form has a visible Search button. */
   button?: boolean;
+  /** Admin jump search (#746) in place of Site Search. */
+  jump?: boolean;
   className?: string;
 }) {
+  const mode = jump ? JUMP_SEARCH : SITE_SEARCH;
   const hydrated = useHydrated();
   // The field is uncontrolled: what was typed before the island hydrated
   // stays, and a Popular chip writes its word into the field itself.
@@ -116,14 +156,14 @@ export default function SiteSearch({
     inflight.current = controller;
     let found: Suggestion[] | null = null;
     try {
-      const res = await fetch(searchEndpoint(q), {
+      const res = await fetch(mode.endpoint(q), {
         signal: controller.signal,
         headers: { accept: 'application/json' },
       });
       if (res.ok) {
         const body = (await res.json()) as { results?: unknown };
         if (Array.isArray(body.results))
-          found = (body.results as Suggestion[]).slice(0, SUGGESTIONS_MAX);
+          found = (body.results as Suggestion[]).slice(0, mode.max);
       }
     } catch {
       // Offline, aborted or unreadable: the form still submits to /search.
@@ -221,12 +261,12 @@ export default function SiteSearch({
       <div className="site-search__box">
         <form
           role="search"
-          action="/search"
+          action={mode.action}
           method="get"
           className="library-search site-search__form"
         >
           <label htmlFor={id} className="sr-only">
-            Search the site
+            {mode.label}
           </label>
           <svg
             className="library-search__icon"
@@ -258,7 +298,7 @@ export default function SiteSearch({
             name="q"
             defaultValue={query}
             autoComplete="off"
-            placeholder={PLACEHOLDER}
+            placeholder={mode.placeholder}
             {...combobox}
             onChange={(event) => {
               setActive(-1);
@@ -316,9 +356,15 @@ export default function SiteSearch({
             </div>
             {nothing && answer && (
               <p className="site-search__nothing">
-                Nothing matches “{answer.query}”. Try a broader word, or{' '}
-                <a href="/documents">browse the document library</a>.
-                {signedOut && ' Homeowners can sign in to find more.'}
+                Nothing matches “{answer.query}”.
+                {mode.libraryHint && (
+                  <>
+                    {' '}
+                    Try a broader word, or{' '}
+                    <a href="/documents">browse the document library</a>.
+                    {signedOut && ' Homeowners can sign in to find more.'}
+                  </>
+                )}
               </p>
             )}
           </div>

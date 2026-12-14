@@ -182,7 +182,8 @@ Board members go to `/admin` (signed out, they are sent to `/login` and brought 
 they asked for), where an Overview links to one page per panel, `/admin/<panel>`, and manage
 announcements, documents, duplicate cleanup, dues, site text, the board roster, meetings,
 resolutions, recorded and conducted elections, proxies, and saved AI reports through on-screen
-forms. Board admin sign-in access itself is also managed in the admin area, under **Board access**: a board admin can promote another account to `board` and demote a board admin (the last
+forms. The "Jump to a section or record" field at the top of every admin page finds a panel, a
+record (drafts included) or a Lot by name and opens it in its panel. Board admin sign-in access itself is also managed in the admin area, under **Board access**: a board admin can promote another account to `board` and demote a board admin (the last
 remaining board admin can't be demoted), which supports handing the site off to a new
 board over time. A board admin can't escalate their own access beyond `board`, and
 the Better Auth admin plugin's impersonation/ban/set-role endpoints are not granted to

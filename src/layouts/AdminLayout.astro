@@ -12,6 +12,7 @@
 import { env } from 'cloudflare:workers';
 import BaseLayout from './BaseLayout.astro';
 import SignOutButton from '../components/react/SignOutButton';
+import SiteSearch from '../components/react/SiteSearch';
 import { ADMIN_OVERVIEW, ADMIN_SECTION_GROUPS } from '../lib/admin-sections';
 import { adminAccountEmail } from '../server/authz/admin-page';
 import type { AttentionBadges } from '../server/admin/attention';
@@ -33,9 +34,18 @@ interface Props {
    * its board check. A badge shows only above zero.
    */
   badges: AttentionBadges;
+  /** What the jump field shows: `/admin/jump`'s own query. */
+  jumpQuery?: string;
 }
 
-const { title, current, eyebrow, heading = true, badges } = Astro.props;
+const {
+  title,
+  current,
+  eyebrow,
+  heading = true,
+  badges,
+  jumpQuery = '',
+} = Astro.props;
 const userId = Astro.locals.authContext?.userId;
 const email = userId ? await adminAccountEmail(env, userId) : null;
 
@@ -56,6 +66,45 @@ const groups = ADMIN_SECTION_GROUPS.map((group) => ({
     <a class="admin-page__skip" href="#admin-main">
       Skip to content
     </a>
+    <header class="admin-top">
+      {/* Jump search (#746): the first control after the skip link. A GET
+          form to /admin/jump without JavaScript; with it, the Site Search
+          combobox, suggesting from the board-only endpoint. */}
+      <SiteSearch
+        client:load
+        id="admin-jump"
+        jump
+        query={jumpQuery}
+        className="admin-top__jump"
+      />
+      <button type="button" class="admin-top__menu" popovertarget="admin-nav">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+        Menu
+      </button>
+      <div class="admin-top__actions">
+        <a class="btn btn--outline admin-top__site" href="/">
+          View site
+        </a>
+        <div class="admin-top__account">
+          <p class="admin-top__who">
+            <span class="admin-top__who-label">Signed in as</span>
+            <span class="admin-top__who-email">{email ?? 'a board admin'}</span>
+          </p>
+          <SignOutButton client:idle className="btn btn--quiet" />
+        </div>
+      </div>
+    </header>
     <nav id="admin-nav" class="admin-nav" aria-label="Admin sections" popover>
       <div class="admin-nav__top">
         <a class="admin-nav__brand" href="/">
@@ -166,48 +215,14 @@ const groups = ADMIN_SECTION_GROUPS.map((group) => ({
       ))}
     </nav>
 
-    <div class="admin-page__body">
-      <header class="admin-top">
-        <button type="button" class="admin-top__menu" popovertarget="admin-nav">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="M4 7h16M4 12h16M4 17h16"></path>
-          </svg>
-          Menu
-        </button>
-        <div class="admin-top__actions">
-          <a class="btn btn--outline admin-top__site" href="/">
-            View site
-          </a>
-          <div class="admin-top__account">
-            <p class="admin-top__who">
-              <span class="admin-top__who-label">Signed in as</span>
-              <span class="admin-top__who-email">
-                {email ?? 'a board admin'}
-              </span>
-            </p>
-            <SignOutButton client:idle className="btn btn--quiet" />
-          </div>
+    <main id="admin-main" class="admin-page__main" tabindex="-1">
+      {heading && (
+        <div class="admin-page__head">
+          {eyebrow && <p class="admin-page__eyebrow">{eyebrow}</p>}
+          <h1 class="admin-page__title">{title}</h1>
         </div>
-      </header>
-
-      <main id="admin-main" class="admin-page__main" tabindex="-1">
-        {heading && (
-          <div class="admin-page__head">
-            {eyebrow && <p class="admin-page__eyebrow">{eyebrow}</p>}
-            <h1 class="admin-page__title">{title}</h1>
-          </div>
-        )}
-        <slot />
-      </main>
-    </div>
+      )}
+      <slot />
+    </main>
   </div>
 </BaseLayout>

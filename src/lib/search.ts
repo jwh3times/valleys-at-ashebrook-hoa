@@ -54,3 +54,8 @@ export function searchHref(q: string): string {
 export function searchEndpoint(q: string): string {
   return `/api/content/search?${new URLSearchParams({ q })}`;
 }
+
+/** The board-only endpoint the jump field's suggestions read (#746). */
+export function jumpEndpoint(q: string): string {
+  return `/api/admin/jump?${new URLSearchParams({ q })}`;
+}

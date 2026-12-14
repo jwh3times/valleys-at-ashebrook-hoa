@@ -247,3 +247,48 @@ describe('the Popular chips', () => {
     expect(screen.queryByText('Popular:')).not.toBeInTheDocument();
   });
 });
+
+describe('the admin jump field (#746)', () => {
+  const jumpField = () =>
+    screen.getByRole('combobox', { name: 'Jump to a section or record' });
+
+  function renderJump(query?: string) {
+    return render(<SiteSearch id="admin-jump" jump query={query} />);
+  }
+
+  async function typeJump(q: string) {
+    fireEvent.change(jumpField(), { target: { value: q } });
+    await act(() => vi.advanceTimersByTimeAsync(200));
+  }
+
+  it('is a GET form to /admin/jump, so it works before the island runs', () => {
+    renderJump('dues');
+    const form = screen.getByRole('search');
+    expect(form).toHaveAttribute('action', '/admin/jump');
+    expect(form).toHaveAttribute('method', 'get');
+    expect(jumpField()).toHaveAttribute('name', 'q');
+    expect(jumpField()).toHaveValue('dues');
+    expect(jumpField()).toHaveAttribute(
+      'placeholder',
+      'Jump to a section or record',
+    );
+  });
+
+  it('asks the board endpoint and shows up to eight suggestions', async () => {
+    answer([1, 2, 3, 4, 5, 6, 7, 8, 9].map(result));
+    renderJump();
+    await typeJump('fence');
+    expect(String(fetchSpy.mock.calls[0][0])).toBe('/api/admin/jump?q=fence');
+    expect(options()).toHaveLength(8);
+    expect(status()).toHaveTextContent('8 results for “fence”');
+  });
+
+  it('says only that nothing matches, with no library link', async () => {
+    renderJump();
+    await typeJump('zebra');
+    expect(screen.getByText('Nothing matches “zebra”.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'browse the document library' }),
+    ).not.toBeInTheDocument();
+  });
+});

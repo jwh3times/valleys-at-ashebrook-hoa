@@ -186,7 +186,7 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   exception off; no running animation after load under reduced motion; no horizontal scroll at
   320 px; and with JavaScript off a 200 and the page's main content. `/admin`'s named exception is
   `ADMIN_NO_JS` in the route list, filled in as each admin surface arrives: with JavaScript off the
-  Overview renders, and every panel slug (from `src/lib/admin-sections.ts`) shows "This panel needs
+  Overview and jump search's results page (`/admin/jump`, #746) render, and every panel slug (from `src/lib/admin-sections.ts`) shows "This panel needs
   JavaScript" with its island hidden (#743). That block is shown by `@media (scripting: none)`, not
   a `<noscript>`: Playwright's JavaScript-off mode parses `<noscript>` as text, as a parser with
   scripting on does, so its content never shows there.
@@ -248,8 +248,9 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   is the admin shell (#743): `admin-page__*`, `admin-nav__*` (the sidebar on the `--color-band`
   tokens, with its count badges, #745), `admin-top__*`, the Overview's `admin-switch*`,
   `admin-card`, `admin-quick` and `admin-overview__pair`, its Needs attention tiles and Coming up
-  list (`admin-attention__*`, `admin-tile*` and `admin-upcoming__*`, #745), and `admin-check`, a
-  checkbox drawn as a whole-row 44 px target.
+  list (`admin-attention__*`, `admin-tile*` and `admin-upcoming__*`, #745), jump search's results
+  page, `admin-jump*` (#746; the field itself is the top bar's `admin-top__jump`), and
+  `admin-check`, a checkbox drawn as a whole-row 44 px target.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,

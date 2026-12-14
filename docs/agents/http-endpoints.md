@@ -56,6 +56,14 @@ API routes live under `src/pages/api/`:
   header. No query is stored. The `SiteSearch` island's suggestions (#735, on the home hero and
   `/search`) read it too, from 2 characters after a pause in typing, keep its first 6 results, and
   show nothing on a `429` or a failure rather than an empty answer.
+- Admin jump search (#746): `GET /api/admin/jump?q=`, `requireBoard` first (`401`, then `403`),
+  returns `{ results }`, each `{ kind, title, href, chips }`: the matching sections, then records,
+  then Lots, from `runJumpSearch` (`src/server/admin/jump.ts`), the function the `/admin/jump` page
+  calls. It is not Site Search: its record match applies no tier or draft filter, which is why it
+  is board-only, and it never searches people. It answers `Cache-Control: private, no-store`; a
+  missing, blank or one-character `q` is `200` with an empty list, never a `400`. It has no rate
+  limit and stores no query. The admin top bar's jump field (the `SiteSearch` island in `jump`
+  mode) reads it for its suggestions and keeps the first 8.
 - Gated document download from R2 with tier checks: `GET /api/files/[id]`. Visibility is decided by
   `documentVisibleTo` (the same predicate the document list uses, evaluated inside the lookup
   query), so a download is allowed exactly when the list shows the document. A document outside

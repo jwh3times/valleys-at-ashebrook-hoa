@@ -20,6 +20,7 @@ import {
   type AnnouncementState,
 } from '../../lib/types';
 import { useAdminResource } from './useAdminResource';
+import { EditParamNotice, useEditParam } from './useEditParam';
 
 type Form = AnnouncementFields & { publishOn: string };
 
@@ -61,6 +62,7 @@ export default function AnnouncementsManager() {
   const {
     data: items,
     loading,
+    loadError,
     reload,
     busy,
     msg,
@@ -89,6 +91,14 @@ export default function AnnouncementsManager() {
     setEditing(null);
     setForm(empty);
   }
+
+  const editNotice = useEditParam({
+    items,
+    loading,
+    loadFailed: loadError !== '',
+    editingId: editing?.id ?? null,
+    open: startEdit,
+  });
 
   async function act(chosen: AnnouncementAction) {
     // Picking today to schedule is the same as Publish now (spec #715).
@@ -156,6 +166,7 @@ export default function AnnouncementsManager() {
           {msg}
         </div>
       )}
+      <EditParamNotice notice={editNotice} />
 
       <form
         className="panel-card"

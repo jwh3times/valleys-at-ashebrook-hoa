@@ -92,6 +92,14 @@ export const ROUTES: PageRoute[] = [
     main: { text: 'Quick actions' },
   },
   {
+    file: 'src/pages/admin/jump.astro',
+    url: '/admin/jump?q=annual',
+    callers: ['board'],
+    passes: ['default'],
+    // Jump search's results, rendered on the server (#746).
+    main: { text: SEED.meetingTitle },
+  },
+  {
     file: 'src/pages/admin/[section].astro',
     url: '/admin/announcements',
     callers: ['board'],
@@ -280,6 +288,8 @@ export const ADMIN_NO_JS: {
     { url: '/admin', text: 'Quick actions' },
     // A legacy `?section=` link lands on the Overview: there is no shim.
     { url: '/admin?section=site', text: 'Quick actions' },
+    // Jump search's no-JavaScript page (#746).
+    { url: '/admin/jump?q=annual', text: SEED.meetingTitle },
   ],
   needsJs: ADMIN_SECTIONS.map(({ slug }) => `/admin/${slug}`),
 };
