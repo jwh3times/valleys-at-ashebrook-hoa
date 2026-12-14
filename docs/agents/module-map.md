@@ -161,7 +161,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `adminSection(slug)`, null for an unknown slug or the reserved `jump` (`/admin/jump` is its own
   page, `src/pages/admin/jump.astro`, #746). The shell, jump search, the admin page suite and the
   `pages` check's `ADMIN_NO_JS` all read it, so a new panel is one entry here plus its island in
-  `src/pages/admin/[section].astro`.
+  `src/pages/admin/[section].astro`. An entry marked `serverRead` (Review, Compliance and Reports,
+  #747) has its first view read and rendered on the server, so it works with JavaScript off; every
+  other panel says it needs JavaScript.
 - `src/lib/site.ts` contains branding constants and official-mode presentation logic: the header's
   `siteNav` (the neighborhood links, `GOVERNANCE_LINKS` for the Governance menu, and Contact),
   `brandTag`, `accountNav` and `accountMenuLinks` (the signed-in caller's account menu), the
@@ -574,6 +576,16 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   for), and Lot records starts its Lot filter from `?lot=`. Each keeps the parameter in step with
   what is on screen through `replaceSearchParam` (`src/lib/url-params.ts`), and a failed list read
   leaves it in the URL for a refresh to retry.
+- `admin/review-flags.ts`, `admin/reports.ts` and `admin/compliance.ts` (#747): the reads behind
+  the three `serverRead` panels. Each is the one function its `GET /api/admin/*` route calls after
+  its guard and `src/pages/admin/[section].astro` calls after `adminPageRedirect`:
+  `listReviewFlags(env)`, `listReports(env, { limit, after })` (with `decodeReportCursor`) and the
+  three compliance reads. The page passes each result to its island as `initial`;
+  `useAdminResource`'s `{ loaded: true }` (and `ReportsManager`'s own flag) skips the mount fetch,
+  and a write still reloads through the GET. `readCompliance(env, ctx)` reads each part only under
+  its capability (`redactionAuthorize`, `accessDenialDetail`, `auditIntegrityViews`) and returns
+  null for the rest; the page hands the record on only when all three are present, and otherwise
+  passes `null`, which renders the capability card, as a refused reload does.
 - `scheduled.ts`: `runScheduledJobs(env, cron)`, the body of both cron triggers, dispatched on
   `controller.cron`: `*/15 * * * *` refreshes the Association Calendar only; the daily
   `0 7 * * *` trigger independently runs verification cleanup, saved-report cleanup, ADR 0022 invariants, the

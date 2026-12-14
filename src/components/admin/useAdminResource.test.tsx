@@ -81,6 +81,26 @@ describe('useAdminResource', () => {
     expect(result.current.busy).toBe(false);
   });
 
+  it('starts loaded from a server-read initial value, then reloads through the fetcher', async () => {
+    const fetcher = vi.fn().mockResolvedValue([{ id: 'after-write' }]);
+    const { result } = renderHook(() =>
+      useAdminResource(fetcher, [{ id: 'from-server' }], { loaded: true }),
+    );
+    // The first view is the server's: no "Loading…", no mount fetch.
+    expect(result.current.loading).toBe(false);
+    expect(result.current.data).toEqual([{ id: 'from-server' }]);
+    // Let any mount effect run before saying none fetched.
+    await act(async () => {});
+    expect(fetcher).not.toHaveBeenCalled();
+
+    // A write's refresh still goes through the GET.
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(result.current.data).toEqual([{ id: 'after-write' }]);
+  });
+
   it('reload() re-runs the fetcher', async () => {
     const fetcher = vi.fn().mockResolvedValue('one');
     const { result } = renderHook(() => useAdminResource(fetcher, ''));

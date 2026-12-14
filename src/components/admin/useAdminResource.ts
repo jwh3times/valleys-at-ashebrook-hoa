@@ -18,10 +18,20 @@ function messageOf(err: unknown, fallback: string): string {
  * without needing its own error branch. `reload()` still rethrows after
  * recording, because the managers call it from inside `run()` after a write —
  * swallowing there would report "Saved." over a list that never refreshed.
+ *
+ * `{ loaded: true }` marks `initial` as the resource itself, read on the
+ * server by the panel's page (#747): the manager starts loaded and skips its
+ * mount fetch, and `reload()` still goes through `fetcher` after a write.
  */
-export function useAdminResource<T>(fetcher: () => Promise<T>, initial: T) {
+export function useAdminResource<T>(
+  fetcher: () => Promise<T>,
+  initial: T,
+  options: { loaded?: boolean } = {},
+) {
   const [data, setData] = useState<T>(initial);
-  const [loading, setLoading] = useState(true);
+  // Read once: whether the first view came from the server never changes.
+  const [preloaded] = useState(options.loaded === true);
+  const [loading, setLoading] = useState(!preloaded);
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -63,6 +73,7 @@ export function useAdminResource<T>(fetcher: () => Promise<T>, initial: T) {
     // cleanup flips so a late response can't write state. The rejection is
     // already recorded in loadError/msg by load(); catching it here only
     // keeps it from surfacing as an unhandled rejection.
+    if (preloaded) return;
     let ignore = false;
     async function loadOnMount() {
       await load(() => ignore).catch(() => {});
@@ -71,7 +82,7 @@ export function useAdminResource<T>(fetcher: () => Promise<T>, initial: T) {
     return () => {
       ignore = true;
     };
-  }, [load]);
+  }, [load, preloaded]);
 
   /** Runs `action`, then shows `successMsg`, or the message the action
    * returns when the outcome needs saying more exactly. */

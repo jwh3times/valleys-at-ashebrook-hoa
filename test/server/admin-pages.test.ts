@@ -13,7 +13,7 @@ import AdminJumpPage from '../../src/pages/admin/jump.astro';
 import NotFoundPage from '../../src/pages/404.astro';
 import { ADMIN_SECTIONS } from '../../src/lib/admin-sections';
 import { DEFAULT_SITE_SETTINGS, type SiteSettings } from '../../src/lib/types';
-import type { AuthContext } from '../../src/server/authz/guards';
+import type { AuthContext, Capability } from '../../src/server/authz/guards';
 import { callerContext } from './caller-context';
 import {
   clearSearchTables,
@@ -125,44 +125,66 @@ describe('the admin section list', () => {
 });
 
 describe('admin panel pages', () => {
-  describe.each(ADMIN_SECTIONS.map((s) => [s.slug, s.label] as const))(
-    '/admin/%s',
-    (slug, label) => {
-      it('renders the panel for a board admin, its link marked current', async () => {
+  describe.each(
+    ADMIN_SECTIONS.filter((s) => !s.serverRead).map(
+      (s) => [s.slug, s.label] as const,
+    ),
+  )('/admin/%s', (slug, label) => {
+    it('renders the panel for a board admin, its link marked current', async () => {
+      const res = await renderSection(slug, board());
+      expect(res.status).toBe(200);
+      const html = await res.text();
+      expect(currentLinks(html)).toEqual([`/admin/${slug}`]);
+      // Every manager is a JavaScript island with its own heading. Without
+      // JavaScript the page names the panel and says it needs JavaScript,
+      // rather than sitting on "Loading…" or a form that cannot submit.
+      // (That the block shows only then is the `pages` check's to prove.)
+      const noJs = html.match(
+        /<div class="admin-page__no-js">([\s\S]*?)<\/div>\s*<div class="admin-page__island">/,
+      )?.[1];
+      expect(
+        [...(noJs ?? '').matchAll(/<h1[^>]*>([^<]*)<\/h1>/g)].map((m) => m[1]),
+      ).toEqual([label]);
+      expect(noJs).toContain('This panel needs JavaScript');
+      expect(html).toMatch(
+        /<div class="admin-page__island">\s*(<script>[\s\S]*?<\/script>)?\s*<astro-island[^>]*client="load"/,
+      );
+    });
+  });
+
+  describe.each(ADMIN_SECTIONS.filter((s) => s.serverRead).map((s) => s.slug))(
+    '/admin/%s, read on the server',
+    (slug) => {
+      it('renders its first view for a board admin, with no needs-JavaScript notice', async () => {
         const res = await renderSection(slug, board());
         expect(res.status).toBe(200);
         const html = await res.text();
         expect(currentLinks(html)).toEqual([`/admin/${slug}`]);
-        // Every manager is a JavaScript island with its own heading. Without
-        // JavaScript the page names the panel and says it needs JavaScript,
-        // rather than sitting on "Loading…" or a form that cannot submit.
-        // (That the block shows only then is the `pages` check's to prove.)
-        const noJs = html.match(
-          /<div class="admin-page__no-js">([\s\S]*?)<\/div>\s*<div class="admin-page__island">/,
-        )?.[1];
-        expect(
-          [...(noJs ?? '').matchAll(/<h1[^>]*>([^<]*)<\/h1>/g)].map(
-            (m) => m[1],
-          ),
-        ).toEqual([label]);
-        expect(noJs).toContain('This panel needs JavaScript');
+        // The island still hydrates, but its server HTML is the first view,
+        // shown with JavaScript off too (#747).
+        expect(html).not.toContain('admin-page__no-js');
+        expect(html).not.toContain('This panel needs JavaScript');
+        // Every panel's loading text: "Loading…", "Loading compliance record…".
+        expect(html).not.toMatch(/Loading[^<]*…/);
         expect(html).toMatch(
-          /<div class="admin-page__island">\s*(<script>[\s\S]*?<\/script>)?\s*<astro-island[^>]*client="load"/,
+          /<div class="admin-page__server-read">\s*(<script>[\s\S]*?<\/script>)?\s*<astro-island[^>]*client="load"/,
         );
       });
-
-      it.each(NON_BOARD)(
-        'sends a %s caller to sign in, with the panel as next',
-        async (_name, caller) => {
-          const res = await renderSection(slug, caller(), '?new');
-          expect(res.status).toBe(302);
-          expect(res.headers.get('location')).toBe(
-            `/login?next=${encodeURIComponent(`/admin/${slug}?new`)}`,
-          );
-        },
-      );
     },
   );
+
+  describe.each(ADMIN_SECTIONS.map((s) => s.slug))('/admin/%s', (slug) => {
+    it.each(NON_BOARD)(
+      'sends a %s caller to sign in, with the panel as next',
+      async (_name, caller) => {
+        const res = await renderSection(slug, caller(), '?new');
+        expect(res.status).toBe(302);
+        expect(res.headers.get('location')).toBe(
+          `/login?next=${encodeURIComponent(`/admin/${slug}?new`)}`,
+        );
+      },
+    );
+  });
 
   it.each([
     'no-such-panel',
@@ -191,6 +213,107 @@ describe('admin panel pages', () => {
     const html = await (await renderSection('documents', board())).text();
     expect(sidebar(html)).toContain('href="/admin/site-settings"');
   });
+});
+
+describe('server-read panels (#747)', () => {
+  const REPORT_TOPIC = 'Admin pages seeded report topic';
+  const DENIAL_ACTOR = 'admin-pages-denied-actor';
+
+  /** Every technical capability a System Administrator holds. */
+  const COMPLIANCE_PARTS = [
+    'redactionAuthorize',
+    'accessDenialDetail',
+    'auditIntegrityViews',
+  ] as const;
+
+  function systemAdmin(without?: Capability): AuthContext {
+    const ctx = board();
+    for (const c of [
+      'systemAdmin',
+      'redactionCleanup',
+      ...COMPLIANCE_PARTS,
+    ] as Capability[]) {
+      if (c !== without) ctx.capabilities.add(c);
+    }
+    return ctx;
+  }
+
+  beforeEach(async () => {
+    await env.DATABASE.batch([
+      env.DATABASE.prepare('DELETE FROM reports'),
+      env.DATABASE.prepare('DELETE FROM access_events'),
+      env.DATABASE.prepare(
+        'DELETE FROM audit_events WHERE causing_event_id IS NOT NULL',
+      ),
+      env.DATABASE.prepare('DELETE FROM audit_events'),
+    ]);
+    await env.DATABASE.batch([
+      env.DATABASE.prepare(
+        `INSERT INTO reports (id, topic, template_key, content_md, sources_json, created_at, created_by)
+         VALUES ('admin-pages-report', ?, NULL, 'Body', '[]', ?, ?)`,
+      ).bind(REPORT_TOPIC, Math.floor(Date.now() / 1000), BOARD_ID),
+      env.DATABASE.prepare(
+        'INSERT OR IGNORE INTO users (id, name, email, email_verified) VALUES (?, ?, ?, 0)',
+      ).bind(DENIAL_ACTOR, DENIAL_ACTOR, `${DENIAL_ACTOR}@example.test`),
+      env.DATABASE.prepare(
+        `INSERT INTO audit_events (id, family, event_kind, correlation_id, correlation_sequence, actor_kind, actor_account_id, operation_key, recorded_at)
+         VALUES ('admin-pages-denial', 'access', 'grant_precondition_revalidation', 'admin-pages-corr', 0, 'account', ?, 'admin-pages-op', ?)`,
+      ).bind(DENIAL_ACTOR, Date.now()),
+      env.DATABASE.prepare(
+        `INSERT INTO access_events (event_id, access_grant_id, target_account_id, grant_type, requested_action, outcome, reason_code)
+         VALUES ('admin-pages-denial', NULL, ?, 'board', 'grant_precondition_revalidation', 'denied', 'qualifying_term_invalid')`,
+      ).bind(DENIAL_ACTOR),
+    ]);
+  });
+
+  it('are Review, Compliance and Reports, and only those', () => {
+    expect(
+      ADMIN_SECTIONS.filter((s) => s.serverRead).map((s) => s.slug),
+    ).toEqual(['review', 'compliance', 'reports']);
+  });
+
+  it('renders the Review queue on the server', async () => {
+    const html = await (await renderSection('review', board())).text();
+    // Only a loaded queue says it is empty; a mount fetch says "Loading…".
+    expect(html).toContain('No review flags.');
+  });
+
+  it('renders the Reports history on the server', async () => {
+    const html = await (await renderSection('reports', board())).text();
+    expect(html).toContain(`Open report: ${REPORT_TOPIC}`);
+  });
+
+  it('renders the Compliance record for a System Administrator', async () => {
+    const html = await (
+      await renderSection('compliance', systemAdmin())
+    ).text();
+    // React separates text runs with an empty comment.
+    expect(html).toContain(`Attempted by <!-- -->${DENIAL_ACTOR}`);
+    expect(html).not.toContain('Requires System Administrator access');
+  });
+
+  it.each(COMPLIANCE_PARTS)(
+    'withholds the Compliance record from a board admin without %s',
+    async (missing) => {
+      const html = await (
+        await renderSection('compliance', systemAdmin(missing))
+      ).text();
+      expect(html).toContain('Requires System Administrator access');
+      // Neither in the markup nor in the island's serialized props.
+      expect(html).not.toContain(DENIAL_ACTOR);
+    },
+  );
+
+  it('withholds the Compliance record from a board admin with no technical capability', async () => {
+    const html = await (await renderSection('compliance', board())).text();
+    expect(html).toContain('Requires System Administrator access');
+    expect(html).not.toContain(DENIAL_ACTOR);
+  });
+
+  // A caller without `board` never reaches these reads: the page redirects
+  // before its frontmatter reads anything, which "sends a … caller to sign
+  // in" above asserts for every slug, these three included. (A redirect's
+  // body is empty, so checking it for the seeded rows could never fail.)
 });
 
 describe('the admin Overview', () => {

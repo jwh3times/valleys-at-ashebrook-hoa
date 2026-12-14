@@ -15,6 +15,7 @@ import {
   operationKey,
 } from '../../../server/roster/audit';
 import { purgeAllSavedReportContentStatement } from '../../../server/cleanup/reports';
+import { readRedactions } from '../../../server/admin/compliance';
 
 export const prerender = false;
 
@@ -260,16 +261,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     'redactionAuthorize',
   );
   if (denied) return denied;
-  const [compliance, tasks] = await Promise.all([
-    env.DATABASE.prepare(
-      'SELECT * FROM audit_redaction_compliance_v ORDER BY recorded_at DESC',
-    ).all(),
-    env.DATABASE.prepare('SELECT * FROM redaction_tasks').all(),
-  ]);
-  return Response.json({
-    compliance: compliance.results,
-    tasks: tasks.results,
-  });
+  return Response.json(await readRedactions(env));
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {
