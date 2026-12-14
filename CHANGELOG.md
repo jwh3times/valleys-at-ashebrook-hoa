@@ -14,6 +14,31 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.31.0] - 2026-12-14
+
+### Added
+
+- **Jump search** in the admin top bar (#746): a "Jump to a section or record" field, the first
+  control after the skip link on every admin page. It finds admin panels by name, records of every
+  kind and Lots by address, and suggests up to eight as you type. Without JavaScript it opens
+  `/admin/jump`, which lists the same results.
+  - Records cover documents, announcements, meetings, resolutions and elections, up to eight of each,
+    including drafts, announcements not yet out and every visibility level. A chip marks each one
+    still a Draft, Scheduled, Open or Void.
+  - A Lot no longer active is marked Inactive.
+  - People are never searched, so a resident's name never comes back.
+- Links straight into a record's editor: a record found by jump search opens its panel with that
+  record ready to edit, and the address follows the editor, so copying or refreshing it reopens the
+  same record. A record that no longer exists leaves the list showing with "That record wasn’t
+  found". An election that can no longer be edited says so instead.
+- A Lot found by jump search opens **Lot records** filtered to that Lot, and the address keeps the
+  filter as it changes.
+
+### Changed
+
+- The admin top bar now comes before the sidebar for the keyboard and screen readers. The sidebar
+  still sits on the left.
+
 ## [2.30.0] - 2026-12-13
 
 ### Added
@@ -6829,7 +6854,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.30.0...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.31.0...HEAD
+[2.31.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.30.0...v2.31.0
 [2.30.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.2...v2.30.0
 [2.29.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.1...v2.29.2
 [2.29.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.0...v2.29.1
