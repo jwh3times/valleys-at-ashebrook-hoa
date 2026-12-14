@@ -246,8 +246,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `vote-option`, `vote-mark`, `vote-choice`, `vote-provenance`, `vote-receipt` and `vote-dialog`.
   A meeting's previous and next links are `meeting-steps` (#730), in `templates.css` too, and so
   is the admin shell (#743): `admin-page__*`, `admin-nav__*` (the sidebar on the `--color-band`
-  tokens), `admin-top__*`, the Overview's `admin-switch*`, `admin-card` and `admin-quick`, and
-  `admin-check`, a checkbox drawn as a whole-row 44 px target.
+  tokens, with its count badges, #745), `admin-top__*`, the Overview's `admin-switch*`,
+  `admin-card`, `admin-quick` and `admin-overview__pair`, its Needs attention tiles and Coming up
+  list (`admin-attention__*`, `admin-tile*` and `admin-upcoming__*`, #745), and `admin-check`, a
+  checkbox drawn as a whole-row 44 px target.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,

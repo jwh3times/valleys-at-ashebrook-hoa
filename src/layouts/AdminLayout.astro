@@ -14,6 +14,7 @@ import BaseLayout from './BaseLayout.astro';
 import SignOutButton from '../components/react/SignOutButton';
 import { ADMIN_OVERVIEW, ADMIN_SECTION_GROUPS } from '../lib/admin-sections';
 import { adminAccountEmail } from '../server/authz/admin-page';
+import type { AttentionBadges } from '../server/admin/attention';
 
 interface Props {
   /** The document title and the page heading. */
@@ -27,9 +28,14 @@ interface Props {
    * its own `h1`, and the page gives the no-JavaScript view its own.
    */
   heading?: boolean;
+  /**
+   * The attention module's badge counts, by slug, read by the page after
+   * its board check. A badge shows only above zero.
+   */
+  badges: AttentionBadges;
 }
 
-const { title, current, eyebrow, heading = true } = Astro.props;
+const { title, current, eyebrow, heading = true, badges } = Astro.props;
 const userId = Astro.locals.authContext?.userId;
 const email = userId ? await adminAccountEmail(env, userId) : null;
 
@@ -40,6 +46,7 @@ const groups = ADMIN_SECTION_GROUPS.map((group) => ({
     href: `/admin/${section.slug}`,
     label: section.label,
     icon: section.icon,
+    badge: badges[section.slug] ?? 0,
   })),
 }));
 ---
@@ -138,6 +145,19 @@ const groups = ADMIN_SECTION_GROUPS.map((group) => ({
                     <path d={link.icon} />
                   </svg>
                   {link.label}
+                  {/* The count is shown once and named once: the visible
+                      number is hidden from the accessibility tree, and the
+                      link's name reads "Review, 3 open". */}
+                  {link.badge > 0 && (
+                    <>
+                      <span class="admin-nav__badge" aria-hidden="true">
+                        {link.badge}
+                      </span>
+                      <span class="admin-nav__badge-name">
+                        , {link.badge} open
+                      </span>
+                    </>
+                  )}
                 </a>
               </li>
             ))}

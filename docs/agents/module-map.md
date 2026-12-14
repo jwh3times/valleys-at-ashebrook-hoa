@@ -395,7 +395,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   and `MemberVoteRow.proxyId` carry the real proxy id only when `fetchAdminMeeting`/
   `fetchAdminMeetings` call it `true`; `fetchMeetingRecordFor` calls it `false`, and
   `viaProxy` — always present — is derived as `proxyId !== null` rather than a stored flag. `content/`
-  also has `dedupe.ts` (SHA-256 exact matching and metadata-only near-duplicate scoring),
+  also has `dedupe.ts` (SHA-256 exact matching and metadata-only near-duplicate scoring, plus the
+  Duplicates panel's two rules, `validContentHash` for a hash to trust and `hasUnverifiedMember` for
+  a group that still needs the board, which `admin/attention.ts` shares, #745),
   `proxy-guards.ts` (`proxyUseError`, the shared cross-row preflight `setMemberAttendance`,
   `setMemberVotes`, and `setBallots` each call before writing a `proxyId`, and
   `proxyUsesValidAtMutation`, which repeats those proxy predicates inside their replacement batches,
@@ -537,6 +539,19 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   and nothing else (never Google, never a refresh) and, with no calendar configured, nothing at
   all. The calendar's elections are open ones, which claim their entries, while Site Search lists
   only recorded elections, so an entry linked to an open election is not found at all (#830).
+- `admin/attention.ts` (#745): what needs a board admin, for the admin Overview and the sidebar.
+  It has no JSON endpoint: each admin page calls it in its frontmatter after `adminPageRedirect`,
+  fresh on every request, so a caller without `board` never receives a count. One `QUEUES` list
+  drives both the Overview's Needs attention tiles and the sidebar's badges: open tenancy requests,
+  open review flags, open payment exceptions (left out, not zero, while `paymentProviderFor` finds
+  no provider) and identical documents, grouped by the Duplicates panel's own `groupExact`,
+  `validContentHash` and `hasUnverifiedMember` so the tile and the panel cannot disagree (a tile
+  with no badge; near-duplicates are not counted). `readAttention(env, today)` returns the tiles,
+  the badges and `readComingUp`'s list; `readAttentionBadges(env)` reads only the badged queues,
+  for the panel pages. `readComingUp` lists at most five items within `COMING_UP_DAYS` (60):
+  meetings at every tier with whether the agenda is posted, non-void election dates, and the dues
+  due date when the free-text dues setting names exactly one month and day. It reads the site's own
+  records only, never the Association Calendar.
 - `scheduled.ts`: `runScheduledJobs(env, cron)`, the body of both cron triggers, dispatched on
   `controller.cron`: `*/15 * * * *` refreshes the Association Calendar only; the daily
   `0 7 * * *` trigger independently runs verification cleanup, saved-report cleanup, ADR 0022 invariants, the

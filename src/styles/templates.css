@@ -4462,6 +4462,7 @@ body.body--bare {
 
 .admin-nav__link {
   display: flex;
+  position: relative;
   align-items: center;
   gap: 10px;
   min-height: 44px;
@@ -4493,6 +4494,29 @@ body.body--bare {
 
 .admin-nav__icon {
   flex: none;
+}
+
+/* A queue's open count (#745), shown at the link's end and hidden at zero.
+   The number is decoration; the link's name carries it as ", 3 open". */
+.admin-nav__badge {
+  min-width: 22px;
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.admin-nav__badge-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (min-width: 900px) {
@@ -4836,6 +4860,161 @@ body.body--bare {
 
 .admin-quick__action:hover {
   background: var(--color-primary-soft);
+}
+
+/* Needs attention (#745): one tile per queue, warm while something waits. */
+.admin-attention {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-attention__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.admin-attention__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.admin-tile:hover {
+  border-color: var(--color-border-strong);
+}
+
+.admin-tile__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-tile__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.admin-tile--warm .admin-tile__icon {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.admin-tile__count {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 750;
+}
+
+.admin-tile__label {
+  font-weight: 700;
+}
+
+.admin-tile__panel {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.admin-overview__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* Coming up (#745): the next 60 days from the site's own records. */
+.admin-upcoming {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-upcoming__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+/* Rules between rows only, none under the heading. */
+.admin-upcoming li:first-child .admin-upcoming__item {
+  border-top: 0;
+}
+
+.admin-upcoming__item:hover .admin-upcoming__title {
+  text-decoration: underline;
+}
+
+.admin-upcoming__date {
+  display: flex;
+  flex: 0 0 48px;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+
+.admin-upcoming__month {
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-upcoming__day {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.admin-upcoming__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-upcoming__title {
+  font-weight: 600;
+}
+
+.admin-upcoming__meta,
+.admin-upcoming__empty {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.admin-upcoming__empty {
+  margin: 0;
+  font-size: 15px;
 }
 
 @media (max-width: 639px) {
