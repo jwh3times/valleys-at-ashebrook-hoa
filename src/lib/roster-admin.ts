@@ -1359,6 +1359,14 @@ export interface AuditIntegrityView {
   boardEligibilityViolations: BoardEligibilityViolationRow[];
 }
 
+/** The Compliance panel's whole record: the three System-Administrator reads
+ * above, shown together or not at all. */
+export interface ComplianceView {
+  redactions: RedactionsView;
+  denials: AccessDenialRow[];
+  integrity: AuditIntegrityView;
+}
+
 export async function fetchAuditIntegrity(): Promise<AuditIntegrityView> {
   return rosterRequest<AuditIntegrityView>(
     '/api/admin/audit-integrity',

@@ -584,8 +584,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `useAdminResource`'s `{ loaded: true }` (and `ReportsManager`'s own flag) skips the mount fetch,
   and a write still reloads through the GET. `readCompliance(env, ctx)` reads each part only under
   its capability (`redactionAuthorize`, `accessDenialDetail`, `auditIntegrityViews`) and returns
-  null for the rest; the page hands the record on only when all three are present, and otherwise
-  passes `null`, which renders the capability card, as a refused reload does.
+  null for the rest; `readComplianceRecord(env, ctx)`, which the page calls, returns the whole
+  `ComplianceView` only when all three are present and otherwise `null`, which renders the
+  capability card, as a refused reload does. The three panels date what they show with
+  `associationMoment` and `associationShortDate` (`src/lib/format.ts`), fixed to the Association
+  Day's zone and `en-US`, so the Worker's server HTML and the browser's hydration agree.
 - `scheduled.ts`: `runScheduledJobs(env, cron)`, the body of both cron triggers, dispatched on
   `controller.cron`: `*/15 * * * *` refreshes the Association Calendar only; the daily
   `0 7 * * *` trigger independently runs verification cleanup, saved-report cleanup, ADR 0022 invariants, the

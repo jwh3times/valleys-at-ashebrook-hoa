@@ -11,27 +11,22 @@ import {
 import type {
   AccessDenialRow,
   AccessGrantAction,
-  AuditIntegrityView,
   AuditIntegrityViolation,
   BoardEligibilityViolation,
+  ComplianceView,
   RedactionAuthorityKind,
   RedactionComplianceRow,
   RedactionFieldCategory,
-  RedactionsView,
   RedactionTaskRow,
   RedactionTaskTargetKind,
 } from '../../lib/roster-admin';
 import { useAdminResource } from './useAdminResource';
-import { CALENDAR_TIME_ZONE } from '../../lib/calendar';
+// The Association Day's clock, so the server's first view (#747) and the
+// browser's hydration render the same text.
+import { associationMoment as moment } from '../../lib/format';
 
 // Technical capabilities require System Administration Access. A refusal
 // renders the capability-required card rather than a generic error state.
-
-export interface ComplianceView {
-  redactions: RedactionsView;
-  denials: AccessDenialRow[];
-  integrity: AuditIntegrityView;
-}
 
 const EMPTY: ComplianceView = {
   redactions: { compliance: [], tasks: [] },
@@ -96,19 +91,6 @@ const BOARD_VIOLATION: Record<BoardEligibilityViolation, string> = {
   qualifying_basis_missing:
     'The qualifying lot is no longer owned or represented by this person.',
 };
-
-/** On the Association Day's clock, so the server's first view (#747) and the
- * browser's hydration render the same text. */
-function moment(ms: number): string {
-  return new Date(ms).toLocaleString('en-US', {
-    timeZone: CALENDAR_TIME_ZONE,
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
 
 type RedactionTarget = 'person' | 'contact_method';
 

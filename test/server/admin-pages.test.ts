@@ -299,7 +299,9 @@ describe('server-read panels (#747)', () => {
         await renderSection('compliance', systemAdmin(missing))
       ).text();
       expect(html).toContain('Requires System Administrator access');
-      // Neither in the markup nor in the island's serialized props.
+      // The seeded denial renders nowhere: the page handed the panel no record
+      // (readComplianceRecord's null), so it shows the card instead. Props
+      // are not in Container API HTML, so this reads what the island renders.
       expect(html).not.toContain(DENIAL_ACTOR);
     },
   );

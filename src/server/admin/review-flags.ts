@@ -8,8 +8,6 @@ import { getDb } from '../db/client';
 import { auditEvents, reviewFlags } from '../db/audit-schema';
 import type { ImpactedKind, ReviewFlagRow } from '../../lib/roster-admin';
 
-export type { ImpactedKind, ReviewFlagRow };
-
 /**
  * The full-detail register: every flag, not only the open ones, so a resolved
  * flag stays visible as history rather than vanishing from the queue that

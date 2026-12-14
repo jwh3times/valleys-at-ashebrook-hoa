@@ -1,14 +1,15 @@
 // The Compliance panel's reads (#747, spec #715): three System-Administrator
 // views (#205, #217), each gated on its own technical capability. Server-only:
 // each `GET /api/admin/*` route calls its read after its own capability
-// guard, and the `/admin/compliance` page calls `readCompliance`, which checks
-// each part's capability before that part's read.
+// guard, and the `/admin/compliance` page calls `readComplianceRecord`, which
+// checks each part's capability before that part's read.
 import type { AuthContext, Capability } from '../authz/guards';
 import type {
   AccessDenialRow,
   AuditIntegrityView,
   AuditIntegrityViolationRow,
   BoardEligibilityViolationRow,
+  ComplianceView,
   RedactionComplianceRow,
   RedactionTaskRow,
   RedactionsView,
@@ -97,4 +98,20 @@ export async function readCompliance(
     holds('auditIntegrityViews') ? readAuditIntegrity(env) : null,
   ]);
   return { redactions, denials, integrity };
+}
+
+/**
+ * The Compliance panel's first view for `ctx`: the whole record, or null
+ * when any one part was withheld. The panel shows the whole record or its
+ * capability card, as its own reload does when any one of the three GETs is
+ * refused, so a part the caller may read is never handed on alone.
+ */
+export async function readComplianceRecord(
+  env: Env,
+  ctx: AuthContext | null | undefined,
+): Promise<ComplianceView | null> {
+  const { redactions, denials, integrity } = await readCompliance(env, ctx);
+  return redactions && denials && integrity
+    ? { redactions, denials, integrity }
+    : null;
 }

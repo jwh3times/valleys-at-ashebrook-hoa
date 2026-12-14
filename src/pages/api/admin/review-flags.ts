@@ -31,11 +31,6 @@ import {
 
 export const prerender = false;
 
-export type {
-  ImpactedKind,
-  ReviewFlagRow,
-} from '../../../server/admin/review-flags';
-
 /** The resolution codes a HUMAN may choose. `superseded` is reserved for the
  * automatic path — see the module note above. */
 const MANUAL_RESOLUTION_CODES = new Set<ReviewResolutionCode>([

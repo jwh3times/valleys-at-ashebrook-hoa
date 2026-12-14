@@ -26,7 +26,7 @@ import {
 import { POST as ownershipPost } from '../../src/pages/api/admin/roster-ownerships';
 import { POST as votePost } from '../../src/pages/api/vote';
 import { GET as reviewFlagsGet } from '../../src/pages/api/admin/review-flags';
-import type { ReviewFlagRow } from '../../src/pages/api/admin/review-flags';
+import type { ReviewFlagRow } from '../../src/lib/roster-admin';
 
 /**
  * The ballot-privacy suite (#206's "outlives the migration" pair, #220's

@@ -11,7 +11,9 @@ import type {
   ReviewResolutionCode,
 } from '../../lib/roster-admin';
 import { useAdminResource } from './useAdminResource';
-import { CALENDAR_TIME_ZONE } from '../../lib/calendar';
+// The Association Day's clock, so the server's first view (#747) and the
+// browser's hydration render the same text.
+import { associationMoment as moment } from '../../lib/format';
 
 // A flag names something a transfer disturbed that the system deliberately
 // did NOT rewrite. The label says what happened; the note says why a human
@@ -60,19 +62,6 @@ const RESOLVED_LABEL: Record<ReviewResolutionCode | 'superseded', string> = {
   ...RESOLUTION_LABEL,
   superseded: 'Superseded by a correction',
 };
-
-/** On the Association Day's clock, so the server's first view (#747) and the
- * browser's hydration render the same text. */
-function moment(ms: number): string {
-  return new Date(ms).toLocaleString('en-US', {
-    timeZone: CALENDAR_TIME_ZONE,
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
 
 function SourceEvent({ flag }: { flag: ReviewFlagRow }) {
   const { family, eventKind, recordedAt, actorKind, actorAccountId } =

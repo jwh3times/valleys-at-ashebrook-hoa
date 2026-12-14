@@ -22,7 +22,7 @@ import { adminPageRedirect } from '../../server/authz/admin-page';
 import { adminSection } from '../../lib/admin-sections';
 import { listReviewFlags } from '../../server/admin/review-flags';
 import { listReports } from '../../server/admin/reports';
-import { readCompliance } from '../../server/admin/compliance';
+import { readComplianceRecord } from '../../server/admin/compliance';
 import AnnouncementsManager from '../../components/admin/AnnouncementsManager';
 import DocumentsManager from '../../components/admin/DocumentsManager';
 import MeetingsManager from '../../components/admin/MeetingsManager';
@@ -37,9 +37,7 @@ import TenantsPanel from '../../components/admin/TenantsPanel';
 import AccessPanel from '../../components/admin/AccessPanel';
 import BoardAccessManager from '../../components/admin/BoardAccessManager';
 import LotViolationsManager from '../../components/admin/LotViolationsManager';
-import CompliancePanel, {
-  type ComplianceView,
-} from '../../components/admin/CompliancePanel';
+import CompliancePanel from '../../components/admin/CompliancePanel';
 import DuesManager from '../../components/admin/DuesManager';
 import DuesLedgerManager from '../../components/admin/DuesLedgerManager';
 import PaymentsManager from '../../components/admin/PaymentsManager';
@@ -65,20 +63,12 @@ const badges = await readAttentionBadges(env);
 const reviewInitial =
   slug === 'review' ? await listReviewFlags(env) : undefined;
 const reportsInitial = slug === 'reports' ? await listReports(env) : undefined;
-let complianceInitial: ComplianceView | null | undefined;
-if (slug === 'compliance') {
-  // Each part is read only under its own capability. The panel shows the
-  // whole record or the capability card, as its own reload does when any one
-  // of the three GETs is refused, so a part is handed on only with the others.
-  const { redactions, denials, integrity } = await readCompliance(
-    env,
-    Astro.locals.authContext,
-  );
-  complianceInitial =
-    redactions && denials && integrity
-      ? { redactions, denials, integrity }
-      : null;
-}
+// Each part read only under its own capability, and null unless all three
+// were: the panel then shows its capability card.
+const complianceInitial =
+  slug === 'compliance'
+    ? await readComplianceRecord(env, Astro.locals.authContext)
+    : undefined;
 ---
 
 <AdminLayout

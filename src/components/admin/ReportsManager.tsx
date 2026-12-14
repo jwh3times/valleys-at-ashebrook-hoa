@@ -9,7 +9,7 @@ import {
 } from '../../lib/reports';
 import { INPUT_LIMITS } from '../../lib/types';
 import ReportMarkdown from '../react/ReportMarkdown';
-import { CALENDAR_TIME_ZONE } from '../../lib/calendar';
+import { associationMoment, associationShortDate } from '../../lib/format';
 
 type View =
   | { kind: 'list' }
@@ -250,12 +250,7 @@ export default function ReportsManager({
                     </button>
                     <div className="reports__row-actions">
                       <span className="reports__row-date">
-                        {/* The Association Day's date, so the server's
-                            first view (#747) and the browser's hydration
-                            render the same text. */}
-                        {new Date(r.createdAt).toLocaleDateString('en-US', {
-                          timeZone: CALENDAR_TIME_ZONE,
-                        })}
+                        {associationShortDate(r.createdAt)}
                       </span>
                       <button
                         type="button"
@@ -327,7 +322,7 @@ export default function ReportsManager({
         <div className="reports__report">
           <h2>{view.report.topic}</h2>
           <p className="reports__report-meta">
-            Generated {new Date(view.report.createdAt).toLocaleString()}
+            Generated {associationMoment(view.report.createdAt)}
             <button
               type="button"
               className="btn btn--outline btn--small"
