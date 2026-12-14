@@ -7,8 +7,9 @@
 //
 // The board check comes before the slug lookup, so a caller without `board`
 // is sent to sign in from any `/admin/*` path and never learns which slugs
-// exist. An unknown slug, an old section key (`party-roster`, `board`,
-// `site`) and the reserved `jump` answer the generic 404.
+// exist. An unknown slug and an old section key (`party-roster`, `board`,
+// `site`) answer the generic 404. `/admin/jump` is jump search's own page
+// (`jump.astro`, #746), which Astro routes ahead of this one.
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { readAttentionBadges } from '../../server/admin/attention';

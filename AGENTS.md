@@ -336,9 +336,9 @@ The admin pages are gated the same way (#743): middleware redirects a caller wit
 from `/admin*`, and **each admin page repeats the check in its own frontmatter** with
 `adminPageRedirect` (`src/server/authz/admin-page.ts`), both sending the caller to
 `/login?next=<path and query>`. `test/server/admin-pages.test.ts` is the enforced layer: it renders
-`/admin` and every slug in `src/lib/admin-sections.ts` through the Container API for a board admin
-and for each non-board caller class, and an unknown slug answers `404`. A new admin page calls the
-guard before it reads anything.
+`/admin`, `/admin/jump` and every slug in `src/lib/admin-sections.ts` through the Container API
+for a board admin and for each non-board caller class, and an unknown slug answers `404`. A new
+admin page calls the guard before it reads anything.
 
 `/api/webhooks/*` has no session and no middleware gate: its caller is a payment provider proving
 itself by signature (ADR 0025). `test/server/webhook-routes-all-gated.test.ts` is therefore its only

@@ -110,7 +110,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `SearchResult`, `SEARCH_QUERY_MIN` (2) and `SEARCH_QUERY_MAX` (100), `normalizeSearchQuery` and
   `isSearchable` (the island asks for suggestions only for a query the server would search), and
   `searchHref` (`/search?q=`, a Popular chip's link) and `searchEndpoint`
-  (`/api/content/search?q=`, what the suggestions read).
+  (`/api/content/search?q=`, what the suggestions read). Admin jump search (#746) shares the query
+  rule too, and `jumpEndpoint` (`/api/admin/jump?q=`) is what the island reads in its `jump` mode.
 - `src/lib/hero-photo.ts` (#742) holds the home hero photo's client-safe half: the widths and
   formats each upload is converted to, the upload limits (`HERO_PHOTO_MAX_BYTES`,
   `HERO_PHOTO_MIN_WIDTH`, `HERO_PHOTO_TYPES`), the alt text default and limits with
@@ -157,9 +158,10 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   than a stored column).
 - `src/lib/admin-sections.ts` (#743) is the admin shell's section list: `ADMIN_SECTION_GROUPS` (the
   sidebar's six groups), `ADMIN_SECTIONS` (every panel slug, in order), `ADMIN_OVERVIEW` and
-  `adminSection(slug)`, null for an unknown slug or the reserved `jump`. The shell, the admin page
-  suite and the `pages` check's `ADMIN_NO_JS` all read it, so a new panel is one entry here plus
-  its island in `src/pages/admin/[section].astro`.
+  `adminSection(slug)`, null for an unknown slug or the reserved `jump` (`/admin/jump` is its own
+  page, `src/pages/admin/jump.astro`, #746). The shell, jump search, the admin page suite and the
+  `pages` check's `ADMIN_NO_JS` all read it, so a new panel is one entry here plus its island in
+  `src/pages/admin/[section].astro`.
 - `src/lib/site.ts` contains branding constants and official-mode presentation logic: the header's
   `siteNav` (the neighborhood links, `GOVERNANCE_LINKS` for the Governance menu, and Contact),
   `brandTag`, `accountNav` and `accountMenuLinks` (the signed-in caller's account menu), the
@@ -506,6 +508,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   predicates it shares with `reads.ts` (`publishedBy`, `RECORDED_ELECTION_STATUSES`,
   `PUBLIC_RESOLUTION_STATUSES`) live in `visibility.ts`, so `reads.ts` exports only reads
   (`reads-all-scoped.test.ts`). No query is stored or logged.
+  The same module holds the board's record match for admin jump search (#746),
+  `searchRecordsForBoard(env, query)`: the five kinds' `UNION ALL` (`recordMatches`) with every
+  visibility filter dropped, so drafts, Draft and Scheduled announcements, unapproved minutes'
+  summaries and every tier are found, at most `BOARD_SEARCH_PER_KIND` (8) of each kind in Site
+  Search's order, with a state chip (Draft, Scheduled, Open, Void) after the kind chip. It is not
+  Site Search and finds no Calendar Entries. It applies no visibility rule at all, so only a board
+  caller's path may reach it.
 - `db/`: Drizzle `schema.ts`, `auth-schema.ts`, `client.ts` (`getDb(env)`), migrations, and
   `invariants.ts` (`INVARIANT_CHECKS`, `runInvariants(env)`, `formatInvariantRun` — see the
   invariant-gate section of [`roster-and-access.md`](./roster-and-access.md)).
@@ -552,6 +561,19 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   meetings at every tier with whether the agenda is posted, non-void election dates, and the dues
   due date when the free-text dues setting names exactly one month and day. It reads the site's own
   records only, never the Association Calendar.
+- `admin/jump.ts` (#746): admin jump search, `runJumpSearch(env, q)`, the one function
+  `GET /api/admin/jump` (after `requireBoard`) and `/admin/jump` (after `adminPageRedirect`) both
+  call, for a caller already known to be board. It matches the Overview and the panels by label
+  (ranked as Site Search ranks a title, then in sidebar order), records through
+  `searchRecordsForBoard` (above), and Lots by address (an inactive one chipped "Inactive"), at most
+  8 of each, and never a person. Each result links into the panel that edits it: a record as
+  `/admin/<panel>?edit=<id>`, a Lot as `/admin/lot-records?lot=<id>`. The panels honour those
+  through `src/components/admin/useEditParam.tsx`: Announcements, Documents, Meetings, Resolutions
+  and Elections open the record with their own `startEdit` once their list has loaded (an id the
+  list lacks shows "That record wasn’t found."; Elections refuses one its row would not offer Edit
+  for), and Lot records starts its Lot filter from `?lot=`. Each keeps the parameter in step with
+  what is on screen through `replaceSearchParam` (`src/lib/url-params.ts`), and a failed list read
+  leaves it in the URL for a refresh to retry.
 - `scheduled.ts`: `runScheduledJobs(env, cron)`, the body of both cron triggers, dispatched on
   `controller.cron`: `*/15 * * * *` refreshes the Association Calendar only; the daily
   `0 7 * * *` trigger independently runs verification cleanup, saved-report cleanup, ADR 0022 invariants, the
