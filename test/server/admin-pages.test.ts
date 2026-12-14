@@ -152,7 +152,10 @@ describe('admin panel pages', () => {
     });
   });
 
-  describe.each(ADMIN_SECTIONS.filter((s) => s.serverRead).map((s) => s.slug))(
+  // Named outright rather than filtered on `serverRead`, so a page that lost
+  // its server read fails here instead of the group running no tests; the
+  // "only those" test below keeps this list and `serverRead` in step.
+  describe.each(['review', 'compliance', 'reports'])(
     '/admin/%s, read on the server',
     (slug) => {
       it('renders its first view for a board admin, with no needs-JavaScript notice', async () => {
