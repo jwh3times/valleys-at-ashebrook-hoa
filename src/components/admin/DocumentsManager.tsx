@@ -12,7 +12,7 @@ import {
   type Visibility,
 } from '../../lib/types';
 import { useAdminResource } from './useAdminResource';
-import { RecordNotFound, useEditParam } from './useEditParam';
+import { EditParamNotice, useEditParam } from './useEditParam';
 import { DOCUMENT_EXTENSIONS } from '../../lib/document-types';
 import { DriveImportButton } from './DriveImport';
 import {
@@ -138,6 +138,7 @@ export default function DocumentsManager() {
   const {
     data: items,
     loading,
+    loadError,
     reload,
     busy,
     msg,
@@ -158,7 +159,13 @@ export default function DocumentsManager() {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const missing = useEditParam(items, loading, editingId, startEdit);
+  const editNotice = useEditParam({
+    items,
+    loading,
+    loadFailed: loadError !== '',
+    editingId: editingId,
+    open: startEdit,
+  });
   const [editForm, setEditForm] = useState<EditForm>({
     title: '',
     category: DOCUMENT_CATEGORIES[0],
@@ -312,7 +319,7 @@ export default function DocumentsManager() {
       </p>
 
       {msg && <div className="form-message form-message--success">{msg}</div>}
-      <RecordNotFound show={missing} />
+      <EditParamNotice notice={editNotice} />
 
       {editingId ? (
         <form

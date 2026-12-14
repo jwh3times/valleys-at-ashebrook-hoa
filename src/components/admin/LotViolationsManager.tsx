@@ -25,7 +25,8 @@ import {
   LOT_VIOLATION_CATEGORY_LABELS as CATEGORY_LABELS,
   LOT_VIOLATION_STATUS_LABELS as STATUS_LABELS,
 } from '../../lib/lot-records';
-import { RecordNotFound, replaceSearchParam } from './useEditParam';
+import { replaceSearchParam } from '../../lib/url-params';
+import { EditParamNotice, RECORD_NOT_FOUND } from './useEditParam';
 
 /**
  * The Lot `?lot=` names (#746): jump search links a Lot here. The server
@@ -357,7 +358,7 @@ export default function LotViolationsManager() {
           {banner}
         </div>
       )}
-      <RecordNotFound show={lotMissing} />
+      <EditParamNotice notice={lotMissing ? RECORD_NOT_FOUND : ''} />
 
       {loadError ? (
         <div className="panel-card" style={{ marginBottom: '26px' }}>

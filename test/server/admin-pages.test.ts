@@ -381,7 +381,7 @@ describe('/admin/jump', () => {
       ],
     });
     expect(html).toContain('2 results for “pool”');
-    expect(html).toContain('Not published');
+    expect(html).toContain('<span class="badge">Draft</span>');
   });
 
   it('asks for two characters before it searches', async () => {

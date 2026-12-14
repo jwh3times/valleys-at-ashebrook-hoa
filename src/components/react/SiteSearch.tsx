@@ -35,15 +35,43 @@ export type Suggestion = Pick<
   'kind' | 'title' | 'href' | 'chips'
 >;
 
-/** The most suggestions shown. */
-const SUGGESTIONS_MAX = 6;
-/** Jump search's: one section, record or Lot per row, so a few more fit. */
-const JUMP_SUGGESTIONS_MAX = 8;
 /** How long typing must pause before the field asks. */
 const SUGGEST_DELAY_MS = 200;
 
-const PLACEHOLDER = 'Try “fence”, “covenants” or “minutes”';
+/** What differs between Site Search and admin jump search. */
+interface SearchMode {
+  /** The no-JavaScript page the form submits to. */
+  action: string;
+  /** The endpoint the suggestions read. */
+  endpoint: (q: string) => string;
+  /** The most suggestions shown. */
+  max: number;
+  label: string;
+  placeholder: string;
+  /** Whether "nothing matches" points to the document library. */
+  libraryHint: boolean;
+}
+
+const SITE_SEARCH: SearchMode = {
+  action: '/search',
+  endpoint: searchEndpoint,
+  max: 6,
+  label: 'Search the site',
+  placeholder: 'Try “fence”, “covenants” or “minutes”',
+  libraryHint: true,
+};
+
 const JUMP_LABEL = 'Jump to a section or record';
+
+const JUMP_SEARCH: SearchMode = {
+  action: '/admin/jump',
+  endpoint: jumpEndpoint,
+  // One section, record or Lot per row, so a few more fit.
+  max: 8,
+  label: JUMP_LABEL,
+  placeholder: JUMP_LABEL,
+  libraryHint: false,
+};
 
 const subscribeNever = () => () => {};
 
@@ -93,6 +121,7 @@ export default function SiteSearch({
   jump?: boolean;
   className?: string;
 }) {
+  const mode = jump ? JUMP_SEARCH : SITE_SEARCH;
   const hydrated = useHydrated();
   // The field is uncontrolled: what was typed before the island hydrated
   // stays, and a Popular chip writes its word into the field itself.
@@ -127,17 +156,14 @@ export default function SiteSearch({
     inflight.current = controller;
     let found: Suggestion[] | null = null;
     try {
-      const res = await fetch(jump ? jumpEndpoint(q) : searchEndpoint(q), {
+      const res = await fetch(mode.endpoint(q), {
         signal: controller.signal,
         headers: { accept: 'application/json' },
       });
       if (res.ok) {
         const body = (await res.json()) as { results?: unknown };
         if (Array.isArray(body.results))
-          found = (body.results as Suggestion[]).slice(
-            0,
-            jump ? JUMP_SUGGESTIONS_MAX : SUGGESTIONS_MAX,
-          );
+          found = (body.results as Suggestion[]).slice(0, mode.max);
       }
     } catch {
       // Offline, aborted or unreadable: the form still submits to /search.
@@ -235,12 +261,12 @@ export default function SiteSearch({
       <div className="site-search__box">
         <form
           role="search"
-          action={jump ? '/admin/jump' : '/search'}
+          action={mode.action}
           method="get"
           className="library-search site-search__form"
         >
           <label htmlFor={id} className="sr-only">
-            {jump ? JUMP_LABEL : 'Search the site'}
+            {mode.label}
           </label>
           <svg
             className="library-search__icon"
@@ -272,7 +298,7 @@ export default function SiteSearch({
             name="q"
             defaultValue={query}
             autoComplete="off"
-            placeholder={jump ? JUMP_LABEL : PLACEHOLDER}
+            placeholder={mode.placeholder}
             {...combobox}
             onChange={(event) => {
               setActive(-1);
@@ -328,16 +354,17 @@ export default function SiteSearch({
                 </a>
               ))}
             </div>
-            {nothing && answer && jump && (
+            {nothing && answer && (
               <p className="site-search__nothing">
                 Nothing matches “{answer.query}”.
-              </p>
-            )}
-            {nothing && answer && !jump && (
-              <p className="site-search__nothing">
-                Nothing matches “{answer.query}”. Try a broader word, or{' '}
-                <a href="/documents">browse the document library</a>.
-                {signedOut && ' Homeowners can sign in to find more.'}
+                {mode.libraryHint && (
+                  <>
+                    {' '}
+                    Try a broader word, or{' '}
+                    <a href="/documents">browse the document library</a>.
+                    {signedOut && ' Homeowners can sign in to find more.'}
+                  </>
+                )}
               </p>
             )}
           </div>

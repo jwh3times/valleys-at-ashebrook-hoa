@@ -1,7 +1,8 @@
 // Admin jump search (#746, spec #715): one field that gets a board admin
 // anywhere. It matches the admin sections by label, every content record
-// through Site Search's board option (drafts, unpublished and every tier),
-// and Lots by address, at most `JUMP_PER_KIND` of each. People are not
+// through the board's record match in `content/search.ts` (drafts, Draft
+// and Scheduled announcements, every tier; not Site Search, which keeps to a
+// tier), and Lots by address, at most `JUMP_PER_KIND` of each. People are not
 // searched, so a resident's name never comes back.
 //
 // Server-only, and for a board caller only: `GET /api/admin/jump` calls it
@@ -24,7 +25,7 @@ import { getDb } from '../db/client';
 import { lots } from '../db/schema';
 
 /** The most results of one kind: sections, each record kind, Lots. */
-export const JUMP_PER_KIND = BOARD_SEARCH_PER_KIND;
+const JUMP_PER_KIND = BOARD_SEARCH_PER_KIND;
 
 export type JumpKind =
   'section' | 'lot' | Exclude<SearchKind, 'calendar-entry'>;

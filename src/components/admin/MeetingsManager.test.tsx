@@ -2173,3 +2173,27 @@ describe('MeetingsManager Association Calendar entry picker', () => {
     );
   });
 });
+
+describe('?edit= (#746)', () => {
+  beforeEach(() => {
+    window.scrollTo = vi.fn();
+  });
+
+  it('keeps ?edit= while the meeting loads, then opens it', async () => {
+    const detail = deferred<ReturnType<typeof meetingDetail>>();
+    mocked.fetchMeetings.mockResolvedValue([meeting]);
+    mocked.fetchMeeting.mockReturnValue(
+      detail.promise as ReturnType<typeof admin.fetchMeeting>,
+    );
+    window.history.replaceState(null, '', '/admin/meetings?edit=m1');
+    render(<MeetingsManager />);
+    await waitFor(() => expect(mocked.fetchMeeting).toHaveBeenCalledWith('m1'));
+    expect(window.location.search).toBe('?edit=m1');
+
+    detail.resolve(meetingDetail({ summaryMd: 'Old minutes.' }));
+    expect(await screen.findByLabelText(/^minutes/i)).toHaveValue(
+      'Old minutes.',
+    );
+    expect(window.location.search).toBe('?edit=m1');
+  });
+});

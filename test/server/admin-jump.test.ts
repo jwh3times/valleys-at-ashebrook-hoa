@@ -1,6 +1,5 @@
 // #746: admin jump search. `runJumpSearch` matches sections by label, every
-// content record through Site Search's board option (drafts, unpublished and
-// every tier), and Lots by address, at most 8 of each kind. People are not
+// content record (drafts, Draft and Scheduled announcements, and every tier), and Lots by address, at most 8 of each kind. People are not
 // searched. Every value is synthetic.
 import { env, applyD1Migrations } from 'cloudflare:test';
 import { sql } from 'drizzle-orm';
@@ -109,7 +108,7 @@ describe('runJumpSearch', () => {
     ]);
   });
 
-  it('finds drafts, unpublished records and every tier, linked to their panels', async () => {
+  it('finds drafts, Draft and Scheduled announcements and every tier, linked to their panels', async () => {
     await seedDocument({
       id: 'doc-b',
       title: 'Lantern budget',
@@ -164,7 +163,7 @@ describe('runJumpSearch', () => {
     );
     expect(byHref['/admin/announcements?edit=ann-draft'].chips).toEqual([
       'Announcement',
-      'Not published',
+      'Draft',
     ]);
     expect(byHref['/admin/announcements?edit=ann-later'].chips).toEqual([
       'Announcement',

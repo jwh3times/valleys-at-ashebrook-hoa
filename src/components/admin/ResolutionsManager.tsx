@@ -14,7 +14,7 @@ import type {
   Visibility,
 } from '../../lib/types';
 import { useAdminResource } from './useAdminResource';
-import { RecordNotFound, useEditParam } from './useEditParam';
+import { EditParamNotice, useEditParam } from './useEditParam';
 
 // Render order for the list: a board member's question is almost always
 // "what is in force", so that group leads, followed by the two closed
@@ -49,6 +49,7 @@ export default function ResolutionsManager() {
   const {
     data: resolutions,
     loading,
+    loadError,
     reload,
     busy,
     msg,
@@ -58,7 +59,13 @@ export default function ResolutionsManager() {
 
   const [form, setForm] = useState(emptyResolution);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const missing = useEditParam(resolutions, loading, editingId, startEdit);
+  const editNotice = useEditParam({
+    items: resolutions,
+    loading,
+    loadFailed: loadError !== '',
+    editingId: editingId,
+    open: startEdit,
+  });
 
   // Which draft resolution is mid-transition, and which transition — status
   // itself is never offered as a form field (see the invariant this panel
@@ -257,7 +264,7 @@ export default function ResolutionsManager() {
           {msg}
         </div>
       )}
-      <RecordNotFound show={missing} />
+      <EditParamNotice notice={editNotice} />
 
       <form
         className="panel-card"

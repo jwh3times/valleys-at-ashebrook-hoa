@@ -372,6 +372,21 @@ describe('AnnouncementsManager ?edit= (#746)', () => {
     expect(window.location.search).toBe('');
   });
 
+  it('claims nothing about ?edit= when the list fails to load, and keeps it', async () => {
+    fetchAdminAnnouncements.mockRejectedValueOnce(new Error('offline'));
+    window.history.replaceState(
+      null,
+      '',
+      '/admin/announcements?edit=scheduled-1',
+    );
+    render(<AnnouncementsManager />);
+    expect(await screen.findByText('Error: offline')).toBeInTheDocument();
+    expect(
+      screen.queryByText('That record wasn’t found.'),
+    ).not.toBeInTheDocument();
+    expect(window.location.search).toBe('?edit=scheduled-1');
+  });
+
   it('keeps ?edit= in step as records are opened and the editor closes', async () => {
     window.history.replaceState(null, '', '/admin/announcements?edit=gone-1');
     await openEditor('Pool closure');

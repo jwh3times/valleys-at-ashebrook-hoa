@@ -7,7 +7,7 @@
 // It is a D1 `LIKE` search over the fields each record's own page shows,
 // never the contents of a document file. Each kind is filtered by exactly the
 // predicate its public read uses, inside the same SQL, so a record above the
-// caller's tier, a draft, or an unpublished announcement is simply absent.
+// caller's tier, a draft, or a Draft or Scheduled announcement is simply absent.
 // Association Calendar entries (#740) are not in D1: they are matched on
 // their title from the cached copy, as the Community Calendar lists them,
 // and placed among the rows by the same ranking. No query is stored or
@@ -46,6 +46,7 @@ import {
   type AnnouncementCategory,
   type DocumentCategory,
   type ResolutionStatus,
+  type Visibility,
 } from '../../lib/types';
 import {
   documentVisibleTo,
@@ -253,8 +254,8 @@ interface Row {
   category: string | null;
   number: string | null;
   /**
-   * A resolution's or an election's status, and for the board option an
-   * announcement's `unpublished` or `scheduled`; null otherwise.
+   * A resolution's or an election's status, and for the board's match an
+   * announcement's `draft` or `scheduled`; null otherwise.
    */
   status: string | null;
   snippet: string | null;
@@ -264,13 +265,18 @@ interface Row {
 }
 
 /**
- * Whose search it is. A reader sees exactly what each kind's public read
- * shows them. The board option (#746, admin jump search) sees every record:
- * drafts, unpublished announcements and every tier.
+ * Whose search it is. A reader (Site Search) sees exactly what each kind's
+ * public read shows them. The board (admin jump search, #746) sees every
+ * record: drafts, Draft and Scheduled announcements, and every tier.
  */
 type SearchScope =
   | { board: false; reader: DocumentReader | null; today: string }
   | { board: true; today: string };
+
+// The columns of a `Row`, as both searches select them.
+const ROW_COLUMNS = sql.raw(
+  'kind, id, title, category, number, status, snippet, date, added, rank',
+);
 
 // The order every result list keeps: best rank, then newest, then by title.
 const RESULT_ORDER = sql.raw(
@@ -282,12 +288,17 @@ const RESULT_ORDER = sql.raw(
  * read by `search_words` and `search_query`, which `withSearchTerms` binds.
  */
 function recordMatches(scope: SearchScope): SQL {
-  const tiers = scope.board
-    ? null
-    : visibleTiers(scope.reader?.contentTier ?? 'visitor');
-  // The board option drops each kind's visibility filter, and nothing else.
-  const visible = (filter: () => SQL | undefined): SQL =>
-    scope.board ? sql`1` : (filter() ?? sql`1`);
+  // The board's match drops each kind's visibility filter, and nothing else.
+  const visible = (
+    filter: (
+      reader: DocumentReader | null,
+      tiers: Visibility[],
+    ) => SQL | undefined,
+  ): SQL => {
+    if (scope.board) return sql`1`;
+    const tiers = visibleTiers(scope.reader?.contentTier ?? 'visitor');
+    return filter(scope.reader, tiers) ?? sql`1`;
+  };
 
   // A meeting's summary is its Meeting Record, which its page shows only
   // once the minutes are approved (ADR 0031), so only then is it searched.
@@ -299,7 +310,7 @@ function recordMatches(scope: SearchScope): SQL {
   const resolutionTitle = sql`${resolutions.number} || ' — ' || ${resolutions.title}`;
   // Whether an announcement is out yet; every one a reader finds is.
   const announcementState = sql`CASE
-    WHEN ${announcements.publishOn} IS NULL THEN 'unpublished'
+    WHEN ${announcements.publishOn} IS NULL THEN 'draft'
     WHEN ${announcements.publishOn} > ${scope.today} THEN 'scheduled' END`;
 
   return sql`
@@ -308,42 +319,42 @@ function recordMatches(scope: SearchScope): SQL {
         ${documents.description} AS snippet, ${documents.documentDate} AS date,
         ${documents.uploadedAt} AS added, ${rankOf(sql`${documents.title}`)} AS rank
       FROM ${documents}, search_query
-      WHERE ${visible(() => (scope.board ? undefined : documentVisibleTo(scope.reader)))}
+      WHERE ${visible((reader) => documentVisibleTo(reader))}
         AND ${everyWordIn([sql`${documents.title}`, sql`${documents.category}`, sql`${documents.description}`])}
       UNION ALL
       SELECT 'announcement', ${announcements.id}, ${announcements.title},
         ${announcements.category}, NULL, ${announcementState}, NULL,
         ${announcements.publishOn}, NULL, ${rankOf(sql`${announcements.title}`)}
       FROM ${announcements}, search_query
-      WHERE ${visible(() => and(inArray(announcements.visibility, tiers!), publishedBy(scope.today)))}
+      WHERE ${visible((_, tiers) => and(inArray(announcements.visibility, tiers), publishedBy(scope.today)))}
         AND ${everyWordIn([sql`${announcements.title}`, sql`${announcements.body}`])}
       UNION ALL
       SELECT 'meeting', ${meetings.id}, ${meetings.title}, NULL, NULL, NULL, NULL,
         ${meetings.date}, NULL, ${rankOf(sql`${meetings.title}`)}
       FROM ${meetings}, search_query
-      WHERE ${visible(() => inArray(meetings.visibility, tiers!))}
+      WHERE ${visible((_, tiers) => inArray(meetings.visibility, tiers))}
         AND ${everyWordIn([sql`${meetings.title}`, sql`${meetings.kind}`, sql`${meetings.date}`, meetingSummary])}
       UNION ALL
       SELECT 'resolution', ${resolutions.id}, ${resolutionTitle}, NULL, ${resolutions.number},
         ${resolutions.status}, NULL, ${resolutions.effectiveDate}, NULL,
         ${rankOf(sql`${resolutions.title}`)}
       FROM ${resolutions}, search_query
-      WHERE ${visible(() => and(inArray(resolutions.status, PUBLIC_RESOLUTION_STATUSES), inArray(resolutions.visibility, tiers!)))}
+      WHERE ${visible((_, tiers) => and(inArray(resolutions.status, PUBLIC_RESOLUTION_STATUSES), inArray(resolutions.visibility, tiers)))}
         AND ${everyWordIn([sql`${resolutions.number}`, sql`${resolutions.title}`, sql`${resolutions.bodyMd}`])}
       UNION ALL
       SELECT 'election', ${elections.id}, ${elections.title}, NULL, NULL,
         ${elections.status}, NULL, ${elections.electionDate}, NULL,
         ${rankOf(sql`${elections.title}`)}
       FROM ${elections}, search_query
-      WHERE ${visible(() => and(inArray(elections.status, RECORDED_ELECTION_STATUSES), inArray(elections.visibility, tiers!)))}
+      WHERE ${visible((_, tiers) => and(inArray(elections.status, RECORDED_ELECTION_STATUSES), inArray(elections.visibility, tiers)))}
         AND ${everyWordIn([sql`${elections.title}`])}`;
 }
 
 /** `body` with the query's words and the query itself bound once, by name. */
-function withSearchTerms(query: string, words: string[], body: SQL): SQL {
+function withSearchTerms(query: string, body: SQL): SQL {
   return sql`
     WITH search_words(p) AS (VALUES ${sql.join(
-      words.map((w) => sql`(${escapeLike(w)})`),
+      searchWords(query).map((w) => sql`(${escapeLike(w)})`),
       sql`, `,
     )}),
     search_query(v) AS (SELECT lower(${query}))
@@ -365,8 +376,7 @@ async function searchSite(
 
   const statement = withSearchTerms(
     query,
-    words,
-    sql`SELECT kind, id, title, category, number, status, snippet, date, added, rank FROM (
+    sql`SELECT ${ROW_COLUMNS} FROM (
       ${recordMatches({ board: false, reader, today })}
     )
     ORDER BY ${RESULT_ORDER}
@@ -383,10 +393,10 @@ async function searchSite(
   );
 }
 
-/** The most records of one kind the board option returns. */
+/** The most records of one kind the board's match returns. */
 export const BOARD_SEARCH_PER_KIND = 8;
 
-/** One record the board option finds, for admin jump search (#746). */
+/** One record the board's match finds, for admin jump search (#746). */
 export interface BoardSearchRecord {
   kind: Exclude<SearchKind, 'calendar-entry'>;
   id: string;
@@ -396,19 +406,29 @@ export interface BoardSearchRecord {
   chips: string[];
 }
 
-// The state chip for a record the public cannot see yet.
-const BOARD_STATE_CHIPS: Record<string, string> = {
-  unpublished: 'Not published',
-  scheduled: 'Scheduled',
+// The state chip for a record the public cannot see yet, by `Row.status`:
+// a Draft or Scheduled announcement, a draft resolution, or an election
+// still a draft, open, or void.
+const BOARD_STATE_CHIPS = {
   draft: 'Draft',
+  scheduled: 'Scheduled',
   open: 'Open',
   void: 'Void',
-};
+} as const;
+
+function boardStateChip(row: Row): string | undefined {
+  // A resolution's public chip already names superseded and repealed.
+  if (row.kind === 'resolution' && row.status !== 'draft') return undefined;
+  return row.status && Object.hasOwn(BOARD_STATE_CHIPS, row.status)
+    ? BOARD_STATE_CHIPS[row.status as keyof typeof BOARD_STATE_CHIPS]
+    : undefined;
+}
 
 /**
- * Site Search's board option (#746): every record matching a searchable
- * `query`, drafts, unpublished announcements and every tier included, but
- * not Association Calendar entries. At most `BOARD_SEARCH_PER_KIND` of each
+ * Admin jump search's record match (#746). Not Site Search, which returns
+ * only what a tier may read: this is every record matching a searchable
+ * `query`, drafts, Draft and Scheduled announcements and every tier
+ * included, but not Association Calendar entries. At most `BOARD_SEARCH_PER_KIND` of each
  * kind, best match first, in the order Site Search ranks. Call it only for
  * a board caller: it applies no visibility rule at all.
  */
@@ -417,11 +437,9 @@ export async function searchRecordsForBoard(
   query: string,
 ): Promise<BoardSearchRecord[]> {
   if (!isSearchable(query)) return [];
-  const words = searchWords(query);
   const statement = withSearchTerms(
     query,
-    words,
-    sql`SELECT kind, id, title, category, number, status, snippet, date, added, rank FROM (
+    sql`SELECT ${ROW_COLUMNS} FROM (
       SELECT *, ROW_NUMBER() OVER (PARTITION BY kind ORDER BY ${RESULT_ORDER}) AS place
       FROM (${recordMatches({ board: true, today: associationDateIso() })})
     )
@@ -431,13 +449,7 @@ export async function searchRecordsForBoard(
   const rows = await getDb(env).all<Row>(statement);
   return rows.map((row) => {
     const kindChip = toResult(row).chips[0];
-    // A resolution's public chip already names superseded and repealed.
-    const state =
-      row.kind === 'resolution' && row.status !== 'draft'
-        ? undefined
-        : row.status
-          ? BOARD_STATE_CHIPS[row.status]
-          : undefined;
+    const state = boardStateChip(row);
     return {
       kind: row.kind,
       id: row.id,

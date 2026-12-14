@@ -36,7 +36,7 @@ import type {
 } from '../../lib/types';
 import type { LotPeople } from '../../lib/admin';
 import { useAdminResource } from './useAdminResource';
-import { RecordNotFound, useEditParam } from './useEditParam';
+import { EditParamNotice, useEditParam } from './useEditParam';
 import ProxyPicker, { proxiesForOccasion } from './ProxyPicker';
 import CalendarEntryPicker from './CalendarEntryPicker';
 
@@ -109,10 +109,21 @@ const emptyWinnerRow: WinnerFormRow = {
   office: '',
 };
 
+/**
+ * Why `?edit=` (#746) will not open `election`: the rule that decides
+ * whether its row offers Edit.
+ */
+function editRefusal(election: ElectionDetail): string | null {
+  return electionAffordances(election).canEditElection
+    ? null
+    : 'That election can no longer be edited.';
+}
+
 export default function ElectionsManager() {
   const {
     data: elections,
     loading,
+    loadError,
     reload,
     busy,
     msg,
@@ -201,12 +212,15 @@ export default function ElectionsManager() {
   const [editingElectionId, setEditingElectionId] = useState<string | null>(
     null,
   );
-  const missing = useEditParam(
-    elections,
+
+  const editNotice = useEditParam({
+    items: elections,
     loading,
-    editingElectionId,
-    startEdit,
-  );
+    loadFailed: loadError !== '',
+    editingId: editingElectionId,
+    open: startEdit,
+    refusal: editRefusal,
+  });
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [candidateForm, setCandidateForm] = useState(emptyCandidate);
@@ -578,7 +592,7 @@ export default function ElectionsManager() {
           {msg}
         </div>
       )}
-      <RecordNotFound show={missing} />
+      <EditParamNotice notice={editNotice} />
 
       <form
         className="panel-card"
