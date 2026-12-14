@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.31.2] - 2026-12-14
+
+### Changed
+
+- chore(deps): bump the `npm-minor-and-patch` group across 1 directory with 11 updates (#859)
+
 ## [2.31.1] - 2026-12-14
 
 ### Changed
@@ -6860,7 +6866,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.31.1...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.31.2...HEAD
+[2.31.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.31.1...v2.31.2
 [2.31.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.31.0...v2.31.1
 [2.31.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.30.0...v2.31.0
 [2.30.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.29.2...v2.30.0
