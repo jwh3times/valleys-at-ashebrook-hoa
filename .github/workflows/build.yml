@@ -91,6 +91,12 @@ jobs:
       # handlers against a real workerd + D1 with migrations applied.
       - run: npm run test:server
       - run: npm run build
+      # The Worker config contract (#871): fails when the built Worker's
+      # deployed configuration (name, entrypoint, compatibility, crons, vars,
+      # every binding and its resource id, workers.dev, preview URLs,
+      # observability) differs from production's, naming each field. A
+      # deliberate change edits EXPECTED_WORKER in the same PR.
+      - run: npm run check:worker-config
       # Validates that the adapter-generated config remains consumable by the
       # repository's pinned Wrangler before a real deployment can reach main.
       - run: npm run deploy:check
