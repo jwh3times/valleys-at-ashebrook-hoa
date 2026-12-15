@@ -216,7 +216,24 @@ describe('production confirmation hook', () => {
     ],
     ['cf kv keys put KEY value --local --remote', UNCLASSIFIED],
     ['cf r2 objects put docs/x --file x --local --remote', UNCLASSIFIED],
+    [
+      'cf d1 raw example-database-id --sql "DELETE FROM lots" --local --remote=true',
+      PRODUCTION_D1,
+    ],
+    [
+      'cf d1 raw example-database-id --sql "DELETE FROM lots" --local -- --remote',
+      PRODUCTION_D1,
+    ],
     ['cf dev --remote', UNCLASSIFIED],
+    // `--local` reaches only the resources local development provides.
+    ['cf workers delete resident-site --local', WORKER_DEPLOYMENT],
+    ['cf d1 delete example-database-id --local', UNCLASSIFIED],
+    ['cf d1 migrations create example-database-id --local', UNCLASSIFIED],
+    ['cf kv namespaces delete example --local', UNCLASSIFIED],
+    ['cf r2 buckets delete docs --local', UNCLASSIFIED],
+    // After a bare `--`, a flag is not cf's own.
+    ['cf deploy -- --dry-run', WORKER_DEPLOYMENT],
+    ['cf deploy -- --help', WORKER_DEPLOYMENT],
     // Deny-by-default: a command nobody has classified yet asks.
     ['cf observability tail --worker resident-site', UNCLASSIFIED],
     ['cf future-product mutate production', UNCLASSIFIED],
