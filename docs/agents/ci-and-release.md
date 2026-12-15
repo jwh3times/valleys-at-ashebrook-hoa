@@ -27,8 +27,9 @@ its known-violations list are in [verification](./verification.md#the-pages-chec
 `dist/server/wrangler.json`, and compares it with `EXPECTED_WORKER` in
 `scripts/check-worker-config.ts`, a fixed record of today's production Worker: name, entrypoint,
 compatibility date and flags, both crons, the vars, every binding with its resource id,
-`workers_dev` and `preview_urls` off, and observability on. A red names each field that differs
-with the expected and built values. It runs offline with no credentials, after `npm run build`.
+`workers_dev` and `preview_urls` off, observability on, and source-map upload on. A red names each
+field that differs with the expected and built values. It runs offline with no credentials, after
+`npm run build`.
 
 - **The match is exact on the deployed surface.** A field the build emits that the expectation
   doesn't name is drift, so a binding the adapter adds on its own (it re-adds SESSION without an
