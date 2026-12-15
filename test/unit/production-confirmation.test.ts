@@ -167,6 +167,130 @@ describe('production confirmation hook', () => {
     },
   );
 
+  // Cloudflare's `cf` CLI is classified the way Wrangler is: deny-by-default, with a read-only
+  // allowlist (#870).
+  const WORKER_DEPLOYMENT = 'change or remove a production Worker deployment';
+  const WORKER_VERSION = 'upload a new production Worker version';
+  const WORKER_SECRETS = 'change production Worker secrets';
+  const PRODUCTION_D1 = 'write or migrate production D1';
+  const UNCLASSIFIED =
+    'perform a Cloudflare management operation that is not classified as read-only';
+  it.each([
+    ['cf deploy', WORKER_DEPLOYMENT],
+    ['cf deploy --prebuilt --mode production', WORKER_DEPLOYMENT],
+    ['cf previews deploy --prebuilt', WORKER_DEPLOYMENT],
+    [
+      'cf workers deployments create --worker resident-site --strategy percentage',
+      WORKER_DEPLOYMENT,
+    ],
+    ['cf workers triggers deploy --prebuilt', WORKER_DEPLOYMENT],
+    ['cf workers delete resident-site --force', WORKER_DEPLOYMENT],
+    // A resource named like a read-only verb is still the resource.
+    ['cf workers delete list', WORKER_DEPLOYMENT],
+    ['cf workers versions create --prebuilt --mode production', WORKER_VERSION],
+    [
+      'cf workers secrets update API_KEY --worker resident-site',
+      WORKER_SECRETS,
+    ],
+    ['cf workers secrets delete API_KEY', WORKER_SECRETS],
+    ['cf workers secrets bulk-edit --worker resident-site', WORKER_SECRETS],
+    ['cf workers secrets list --worker resident-site', UNCLASSIFIED],
+    ['cf workers secrets get API_KEY --worker resident-site', UNCLASSIFIED],
+    ['cf d1 raw example-database-id --sql "DELETE FROM lots"', PRODUCTION_D1],
+    ['cf d1 query example-database-id --sql "SELECT 1"', PRODUCTION_D1],
+    ['cf d1 migrations apply example-database-id', PRODUCTION_D1],
+    ['cf d1 delete example-database-id', UNCLASSIFIED],
+    ['cf kv keys put KEY value --namespace-id example', UNCLASSIFIED],
+    ['cf kv bulk delete keys.json --namespace-id example', UNCLASSIFIED],
+    ['cf r2 objects put docs/report.pdf --file report.pdf', UNCLASSIFIED],
+    ['cf r2 objects bulk-delete --bucket-name docs', UNCLASSIFIED],
+    ['cf r2 buckets delete docs', UNCLASSIFIED],
+    // A local write that also names the remote resource writes production.
+    [
+      'cf d1 raw example-database-id --sql "DELETE FROM lots" --local --remote',
+      PRODUCTION_D1,
+    ],
+    [
+      'cf d1 migrations apply example-database-id --remote --local',
+      PRODUCTION_D1,
+    ],
+    ['cf kv keys put KEY value --local --remote', UNCLASSIFIED],
+    ['cf r2 objects put docs/x --file x --local --remote', UNCLASSIFIED],
+    ['cf dev --remote', UNCLASSIFIED],
+    // Deny-by-default: a command nobody has classified yet asks.
+    ['cf observability tail --worker resident-site', UNCLASSIFIED],
+    ['cf future-product mutate production', UNCLASSIFIED],
+    ['cf auth login', UNCLASSIFIED],
+    // The package's second command name, and the program however it is spelled.
+    ['cloudflare deploy', WORKER_DEPLOYMENT],
+    ['cf.cmd deploy', WORKER_DEPLOYMENT],
+    ['./node_modules/.bin/cf deploy', WORKER_DEPLOYMENT],
+    // Inside compound commands and under npx, npm exec and shell wrappers.
+    ['npm run check && cf deploy', WORKER_DEPLOYMENT],
+    ['npm run check\ncf workers versions create --prebuilt', WORKER_VERSION],
+    ['cf deploy&', WORKER_DEPLOYMENT],
+    ['(cf deploy)', WORKER_DEPLOYMENT],
+    ['npx cf deploy', WORKER_DEPLOYMENT],
+    ['npx --yes cf deploy --prebuilt', WORKER_DEPLOYMENT],
+    ['npm exec cf -- deploy', WORKER_DEPLOYMENT],
+    ['npm exec -- cf workers secrets update API_KEY', WORKER_SECRETS],
+    ['bash -c "cf deploy"', WORKER_DEPLOYMENT],
+  ])('requires confirmation for the cf command %j', (command, reason) => {
+    expect(productionConfirmationReason(command)).toBe(reason);
+  });
+
+  it.each([
+    'cf',
+    'cf --help',
+    'cf -h',
+    'cf --version',
+    'cf -v',
+    'cf deploy --help',
+    'cf workers secrets update --help',
+    'cf deploy --dry-run',
+    'cf deploy --prebuilt --mode production --dry-run',
+    'cf workers versions create --prebuilt --dry-run',
+    'cf build',
+    'cf build --mode production',
+    'cf dev',
+    'cf dev -- --port 8788 --host 127.0.0.1',
+    'cf workers types',
+    'cf workers check --prebuilt',
+    'cf whoami',
+    'cf auth whoami',
+    'cf cli search "create a D1 database"',
+    'cf schema d1 create',
+    'cf docs search "proxy a DNS record"',
+    'cf d1 migrations list example-database-id',
+    'cf d1 list',
+    'cf d1 get example-database-id',
+    'cf kv namespaces list',
+    'cf kv keys list --namespace-id example',
+    'cf kv keys get KEY --namespace-id example',
+    'cf kv bulk get keys.json --namespace-id example',
+    'cf r2 buckets list',
+    'cf r2 objects list --bucket-name docs',
+    'cf r2 objects get docs/report.pdf',
+    'cf workers list',
+    'cf workers get resident-site',
+    'cf workers versions list --worker resident-site',
+    'cf workers deployments list --worker resident-site',
+    // `--local` writes the local simulation, never the Cloudflare API.
+    'cf d1 raw example-database-id --sql "DELETE FROM lots" --local',
+    'cf d1 migrations apply example-database-id --local',
+    'cf kv keys put KEY value --local',
+    'cf kv keys delete KEY --local',
+    'cf kv bulk put keys.json --local',
+    'cf r2 objects put docs/report.pdf --file report.pdf --local',
+    'cf r2 objects bulk-delete --bucket-name docs --local',
+    'npx cf d1 list',
+    'npx cf deploy --dry-run',
+    'npm exec cf -- d1 migrations apply example-database-id --local',
+    'cloudflare whoami',
+  ])('does not prompt for a read-only or local cf command: %s', (command) => {
+    expect(productionConfirmationReason(command)).toBeNull();
+  });
+
   // npm 12 blocks every dependency's install scripts until they are approved, so changing the
   // dependency tree runs no dependency code; approving the scripts is what is gated (#586).
   it.each([
@@ -344,6 +468,9 @@ describe('production confirmation hook', () => {
     'npm run check # then npm run deploy',
     'grep -n "bash -c" scripts/example.sh',
     'npm run deploy:check 2>&1',
+    'git commit -m "cf deploy now prompts"',
+    'npm view @astrojs/cloudflare version',
+    'ls node_modules/.bin/cf',
   ])('does not prompt for text passed as data: %j', (command) => {
     expect(productionConfirmationReason(command)).toBeNull();
   });
@@ -478,6 +605,47 @@ describe('production confirmation hook', () => {
       'deploy the application to production',
     ],
     ["saps npm 'run','deploy'", 'deploy the application to production'],
+    // The cf CLI, in the forms PowerShell finds it (#870).
+    ['cf deploy', 'change or remove a production Worker deployment'],
+    ['cf.cmd deploy', 'change or remove a production Worker deployment'],
+    ['CF deploy', 'change or remove a production Worker deployment'],
+    [
+      'cloudflare.ps1 deploy',
+      'change or remove a production Worker deployment',
+    ],
+    [
+      '.\\node_modules\\.bin\\cf.cmd deploy',
+      'change or remove a production Worker deployment',
+    ],
+    ['npx cf deploy', 'change or remove a production Worker deployment'],
+    ['npx.cmd cf deploy', 'change or remove a production Worker deployment'],
+    [
+      'npm exec cf -- deploy',
+      'change or remove a production Worker deployment',
+    ],
+    [
+      'npm run check; cf workers versions create --prebuilt',
+      'upload a new production Worker version',
+    ],
+    ['cf workers secrets update API_KEY', 'change production Worker secrets'],
+    [
+      'cf d1 raw example-database-id --sql "DELETE FROM lots"',
+      'write or migrate production D1',
+    ],
+    [
+      'cf d1 raw example-database-id --sql "SELECT 1" --local --remote',
+      'write or migrate production D1',
+    ],
+    [
+      'cf future-product mutate production',
+      'perform a Cloudflare management operation that is not classified as read-only',
+    ],
+    ['& (gcm cf) deploy', 'change or remove a production Worker deployment'],
+    [
+      "Start-Process cf -ArgumentList 'deploy'",
+      'change or remove a production Worker deployment',
+    ],
+    ["iex 'cf deploy'", 'change or remove a production Worker deployment'],
     [
       "start wrangler.cmd 'deploy'",
       'change or remove a production Worker deployment',
@@ -601,6 +769,11 @@ describe('production confirmation hook', () => {
     'npm install example-package',
     'npx wrangler d1 list',
     'npx wrangler deploy --dry-run',
+    'cf d1 list',
+    'cf.cmd whoami',
+    'npx cf deploy --dry-run',
+    'cf d1 raw example-database-id --sql "SELECT 1" --local',
+    'cf r2 objects put docs/report.pdf --file report.pdf --local',
   ])(
     'does not prompt through PowerShell for read-only, local, or verification work: %s',
     (command) => {
