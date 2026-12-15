@@ -528,6 +528,60 @@ export function seedSql(
         scheduled_end_day: '2099-01-01',
         created_at: AT,
       }),
+      // An open review flag and a saved report (#749), so the Review and
+      // Reports panels are scanned with a card and a row, not only their
+      // empty states, which the default pass scans. The flag's source event
+      // is opened by an ownership's end, as a transfer opens one.
+      insert('audit_events', {
+        id: 'pages-event-ownership-ended',
+        family: 'roster_change',
+        event_kind: 'ownership_ended',
+        correlation_id: 'pages-correlation-review',
+        correlation_sequence: 0,
+        actor_kind: 'account',
+        actor_account_id: board.accountId,
+        operation_key: 'pages-operation-review',
+        recorded_at: AT,
+      }),
+      insert('roster_changes', {
+        event_id: 'pages-event-ownership-ended',
+        effective_day: null,
+        effective_day_basis: 'not_applicable',
+        reason_code: 'ownership_transfer',
+        evidence_kind: 'operator_observation',
+      }),
+      insert('audit_events', {
+        id: 'pages-event-review-opened',
+        family: 'review',
+        event_kind: 'review_flag_opened',
+        correlation_id: 'pages-correlation-review',
+        correlation_sequence: 1,
+        causing_event_id: 'pages-event-ownership-ended',
+        actor_kind: 'automatic',
+        automatic_cause: 'ownership_ended',
+        recorded_at: AT,
+      }),
+      insert('review_events', {
+        event_id: 'pages-event-review-opened',
+        review_flag_id: SEED.reviewFlagId,
+        resolution_code: null,
+      }),
+      insert('review_flags', {
+        id: SEED.reviewFlagId,
+        category: 'vote_reset_on_transfer',
+        source_event_id: 'pages-event-review-opened',
+        status: 'open',
+        opened_at: AT,
+      }),
+      insert('reports', {
+        id: 'pages-report-1',
+        topic: SEED.reportTopic,
+        template_key: null,
+        content_md: 'A sample report with no sources.',
+        sources_json: '[]',
+        created_at: AT_SECONDS,
+        created_by: board.accountId,
+      }),
     );
   }
 

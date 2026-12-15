@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   approveTenancyRequest,
   endTenancy,
@@ -13,6 +13,7 @@ import {
   type ApprovalInvitation,
   type TenantsPanelData,
 } from '../../lib/roster-admin';
+import Alert from '../ui/Alert';
 import QueueDialog from './QueueDialog';
 import RequestQueue from './RequestQueue';
 import { useAdminResource } from './useAdminResource';
@@ -33,6 +34,7 @@ const MATCH_LABELS = {
 
 const SEARCH_MIN = 2;
 const SEARCH_LIMIT = 10;
+const REASON_MAX = 500;
 
 interface Match {
   personId: string;
@@ -150,6 +152,7 @@ export default function TenantsPanel() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [refusing, setRefusing] = useState<AdminTenancyRequest | null>(null);
   const [refusalReason, setRefusalReason] = useState('');
+  const ids = useId();
 
   function openApprove(r: AdminTenancyRequest) {
     setChosen(null);
@@ -242,34 +245,29 @@ export default function TenantsPanel() {
     }, 'Tenancy voided.');
   }
 
-  return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>Tenants</h1>
-      </div>
-      <p className="admin-panel__intro">
-        A tenancy lets a tenant read the documents marked Tenant-Visible, until
-        its end day or until the owner&apos;s ownership ends. Ending or voiding
-        one takes effect at once, whether or not tenant access is switched on.
-      </p>
+  const isError = msg.startsWith('Error:');
+  const reasonCountId = `${ids}-reason-count`;
 
-      {msg && (
-        <div
-          className={
-            msg.startsWith('Error:')
-              ? 'form-message form-message--error'
-              : 'form-message form-message--success'
-          }
-        >
-          {msg}
-        </div>
-      )}
+  return (
+    <div className="admin-queue">
+      <div className="admin-queue__head">
+        <p className="admin-page__eyebrow">People and access</p>
+        <h1 className="admin-page__title">Tenants</h1>
+        <p className="admin-queue__intro">
+          A tenancy lets a tenant read the documents marked Tenant-Visible,
+          until its end day or until the owner&apos;s ownership ends. Ending or
+          voiding one takes effect at once, whether or not tenant access is
+          switched on.
+        </p>
+      </div>
+
+      {msg && <Alert tone={isError ? 'danger' : 'success'}>{msg}</Alert>}
 
       {!loading && !approvalOpen && requests.length > 0 && (
-        <p className="muted">
+        <Alert tone="info">
           Tenant access is switched off, so requests can be refused but not
           approved.
-        </p>
+        </Alert>
       )}
 
       {!loading && (
@@ -277,22 +275,25 @@ export default function TenantsPanel() {
           title="Requests waiting"
           emptyText="No requests waiting."
           items={requests}
+          countLabel={(n) => (n === 1 ? '1 request' : `${n} requests`)}
           rowKey={(r) => r.id}
           rowTitle={(r) => `${r.address} — ${r.tenantName}`}
           rowDetail={describeRequest}
+          rowWarn={(r) => r.basisEnded}
           rowNote={(r) =>
             r.basisEnded && (
-              <div className="muted">
+              <p className="admin-queue__note">
                 The owner&apos;s ownership has ended, so this request can only
                 be refused.
-              </div>
+              </p>
             )
           }
           rowActions={(r) => (
             <>
               {approvalOpen && !r.basisEnded && (
                 <button
-                  className="row-link"
+                  type="button"
+                  className="btn"
                   aria-label={`Approve tenancy request: ${r.tenantName}, ${r.address}`}
                   disabled={busy}
                   onClick={() => openApprove(r)}
@@ -301,7 +302,8 @@ export default function TenantsPanel() {
                 </button>
               )}
               <button
-                className="row-link row-link--danger"
+                type="button"
+                className="btn btn--secondary btn--danger-text"
                 aria-label={`Refuse tenancy request: ${r.tenantName}, ${r.address}`}
                 disabled={busy}
                 onClick={() => openRefuse(r)}
@@ -326,51 +328,57 @@ export default function TenantsPanel() {
             {approving.scheduledEndDay}.
           </p>
           {approving.kind === 'new' && (
-            <fieldset>
-              <legend>Who is the tenant?</legend>
-              <label>
+            <fieldset className="admin-queue__choices">
+              <legend className="admin-queue__legend">
+                Who is the tenant?
+              </legend>
+              <label className="admin-queue__choice">
                 <input
                   type="radio"
                   name="tenant-person"
                   checked={chosen === null}
                   onChange={() => setChosen(null)}
                 />
+                <span className="admin-queue__radio" aria-hidden="true" />
                 Record {approving.tenantName} as a new person
               </label>
               {options.map((c) => (
-                <label key={c.personId}>
+                <label key={c.personId} className="admin-queue__choice">
                   <input
                     type="radio"
                     name="tenant-person"
                     checked={chosen?.personId === c.personId}
                     onChange={() => setChosen(c)}
                   />
+                  <span className="admin-queue__radio" aria-hidden="true" />
                   {c.name} — {MATCH_LABELS[c.matchedBy]}
                 </label>
               ))}
             </fieldset>
           )}
           {approving.kind === 'new' && (
-            <label>
-              Search the roster by name or contact
+            <div className="field">
+              <label htmlFor={`${ids}-search`}>
+                Search the roster by name or contact
+              </label>
               <input
+                id={`${ids}-search`}
                 type="search"
                 value={search}
                 onChange={(e) => void changeSearch(e.target.value)}
               />
-            </label>
-          )}
-          {approving.kind === 'new' && searchError && (
-            <div className="form-message form-message--error">
-              {searchError}
+              {roster &&
+                search.trim().length >= SEARCH_MIN &&
+                found.length === 0 && (
+                  <span className="field__hint">
+                    No one else on the roster matches.
+                  </span>
+                )}
             </div>
           )}
-          {approving.kind === 'new' &&
-            roster &&
-            search.trim().length >= SEARCH_MIN &&
-            found.length === 0 && (
-              <p className="muted">No one else on the roster matches.</p>
-            )}
+          {approving.kind === 'new' && searchError && (
+            <Alert tone="danger">{searchError}</Alert>
+          )}
         </QueueDialog>
       )}
 
@@ -378,6 +386,7 @@ export default function TenantsPanel() {
         <QueueDialog
           title="Refuse request"
           confirmLabel="Refuse"
+          danger
           canConfirm={refusalReason.trim() !== ''}
           busy={busy}
           onConfirm={refuse}
@@ -387,43 +396,65 @@ export default function TenantsPanel() {
             {refusing.tenantName} at {refusing.address}. The tenant&apos;s name
             and contact are cleared from the request.
           </p>
-          <label>
-            Reason (the owner sees this)
+          <div className="field">
+            <label htmlFor={`${ids}-reason`}>
+              Reason (the owner sees this)
+            </label>
             <textarea
-              maxLength={500}
+              id={`${ids}-reason`}
+              rows={4}
+              maxLength={REASON_MAX}
+              aria-describedby={reasonCountId}
               value={refusalReason}
               onChange={(e) => setRefusalReason(e.target.value)}
             />
-          </label>
+            <span id={reasonCountId} className="field__count">
+              {refusalReason.length} / {REASON_MAX}
+            </span>
+          </div>
         </QueueDialog>
       )}
 
-      <div className="panel-list">
-        <h2>Tenancies</h2>
+      <section
+        aria-labelledby={`${ids}-tenancies`}
+        className="admin-queue__section"
+      >
+        <h2 id={`${ids}-tenancies`} className="admin-queue__heading">
+          Tenancies
+        </h2>
         {loading ? (
-          <p className="loading panel-pad">Loading…</p>
+          <p className="admin-queue__empty">Loading…</p>
         ) : tenancies.length === 0 ? (
-          <p className="muted panel-pad">No tenancies recorded yet.</p>
+          <p className="admin-queue__empty">No tenancies recorded yet.</p>
         ) : (
-          tenancies.map((t) => (
-            <div
-              key={t.id}
-              className="panel-card"
-              style={{ marginBottom: '14px' }}
-            >
-              <div className="list-row">
-                <div className="admin-row-main">
-                  <div className="admin-row-title">
-                    {t.address} — {t.tenantName}
+          <ul className="admin-queue__list">
+            {tenancies.map((t) => {
+              const live = t.status === 'current' || t.status === 'upcoming';
+              return (
+                <li key={t.id} className="admin-queue__row">
+                  <div className="admin-queue__row-main">
+                    <span className="admin-queue__row-title">
+                      {t.address} — {t.tenantName}
+                    </span>
+                    <span
+                      className={
+                        live
+                          ? 'admin-queue__status admin-queue__status--live'
+                          : 'admin-queue__status'
+                      }
+                    >
+                      <span
+                        className="admin-queue__status-dot"
+                        aria-hidden="true"
+                      />
+                      {describe(t)}
+                    </span>
                   </div>
-                  <div className="muted">{describe(t)}</div>
-                </div>
-                <div className="row-actions">
-                  {approvalOpen &&
-                    !t.claimed &&
-                    (t.status === 'current' || t.status === 'upcoming') && (
+                  <div className="admin-queue__actions">
+                    {approvalOpen && !t.claimed && live && (
                       <button
-                        className="row-link"
+                        type="button"
+                        className="btn btn--small btn--secondary"
                         aria-label={`Re-invite tenant: ${t.tenantName}, ${t.address}`}
                         disabled={busy}
                         onClick={() => reinvite(t)}
@@ -431,32 +462,35 @@ export default function TenantsPanel() {
                         Re-invite
                       </button>
                     )}
-                  {(t.status === 'current' || t.status === 'upcoming') && (
-                    <button
-                      className="row-link"
-                      aria-label={`End tenancy: ${t.tenantName}, ${t.address}`}
-                      disabled={busy}
-                      onClick={() => end(t)}
-                    >
-                      End
-                    </button>
-                  )}
-                  {t.status !== 'voided' && (
-                    <button
-                      className="row-link row-link--danger"
-                      aria-label={`Void tenancy: ${t.tenantName}, ${t.address}`}
-                      disabled={busy}
-                      onClick={() => voidOne(t)}
-                    >
-                      Void
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))
+                    {live && (
+                      <button
+                        type="button"
+                        className="btn btn--small btn--secondary"
+                        aria-label={`End tenancy: ${t.tenantName}, ${t.address}`}
+                        disabled={busy}
+                        onClick={() => end(t)}
+                      >
+                        End
+                      </button>
+                    )}
+                    {t.status !== 'voided' && (
+                      <button
+                        type="button"
+                        className="btn btn--small btn--quiet btn--danger-text"
+                        aria-label={`Void tenancy: ${t.tenantName}, ${t.address}`}
+                        disabled={busy}
+                        onClick={() => voidOne(t)}
+                      >
+                        Void
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </div>
+      </section>
     </div>
   );
 }

@@ -1,15 +1,19 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Dialog from '../ui/Dialog';
 import { MODAL_FOCUSABLE, handleModalKeyDown } from '../react/modalKeyDown';
 
-// The decision dialog of a board request queue (#294 slice 3). The Tenants
-// panel is the first queue; the verification and correction queues are meant
-// to reuse it when they move into the admin panel. A modal with a focus trap:
-// Escape cancels, Tab cycles inside it, and focus returns to whatever opened
-// it when it closes.
+// The decision dialog of a board request queue (#294 slice 3), drawn as the
+// Tenancy Requests card queue's `Dialog` (#749, spec #715). The Tenants panel
+// is the first queue. A modal on the native `<dialog>`, which keeps the rest
+// of the page out of reach: Escape cancels unless the dialog is busy, Tab
+// cycles inside it, and focus returns to whatever opened it when it closes.
+// The owner mounts it to open it and unmounts it to close it.
 
 interface Props {
   title: string;
   confirmLabel: string;
+  /** The confirm button takes something away (Refuse), so it is red. */
+  danger?: boolean;
   /** False keeps the confirm button disabled, e.g. until a reason is typed. */
   canConfirm?: boolean;
   busy: boolean;
@@ -21,57 +25,79 @@ interface Props {
 export default function QueueDialog({
   title,
   confirmLabel,
+  danger = false,
   canConfirm = true,
   busy,
   onConfirm,
   onCancel,
   children,
 }: Props) {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // Read while rendering, before the browser's showModal moves focus into
+  // the dialog, so it is the control that opened it.
+  const [opener] = useState(() =>
+    typeof document !== 'undefined' &&
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null,
+  );
 
   useEffect(() => {
-    const opener =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    dialogRef.current?.querySelector<HTMLElement>(MODAL_FOCUSABLE)?.focus();
+    // The dialog's own effect has shown it by now (a child's effects run
+    // first); an engine without showModal moves no focus, so do it here.
+    bodyRef.current
+      ?.closest('dialog')
+      ?.querySelector<HTMLElement>(MODAL_FOCUSABLE)
+      ?.focus();
     return () => opener?.focus();
-  }, []);
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) =>
-    handleModalKeyDown(event, dialogRef.current, busy, onCancel);
+  }, [opener]);
 
   return (
-    <div className="queue-dialog-backdrop" role="presentation">
-      <div
-        ref={dialogRef}
-        className="queue-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onKeyDown={handleKeyDown}
+    // Escape and Tab bubble here from inside the dialog. Escape is handled
+    // here rather than by the browser, so a busy dialog stays open. The
+    // wrapper is no element of its own to a reader: `presentation`, and
+    // `display: contents`.
+    <div
+      className="admin-queue__dialog"
+      role="presentation"
+      onKeyDown={(event) =>
+        handleModalKeyDown(
+          event,
+          bodyRef.current?.closest('dialog') ?? null,
+          busy,
+          onCancel,
+        )
+      }
+    >
+      <Dialog
+        open
+        onClose={onCancel}
+        title={title}
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={onCancel}
+              disabled={busy}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={danger ? 'btn btn--danger' : 'btn'}
+              onClick={onConfirm}
+              disabled={busy || !canConfirm}
+            >
+              {confirmLabel}
+            </button>
+          </>
+        }
       >
-        <h3>{title}</h3>
-        {children}
-        <div className="btn-row">
-          <button
-            type="button"
-            className="btn btn--outline"
-            onClick={onCancel}
-            disabled={busy}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={onConfirm}
-            disabled={busy || !canConfirm}
-          >
-            {confirmLabel}
-          </button>
+        <div ref={bodyRef} className="admin-queue__dialog-body">
+          {children}
         </div>
-      </div>
+      </Dialog>
     </div>
   );
 }
