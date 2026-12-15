@@ -225,6 +225,13 @@ describe('production confirmation hook', () => {
       PRODUCTION_D1,
     ],
     ['cf dev --remote', UNCLASSIFIED],
+    ['cf dev --remote-bindings', UNCLASSIFIED],
+    // A flag turned back off no longer counts.
+    ['cf deploy --dry-run --no-dry-run', WORKER_DEPLOYMENT],
+    [
+      'cf d1 raw example-database-id --sql "DELETE FROM lots" --local --no-local',
+      PRODUCTION_D1,
+    ],
     // `--local` reaches only the resources local development provides.
     ['cf workers delete resident-site --local', WORKER_DEPLOYMENT],
     ['cf d1 delete example-database-id --local', UNCLASSIFIED],
@@ -249,6 +256,10 @@ describe('production confirmation hook', () => {
     ['(cf deploy)', WORKER_DEPLOYMENT],
     ['npx cf deploy', WORKER_DEPLOYMENT],
     ['npx --yes cf deploy --prebuilt', WORKER_DEPLOYMENT],
+    // A package spec with a version names the same program.
+    ['npx cf@latest deploy', WORKER_DEPLOYMENT],
+    ['npx cloudflare@1.0.0 workers secrets update API_KEY', WORKER_SECRETS],
+    ['npm exec cf@latest -- deploy', WORKER_DEPLOYMENT],
     ['npm exec cf -- deploy', WORKER_DEPLOYMENT],
     ['npm exec -- cf workers secrets update API_KEY', WORKER_SECRETS],
     ['bash -c "cf deploy"', WORKER_DEPLOYMENT],
@@ -302,6 +313,7 @@ describe('production confirmation hook', () => {
     'cf r2 objects bulk-delete --bucket-name docs --local',
     'npx cf d1 list',
     'npx cf deploy --dry-run',
+    'npx cf@latest d1 list',
     'npm exec cf -- d1 migrations apply example-database-id --local',
     'cloudflare whoami',
   ])('does not prompt for a read-only or local cf command: %s', (command) => {
@@ -623,46 +635,26 @@ describe('production confirmation hook', () => {
     ],
     ["saps npm 'run','deploy'", 'deploy the application to production'],
     // The cf CLI, in the forms PowerShell finds it (#870).
-    ['cf deploy', 'change or remove a production Worker deployment'],
-    ['cf.cmd deploy', 'change or remove a production Worker deployment'],
-    ['CF deploy', 'change or remove a production Worker deployment'],
-    [
-      'cloudflare.ps1 deploy',
-      'change or remove a production Worker deployment',
-    ],
-    [
-      '.\\node_modules\\.bin\\cf.cmd deploy',
-      'change or remove a production Worker deployment',
-    ],
-    ['npx cf deploy', 'change or remove a production Worker deployment'],
-    ['npx.cmd cf deploy', 'change or remove a production Worker deployment'],
-    [
-      'npm exec cf -- deploy',
-      'change or remove a production Worker deployment',
-    ],
-    [
-      'npm run check; cf workers versions create --prebuilt',
-      'upload a new production Worker version',
-    ],
-    ['cf workers secrets update API_KEY', 'change production Worker secrets'],
-    [
-      'cf d1 raw example-database-id --sql "DELETE FROM lots"',
-      'write or migrate production D1',
-    ],
+    ['cf deploy', WORKER_DEPLOYMENT],
+    ['cf.cmd deploy', WORKER_DEPLOYMENT],
+    ['CF deploy', WORKER_DEPLOYMENT],
+    ['cloudflare.ps1 deploy', WORKER_DEPLOYMENT],
+    ['.\\node_modules\\.bin\\cf.cmd deploy', WORKER_DEPLOYMENT],
+    ['npx cf deploy', WORKER_DEPLOYMENT],
+    ['npx.cmd cf deploy', WORKER_DEPLOYMENT],
+    ['npx cf@latest deploy', WORKER_DEPLOYMENT],
+    ['npm exec cf -- deploy', WORKER_DEPLOYMENT],
+    ['npm run check; cf workers versions create --prebuilt', WORKER_VERSION],
+    ['cf workers secrets update API_KEY', WORKER_SECRETS],
+    ['cf d1 raw example-database-id --sql "DELETE FROM lots"', PRODUCTION_D1],
     [
       'cf d1 raw example-database-id --sql "SELECT 1" --local --remote',
-      'write or migrate production D1',
+      PRODUCTION_D1,
     ],
-    [
-      'cf future-product mutate production',
-      'perform a Cloudflare management operation that is not classified as read-only',
-    ],
-    ['& (gcm cf) deploy', 'change or remove a production Worker deployment'],
-    [
-      "Start-Process cf -ArgumentList 'deploy'",
-      'change or remove a production Worker deployment',
-    ],
-    ["iex 'cf deploy'", 'change or remove a production Worker deployment'],
+    ['cf future-product mutate production', UNCLASSIFIED],
+    ['& (gcm cf) deploy', WORKER_DEPLOYMENT],
+    ["Start-Process cf -ArgumentList 'deploy'", WORKER_DEPLOYMENT],
+    ["iex 'cf deploy'", WORKER_DEPLOYMENT],
     [
       "start wrangler.cmd 'deploy'",
       'change or remove a production Worker deployment',

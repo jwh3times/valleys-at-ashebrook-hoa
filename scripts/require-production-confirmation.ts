@@ -235,13 +235,15 @@ const UNCLASSIFIED_CLOUDFLARE_REASON =
 const CF_PROGRAMS = new Set(['cf', 'cloudflare']);
 
 /**
- * The words Cloudflare's `cf` CLI is handed, or `null` when the command does not run it. A scoped
- * package name (`@astrojs/cloudflare`) never names the program, and the bare `--` that
- * `npm exec cf -- deploy` passes before the command is dropped.
+ * The words Cloudflare's `cf` CLI is handed, or `null` when the command does not run it. A package
+ * spec with a version (`npx cf@latest`) names it too, a scoped package name (`@astrojs/cloudflare`)
+ * never does, and the bare `--` that `npm exec cf -- deploy` passes before the command is dropped.
  */
 function cfArguments(words: string[]): string[] | null {
   const cfIndex = words.findIndex(
-    (word) => !word.startsWith('@') && CF_PROGRAMS.has(programBaseName(word)),
+    (word) =>
+      !word.startsWith('@') &&
+      CF_PROGRAMS.has(programBaseName(word).replace(/@.*$/, '')),
   );
   if (cfIndex < 0) return null;
   const argumentsAfterCf = words.slice(cfIndex + 1);
@@ -252,21 +254,23 @@ function cfArguments(words: string[]): string[] | null {
 
 type CfCommand = {
   /** The words before a bare `--`, after which `cf dev` hands the rest to the dev server. */
-  options: string[];
+  ownWords: string[];
   /** The words before the first flag: the command and its positional arguments. */
   commandWords: string[];
-  /** It names the remote resource anywhere, which a `--local` beside it cannot outweigh. */
+  /** It names remote resources anywhere, which a `--local` beside it cannot outweigh. */
   remote: boolean;
 };
 
 function readCfCommand(argumentsAfterCf: string[]): CfCommand {
   const end = argumentsAfterCf.indexOf('--');
-  const options = end < 0 ? argumentsAfterCf : argumentsAfterCf.slice(0, end);
-  const firstFlag = options.findIndex((word) => word.startsWith('-'));
+  const ownWords = end < 0 ? argumentsAfterCf : argumentsAfterCf.slice(0, end);
+  const firstFlag = ownWords.findIndex((word) => word.startsWith('-'));
   return {
-    options,
-    commandWords: firstFlag < 0 ? options : options.slice(0, firstFlag),
-    remote: argumentsAfterCf.some((word) => /^--remote(?:=|$)/.test(word)),
+    ownWords,
+    commandWords: firstFlag < 0 ? ownWords : ownWords.slice(0, firstFlag),
+    remote: argumentsAfterCf.some((word) =>
+      /^--(?:x-)?remote(?:[-=]|$)/.test(word),
+    ),
   };
 }
 
@@ -299,14 +303,15 @@ function isLocalCfResourceCommand([resource, noun, verb]: string[]): boolean {
   }
 }
 
-function isReadOnlyCf(argumentsAfterCf: string[]): boolean {
+function isReadOnlyCf({ ownWords, commandWords, remote }: CfCommand): boolean {
   // With no command, `cf` prints its usage.
-  if (argumentsAfterCf.length === 0) return true;
-  const { options, commandWords, remote } = readCfCommand(argumentsAfterCf);
-  const has = (flag: string): boolean => options.includes(flag);
+  if (ownWords.length === 0) return true;
+  // A flag turned back off (`--dry-run --no-dry-run`) does not count.
+  const has = (flag: string): boolean =>
+    ownWords.includes(flag) && !ownWords.includes(`--no-${flag.slice(2)}`);
   const [command = '', subcommand = ''] = commandWords;
 
-  if (['--help', '-h', '--version', '-v'].includes(options[0] ?? '')) {
+  if (['--help', '-h', '--version', '-v'].includes(ownWords[0] ?? '')) {
     return true;
   }
   if (has('--help') || has('-h') || has('--version')) return true;
@@ -330,9 +335,9 @@ function isReadOnlyCf(argumentsAfterCf: string[]): boolean {
 
 /** The reason a `cf` command needs confirmation: deny-by-default, like Wrangler's (#870). */
 function cfConfirmationReason(argumentsAfterCf: string[]): string | null {
-  if (isReadOnlyCf(argumentsAfterCf)) return null;
-  const [command, subcommand = '', action] =
-    readCfCommand(argumentsAfterCf).commandWords;
+  const cf = readCfCommand(argumentsAfterCf);
+  if (isReadOnlyCf(cf)) return null;
+  const [command, subcommand = '', action] = cf.commandWords;
 
   if (
     command === 'deploy' ||
