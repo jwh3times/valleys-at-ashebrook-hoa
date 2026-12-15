@@ -14,6 +14,34 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.33.4] - 2026-12-15
+
+### Added
+
+- The agent confirmation hook now gates Cloudflare's `cf` CLI the way it gates Wrangler (#870),
+  ahead of the move to `@astrojs/cloudflare` 15 (#868). Every `cf` command asks unless it only
+  reads or works locally: `--help`, `--version` and any `--dry-run`, `build`, `dev` without remote
+  bindings, `workers types` and `workers check`, `whoami`, `cli search`, `schema`, `docs`,
+  `d1 migrations list`, list and get commands for D1, KV, R2 and Workers, and `d1 raw`,
+  `d1 migrations apply`, KV writes and R2 object writes with `--local`. `deploy`,
+  `workers versions create`, `workers triggers deploy`, `workers secrets …` and remote D1, KV and
+  R2 writes ask with their own reasons. The program is found under either of its names (`cf`,
+  `cloudflare`), in any case, with a folder, an extension or a version (`npx cf@latest`), and
+  through `npx`, `npm exec`, compound commands and the PowerShell tool.
+
+### Changed
+
+- `.nvmrc` pins Node 26.15.0, the newest stable release (LTS), in place of 26.4.0. CI and local
+  installs use it; the supported floor in `engines` stays `>=26.4.0`.
+
+### Fixed
+
+- The agent confirmation hook now gates a Wrangler command named with a version or in another
+  case. `npx wrangler@latest deploy`, `npx wrangler@4 deploy`,
+  `npm exec wrangler@latest -- deploy`, a versioned `d1 migrations apply --remote` and
+  `WRANGLER.CMD deploy` reached production with no prompt, because the hook found Wrangler only by
+  its exact name or `wrangler.cmd`. Wrangler now uses the same program finder as `cf`.
+
 ## [2.33.3] - 2026-12-15
 
 ### Changed
@@ -6932,7 +6960,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.3...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.4...HEAD
+[2.33.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.3...v2.33.4
 [2.33.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.2...v2.33.3
 [2.33.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.1...v2.33.2
 [2.33.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.0...v2.33.1
