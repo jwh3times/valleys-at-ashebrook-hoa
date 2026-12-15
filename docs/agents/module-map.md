@@ -574,8 +574,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   and Elections open the record with their own `startEdit` once their list has loaded (an id the
   list lacks shows "That record wasn’t found."; Elections refuses one its row would not offer Edit
   for), and Lot records starts its Lot filter from `?lot=`. Each keeps the parameter in step with
-  what is on screen through `replaceSearchParam` (`src/lib/url-params.ts`), and a failed list read
-  leaves it in the URL for a refresh to retry.
+  what is on screen through `replaceSearchParam` (`src/lib/url-params.ts`, which writes an empty
+  value as a bare key), and a failed list read leaves it in the URL for a refresh to retry. A
+  manager's own state is in the URL too (#748), through `src/components/admin/useSearchParam.ts`:
+  `useNewParam` opens the create form from `?new` (unless `?edit=` names a record) and keeps
+  `?new` there exactly while it is open, and `useSearchParam` mirrors one parameter, such as
+  Announcements' search `?q=` and its Visible to filter `?visible=`. Both read the URL in an
+  effect after mount, since the island is first rendered on the server.
 - `admin/review-flags.ts`, `admin/reports.ts` and `admin/compliance.ts` (#747): the reads behind
   the three `serverRead` panels. Each is the one function its `GET /api/admin/*` route calls after
   its guard and `src/pages/admin/[section].astro` calls after `adminPageRedirect`:

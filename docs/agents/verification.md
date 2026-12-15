@@ -132,7 +132,11 @@ results, the down arrow selects the suggestion, and Enter opens it. Home's month
 as a visitor: on `/` at 390 px with JavaScript off, "Next month" is a link to `/?month=YYYY-MM#cal`
 and a day a link to `/?month=…&day=…#cal`, which the server renders with that month and that day
 chosen; at 1280 px with it, once the `client:visible` island has hydrated, the same links page and
-pick a day in place with no navigation, and the URL follows. Beside the scans the
+pick a day in place with no navigation, and the URL follows. The Announcements panel's editor
+(#748), as a board admin: `/admin/announcements?new` opens it, and with its Schedule… picker open
+it is scanned with axe in day and dusk at 1280 px and for reflow at 320 px, where the table
+stacks its rows; the route scan never opens the editor, and its findings join the
+known-violations list's like a route's. Beside the scans the
 job also reads one
 painted colour, which is quality rather than behaviour (#768): the shared page band
 (`page-band`) on the Long text pages (`/privacy`, `/about`, the 404), the List pages
@@ -257,7 +261,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   `admin-card`, `admin-quick` and `admin-overview__pair`, its Needs attention tiles and Coming up
   list (`admin-attention__*`, `admin-tile*` and `admin-upcoming__*`, #745), jump search's results
   page, `admin-jump*` (#746; the field itself is the top bar's `admin-top__jump`), and
-  `admin-check`, a checkbox drawn as a whole-row 44 px target.
+  `admin-check`, a checkbox drawn as a whole-row 44 px target, and `admin-manager__*` (#748), a
+  manager's title and primary action, toolbar, data table and the editor beside it, first worn by
+  Announcements and followed by every later manager. Its red-worded buttons (Unpublish, Delete)
+  are `components.css`'s `btn--danger-text`.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,

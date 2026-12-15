@@ -189,6 +189,25 @@ export function seedSql(
       visibility: 'homeowner',
       category: 'general',
     }),
+    insert('announcements', {
+      id: 'pages-ann-draft',
+      title: SEED.announcementDraftTitle,
+      body: null,
+      publish_on: null,
+      pinned: 0,
+      visibility: null,
+      category: null,
+    }),
+    insert('announcements', {
+      id: 'pages-ann-scheduled',
+      title: SEED.announcementScheduledTitle,
+      body: 'Judging is the week before the holidays.',
+      // Far enough ahead that it stays Scheduled whenever the check runs.
+      publish_on: '2099-12-05',
+      pinned: 0,
+      visibility: 'public',
+      category: 'community',
+    }),
     insert('documents', {
       id: 'pages-doc-public',
       title: SEED.documentPublicTitle,
