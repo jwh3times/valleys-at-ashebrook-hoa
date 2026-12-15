@@ -264,6 +264,13 @@ describe('AnnouncementsManager search and Visible to (#748)', () => {
     expect(shownTitles()).toEqual(['Pool closure']);
     expect(screen.getByText('1 announcement')).toBeInTheDocument();
     expect(window.location.search).toBe('?q=POOL');
+    // Cleared, the search leaves the address altogether, not as a bare `?q`.
+    fireEvent.change(
+      screen.getByRole('searchbox', { name: 'Search announcements' }),
+      { target: { value: '' } },
+    );
+    expect(shownTitles()).toHaveLength(4);
+    expect(window.location.search).toBe('');
   });
 
   it('narrows the table to one audience, and keeps it in ?visible=', async () => {
@@ -387,7 +394,10 @@ describe('AnnouncementsManager editor', () => {
     await openEditor();
     fireEvent.change(titleField(), { target: { value: 'Holiday party' } });
     type('Message', 'At the clubhouse.');
-    fireEvent.click(screen.getByRole('button', { name: 'New announcement' }));
+    // A real click moves focus to the button; fireEvent alone does not.
+    const newButton = screen.getByRole('button', { name: 'New announcement' });
+    newButton.focus();
+    fireEvent.click(newButton);
     expect(titleField()).toHaveValue('Holiday party');
     expect(screen.getByLabelText('Message')).toHaveValue('At the clubhouse.');
     expect(titleField()).toHaveFocus();
