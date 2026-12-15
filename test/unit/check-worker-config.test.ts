@@ -253,7 +253,6 @@ describe('contractDifferences', () => {
     built.userConfigPath = '/elsewhere/wrangler.toml';
     built.assets.directory = '../static';
     built.no_bundle = false;
-    built.upload_source_maps = false;
     built.dev = { ip: '0.0.0.0' };
     built.previews = { kv_namespaces: [{ binding: 'PREVIEW_ONLY' }] };
     // A Wrangler release that learns a new binding kind lists it empty.
@@ -279,6 +278,14 @@ describe('contractDifferences', () => {
     ]);
   });
 
+  it('names source maps no longer uploaded', () => {
+    const built = todaysBuild();
+    built.upload_source_maps = false;
+    expect(contractDifferences(built, PATHS)).toEqual([
+      { field: 'upload_source_maps', expected: true, built: false },
+    ]);
+  });
+
   it('names a dropped static-assets binding', () => {
     const built = todaysBuild();
     delete built.assets;
@@ -299,19 +306,24 @@ describe('the check run on a built file', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  function run(config: Record<string, any>) {
-    // The file lives outside the repository here, so point the migrations
-    // directory at the repository's own, absolutely.
-    config.d1_databases[0].migrations_dir = path.resolve(
-      'src/server/db/migrations',
-    );
-    const file = path.join(dir, 'wrangler.json');
-    writeFileSync(file, JSON.stringify(config));
+  function checkFile(file: string) {
     return spawnSync(
       process.execPath,
       ['--experimental-strip-types', '--no-warnings', SCRIPT, file],
       { encoding: 'utf8' },
     );
+  }
+
+  function run(config: Record<string, any>) {
+    // The file lives outside the repository here, so point the migrations
+    // directory at the repository's own, absolutely.
+    const placed = structuredClone(config);
+    placed.d1_databases[0].migrations_dir = path.resolve(
+      'src/server/db/migrations',
+    );
+    const file = path.join(dir, 'wrangler.json');
+    writeFileSync(file, JSON.stringify(placed));
+    return checkFile(file);
   }
 
   it("passes today's build", () => {
@@ -331,16 +343,7 @@ describe('the check run on a built file', () => {
   });
 
   it('fails when there is no built file', () => {
-    const result = spawnSync(
-      process.execPath,
-      [
-        '--experimental-strip-types',
-        '--no-warnings',
-        SCRIPT,
-        path.join(dir, 'missing.json'),
-      ],
-      { encoding: 'utf8' },
-    );
+    const result = checkFile(path.join(dir, 'missing.json'));
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('run `npm run build` first');
   });

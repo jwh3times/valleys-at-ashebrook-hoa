@@ -16,33 +16,32 @@ types:worker (regenerate) → format:check → lint → shared scripts' node:tes
 
 Run the relevant gates locally before pushing.
 
+A second job, `pages`, runs beside it on every PR and push, docs-only PRs included: the redesign's
+page checks (axe, 44 px targets, reduced motion, reflow, no JavaScript) against the built Worker
+under local `wrangler dev`, with no retries. It is `npm run test:pages` locally; what it checks and
+its known-violations list are in [verification](./verification.md#the-pages-check).
+
 ### The Worker config contract holds the deployed Worker at production's (#871)
 
 `npm run check:worker-config` reads the configuration the build emits for Wrangler to deploy,
 `dist/server/wrangler.json`, and compares it with `EXPECTED_WORKER` in
 `scripts/check-worker-config.ts`, a fixed record of today's production Worker: name, entrypoint,
-compatibility date and flags, both crons, the vars, every binding with its resource id (DATABASE,
-KV, SESSION, DOCS, AI, IMAGES, SEARCH_RATE_LIMITER, and the adapter's ASSETS), `workers_dev` and
-`preview_urls` off, and observability on. A red names each field that differs with the expected
-and built values. It runs offline with no credentials, after `npm run build`.
+compatibility date and flags, both crons, the vars, every binding with its resource id,
+`workers_dev` and `preview_urls` off, and observability on. A red names each field that differs
+with the expected and built values. It runs offline with no credentials, after `npm run build`.
 
 - **The match is exact on the deployed surface.** A field the build emits that the expectation
   doesn't name is drift, so a binding the adapter adds on its own (it re-adds SESSION without an
   id when `wrangler.toml` lacks it, which would provision a new, empty namespace) fails it.
 - **Two things are not compared:** the build-tooling fields listed in `BUILD_TOOLING`, each with
-  its reason (paths, module rules, `dev`, `upload_source_maps`, the adapter's `previews` block),
+  its reason (paths, module rules, `dev`, the adapter's `previews` block for Worker Previews),
   and empty binding kinds, which Wrangler lists for every kind it knows and which bind nothing.
   Binding lists compare by name, crons and flags as sets.
 - **A deliberate change** to a binding, cron, var or setting edits `EXPECTED_WORKER` in the same
   PR. The expectation holds vars only, as `wrangler.toml` publishes them; secrets never reach a
   build.
-- **The one input is `BUILT_CONFIG`.** The `@astrojs/cloudflare` 15 move (#873) points it at the
-  new Build Output and keeps the expectation.
-
-A second job, `pages`, runs beside it on every PR and push, docs-only PRs included: the redesign's
-page checks (axe, 44 px targets, reduced motion, reflow, no JavaScript) against the built Worker
-under local `wrangler dev`, with no retries. It is `npm run test:pages` locally; what it checks and
-its known-violations list are in [verification](./verification.md#the-pages-check).
+- **The one input is `BUILT_CONFIG`**, the file the reader in `main` parses. A different build
+  output changes that input and keeps the expectation and the comparison.
 
 ### The Worker types gate regenerates first and judges last (#358)
 

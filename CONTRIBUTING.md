@@ -38,6 +38,7 @@ file with the configuration change.
    npm test               # jsdom unit/component tests
    npm run test:server    # Worker/D1 integration tests
    npm run build          # SSR build
+   npm run check:worker-config # built Worker config equals production's
    npm run deploy:check   # dry-run the generated Wrangler deployment config
    npm run test:pages     # page checks on the built Worker (the `pages` job; builds first)
    ```

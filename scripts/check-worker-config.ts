@@ -97,6 +97,9 @@ export const EXPECTED_WORKER = {
   },
   // The adapter's static-assets binding; its `directory` is a build path.
   assets: { binding: 'ASSETS' },
+  // Set by the Vite plugin because observability is on: source maps are
+  // uploaded with the Worker, so Workers Logs shows source stack traces.
+  upload_source_maps: true,
 };
 
 /**
@@ -104,17 +107,18 @@ export const EXPECTED_WORKER = {
  */
 const BUILD_TOOLING: Record<string, string> = {
   configPath: 'absolute path of the source Wrangler file on the build machine',
-  userConfigPath: 'the same',
+  userConfigPath:
+    'absolute path of the Wrangler file the user named, on the build machine',
   topLevelName: 'Wrangler bookkeeping; `name` is compared',
   definedEnvironments: 'Wrangler bookkeeping; this Worker has no environments',
-  jsx_factory: 'Wrangler bundling default; the adapter ships prebuilt modules',
-  jsx_fragment: 'the same',
+  jsx_factory:
+    'JSX factory for bundling; the adapter ships prebuilt modules, never bundled again',
+  jsx_fragment:
+    'JSX fragment for bundling; the adapter ships prebuilt modules, never bundled again',
   rules: 'module rules for the prebuilt bundle',
   no_bundle: 'tells Wrangler the adapter already bundled the Worker',
   python_modules: 'Wrangler default for Python Workers',
   dev: 'local `wrangler dev` settings',
-  upload_source_maps:
-    'set by the Vite plugin when the build emitted source maps; it changes stack traces in Workers Logs, no binding or route',
   previews:
     'bindings for Worker Previews, written by the adapter; this site deploys none and `preview_urls` is compared',
 };
@@ -157,6 +161,11 @@ function bindingKey(entry: unknown): 'binding' | 'name' | null {
   return null;
 }
 
+/** An absolute path relative to the repository, with `/` on every platform. */
+function repoRelative(file: string, repoRoot: string): string {
+  return path.relative(repoRoot, file).split(path.sep).join('/');
+}
+
 function normalizeArray(list: unknown[], paths: ConfigPaths): unknown {
   if (list.every((item) => typeof item === 'string')) {
     return [...(list as string[])].sort();
@@ -185,11 +194,9 @@ function normalizeValue(value: unknown, paths: ConfigPaths): unknown {
     for (const [key, inner] of Object.entries(value)) {
       if (isEmpty(inner)) continue;
       if (key === 'migrations_dir' && typeof inner === 'string') {
-        out[key] = path.posix.normalize(
-          path
-            .relative(paths.repoRoot, path.resolve(paths.configDir, inner))
-            .split(path.sep)
-            .join('/'),
+        out[key] = repoRelative(
+          path.resolve(paths.configDir, inner),
+          paths.repoRoot,
         );
         continue;
       }
@@ -201,7 +208,7 @@ function normalizeValue(value: unknown, paths: ConfigPaths): unknown {
 }
 
 /** The deployed surface of an emitted configuration, in the expectation's shape. */
-export function deployedSurface(
+function deployedSurface(
   built: unknown,
   paths: ConfigPaths,
 ): Record<string, unknown> {
@@ -249,18 +256,17 @@ function diff(
 
 /**
  * Every field where the built configuration's deployed surface differs from
- * `expected` (today's production Worker by default). Empty when they agree.
+ * `EXPECTED_WORKER`. Empty when they agree.
  */
 export function contractDifferences(
   built: unknown,
   paths: ConfigPaths,
-  expected: unknown = EXPECTED_WORKER,
 ): Difference[] {
   const out: Difference[] = [];
   // The expectation's paths are relative to the repository.
   const expectedPaths = { configDir: paths.repoRoot, repoRoot: paths.repoRoot };
   diff(
-    normalizeValue(expected, expectedPaths),
+    normalizeValue(EXPECTED_WORKER, expectedPaths),
     deployedSurface(built, paths),
     '',
     out,
@@ -307,7 +313,7 @@ function main(): void {
   });
   if (differences.length === 0) {
     console.log(
-      `check-worker-config: ${path.relative(REPO_ROOT, file).split(path.sep).join('/')} matches the production Worker.`,
+      `check-worker-config: ${repoRelative(file, REPO_ROOT)} matches the production Worker.`,
     );
     return;
   }
