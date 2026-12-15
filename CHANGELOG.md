@@ -14,6 +14,17 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.33.5] - 2026-12-15
+
+### Added
+
+- Two npm scripts carry the Workers Builds deploy commands (#872): `npm run workers-builds:deploy`
+  for `main` and `npm run workers-builds:upload` for every other branch, which uploads a version
+  and deploys nothing. They run the same `wrangler` commands the build triggers run today, against
+  the same built config. Once the triggers call them, the deploy tool changes in a reviewed PR
+  rather than only in the dashboard, which the move to `@astrojs/cloudflare` 15 and the `cf` CLI
+  (#868) relies on. The agent confirmation hook asks before either script runs on a dev machine.
+
 ## [2.33.4] - 2026-12-15
 
 ### Added
@@ -6960,7 +6971,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.4...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.5...HEAD
+[2.33.5]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.4...v2.33.5
 [2.33.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.3...v2.33.4
 [2.33.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.2...v2.33.3
 [2.33.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.1...v2.33.2
