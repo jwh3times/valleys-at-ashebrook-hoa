@@ -832,6 +832,46 @@ describe('production confirmation hook', () => {
     },
   );
 
+  // Workers Builds' two triggers run these scripts after `npm run build` (#872).
+  it.each([
+    ['workers-builds:deploy', 'deploy the application to production'],
+    ['workers-builds:upload', 'upload a new version of the production Worker'],
+  ])('requires confirmation before npm run %s', (script, reason) => {
+    expect(productionConfirmationReason(`npm run ${script}`)).toBe(reason);
+    expect(productionConfirmationReason(`npm --prefix . run ${script}`)).toBe(
+      reason,
+    );
+    expect(
+      productionConfirmationReason(`npm run check && npm run ${script}`),
+    ).toBe(reason);
+    expect(throughTool('PowerShell', `npm run ${script}`)).toBe(reason);
+  });
+
+  it('requires confirmation before every package script that deploys or uploads the Worker', () => {
+    const { scripts } = JSON.parse(
+      readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'),
+    ) as { scripts: Record<string, string> };
+    const deployingScripts = Object.entries(scripts)
+      .filter(
+        ([, body]) =>
+          /\bwrangler\s+(?:deploy|versions\s+(?:upload|deploy))\b/.test(body) &&
+          !/--dry-run\b/.test(body),
+      )
+      .map(([name]) => name);
+
+    expect(deployingScripts).toEqual(
+      expect.arrayContaining([
+        'deploy',
+        'workers-builds:deploy',
+        'workers-builds:upload',
+      ]),
+    );
+    const ungated = deployingScripts.filter(
+      (name) => productionConfirmationReason(`npm run ${name}`) === null,
+    );
+    expect(ungated).toEqual([]);
+  });
+
   // Text PowerShell only passes along is data, not a command it runs (#591's rule, #592).
   it.each([
     "git commit -m 'npm run deploy now prompts'",

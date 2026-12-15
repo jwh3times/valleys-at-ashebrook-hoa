@@ -160,6 +160,8 @@ npm run ocr:scanned       # OCR scanned/"unsupported" PDF uploads into search tw
 npm run verify:invariants # ADR 0022 migration invariant gate; pass --local or --remote
 npm run deploy            # build and deploy with Wrangler
 npm run deploy:check      # dry-run the built Worker's generated Wrangler config
+npm run workers-builds:deploy # Workers Builds' main deploy command: deploy the already-built Worker
+npm run workers-builds:upload # Workers Builds' branch deploy command: upload a version, deploy nothing
 ```
 
 **`npm run db:generate` is NOT part of the workflow** — the Drizzle snapshot chain is abandoned
@@ -495,8 +497,12 @@ deleting only because `wrangler.toml` sets the `R2_SWEEP_DELETE` var to exactly 
 payment reconciliation (#543, silent while no payment provider is configured) **independently**, so one failure cannot hide or stop the other jobs, and
 throws if any failed so a partial-success invocation still shows red in the dashboard.
 
-Deploys from `main` are handled by Cloudflare Workers Builds. Manual deploys use the
-adapter-emitted `dist/server/wrangler.json`. **Deploys never apply D1 migrations.**
+Deploys from `main` are handled by Cloudflare Workers Builds. After `npm run build`, its triggers
+run `npm run workers-builds:deploy` on `main` and `npm run workers-builds:upload` on every other
+branch, or the `npx wrangler` commands those replace, which deploy the same Worker
+([`ci-and-release.md`](./docs/agents/ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
+Manual deploys use the adapter-emitted `dist/server/wrangler.json`. **Deploys never apply D1
+migrations.**
 
 ## Commit & Pull Request Guidelines
 
