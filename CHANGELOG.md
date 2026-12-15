@@ -14,6 +14,14 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.33.7] - 2026-12-15
+
+### Changed
+
+- The Dependabot playbook (`docs/agents/dependabot.md`) records how to hold back a major on a
+  grouped Dependabot PR: name the dependency (`@dependabot ignore @astrojs/cloudflare major version`),
+  since the short `@dependabot ignore this major version` gets no answer there.
+
 ## [2.33.6] - 2026-12-15
 
 ### Added
@@ -6984,7 +6992,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.6...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.7...HEAD
+[2.33.7]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.6...v2.33.7
 [2.33.6]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.5...v2.33.6
 [2.33.5]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.4...v2.33.5
 [2.33.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.3...v2.33.4
