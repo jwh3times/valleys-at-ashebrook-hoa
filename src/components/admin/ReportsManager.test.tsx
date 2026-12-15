@@ -128,11 +128,10 @@ describe('ReportsManager', () => {
     expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
     expect(screen.queryByText(/generating…/i)).not.toBeInTheDocument();
     // The saved report shows the server's stored timestamp, not the browser
-    // clock at the moment the stream ended.
+    // clock at the moment the stream ended: 12:00 UTC, on the Association
+    // Day's clock (EDT).
     expect(
-      screen.getByText(
-        `Generated ${new Date('2026-07-30T12:00:00.000Z').toLocaleString()}`,
-      ),
+      screen.getByText('Generated Jul 30, 2026, 8:00 AM'),
     ).toBeInTheDocument();
   });
 

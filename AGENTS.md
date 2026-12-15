@@ -21,7 +21,8 @@ Homeowner sign-up is verified against the roster by a one-time code to the phone
 on file (Resend for email, Twilio for SMS, gated by Cloudflare Turnstile). Board members manage
 all content at `/admin`: a server-rendered shell (`src/layouts/AdminLayout.astro`) whose Overview
 is `/admin` and whose panels are one URL each, `/admin/<slug>`, every manager a `client:load`
-island that says it needs JavaScript when it is off. `SETUP.md` is the human deployment guide.
+island that says it needs JavaScript when it is off, except Review, Reports and Compliance, whose
+first view is read on the server (#747). `SETUP.md` is the human deployment guide.
 
 ## Project Structure & Module Organization
 

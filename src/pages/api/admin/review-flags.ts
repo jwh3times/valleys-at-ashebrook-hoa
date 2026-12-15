@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { desc, eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { env } from 'cloudflare:workers';
 import {
   requireBoard,
@@ -7,7 +7,8 @@ import {
 } from '../../../server/authz/api-guards';
 import { readJson, stringField } from '../../../server/http';
 import { getDb } from '../../../server/db/client';
-import { reviewFlags, auditEvents } from '../../../server/db/audit-schema';
+import { reviewFlags } from '../../../server/db/audit-schema';
+import { listReviewFlags } from '../../../server/admin/review-flags';
 import {
   AuditCorrelation,
   operationKey,
@@ -30,36 +31,6 @@ import {
 
 export const prerender = false;
 
-/** The typed impacted reference, mirroring `audit_review_queue_v`'s CASE. */
-export type ImpactedKind =
-  | 'proxy'
-  | 'member_attendance'
-  | 'member_vote'
-  | 'motion'
-  | 'ballot'
-  | 'board_term'
-  | 'access_grant'
-  | 'audit_event';
-
-export interface ReviewFlagRow {
-  id: string;
-  category: string;
-  status: 'open' | 'resolved';
-  openedAt: number;
-  resolvedAt: number | null;
-  resolutionCode: string | null;
-  sourceEventId: string;
-  sourceEvent: {
-    eventKind: string;
-    family: string;
-    recordedAt: number;
-    actorKind: string;
-    actorAccountId: string | null;
-    automaticCause: string | null;
-  };
-  impacted: { kind: ImpactedKind; id: string } | null;
-}
-
 /** The resolution codes a HUMAN may choose. `superseded` is reserved for the
  * automatic path — see the module note above. */
 const MANUAL_RESOLUTION_CODES = new Set<ReviewResolutionCode>([
@@ -67,84 +38,6 @@ const MANUAL_RESOLUTION_CODES = new Set<ReviewResolutionCode>([
   'confirmed_valid',
   'no_effect',
 ]);
-
-/**
- * The full-detail register: every flag, not only the open ones, so a resolved
- * flag stays visible as history rather than vanishing from the queue that
- * recorded it. Open first, then most recently opened first — the same shape
- * `/api/admin/proxies` and the other phase-3b registers use, and the reason
- * none of them needs a separate single-record read.
- *
- * A read is a read: this writes no ledger row. (The bulk roster export is the
- * one deliberate exception in this program, and it is a POST for that reason.)
- */
-async function listReviewFlags(): Promise<ReviewFlagRow[]> {
-  const db = getDb(env);
-  const rows = await db
-    .select({
-      id: reviewFlags.id,
-      category: reviewFlags.category,
-      status: reviewFlags.status,
-      openedAt: reviewFlags.openedAt,
-      resolvedAt: reviewFlags.resolvedAt,
-      resolutionCode: reviewFlags.resolutionCode,
-      sourceEventId: reviewFlags.sourceEventId,
-      impactedProxyId: reviewFlags.impactedProxyId,
-      impactedMemberAttendanceId: reviewFlags.impactedMemberAttendanceId,
-      impactedMemberVoteId: reviewFlags.impactedMemberVoteId,
-      impactedMotionId: reviewFlags.impactedMotionId,
-      impactedBallotId: reviewFlags.impactedBallotId,
-      impactedBoardTermId: reviewFlags.impactedBoardTermId,
-      impactedAccessGrantId: reviewFlags.impactedAccessGrantId,
-      impactedEventId: reviewFlags.impactedEventId,
-      eventKind: auditEvents.eventKind,
-      family: auditEvents.family,
-      recordedAt: auditEvents.recordedAt,
-      actorKind: auditEvents.actorKind,
-      actorAccountId: auditEvents.actorAccountId,
-      automaticCause: auditEvents.automaticCause,
-    })
-    .from(reviewFlags)
-    .innerJoin(auditEvents, eq(auditEvents.id, reviewFlags.sourceEventId))
-    .orderBy(
-      sql`CASE WHEN ${reviewFlags.status} = 'open' THEN 0 ELSE 1 END`,
-      desc(reviewFlags.openedAt),
-    );
-
-  return rows.map((r) => {
-    // Same order as the view's CASE; the at-most-one CHECK makes the first
-    // non-null the only non-null.
-    const impacted: [ImpactedKind, string | null][] = [
-      ['proxy', r.impactedProxyId],
-      ['member_attendance', r.impactedMemberAttendanceId],
-      ['member_vote', r.impactedMemberVoteId],
-      ['motion', r.impactedMotionId],
-      ['ballot', r.impactedBallotId],
-      ['board_term', r.impactedBoardTermId],
-      ['access_grant', r.impactedAccessGrantId],
-      ['audit_event', r.impactedEventId],
-    ];
-    const hit = impacted.find(([, id]) => id !== null);
-    return {
-      id: r.id,
-      category: r.category,
-      status: r.status,
-      openedAt: r.openedAt.getTime(),
-      resolvedAt: r.resolvedAt ? r.resolvedAt.getTime() : null,
-      resolutionCode: r.resolutionCode,
-      sourceEventId: r.sourceEventId,
-      sourceEvent: {
-        eventKind: r.eventKind,
-        family: r.family,
-        recordedAt: r.recordedAt.getTime(),
-        actorKind: r.actorKind,
-        actorAccountId: r.actorAccountId,
-        automaticCause: r.automaticCause,
-      },
-      impacted: hit ? { kind: hit[0], id: hit[1]! } : null,
-    };
-  });
-}
 
 /**
  * Resolves one open flag in ONE batch: the status flip is the PRIMARY (its
@@ -221,7 +114,7 @@ async function resolveFlag(
 export const GET: APIRoute = async ({ request, locals }) => {
   const denied = await requireBoard(locals, request, env);
   if (denied) return denied;
-  return Response.json(await listReviewFlags());
+  return Response.json(await listReviewFlags(env));
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {

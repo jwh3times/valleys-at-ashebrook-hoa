@@ -6,7 +6,7 @@ import { users } from '../../src/server/db/schema';
 import type { AuthContext } from '../../src/server/authz/guards';
 import { callerContext } from './caller-context';
 import { GET, POST } from '../../src/pages/api/admin/review-flags';
-import type { ReviewFlagRow } from '../../src/pages/api/admin/review-flags';
+import type { ReviewFlagRow } from '../../src/lib/roster-admin';
 
 /**
  * #220's Review Flag queue: the board's read surface over every flag phase 3d

@@ -4747,6 +4747,13 @@ body.body--bare {
   color: var(--color-text-strong);
 }
 
+/* Review, Reports and Compliance read their first view on the server (#747),
+   so their island is never hidden and they have no no-JS block. The wrapper
+   only names that case and takes no box of its own. */
+.admin-page__server-read {
+  display: contents;
+}
+
 @media (scripting: none) {
   .admin-page__no-js {
     display: flex;

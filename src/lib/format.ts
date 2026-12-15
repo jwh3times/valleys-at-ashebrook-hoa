@@ -1,3 +1,5 @@
+import { CALENDAR_TIME_ZONE } from './calendar';
+
 /**
  * Board-entered plain text as paragraphs: split on blank lines, each trimmed,
  * empties dropped. Never parsed as markup. The /about override and FAQ
@@ -56,6 +58,29 @@ export function todayIso(): string {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/**
+ * An instant on the Association Day's clock, as "Jan 14, 2026, 10:00 PM".
+ * Fixed zone and locale, so a panel's server HTML (a Worker, in UTC) and the
+ * browser's hydration render the same text (#747).
+ */
+export function associationMoment(at: number | string): string {
+  return new Date(at).toLocaleString('en-US', {
+    timeZone: CALENDAR_TIME_ZONE,
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+/** An instant's Association Day, as "1/14/2026", on the same terms. */
+export function associationShortDate(at: number | string): string {
+  return new Date(at).toLocaleDateString('en-US', {
+    timeZone: CALENDAR_TIME_ZONE,
+  });
 }
 
 /** The association's current calendar date in America/New_York. */

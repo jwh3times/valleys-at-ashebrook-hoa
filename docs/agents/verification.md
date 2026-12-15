@@ -186,8 +186,10 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   exception off; no running animation after load under reduced motion; no horizontal scroll at
   320 px; and with JavaScript off a 200 and the page's main content. `/admin`'s named exception is
   `ADMIN_NO_JS` in the route list, filled in as each admin surface arrives: with JavaScript off the
-  Overview and jump search's results page (`/admin/jump`, #746) render, and every panel slug (from `src/lib/admin-sections.ts`) shows "This panel needs
-  JavaScript" with its island hidden (#743). That block is shown by `@media (scripting: none)`, not
+  Overview, jump search's results page (`/admin/jump`, #746) and the first view of the panels
+  `src/lib/admin-sections.ts` marks `serverRead` (Review, Reports and Compliance, #747) render
+  (`serverRendered`), and every other panel slug shows "This panel needs JavaScript" with its
+  island hidden (`needsJs`, #743). That block is shown by `@media (scripting: none)`, not
   a `<noscript>`: Playwright's JavaScript-off mode parses `<noscript>` as text, as a parser with
   scripting on does, so its content never shows there.
 - **The known-violations list**, `test/pages/known-violations.json`, holds page × rule rows: axe

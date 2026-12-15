@@ -11,26 +11,22 @@ import {
 import type {
   AccessDenialRow,
   AccessGrantAction,
-  AuditIntegrityView,
   AuditIntegrityViolation,
   BoardEligibilityViolation,
+  ComplianceView,
   RedactionAuthorityKind,
   RedactionComplianceRow,
   RedactionFieldCategory,
-  RedactionsView,
   RedactionTaskRow,
   RedactionTaskTargetKind,
 } from '../../lib/roster-admin';
 import { useAdminResource } from './useAdminResource';
+// The Association Day's clock, so the server's first view (#747) and the
+// browser's hydration render the same text.
+import { associationMoment as moment } from '../../lib/format';
 
 // Technical capabilities require System Administration Access. A refusal
 // renders the capability-required card rather than a generic error state.
-
-interface ComplianceView {
-  redactions: RedactionsView;
-  denials: AccessDenialRow[];
-  integrity: AuditIntegrityView;
-}
 
 const EMPTY: ComplianceView = {
   redactions: { compliance: [], tasks: [] },
@@ -95,16 +91,6 @@ const BOARD_VIOLATION: Record<BoardEligibilityViolation, string> = {
   qualifying_basis_missing:
     'The qualifying lot is no longer owned or represented by this person.',
 };
-
-function moment(ms: number): string {
-  return new Date(ms).toLocaleString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
 
 type RedactionTarget = 'person' | 'contact_method';
 
@@ -244,9 +230,19 @@ function DenialRow({ row }: { row: AccessDenialRow }) {
   );
 }
 
-export default function CompliancePanel() {
+/**
+ * `initial` is what the `/admin/compliance` page read on the server (#747):
+ * the record, or null when the caller lacks one of its parts' capabilities,
+ * which renders the same capability card a refused load does. Without it the
+ * panel loads on mount.
+ */
+export default function CompliancePanel({
+  initial,
+}: { initial?: ComplianceView | null } = {}) {
   const { data, loading, loadError, reload, busy, msg, setMsg, run } =
-    useAdminResource<ComplianceView>(loadCompliance, EMPTY);
+    useAdminResource<ComplianceView>(loadCompliance, initial ?? EMPTY, {
+      loaded: initial !== undefined,
+    });
 
   const [form, setForm] = useState(emptyRedaction);
 
@@ -300,7 +296,7 @@ export default function CompliancePanel() {
 
   // The expected answer before the cutover, not a failure: nobody holds the
   // four technical capabilities without System Administration Access.
-  if (isCapabilityRefusal(loadError))
+  if (initial === null || isCapabilityRefusal(loadError))
     return (
       <div className="admin-panel">
         <div className="admin-bar">

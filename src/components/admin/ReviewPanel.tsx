@@ -11,6 +11,9 @@ import type {
   ReviewResolutionCode,
 } from '../../lib/roster-admin';
 import { useAdminResource } from './useAdminResource';
+// The Association Day's clock, so the server's first view (#747) and the
+// browser's hydration render the same text.
+import { associationMoment as moment } from '../../lib/format';
 
 // A flag names something a transfer disturbed that the system deliberately
 // did NOT rewrite. The label says what happened; the note says why a human
@@ -59,16 +62,6 @@ const RESOLVED_LABEL: Record<ReviewResolutionCode | 'superseded', string> = {
   ...RESOLUTION_LABEL,
   superseded: 'Superseded by a correction',
 };
-
-function moment(ms: number): string {
-  return new Date(ms).toLocaleString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
 
 function SourceEvent({ flag }: { flag: ReviewFlagRow }) {
   const { family, eventKind, recordedAt, actorKind, actorAccountId } =
@@ -168,10 +161,14 @@ function FlagCard({
   );
 }
 
-export default function ReviewPanel() {
+/** `initial` is the queue the `/admin/review` page read on the server (#747);
+ * without it the panel loads on mount. */
+export default function ReviewPanel({
+  initial,
+}: { initial?: ReviewFlagRow[] } = {}) {
   const { data, loading, reload, busy, msg, run } = useAdminResource<
     ReviewFlagRow[]
-  >(fetchReviewFlags, []);
+  >(fetchReviewFlags, initial ?? [], { loaded: initial !== undefined });
 
   async function handleResolve(id: string, code: ReviewResolutionCode) {
     await run(async () => {

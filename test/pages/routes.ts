@@ -290,8 +290,17 @@ export const ADMIN_NO_JS: {
     { url: '/admin?section=site', text: 'Quick actions' },
     // Jump search's no-JavaScript page (#746).
     { url: '/admin/jump?q=annual', text: SEED.meetingTitle },
+    // The three server-read panels (#747). Each text shows only once the
+    // panel holds its read, never while it loads: the seed has no review
+    // flag and no saved report, and its board caller is no System
+    // Administrator, so Compliance renders its capability card.
+    { url: '/admin/review', text: 'No review flags.' },
+    { url: '/admin/reports', text: 'No reports yet.' },
+    { url: '/admin/compliance', text: 'Requires System Administrator access' },
   ],
-  needsJs: ADMIN_SECTIONS.map(({ slug }) => `/admin/${slug}`),
+  needsJs: ADMIN_SECTIONS.filter(({ serverRead }) => !serverRead).map(
+    ({ slug }) => `/admin/${slug}`,
+  ),
 };
 
 export const NEEDS_JS_NOTICE = 'This panel needs JavaScript';

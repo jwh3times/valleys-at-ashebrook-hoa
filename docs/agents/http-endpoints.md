@@ -797,7 +797,10 @@ invalid-invitation` for every unknown, expired, used, superseded or contact-gone
     one `redaction_tasks` row always created so the integrity view holds; `recordCleanup` under
     `redactionCleanup`, operational only), `GET /api/admin/access-denials`
     (`accessDenialDetail`), and `GET /api/admin/audit-integrity` (`auditIntegrityViews`). These
-    capabilities come only with a live `system_admin` grant; everyone else receives `403`.
+    capabilities come only with a live `system_admin` grant; everyone else receives `403`. The
+    three GET reads live in `src/server/admin/compliance.ts`, which `/admin/compliance` also calls
+    through `readComplianceRecord`, checking each part's capability before that part's read and
+    rendering the capability card unless all three were read (#747).
   - Member correction requests: `GET /api/member/roster-self` (own Person, Contact Methods,
     Ownerships, Representations, open requests — never the ledger, never another party's data)
     and `GET`/`POST`/`DELETE /api/member/correction-requests` (own name and own Contact Methods
@@ -899,7 +902,8 @@ invalid-invitation` for every unknown, expired, used, superseded or contact-gone
   election occasion. The board's read/resolve surface is `GET`+`POST /api/admin/review-flags`,
   `requireBoard`-gated: `GET` returns the full-detail register (every flag, open first, with its
   typed impacted reference and source-event summary — the same full-detail-on-list shape as the
-  other phase-3b/3c registers); `POST { action: 'resolve', id, resolutionCode }` accepts
+  other phase-3b/3c registers, read by `listReviewFlags` in `src/server/admin/review-flags.ts`,
+  which `/admin/review` also renders, #747); `POST { action: 'resolve', id, resolutionCode }` accepts
   `remediated`/`confirmed_valid`/`no_effect` (`400` for `superseded`, reserved for the automatic
   void/correction path above; `409` on an already-resolved flag) and, in one batch, flips the flag
   and writes an account-attributed `review_flag_resolved` root event. `src/lib/roster-admin.ts`'s
@@ -937,7 +941,8 @@ invalid-invitation` for every unknown, expired, used, superseded or contact-gone
   report is inserted into the `reports` table before `done` is emitted, so a failed or
   client-disconnected generation leaves no row. `GET /api/admin/reports` lists saved report
   metadata newest-first in an `{ items, nextCursor }` envelope (`limit` defaults to 20 and is capped
-  at 100; pass the opaque `cursor` to continue), or returns one full report (`?id=`) including
+  at 100; pass the opaque `cursor` to continue; `listReports` in `src/server/admin/reports.ts`,
+  which `/admin/reports` also calls for its first page, #747), or returns one full report (`?id=`) including
   `contentMd` and sources;
   `DELETE /api/admin/reports` (body `{ id }`) removes a saved report. All three verbs are
   `requireBoard`-gated, fail-closed. Saved de-anonymized text and source metadata are purged after 90

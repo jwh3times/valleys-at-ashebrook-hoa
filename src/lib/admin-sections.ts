@@ -8,6 +8,9 @@ export interface AdminSection {
   label: string;
   /** A 24-unit SVG path from the Admin artboard's icon set. */
   icon: string;
+  /** Its first view is read and rendered on the server, so it works with
+   * JavaScript off; every other panel says it needs JavaScript (#747). */
+  serverRead?: true;
 }
 
 export interface AdminSectionGroup {
@@ -65,7 +68,7 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
       { slug: 'proxies', label: 'Proxies', icon: ICONS.key },
       // "Board" before #743, renamed so it isn't confused with Board access.
       { slug: 'board-service', label: 'Board service', icon: ICONS.people },
-      { slug: 'review', label: 'Review', icon: ICONS.flag },
+      { slug: 'review', label: 'Review', icon: ICONS.flag, serverRead: true },
     ],
   },
   {
@@ -81,7 +84,12 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
     title: 'Lots and money',
     sections: [
       { slug: 'lot-records', label: 'Lot records', icon: ICONS.home },
-      { slug: 'compliance', label: 'Compliance', icon: ICONS.flag },
+      {
+        slug: 'compliance',
+        label: 'Compliance',
+        icon: ICONS.flag,
+        serverRead: true,
+      },
       { slug: 'dues', label: 'Dues', icon: ICONS.money },
       { slug: 'dues-ledger', label: 'Dues ledger', icon: ICONS.list },
       { slug: 'payments', label: 'Payments', icon: ICONS.card },
@@ -91,7 +99,12 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
     title: 'Tools',
     sections: [
       { slug: 'assistant', label: 'Assistant', icon: ICONS.chat },
-      { slug: 'reports', label: 'Reports', icon: ICONS.chart },
+      {
+        slug: 'reports',
+        label: 'Reports',
+        icon: ICONS.chart,
+        serverRead: true,
+      },
       { slug: 'duplicates', label: 'Duplicates', icon: ICONS.copy },
     ],
   },

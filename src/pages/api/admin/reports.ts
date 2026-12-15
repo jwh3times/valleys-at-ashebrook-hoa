@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { and, desc, eq, lt, or } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { env } from 'cloudflare:workers';
 import {
   requireBoard,
@@ -8,6 +8,7 @@ import {
 import { readJson, stringField } from '../../../server/http';
 import { getDb } from '../../../server/db/client';
 import { reports } from '../../../server/db/schema';
+import { decodeReportCursor, listReports } from '../../../server/admin/reports';
 import { INPUT_LIMITS } from '../../../lib/types';
 import { REPORT_PAGE_MAX, REPORT_PAGE_SIZE } from '../../../lib/reports';
 import {
@@ -19,41 +20,6 @@ import { AiSearchUnavailableError } from '../../../server/ai/search';
 import { AssistantNotConfiguredError } from '../../../server/ai/anthropic';
 
 export const prerender = false;
-
-interface ReportCursor {
-  createdAt: number;
-  id: string;
-}
-
-function encodeCursor(cursor: ReportCursor): string {
-  return btoa(JSON.stringify(cursor))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '');
-}
-
-function decodeCursor(raw: string): ReportCursor | null {
-  try {
-    const base64 = raw.replaceAll('-', '+').replaceAll('_', '/');
-    const parsed: unknown = JSON.parse(
-      atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')),
-    );
-    if (
-      typeof parsed !== 'object' ||
-      parsed === null ||
-      !('createdAt' in parsed) ||
-      !('id' in parsed) ||
-      typeof parsed.createdAt !== 'number' ||
-      !Number.isSafeInteger(parsed.createdAt) ||
-      typeof parsed.id !== 'string' ||
-      parsed.id === ''
-    )
-      return null;
-    return { createdAt: parsed.createdAt, id: parsed.id };
-  } catch {
-    return null;
-  }
-}
 
 function sseFrame(event: string, data: unknown): Uint8Array {
   return new TextEncoder().encode(
@@ -212,45 +178,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
     );
   }
   const rawCursor = searchParams.get('cursor');
-  const cursor = rawCursor === null ? null : decodeCursor(rawCursor);
+  const cursor = rawCursor === null ? null : decodeReportCursor(rawCursor);
   if (rawCursor !== null && cursor === null) {
     return new Response('Invalid cursor', { status: 400 });
   }
 
-  const rows = await db
-    .select({
-      id: reports.id,
-      topic: reports.topic,
-      templateKey: reports.templateKey,
-      createdAt: reports.createdAt,
-      createdBy: reports.createdBy,
-    })
-    .from(reports)
-    .where(
-      cursor
-        ? or(
-            lt(reports.createdAt, new Date(cursor.createdAt)),
-            and(
-              eq(reports.createdAt, new Date(cursor.createdAt)),
-              lt(reports.id, cursor.id),
-            ),
-          )
-        : undefined,
-    )
-    .orderBy(desc(reports.createdAt), desc(reports.id))
-    .limit(limit + 1);
-  const pageRows = rows.slice(0, limit);
-  const last = pageRows.at(-1);
-  return Response.json({
-    items: pageRows.map((r) => ({
-      ...r,
-      createdAt: r.createdAt.toISOString(),
-    })),
-    nextCursor:
-      rows.length > limit && last
-        ? encodeCursor({ createdAt: last.createdAt.getTime(), id: last.id })
-        : null,
-  });
+  return Response.json(await listReports(env, { limit, after: cursor }));
 };
 
 export const DELETE: APIRoute = async ({ request, locals }) => {

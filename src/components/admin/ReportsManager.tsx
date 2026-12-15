@@ -4,10 +4,12 @@ import {
   REPORT_TEMPLATES,
   type ReportListItem,
   type ReportDetail,
+  type ReportPage,
   type ReportSource,
 } from '../../lib/reports';
 import { INPUT_LIMITS } from '../../lib/types';
 import ReportMarkdown from '../react/ReportMarkdown';
+import { associationMoment, associationShortDate } from '../../lib/format';
 
 type View =
   | { kind: 'list' }
@@ -20,11 +22,21 @@ type View =
     }
   | { kind: 'report'; report: ReportDetail };
 
-export default function ReportsManager() {
+/** `initial` is the first page the `/admin/reports` page read on the server
+ * (#747): the list starts loaded and skips its mount fetch, and a generate or
+ * delete still refreshes it through the GET. Without it the list loads on
+ * mount. */
+export default function ReportsManager({
+  initial,
+}: { initial?: ReportPage } = {}) {
   const [view, setView] = useState<View>({ kind: 'list' });
-  const [items, setItems] = useState<ReportListItem[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<ReportListItem[]>(initial?.items ?? []);
+  const [nextCursor, setNextCursor] = useState<string | null>(
+    initial?.nextCursor ?? null,
+  );
+  // Read once: whether the first page came from the server never changes.
+  const [preloaded] = useState(initial !== undefined);
+  const [loading, setLoading] = useState(!preloaded);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [topicInput, setTopicInput] = useState('');
@@ -68,6 +80,7 @@ export default function ReportsManager() {
     // React's documented mount-fetch shape: the load is started from a
     // function declared inside the effect and guarded by `ignore`, which the
     // cleanup flips so a late response can't write state.
+    if (preloaded) return;
     let ignore = false;
     async function loadOnMount() {
       await refresh(() => ignore);
@@ -76,7 +89,7 @@ export default function ReportsManager() {
     return () => {
       ignore = true;
     };
-  }, [refresh]);
+  }, [refresh, preloaded]);
 
   async function generate(body: { template: string } | { topic: string }) {
     const topic =
@@ -237,7 +250,7 @@ export default function ReportsManager() {
                     </button>
                     <div className="reports__row-actions">
                       <span className="reports__row-date">
-                        {new Date(r.createdAt).toLocaleDateString()}
+                        {associationShortDate(r.createdAt)}
                       </span>
                       <button
                         type="button"
@@ -309,7 +322,7 @@ export default function ReportsManager() {
         <div className="reports__report">
           <h2>{view.report.topic}</h2>
           <p className="reports__report-meta">
-            Generated {new Date(view.report.createdAt).toLocaleString()}
+            Generated {associationMoment(view.report.createdAt)}
             <button
               type="button"
               className="btn btn--outline btn--small"
