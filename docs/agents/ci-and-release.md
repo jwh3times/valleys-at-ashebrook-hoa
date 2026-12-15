@@ -90,8 +90,9 @@ load. #533 held `vitest` and `@vitest/*` at 5.0.x with a Dependabot ignore; #535
 ## Workers Builds deploys through npm scripts
 
 Cloudflare Workers Builds, not Actions, deploys (ADR 0004), and reports as the `Workers Builds`
-check. Both of its triggers build with `npm run build`. Their deploy commands are repository
-scripts, so the deploy tool is reviewed in a PR rather than set only in the dashboard (#872):
+check. Both of its triggers build with `npm run build`. Their deploy commands move to repository
+scripts once the maintainer re-points them, so the deploy tool is reviewed in a PR rather than set
+only in the dashboard (#872):
 
 - **`main`:** `npm run workers-builds:deploy`, `wrangler deploy -c dist/server/wrangler.json`.
 - **Every other branch:** `npm run workers-builds:upload`,

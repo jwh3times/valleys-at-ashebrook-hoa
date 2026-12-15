@@ -496,14 +496,13 @@ deleting only because `wrangler.toml` sets the `R2_SWEEP_DELETE` var to exactly 
 payment reconciliation (#543, silent while no payment provider is configured) **independently**, so one failure cannot hide or stop the other jobs, and
 throws if any failed so a partial-success invocation still shows red in the dashboard.
 
-Deploys from `main` are handled by Cloudflare Workers Builds. Both of its triggers build with
-`npm run build`, then run a repository script, so the deploy tool changes in a PR (#872): `main`
-runs `npm run workers-builds:deploy` and every other branch `npm run workers-builds:upload`
-(details in [`ci-and-release.md`](./docs/agents/ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
-Until the maintainer re-points the triggers in the dashboard, they still run `npx wrangler deploy`
-and `npx wrangler versions upload`, the same deploy. The hook asks before either script, as before
-`npm run deploy`. Manual deploys use the adapter-emitted `dist/server/wrangler.json`. **Deploys
-never apply D1 migrations.**
+Deploys from `main` are handled by Cloudflare Workers Builds. Once the maintainer re-points its
+triggers (#872), `main` runs `npm run workers-builds:deploy` and every other branch
+`npm run workers-builds:upload` after `npm run build`; until then they run the same deploy as
+`npx wrangler` commands
+([`ci-and-release.md`](./docs/agents/ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
+Manual deploys use the adapter-emitted `dist/server/wrangler.json`. **Deploys never apply D1
+migrations.**
 
 ## Commit & Pull Request Guidelines
 

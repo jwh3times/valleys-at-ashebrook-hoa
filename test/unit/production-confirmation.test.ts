@@ -627,7 +627,7 @@ describe('production confirmation hook', () => {
     const { scripts } = JSON.parse(
       readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'),
     ) as { scripts: Record<string, string> };
-    const shipping = Object.entries(scripts)
+    const deployingScripts = Object.entries(scripts)
       .filter(
         ([, body]) =>
           /\bwrangler\s+(?:deploy|versions\s+(?:upload|deploy))\b/.test(body) &&
@@ -635,14 +635,14 @@ describe('production confirmation hook', () => {
       )
       .map(([name]) => name);
 
-    expect(shipping).toEqual(
+    expect(deployingScripts).toEqual(
       expect.arrayContaining([
         'deploy',
         'workers-builds:deploy',
         'workers-builds:upload',
       ]),
     );
-    const ungated = shipping.filter(
+    const ungated = deployingScripts.filter(
       (name) => productionConfirmationReason(`npm run ${name}`) === null,
     );
     expect(ungated).toEqual([]);

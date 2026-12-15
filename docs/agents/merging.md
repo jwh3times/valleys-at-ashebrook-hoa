@@ -72,6 +72,11 @@ nothing changed.
   `chore(release): v<x.y.z> [skip ci]` commit, then tags the merge commit and creates its GitHub
   Release. Confirm with `git tag --points-at <merge commit>`: the tag is on the merge, not on
   `main`'s new tip.
+- **The merge's `Workers Builds` check is the deploy** (`## Deploys`). Once the maintainer
+  re-points the triggers (#872), `main` deploys with `npm run workers-builds:deploy` and a PR
+  branch's check runs `npm run workers-builds:upload`, which deploys nothing; until then they run
+  the same deploy as `npx wrangler` commands
+  ([CI and release](./ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
 - **The stamp commit runs no workflow and deploys nothing.** Its `[skip ci]` skips `build` and
   `Version`, and Cloudflare Workers Builds skips it too: its check run on the stamp commit reads
   `skipped`. Only CodeQL analyzes it.
@@ -163,9 +168,3 @@ issue "remains open". If it happens, reopen the issue and restore its board stat
 ## Deploys
 
 - check: Workers Builds: valleys-at-ashebrook-hoa
-
-That check is Workers Builds' `main` trigger: `npm run build`, then `npm run workers-builds:deploy`
-(#872). A PR branch's `Workers Builds` check runs `npm run workers-builds:upload` instead, which
-uploads a version and deploys nothing. Until the maintainer re-points the triggers in the
-dashboard, they run `npx wrangler deploy` and `npx wrangler versions upload`, the same deploy
-([CI and release](./ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
