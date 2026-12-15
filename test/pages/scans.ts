@@ -1179,3 +1179,66 @@ export function defineHeroPhotoCheck(pass: Pass): void {
     });
   }
 }
+
+/**
+ * The Announcements panel's editor (#748), which opens only from `?new` or a
+ * row's Edit, so the route scan of `/admin/announcements` never sees it. With
+ * the Schedule… picker open, axe in day and dusk at 1280 px, and the 320 px
+ * reflow check; its findings join the known-violations list's like a route's.
+ */
+export function defineAdminEditorCheck(pass: Pass): void {
+  const url = '/admin/announcements?new';
+  test(`${url} editor`, async ({ browser, baseURL }) => {
+    const findings = new Findings(url);
+    const open = async (page: Page) => {
+      await page.goto(url);
+      const editor = page.getByRole('form', { name: 'New announcement' });
+      await expect(editor, '?new opens the editor').toBeVisible();
+      await editor.getByRole('button', { name: 'Schedule…' }).click();
+      await expect(editor.getByLabel('Publish on')).toBeFocused();
+      await settle(page);
+      return editor;
+    };
+
+    for (const scheme of ['day', 'dusk'] as const) {
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'board',
+        scheme,
+      );
+      const page = await context.newPage();
+      await open(page);
+      await axeScan(page, findings, `editor in ${scheme}`);
+      await context.close();
+    }
+
+    const context = await openContext(browser, baseURL!, pass, 'board', 'day', {
+      viewport: { width: 320, height: 640 },
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    const editor = await open(page);
+    // The table stacks its rows on a phone, its title first (#748).
+    await expect(
+      page.getByRole('rowheader', { name: SEED.announcementDraftTitle }),
+    ).toBeVisible();
+    await expect(editor).toBeVisible();
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    if (overflow > 0) {
+      findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+    }
+    await context.close();
+
+    recordAndAssert(
+      `${pass}--${slug(url)}--board`,
+      `${url} as board`,
+      findings,
+    );
+  });
+}

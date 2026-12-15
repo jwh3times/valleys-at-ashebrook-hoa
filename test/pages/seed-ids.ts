@@ -39,6 +39,13 @@ export const SEED = {
   announcementHomeownerTitle: 'Draft budget ready for homeowner comment',
   /** A second public category, so home's tabs have something to swap (#728). */
   announcementMeetingsTitle: 'Board meeting moves to Thursday',
+  /**
+   * A Draft with every blank a draft may keep, and a Scheduled post, so the
+   * admin table shows all three status badges and its blank cells (#748).
+   * Neither reaches a reader's page.
+   */
+  announcementDraftTitle: 'Spring yard sale sign-up',
+  announcementScheduledTitle: 'Holiday lights contest',
   documentPublicTitle: 'Community Guidelines (sample)',
   documentHomeownerTitle: 'Homeowner Directory Notes (sample)',
 

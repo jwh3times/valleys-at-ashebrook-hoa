@@ -2,7 +2,7 @@ import type { Visibility } from '../../lib/types';
 
 // Who can see a record, in the canvas's words (#718). The one place a tier
 // becomes a label and a colour.
-const TIER_LABELS: Record<Visibility, string> = {
+export const TIER_LABELS: Record<Visibility, string> = {
   public: 'Everyone',
   homeowner: 'Homeowners',
   board: 'Board',

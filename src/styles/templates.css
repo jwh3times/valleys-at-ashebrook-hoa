@@ -5133,3 +5133,219 @@ body.body--bare {
     font-size: 13px;
   }
 }
+
+/* ---------- A manager: data table plus editor (#748) ---------- */
+/* The Announcements panel, the worked example every later manager follows
+   (spec #715): a title with one primary action, a toolbar of search and
+   filters, the data table, and an editor that opens beside it. On a phone the
+   table stacks its rows (components.css) and the editor drops below it. */
+.admin-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.admin-manager__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-manager__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A box drawn around a borderless search input, which carries the focus
+   ring for it. */
+.admin-manager__search {
+  display: flex;
+  flex: 0 1 340px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.admin-manager__search:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.admin-manager__search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 16px;
+}
+
+.admin-manager__search-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.admin-manager__count {
+  margin: 0 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.admin-manager__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.admin-manager__table {
+  flex: 999 1 520px;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.admin-manager__empty {
+  margin: 0;
+  padding: 32px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.admin-manager__nowrap {
+  white-space: nowrap;
+}
+
+/* A row's Edit and Delete side by side, as drawn; the title column gives. */
+.admin-manager .data-table__buttons {
+  flex-wrap: nowrap;
+}
+
+/* The row the editor holds. */
+.admin-manager tr[aria-current='true'] {
+  background: var(--color-surface-raised);
+}
+
+.admin-manager__pinned {
+  margin-left: 8px;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-strong);
+}
+
+.admin-manager__editor {
+  display: flex;
+  flex: 1 1 340px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.admin-manager__editor .field {
+  margin: 0;
+}
+
+.admin-manager__editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-manager__editor-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.admin-manager__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-manager__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.admin-manager__label-hint {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+/* Two fields side by side where the editor is wide enough, else stacked. */
+.admin-manager__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+/* The Schedule… picker: a fieldset, so it takes the box of a panel. */
+.admin-manager__picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.admin-manager__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-manager__actions .btn {
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+@media (max-width: 639px) {
+  .admin-manager__search {
+    flex-basis: 100%;
+  }
+
+  /* Stacked rows are cards of their own; the box around them steps back. */
+  .admin-manager__table {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  /* A stacked row's Edit and Delete share its width, as drawn. */
+  .admin-manager .data-table__buttons > .btn {
+    flex: 1;
+  }
+
+  .admin-manager__editor {
+    padding: 18px;
+  }
+}
