@@ -13,7 +13,7 @@ in [`merging.md`](./merging.md).
   `better-auth-cloudflare`; the board's document assistant calls Anthropic through
   `@anthropic-ai/sdk` (`src/server/ai/`). Cloudflare Workers Builds deploys `main` outside Actions
   (ADR 0004).
-- Node 26.4.0 from `.nvmrc` (`engines` is `>=26.4.0`), npm, one manifest at the root. The root
+- Node 26.15.0 from `.nvmrc` (`engines` is `>=26.4.0`), npm, one manifest at the root. The root
   compiler is TypeScript 7; `npm run check` also runs `@astrojs/check` on TypeScript 6 from
   `vendor/astro-check-ts6/`.
 - `.github/dependabot.yml` updates npm and GitHub Actions at `/` only. npm majors travel in four
@@ -44,7 +44,7 @@ Valleys at Ashebrook HOA
 ## Resolution
 
 ```bash
-nvm install "$(cat .nvmrc)" && nvm use "$(cat .nvmrc)"   # Node 26.4.0
+nvm install "$(cat .nvmrc)" && nvm use "$(cat .nvmrc)"   # Node 26.15.0
 npm ci
 ```
 
