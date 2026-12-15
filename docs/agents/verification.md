@@ -233,6 +233,22 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   for the whole command, build included, with every page screenshotted (152 images, 11 MB); the
   43 Playwright tests took 1.7 minutes on 2 workers. Without screenshots the tests took 57 s.
 
+## The Worker config contract
+
+A change that can move what deploys (`wrangler.toml`, `src/worker.ts`, the adapter, Wrangler, the
+Vite plugin) is proved with `npm run build` then `npm run check:worker-config`, not by reading the
+source file: the adapter adds and rewrites fields, and the built file is what Wrangler uploads. The
+check, what it compares and what it ignores are in
+[CI and release](./ci-and-release.md#the-worker-config-contract-holds-the-deployed-worker-at-productions-871).
+
+- **Prove a change to the check by mutating the built file.** Each of these must turn it red: a
+  binding removed, a binding's resource id changed, a cron removed, a var changed, `workers_dev`
+  or `preview_urls` on, observability off, the compatibility date changed. The script takes a
+  config path as its argument, so a mutated copy in a scratch directory needs no rebuild; set its
+  `migrations_dir` absolute, since a relative one resolves from the copy's directory.
+- **A red that names a field you did not touch** is the toolchain moving under the build. Read
+  whether the new value deploys anything before adding it to `BUILD_TOOLING` or the expectation.
+
 ## UI that tests can't see
 
 - **Check every `className` resolves** in a stylesheet under `src/styles/`. A panel once used

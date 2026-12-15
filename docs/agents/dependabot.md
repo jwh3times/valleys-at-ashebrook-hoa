@@ -111,8 +111,8 @@ install scripts to make an install pass: that is confirmation-gated (`AGENTS.md`
 
 CI's gates, in its order: `npm run types:worker` (regenerate), `npm run format:check`,
 `npm run lint`, the repository's own lints (`ci-and-release.md`), `npm run check`, `npm test`,
-`npm run test:server`, `npm run build`, `npm run deploy:check`, then the Worker types drift
-verdict. The `pages` job runs `npm run test:pages` beside them, building the Worker again and
+`npm run test:server`, `npm run build`, `npm run check:worker-config`, `npm run deploy:check`, then
+the Worker types drift verdict. The `pages` job runs `npm run test:pages` beside them, building the Worker again and
 serving it with `wrangler dev`.
 
 - **Playwright and axe** (`@playwright/test`, `@axe-core/playwright`, which pins `axe-core`): the
@@ -141,13 +141,13 @@ serving it with `wrangler dev`.
 - **Astro major** (`astro-ecosystem` group): keep `astro` and every `@astrojs/*` on one major. Read
   the upgrade guide for each major crossed, then `astro.config.mjs` and `vitest.shared.ts`. Gates:
   `npm run check`, `npm test`, `npm run test:server` (it renders `.astro` pages through the Astro
-  Container API in the Workers runtime), `npm run build`, `npm run deploy:check`,
-  `npm run test:pages`.
+  Container API in the Workers runtime), `npm run build`, `npm run check:worker-config`,
+  `npm run deploy:check`, `npm run test:pages`.
 - **Cloudflare tooling** (`wrangler`, `@cloudflare/vitest-plugin`, `@cloudflare/workers-types`):
   `wrangler` drives `types:worker`, `deploy:check`, the local D1 migrations and the `pages` job's
   `wrangler dev` servers. Check the hard peers on `wrangler` above. Gates:
-  `npm run types:worker:check`, `npm run test:server`, `npm run build`, `npm run deploy:check`,
-  `npm run test:pages`.
+  `npm run types:worker:check`, `npm run test:server`, `npm run build`,
+  `npm run check:worker-config`, `npm run deploy:check`, `npm run test:pages`.
 - **Drizzle** (`drizzle-orm`, `drizzle-kit`): the schema files are listed in `drizzle.config.ts`.
   Gates: `npm run check`, `npm run test:server` (its suites apply the migrations to D1 through
   `applyD1Migrations`), `npm run lint:migrations`.

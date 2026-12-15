@@ -24,8 +24,8 @@ All from the repository root, in the order `.github/workflows/build.yml` runs th
 - `npm run types:worker:check`, fixed by `npm run types:worker` and committing
   `worker-configuration.d.ts`
 
-CI-only: `test:server` (the workerd/Miniflare suite), `build` and `deploy:check`, and the `pages`
-job (`npm run test:pages`, about two minutes locally; see
+CI-only: `test:server` (the workerd/Miniflare suite), `build`, `check:worker-config` (it reads the
+build's output) and `deploy:check`, and the `pages` job (`npm run test:pages`, about two minutes locally; see
 [verification](./verification.md#the-pages-check)).
 
 ## Redesign check

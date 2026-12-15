@@ -160,6 +160,7 @@ npm run ocr:scanned       # OCR scanned/"unsupported" PDF uploads into search tw
 npm run verify:invariants # ADR 0022 migration invariant gate; pass --local or --remote
 npm run deploy            # build and deploy with Wrangler
 npm run deploy:check      # dry-run the built Worker's generated Wrangler config
+npm run check:worker-config # built Worker config equals production's (after build), enforced by CI
 npm run workers-builds:deploy # Workers Builds' main deploy command: deploy the already-built Worker
 npm run workers-builds:upload # Workers Builds' branch deploy command: upload a version, deploy nothing
 ```
