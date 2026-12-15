@@ -14,6 +14,19 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.33.6] - 2026-12-15
+
+### Added
+
+- CI's `build` job now checks the built Worker's deploy config against production's (#871), as
+  `npm run check:worker-config`, right after `npm run build`. It compares the Worker name,
+  entrypoint, compatibility date and flags, both cron triggers, the vars, every binding and the
+  resource it points at, `workers.dev` and preview URLs off, observability on and source-map upload
+  on, and fails naming each field that differs. A dropped binding, a lost cron or preview URLs
+  turned on now fail the PR instead of reaching the deploy. It lands ahead of the move to
+  `@astrojs/cloudflare` 15 (#868), whose new build output must pass the same check. A deliberate
+  config change updates the check's expectation in the same PR.
+
 ## [2.33.5] - 2026-12-15
 
 ### Added
@@ -6971,7 +6984,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.5...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.6...HEAD
+[2.33.6]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.5...v2.33.6
 [2.33.5]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.4...v2.33.5
 [2.33.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.3...v2.33.4
 [2.33.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.2...v2.33.3
