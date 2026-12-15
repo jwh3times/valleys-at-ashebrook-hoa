@@ -5181,7 +5181,7 @@ body.body--bare {
   outline-offset: 2px;
 }
 
-.admin-manager__search input {
+.admin-manager__search-input {
   flex: 1;
   min-width: 0;
   min-height: 44px;
@@ -5193,7 +5193,7 @@ body.body--bare {
   font-size: 16px;
 }
 
-.admin-manager__search input::placeholder {
+.admin-manager__search-input::placeholder {
   color: var(--color-text-muted);
 }
 
@@ -5338,6 +5338,11 @@ body.body--bare {
     border: 0;
     border-radius: 0;
     background: none;
+  }
+
+  /* A stacked row's Edit and Delete share its width, as drawn. */
+  .admin-manager .data-table__buttons > .btn {
+    flex: 1;
   }
 
   .admin-manager__editor {

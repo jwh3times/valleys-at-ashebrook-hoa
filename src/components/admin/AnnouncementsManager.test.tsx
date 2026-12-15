@@ -218,6 +218,26 @@ describe('AnnouncementsManager table', () => {
     );
   });
 
+  it('closes the editor when the record it holds is deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await openEditor('Pool closure');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Delete announcement: Pool closure' }),
+    );
+    await vi.waitFor(expectEditorClosed);
+    expect(window.location.search).toBe('');
+  });
+
+  it('says so when a delete fails', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    deleteAnnouncement.mockRejectedValueOnce(new Error('offline'));
+    await renderPanel();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Delete announcement: Yard sale' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+  });
+
   it('deletes nothing when the board cancels', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false);
     await renderPanel();
@@ -363,6 +383,16 @@ describe('AnnouncementsManager editor', () => {
     expect(titleField()).toBeRequired();
   });
 
+  it('keeps what was typed when New announcement is pressed again', async () => {
+    await openEditor();
+    fireEvent.change(titleField(), { target: { value: 'Holiday party' } });
+    type('Message', 'At the clubhouse.');
+    fireEvent.click(screen.getByRole('button', { name: 'New announcement' }));
+    expect(titleField()).toHaveValue('Holiday party');
+    expect(screen.getByLabelText('Message')).toHaveValue('At the clubhouse.');
+    expect(titleField()).toHaveFocus();
+  });
+
   it('closes from its close button and hands focus back', async () => {
     await openEditor('Pool closure');
     fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
@@ -431,6 +461,10 @@ describe('AnnouncementsManager actions by state (spec #715)', () => {
   it('offers Unpublish and Save for a published post', async () => {
     await openEditor('Pool closure');
     expect(actions()).toEqual(['Unpublish', 'Save']);
+    // The artboard draws Unpublish in danger's words, not its fill.
+    expect(screen.getByRole('button', { name: 'Unpublish' })).toHaveClass(
+      'btn--danger-text',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Unpublish' }));
     await vi.waitFor(() => expect(saveAnnouncement).toHaveBeenCalled());
     expect(saveAnnouncement.mock.calls[0]).toEqual([
@@ -577,6 +611,13 @@ describe('AnnouncementsManager Schedule… (#748)', () => {
     expect(day).toHaveFocus();
   });
 
+  it('holds Schedule… while its picker is open', async () => {
+    await openEditor();
+    const schedule = screen.getByRole('button', { name: 'Schedule…' });
+    fireEvent.click(schedule);
+    expect(schedule).toBeDisabled();
+  });
+
   it('closes the picker on Cancel, sending nothing', async () => {
     await openEditor();
     fireEvent.click(screen.getByRole('button', { name: 'Schedule…' }));
@@ -620,7 +661,9 @@ describe('AnnouncementsManager Schedule… (#748)', () => {
     scheduleFor(day);
     await settle();
     expect(saveAnnouncement).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('Choose a day');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Choose a day after today to schedule it for.',
+    );
   });
 
   it('publishes now when the day picked to schedule is today', async () => {
@@ -653,6 +696,33 @@ describe('AnnouncementsManager ?new (#748)', () => {
     expect(
       screen.getByRole('button', { name: 'New announcement' }),
     ).toHaveFocus();
+  });
+
+  it('opens the record ?edit= names, not the new form, when the URL has both', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/admin/announcements?new&edit=scheduled-1',
+    );
+    render(<AnnouncementsManager />);
+    expect(await screen.findByDisplayValue('Holiday lights')).toBe(
+      titleField(),
+    );
+    expect(editor()).toHaveAccessibleName('Edit announcement: Holiday lights');
+    expect(window.location.search).toBe('?edit=scheduled-1');
+  });
+
+  it('leaves the list showing when ?edit= beside ?new names no record', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/admin/announcements?new&edit=gone-1',
+    );
+    render(<AnnouncementsManager />);
+    expect(
+      await screen.findByText('That record wasn’t found.'),
+    ).toBeInTheDocument();
+    expectEditorClosed();
   });
 
   it('trades ?new for ?edit= when a record is opened instead', async () => {

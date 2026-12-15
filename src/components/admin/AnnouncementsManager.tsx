@@ -22,7 +22,7 @@ import {
 } from '../../lib/types';
 import Alert from '../ui/Alert';
 import StatusBadge, { type StatusTone } from '../ui/StatusBadge';
-import TierBadge from '../ui/TierBadge';
+import TierBadge, { TIER_LABELS } from '../ui/TierBadge';
 import { useAdminResource } from './useAdminResource';
 import { EditParamNotice, useEditParam } from './useEditParam';
 import { useNewParam, useSearchParam } from './useSearchParam';
@@ -42,7 +42,7 @@ type Editing = 'new' | AdminAnnouncement | null;
  * Blank until the board chooses: no category defaults to General (#728) and no
  * audience to Everyone (#729). A draft may keep any blank but the title.
  */
-const empty: Form = {
+const EMPTY_FORM: Form = {
   title: '',
   body: '',
   pinned: false,
@@ -51,12 +51,11 @@ const empty: Form = {
   publishOn: '',
 };
 
-/** Who can see it, in the canvas's words, as TierBadge says them. */
-const AUDIENCES: { key: Visibility; label: string }[] = [
-  { key: 'public', label: 'Everyone' },
-  { key: 'homeowner', label: 'Homeowners' },
-  { key: 'board', label: 'Board' },
-];
+/** Who can see it, in the canvas's words: TierBadge's, widest first. */
+const AUDIENCES = (['public', 'homeowner', 'board'] as const).map((key) => ({
+  key: key as Visibility,
+  label: TIER_LABELS[key],
+}));
 
 function parseAudience(value: string | null): Visibility | null {
   return AUDIENCES.find((a) => a.key === value)?.key ?? null;
@@ -131,7 +130,7 @@ export default function AnnouncementsManager() {
     setMsg,
     run,
   } = useAdminResource<AdminAnnouncement[]>(fetchAdminAnnouncements, []);
-  const [form, setForm] = useState<Form>(empty);
+  const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [editing, setEditing] = useState<Editing>(null);
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useSearchParam('q');
@@ -151,7 +150,7 @@ export default function AnnouncementsManager() {
 
   const openNew = useCallback(() => {
     setEditing('new');
-    setForm(empty);
+    setForm(EMPTY_FORM);
     setPicking(false);
   }, []);
 
@@ -174,7 +173,7 @@ export default function AnnouncementsManager() {
 
   function close() {
     setEditing(null);
-    setForm(empty);
+    setForm(EMPTY_FORM);
     setPicking(false);
   }
 
@@ -238,7 +237,7 @@ export default function AnnouncementsManager() {
       return;
     }
     if (action === 'schedule' && !(form.publishOn > today)) {
-      setMsg('Error: Choose a day to schedule it for: today or later.');
+      setMsg('Error: Choose a day after today to schedule it for.');
       return;
     }
     const { publishOn, ...fields } = form;
@@ -255,9 +254,11 @@ export default function AnnouncementsManager() {
 
   async function handleDelete(a: AdminAnnouncement) {
     if (!confirm('Delete this announcement? This cannot be undone.')) return;
-    await deleteAnnouncement(a.id);
-    if (record?.id === a.id) close();
-    await reload();
+    await run(async () => {
+      await deleteAnnouncement(a.id);
+      if (record?.id === a.id) close();
+      await reload();
+    }, 'Announcement deleted.');
   }
 
   const isError = msg.startsWith('Error:');
@@ -280,10 +281,15 @@ export default function AnnouncementsManager() {
           type="button"
           className="btn"
           onClick={(e) => {
+            // Already creating: what was typed stays, and focus goes back to
+            // it. Otherwise this button opened the editor, and takes focus
+            // back when it closes.
+            if (editing === 'new') {
+              titleField.current?.focus();
+              return;
+            }
             opener.current = e.currentTarget;
             openNew();
-            // Already creating: the form stays, and focus goes back to it.
-            if (editing === 'new') titleField.current?.focus();
           }}
         >
           <svg
@@ -328,10 +334,11 @@ export default function AnnouncementsManager() {
           </svg>
           <input
             id="announcement-search"
+            className="admin-manager__search-input"
             type="search"
             placeholder="Search titles"
             value={query ?? ''}
-            onChange={(e) => setQuery(e.target.value || null)}
+            onChange={(e) => setQuery(e.target.value)}
           />
         </div>
         <div className="chips" role="group" aria-label="Visible to">
