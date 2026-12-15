@@ -14,6 +14,25 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.32.0] - 2026-12-14
+
+### Added
+
+- **Review, Reports and Compliance work without JavaScript** (#747): each admin panel's first view
+  is read and rendered on the server, so with JavaScript off the panel shows the review flag queue,
+  the saved-report history or the Compliance record instead of a "needs JavaScript" notice. With
+  JavaScript on, the panel opens already loaded rather than showing "Loading…" first. Writing still
+  needs JavaScript, and every other admin panel still says so.
+  - Compliance shows its record only to a caller holding all three of its capabilities, and
+    otherwise the same "Requires System Administrator access" card as before. A part the caller may
+    not read is never read.
+
+### Changed
+
+- Dates and times in the Review, Reports and Compliance panels are shown on the association's
+  clock (Eastern time) wherever the board member is, so a report's date in the list and in the
+  report itself always agree.
+
 ## [2.31.2] - 2026-12-14
 
 ### Changed
@@ -6866,7 +6885,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.31.2...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.32.0...HEAD
+[2.32.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.31.2...v2.32.0
 [2.31.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.31.1...v2.31.2
 [2.31.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.31.0...v2.31.1
 [2.31.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.30.0...v2.31.0
