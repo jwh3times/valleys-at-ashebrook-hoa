@@ -162,9 +162,32 @@ function enablesInstallScripts(words: string[]): boolean {
   return false;
 }
 
+/**
+ * The words a package's CLI is handed, or `null` when the command does not run one of `programs`.
+ * The program is found as a package runner names it: in any case, with a folder, a `.cmd`, `.ps1`,
+ * `.bat` or `.exe` extension, or a version (`npx wrangler@latest`, `npx cf@1.0.0`), while a scoped
+ * package name (`@astrojs/cloudflare`) never names it. The bare `--` that `npm exec wrangler --
+ * deploy` passes before the command is dropped.
+ */
+function packageProgramArguments(
+  words: string[],
+  programs: ReadonlySet<string>,
+): string[] | null {
+  const index = words.findIndex(
+    (word) =>
+      !word.startsWith('@') &&
+      programs.has(programBaseName(word).replace(/@.*$/, '')),
+  );
+  if (index < 0) return null;
+  const argumentsAfter = words.slice(index + 1);
+  return argumentsAfter[0] === '--' ? argumentsAfter.slice(1) : argumentsAfter;
+}
+
+const WRANGLER_PROGRAMS = new Set(['wrangler']);
+
+/** The words Wrangler is handed, or `null` when the command does not run it. */
 function wranglerArguments(words: string[]): string[] | null {
-  const wranglerIndex = executableIndex(words, 'wrangler');
-  return wranglerIndex < 0 ? null : words.slice(wranglerIndex + 1);
+  return packageProgramArguments(words, WRANGLER_PROGRAMS);
 }
 
 function isReadOnlyWrangler(argumentsAfterWrangler: string[]): boolean {
@@ -222,6 +245,142 @@ function isReadOnlyWrangler(argumentsAfterWrangler: string[]): boolean {
   }
 
   return false;
+}
+
+const WORKER_DEPLOYMENT_REASON =
+  'change or remove a production Worker deployment';
+const PRODUCTION_D1_REASON = 'write or migrate production D1';
+const WORKER_SECRETS_REASON = 'change production Worker secrets';
+const UNCLASSIFIED_CLOUDFLARE_REASON =
+  'perform a Cloudflare management operation that is not classified as read-only';
+
+// The `cf` package installs one CLI under both names.
+const CF_PROGRAMS = new Set(['cf', 'cloudflare']);
+
+/** The words Cloudflare's `cf` CLI is handed, or `null` when the command does not run it. */
+function cfArguments(words: string[]): string[] | null {
+  return packageProgramArguments(words, CF_PROGRAMS);
+}
+
+type CfCommand = {
+  /** The words before a bare `--`, after which `cf dev` hands the rest to the dev server. */
+  ownWords: string[];
+  /** The words before the first flag: the command and its positional arguments. */
+  commandWords: string[];
+  /** It names remote resources anywhere, which a `--local` beside it cannot outweigh. */
+  remote: boolean;
+};
+
+function readCfCommand(argumentsAfterCf: string[]): CfCommand {
+  const end = argumentsAfterCf.indexOf('--');
+  const ownWords = end < 0 ? argumentsAfterCf : argumentsAfterCf.slice(0, end);
+  const firstFlag = ownWords.findIndex((word) => word.startsWith('-'));
+  return {
+    ownWords,
+    commandWords: firstFlag < 0 ? ownWords : ownWords.slice(0, firstFlag),
+    remote: argumentsAfterCf.some((word) =>
+      /^--(?:x-)?remote(?:[-=]|$)/.test(word),
+    ),
+  };
+}
+
+// The resource commands whose list and get commands only read, and the nouns that may stand
+// between the resource and its verb (`kv keys get`, `workers versions list`). `secrets` is not one,
+// so every `workers secrets …` command asks.
+const CF_RESOURCES = new Set(['d1', 'kv', 'r2', 'workers']);
+const CF_RESOURCE_NOUNS = new Set([
+  'namespaces',
+  'keys',
+  'bulk',
+  'buckets',
+  'objects',
+  'migrations',
+  'versions',
+  'deployments',
+]);
+
+/** `--local` runs these against local data, and anything else fails rather than calling the API. */
+function isLocalCfResourceCommand([resource, noun, verb]: string[]): boolean {
+  switch (resource) {
+    case 'd1':
+      return noun === 'raw' || (noun === 'migrations' && verb === 'apply');
+    case 'kv':
+      return noun === 'keys' || noun === 'bulk';
+    case 'r2':
+      return noun === 'objects';
+    default:
+      return false;
+  }
+}
+
+function isReadOnlyCf({ ownWords, commandWords, remote }: CfCommand): boolean {
+  // With no command, `cf` prints its usage.
+  if (ownWords.length === 0) return true;
+  // A flag turned back off (`--dry-run --no-dry-run`) does not count.
+  const has = (flag: string): boolean =>
+    ownWords.includes(flag) && !ownWords.includes(`--no-${flag.slice(2)}`);
+  const [command = '', subcommand = ''] = commandWords;
+
+  if (['--help', '-h', '--version', '-v'].includes(ownWords[0] ?? '')) {
+    return true;
+  }
+  if (has('--help') || has('-h') || has('--version')) return true;
+  // A dry run sends no API request.
+  if (has('--dry-run')) return true;
+  if (['build', 'whoami', 'schema', 'docs'].includes(command)) return true;
+  if (command === 'dev') return !remote;
+  if (command === 'auth' && subcommand === 'whoami') return true;
+  if (command === 'cli' && subcommand === 'search') return true;
+  if (command === 'workers' && ['types', 'check'].includes(subcommand)) {
+    return true;
+  }
+  if (!CF_RESOURCES.has(command)) return false;
+
+  let verbIndex = 1;
+  while (CF_RESOURCE_NOUNS.has(commandWords[verbIndex] ?? '')) verbIndex++;
+  if (['list', 'get'].includes(commandWords[verbIndex] ?? '')) return true;
+
+  return has('--local') && !remote && isLocalCfResourceCommand(commandWords);
+}
+
+/** The reason a `cf` command needs confirmation: deny-by-default, like Wrangler's (#870). */
+function cfConfirmationReason(argumentsAfterCf: string[]): string | null {
+  const cf = readCfCommand(argumentsAfterCf);
+  if (isReadOnlyCf(cf)) return null;
+  const [command, subcommand = '', action] = cf.commandWords;
+
+  if (
+    command === 'deploy' ||
+    (command === 'previews' && subcommand === 'deploy') ||
+    (command === 'workers' &&
+      (subcommand === 'delete' ||
+        (subcommand === 'deployments' && action === 'create') ||
+        (subcommand === 'triggers' && action === 'deploy')))
+  ) {
+    return WORKER_DEPLOYMENT_REASON;
+  }
+  if (
+    command === 'workers' &&
+    subcommand === 'versions' &&
+    action === 'create'
+  ) {
+    return 'upload a new production Worker version';
+  }
+  if (
+    command === 'workers' &&
+    subcommand === 'secrets' &&
+    ['update', 'delete', 'bulk-edit'].includes(action ?? '')
+  ) {
+    return WORKER_SECRETS_REASON;
+  }
+  if (
+    command === 'd1' &&
+    (['raw', 'query'].includes(subcommand) ||
+      (subcommand === 'migrations' && action === 'apply'))
+  ) {
+    return PRODUCTION_D1_REASON;
+  }
+  return UNCLASSIFIED_CLOUDFLARE_REASON;
 }
 
 /**
@@ -1153,7 +1312,7 @@ function productionConfirmationReasonForWords(
       /^(?:deploy|delete|rollback)(?:\s|$)/.test(wranglerCommand) &&
       !/(?:^|\s)--dry-run(?:\s|$)/.test(wranglerCommand)
     ) {
-      return 'change or remove a production Worker deployment';
+      return WORKER_DEPLOYMENT_REASON;
     }
     if (/^versions\s+deploy(?:\s|$)/.test(wranglerCommand)) {
       return 'change the production Worker version';
@@ -1162,15 +1321,18 @@ function productionConfirmationReasonForWords(
       /^d1\s+(?:execute|migrations\s+apply)(?:\s|$)/.test(wranglerCommand) &&
       /(?:^|\s)--remote(?:\s|$)/.test(wranglerCommand)
     ) {
-      return 'write or migrate production D1';
+      return PRODUCTION_D1_REASON;
     }
     if (/^secret\s+(?:put|bulk|delete)(?:\s|$)/.test(wranglerCommand)) {
-      return 'change production Worker secrets';
+      return WORKER_SECRETS_REASON;
     }
     if (!isReadOnlyWrangler(wrangler)) {
-      return 'perform a Cloudflare management operation that is not classified as read-only';
+      return UNCLASSIFIED_CLOUDFLARE_REASON;
     }
   }
+
+  const cf = cfArguments(words);
+  if (cf) return cfConfirmationReason(cf);
 
   return null;
 }
@@ -1439,7 +1601,7 @@ class PowerShellReader {
   }
 }
 
-const GATED_PROGRAMS = new Set(['npm', 'npx', 'wrangler']);
+const GATED_PROGRAMS = new Set(['npm', 'npx', 'wrangler', ...CF_PROGRAMS]);
 
 /** A program's name with no folder or extension, in any case, as PowerShell and Git Bash find it. */
 function programBaseName(word: string): string {

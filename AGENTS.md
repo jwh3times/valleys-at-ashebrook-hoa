@@ -464,9 +464,10 @@ confirmation; otherwise stop and ask before deploying, applying remote D1 migrat
 changing Worker secrets, clean-replacing the document corpus, writing the remote roster/audit
 state, or making a destructive Cloudflare setting change. Read-only remote checks, local dry runs,
 PR operations, and the merge itself do not need a second confirmation. The hook in
-`.claude/settings.json` enforces recognized wrappers and treats direct Wrangler commands as
-production-impacting unless they are classified read-only; every other agent client must enforce
-the same boundary from this rule. Letting dependency install scripts run is confirmation-gated
+`.claude/settings.json` enforces recognized wrappers and treats direct Wrangler and `cf`
+(Cloudflare CLI) commands as production-impacting unless they are classified read-only or local
+(`--local` without `--remote`); every other agent client must enforce the same boundary from this
+rule. Letting dependency install scripts run is confirmation-gated
 too, because they would execute while production credentials are available. That covers approving
 them (`npm install-scripts approve`, `npm approve-scripts`, `npm pkg set allowScripts…`) and
 npm's `allow-scripts` and `dangerously-allow-all-scripts` settings, whether passed to `npm` or
