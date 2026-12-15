@@ -72,10 +72,9 @@ nothing changed.
   `chore(release): v<x.y.z> [skip ci]` commit, then tags the merge commit and creates its GitHub
   Release. Confirm with `git tag --points-at <merge commit>`: the tag is on the merge, not on
   `main`'s new tip.
-- **The merge's `Workers Builds` check is the deploy** (`## Deploys`). Once the maintainer
-  re-points the triggers (#872), `main` deploys with `npm run workers-builds:deploy` and a PR
-  branch's check runs `npm run workers-builds:upload`, which deploys nothing; until then they run
-  the same deploy as `npx wrangler` commands
+- **The merge's `Workers Builds` check is the deploy** (`## Deploys`). `main` deploys with
+  `npm run workers-builds:deploy` and a PR branch's check runs `npm run workers-builds:upload`,
+  which deploys nothing, or the `npx wrangler` commands those replace, which deploy the same Worker
   ([CI and release](./ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
 - **The stamp commit runs no workflow and deploys nothing.** Its `[skip ci]` skips `build` and
   `Version`, and Cloudflare Workers Builds skips it too: its check run on the stamp commit reads
