@@ -164,3 +164,7 @@ serving it with `wrangler dev`.
   `version.yml`'s inputs by hand. A Node-runtime or runner-version bump alone is not a break.
   NEEDS EFFORT only when a removed or renamed input, or a changed default, reaches a `with:` use;
   name the step.
+- **Holding back a major on a grouped PR:** name the dependency. Dependabot did not answer
+  `@dependabot ignore this major version` on the `astro-ecosystem` group's #866, but
+  `@dependabot ignore @astrojs/cloudflare major version` stopped 15.x.x and closed the PR; the
+  reverse is `@dependabot unignore @astrojs/cloudflare`.
