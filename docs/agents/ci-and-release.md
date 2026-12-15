@@ -87,6 +87,23 @@ load. #533 held `vitest` and `@vitest/*` at 5.0.x with a Dependabot ignore; #535
 `@cloudflare/vitest-plugin` 1.6.1 made `disable()` a no-op in the test runtime. Run the full
 `test:server` for a `vitest` minor too.
 
+## Workers Builds deploys through npm scripts
+
+Cloudflare Workers Builds, not Actions, deploys (ADR 0004), and reports as the `Workers Builds`
+check. Both of its triggers build with `npm run build`. Their deploy commands are repository
+scripts, so the deploy tool is reviewed in a PR rather than set only in the dashboard (#872):
+
+- **`main`:** `npm run workers-builds:deploy`, `wrangler deploy -c dist/server/wrangler.json`.
+- **Every other branch:** `npm run workers-builds:upload`,
+  `wrangler versions upload -c dist/server/wrangler.json`, which uploads a version and deploys
+  nothing.
+
+Until the maintainer re-points the triggers in the dashboard, they still run `npx wrangler deploy`
+and `npx wrangler versions upload`. Those reach the same config: `npm run build` writes
+`.wrangler/deploy/config.json`, which redirects Wrangler to `dist/server/wrangler.json`, and a
+dry run of each form builds the same bundle with the same bindings. Never run either script
+locally: both are production writes the hook asks before.
+
 ## CodeQL runs outside `build.yml`, and skips Dependabot's own commits
 
 CodeQL code scanning is GitHub's **default setup**, configured in the repository's Settings. There

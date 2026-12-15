@@ -1110,6 +1110,13 @@ function productionConfirmationReasonForWords(
   if (runs('deploy')) {
     return 'deploy the application to production';
   }
+  // Workers Builds' production and branch deploy commands (#872).
+  if (runs('workers-builds:deploy')) {
+    return 'deploy the application to production';
+  }
+  if (runs('workers-builds:upload')) {
+    return 'upload a new version of the production Worker';
+  }
   if (runs('db:migrate:remote')) {
     return 'apply migrations to production D1';
   }

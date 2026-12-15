@@ -163,3 +163,9 @@ issue "remains open". If it happens, reopen the issue and restore its board stat
 ## Deploys
 
 - check: Workers Builds: valleys-at-ashebrook-hoa
+
+That check is Workers Builds' `main` trigger: `npm run build`, then `npm run workers-builds:deploy`
+(#872). A PR branch's `Workers Builds` check runs `npm run workers-builds:upload` instead, which
+uploads a version and deploys nothing. Until the maintainer re-points the triggers in the
+dashboard, they run `npx wrangler deploy` and `npx wrangler versions upload`, the same deploy
+([CI and release](./ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
