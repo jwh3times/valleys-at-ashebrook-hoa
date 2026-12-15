@@ -117,6 +117,13 @@ script can pass every test and fail to run:
 `.claude/settings.json` runs `scripts/require-production-confirmation.ts` before every tool call in
 Claude Code (`AGENTS.md`, Deploy).
 
+- **Wrangler and `cf` are deny-by-default.** A `wrangler` or `cf` (or `cloudflare`) command, in
+  any case, with an extension (`WRANGLER.CMD`) or a version (`npx wrangler@latest`), asks unless the
+  hook classifies it read-only: help, version, `--dry-run`, local builds and dev servers,
+  type generation and checks, `whoami`, `cf`'s `schema`, `docs` and `cli search`, list and get
+  commands, and D1 writes (with `cf`, also KV and R2 writes) given `--local` without `--remote`. The
+  list is in `isReadOnlyWrangler` and `isReadOnlyCf`. Every `cf workers secrets` command asks, and a
+  new command asks until it is added to that list.
 - **No prompt is not consent.** The hook can't read script files, aliases or functions, `xargs`,
   `find -exec`, `make`, or names built at run time. Judge a command against the rule in `AGENTS.md`,
   not by whether a prompt appeared, and never route a production command through those forms.

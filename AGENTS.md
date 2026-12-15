@@ -161,6 +161,8 @@ npm run verify:invariants # ADR 0022 migration invariant gate; pass --local or -
 npm run deploy            # build and deploy with Wrangler
 npm run deploy:check      # dry-run the built Worker's generated Wrangler config
 npm run check:worker-config # built Worker config equals production's (after build), enforced by CI
+npm run workers-builds:deploy # Workers Builds' main deploy command: deploy the already-built Worker
+npm run workers-builds:upload # Workers Builds' branch deploy command: upload a version, deploy nothing
 ```
 
 **`npm run db:generate` is NOT part of the workflow** — the Drizzle snapshot chain is abandoned
@@ -465,9 +467,10 @@ confirmation; otherwise stop and ask before deploying, applying remote D1 migrat
 changing Worker secrets, clean-replacing the document corpus, writing the remote roster/audit
 state, or making a destructive Cloudflare setting change. Read-only remote checks, local dry runs,
 PR operations, and the merge itself do not need a second confirmation. The hook in
-`.claude/settings.json` enforces recognized wrappers and treats direct Wrangler commands as
-production-impacting unless they are classified read-only; every other agent client must enforce
-the same boundary from this rule. Letting dependency install scripts run is confirmation-gated
+`.claude/settings.json` enforces recognized wrappers and treats direct Wrangler and `cf`
+(Cloudflare CLI) commands as production-impacting unless they are classified read-only or local
+(`--local` without `--remote`); every other agent client must enforce the same boundary from this
+rule. Letting dependency install scripts run is confirmation-gated
 too, because they would execute while production credentials are available. That covers approving
 them (`npm install-scripts approve`, `npm approve-scripts`, `npm pkg set allowScripts…`) and
 npm's `allow-scripts` and `dangerously-allow-all-scripts` settings, whether passed to `npm` or
@@ -495,8 +498,12 @@ deleting only because `wrangler.toml` sets the `R2_SWEEP_DELETE` var to exactly 
 payment reconciliation (#543, silent while no payment provider is configured) **independently**, so one failure cannot hide or stop the other jobs, and
 throws if any failed so a partial-success invocation still shows red in the dashboard.
 
-Deploys from `main` are handled by Cloudflare Workers Builds. Manual deploys use the
-adapter-emitted `dist/server/wrangler.json`. **Deploys never apply D1 migrations.**
+Deploys from `main` are handled by Cloudflare Workers Builds. After `npm run build`, its triggers
+run `npm run workers-builds:deploy` on `main` and `npm run workers-builds:upload` on every other
+branch, or the `npx wrangler` commands those replace, which deploy the same Worker
+([`ci-and-release.md`](./docs/agents/ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
+Manual deploys use the adapter-emitted `dist/server/wrangler.json`. **Deploys never apply D1
+migrations.**
 
 ## Commit & Pull Request Guidelines
 
