@@ -267,6 +267,48 @@ describe('production confirmation hook', () => {
     expect(productionConfirmationReason(command)).toBe(reason);
   });
 
+  // A package spec with a version names Wrangler as it names `cf`: before this, `npx wrangler@latest
+  // deploy` reached production with no prompt.
+  it.each([
+    ['npx wrangler@latest deploy', WORKER_DEPLOYMENT],
+    ['npx wrangler@4 deploy -c dist/server/wrangler.json', WORKER_DEPLOYMENT],
+    ['npx --yes wrangler@4.173.1 rollback', WORKER_DEPLOYMENT],
+    ['npm exec wrangler@latest -- deploy', WORKER_DEPLOYMENT],
+    ['npm exec wrangler -- deploy', WORKER_DEPLOYMENT],
+    [
+      'npx wrangler@latest versions deploy',
+      'change the production Worker version',
+    ],
+    [
+      'npx wrangler@latest d1 migrations apply ashebrook-hoa --remote',
+      PRODUCTION_D1,
+    ],
+    ['npx wrangler@4 secret put EMAIL_API_KEY', WORKER_SECRETS],
+    ['npx wrangler@latest future-resource mutate production', UNCLASSIFIED],
+    ['WRANGLER.CMD deploy', WORKER_DEPLOYMENT],
+    ['npm run check && npx wrangler@latest deploy', WORKER_DEPLOYMENT],
+  ])(
+    'requires confirmation for the versioned Wrangler command %j',
+    (command, reason) => {
+      expect(productionConfirmationReason(command)).toBe(reason);
+    },
+  );
+
+  it.each([
+    'npx wrangler@latest --version',
+    'npx wrangler@4 deploy --dry-run',
+    'npx wrangler@latest d1 migrations list DATABASE --remote',
+    'npm exec wrangler@latest -- d1 migrations apply ashebrook-hoa --local',
+    'cat wrangler.toml',
+    // A scoped package name never names the program: this reads the registry.
+    'npm view @cloudflare/wrangler version',
+  ])(
+    'does not prompt for a read-only versioned Wrangler command: %s',
+    (command) => {
+      expect(productionConfirmationReason(command)).toBeNull();
+    },
+  );
+
   it.each([
     'cf',
     'cf --help',

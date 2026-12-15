@@ -162,9 +162,32 @@ function enablesInstallScripts(words: string[]): boolean {
   return false;
 }
 
+/**
+ * The words a package's CLI is handed, or `null` when the command does not run one of `programs`.
+ * The program is found as a package runner names it: in any case, with a folder, a `.cmd`, `.ps1`,
+ * `.bat` or `.exe` extension, or a version (`npx wrangler@latest`, `npx cf@1.0.0`), while a scoped
+ * package name (`@astrojs/cloudflare`) never names it. The bare `--` that `npm exec wrangler --
+ * deploy` passes before the command is dropped.
+ */
+function packageProgramArguments(
+  words: string[],
+  programs: ReadonlySet<string>,
+): string[] | null {
+  const index = words.findIndex(
+    (word) =>
+      !word.startsWith('@') &&
+      programs.has(programBaseName(word).replace(/@.*$/, '')),
+  );
+  if (index < 0) return null;
+  const argumentsAfter = words.slice(index + 1);
+  return argumentsAfter[0] === '--' ? argumentsAfter.slice(1) : argumentsAfter;
+}
+
+const WRANGLER_PROGRAMS = new Set(['wrangler']);
+
+/** The words Wrangler is handed, or `null` when the command does not run it. */
 function wranglerArguments(words: string[]): string[] | null {
-  const wranglerIndex = executableIndex(words, 'wrangler');
-  return wranglerIndex < 0 ? null : words.slice(wranglerIndex + 1);
+  return packageProgramArguments(words, WRANGLER_PROGRAMS);
 }
 
 function isReadOnlyWrangler(argumentsAfterWrangler: string[]): boolean {
@@ -234,22 +257,9 @@ const UNCLASSIFIED_CLOUDFLARE_REASON =
 // The `cf` package installs one CLI under both names.
 const CF_PROGRAMS = new Set(['cf', 'cloudflare']);
 
-/**
- * The words Cloudflare's `cf` CLI is handed, or `null` when the command does not run it. A package
- * spec with a version (`npx cf@latest`) names it too, a scoped package name (`@astrojs/cloudflare`)
- * never does, and the bare `--` that `npm exec cf -- deploy` passes before the command is dropped.
- */
+/** The words Cloudflare's `cf` CLI is handed, or `null` when the command does not run it. */
 function cfArguments(words: string[]): string[] | null {
-  const cfIndex = words.findIndex(
-    (word) =>
-      !word.startsWith('@') &&
-      CF_PROGRAMS.has(programBaseName(word).replace(/@.*$/, '')),
-  );
-  if (cfIndex < 0) return null;
-  const argumentsAfterCf = words.slice(cfIndex + 1);
-  return argumentsAfterCf[0] === '--'
-    ? argumentsAfterCf.slice(1)
-    : argumentsAfterCf;
+  return packageProgramArguments(words, CF_PROGRAMS);
 }
 
 type CfCommand = {
