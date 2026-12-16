@@ -92,9 +92,10 @@ const NON_TEXT: Array<[string, string]> = [
     SURFACES.map((bg): [string, string] => [fg, bg]),
   ),
   // A mark drawn on a primary fill: the chosen candidate's tick and the
-  // ballot receipt's icon (#726), and the admin checkbox's tick (#743). Held
-  // on the darker hover fill too, which the retired legacy layer's dark bands
-  // drew on until #755.
+  // ballot receipt's icon (#726), and the admin checkbox's tick (#743). The
+  // darker text-strong fill holds a mark at 3:1 too, though no rule draws one
+  // there since the legacy layer's dark bands went (#755); its label pairing
+  // above, a button's hover, holds 4.5:1.
   ['on-primary', 'primary'],
   ['on-primary', 'text-strong'],
   // components.css (#718): the switch's knob on its track, off and on; the

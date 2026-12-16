@@ -1,7 +1,8 @@
 /* The site's one stylesheet bundle, imported by BaseLayout (#717, decided on
    #663). The cascade order comes from the layers, lowest first, so a rule in
    a later layer wins without a specificity fight. The `legacy` layer that
-   once sat below them all was emptied and retired (#755). */
+   once sat below them all was deleted (#755): its live rules moved into
+   these layers, and the rest styled nothing still in use. */
 @layer tokens, base, components, templates, surfaces;
 
 @import './tokens.css' layer(tokens);

@@ -360,9 +360,10 @@ check, what it compares and what it ignores are in
   `admin-manager__intro`, and lists its entries in their order as `faq-manager__*` rows in the
   table's box. Below them all, `base.css` (the `base` layer) holds the elements' own defaults
   and two helpers, `muted` and `sr-only`; components.css holds `report-md`, what
-  `ReportMarkdown` renders. The `legacy` layer and its old token names are gone (#755), and
-  `test/unit/stylesheet-contract.test.ts` keeps them out: a class that lived only there now
-  resolves nowhere.
+  `ReportMarkdown` renders. The `legacy` layer and its old token names are gone (#755);
+  `test/unit/stylesheet-contract.test.ts` keeps the layer and the token names out. It does not
+  check class names, so a class that lived only in that layer (`panel-card`, `row-link`,
+  `form-message` and the rest) now resolves nowhere and renders unstyled.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty
   state from the lines that will render.

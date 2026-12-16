@@ -181,7 +181,7 @@ export default function FaqManager() {
       {msg && <Alert tone={isError ? 'danger' : 'success'}>{msg}</Alert>}
 
       <div className="admin-manager__body">
-        <div className="admin-manager__table">
+        <div className="admin-manager__table admin-manager__table--list">
           {loading ? (
             <p className="admin-manager__empty">Loading…</p>
           ) : items.length === 0 ? (
@@ -257,7 +257,7 @@ export default function FaqManager() {
         <form
           className="admin-manager__editor"
           aria-label={
-            editing ? `${editorTitle}: ${editing.question}` : editorTitle
+            editing ? `${editorTitle}: ${rowName(editing, items)}` : editorTitle
           }
           onSubmit={(e) => {
             e.preventDefault();
