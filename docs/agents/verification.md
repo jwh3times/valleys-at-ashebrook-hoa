@@ -358,9 +358,9 @@ check, what it compares and what it ignores are in
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
   holds them on `BaseLayout`). The FAQ panel (#755) wears `admin-manager__*` with its intro,
   `admin-manager__intro`, and lists its entries in their order as `faq-manager__*` rows in the
-  table's box. Below them all, `base.css` (the `base` layer) holds the elements' own defaults
-  and two helpers, `muted` and `sr-only`; components.css holds `report-md`, what
-  `ReportMarkdown` renders. The `legacy` layer and its old token names are gone (#755);
+  table's box, `admin-manager__table--list`. Below them all, `base.css` (the `base` layer)
+  holds the elements' own defaults and two helpers, `muted` and `sr-only`; components.css
+  holds `report-md`, what `ReportMarkdown` renders. The `legacy` layer and its old token names are gone (#755);
   `test/unit/stylesheet-contract.test.ts` keeps the layer and the token names out. It does not
   check class names, so a class that lived only in that layer (`panel-card`, `row-link`,
   `form-message` and the rest) now resolves nowhere and renders unstyled.
