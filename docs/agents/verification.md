@@ -136,13 +136,8 @@ pick a day in place with no navigation, and the URL follows. Beyond the route sc
 states no route scan opens, quality checks rather than more behaviours, as a board admin, each
 with axe in day and dusk at 1280 px and for reflow at 320 px, its findings joining the
 known-violations list's like a route's. The Announcements panel's editor (#748):
-`/admin/announcements?new` opens it, scanned with its Schedule… picker open and, at 320 px, the
-table stacking its rows. The Roster panel (#751), whose island the route scans only see as its
-needs-JavaScript notice: its By lot view on the seeded organization-owned Lot
-(`SEED.rosterOrgLot`, with a representative, two contact methods and an earlier owner, beside an
-ownerless Lot for the advisory) with an ownership transfer reviewed through the real preview,
-which writes nothing, and its Parties and Representations views (`?view=`); when the admin page
-is shot, each state is shot at 1280 and 390 px too.
+`/admin/announcements?new` opens it, in the default pass only, scanned with its Schedule… picker
+open and, at 320 px, the table stacking its rows.
 The four card-queue panels (#749), `/admin/tenants`, `/admin/review`, `/admin/compliance` and
 `/admin/reports`, which no route scan opens, are scanned the same way in both passes, the
 default pass with their empty states and the
@@ -156,6 +151,12 @@ only, each with what opens below its table: `/admin/documents?new`,
 `/admin/meetings?edit=<the seeded meeting>` with its attendance and motions open,
 `/admin/resolutions?new`, and `/admin/elections?view=history&new` with the recorded election's
 details open.
+The Roster panel (#751), whose island the route scans only see as its needs-JavaScript notice, is
+scanned in the default pass only, in three states: its By lot view on the seeded
+organization-owned Lot (`SEED.rosterOrgLot`, with a representative, two contact methods and an
+earlier owner, beside an ownerless Lot for the advisory) with an ownership transfer reviewed
+through the real preview, which writes nothing, and its Parties and Representations views
+(`?view=`). When the admin page is shot, each state is shot at 1280 and 390 px too.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -310,10 +311,12 @@ check, what it compares and what it ignores are in
   shared `.dialog`. The Roster panel (#751) wears `admin-manager__*` and adds its own `roster*`
   blocks beside it: `roster__*` (the intro and its tabs, which are buttons
   wearing `components.css`'s `tabs__list` and `tabs__tab`), `roster-lots`/`roster-lot` (the
-  finder and the lot list), `roster-card`, `roster-owner` and `roster-contact` (the chosen lot,
-  its owners and their Contact Methods), `roster-transfer` and `roster-review` (the ownership
-  transfer form and its review), `roster-editor` (its forms, in the manager's editor box), and
-  `roster-add`, `roster-buttons`, `roster-eyebrow`, `roster-fieldset` and `roster-empty`.
+  finder and the lot list), `roster-card`, `roster-owner`, `roster-contacts` and `roster-contact`
+  (the chosen lot, its owners, and a Party's Contact Methods and each method), `roster-transfer`
+  and `roster-review` (the ownership transfer form and its review), `roster-editor` (its forms, in
+  the manager's editor box), `roster-confirm` (the consolidation summary before Confirm), and
+  `roster-add`, `roster-buttons`, `roster-eyebrow`, `roster-fieldset`, `roster-line` and
+  `roster-empty`.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,
