@@ -8,6 +8,7 @@ import {
   type RepresentationScopeKind,
   type RosterRepresentationRow,
 } from '../../lib/roster-admin';
+import { associationDateIso } from '../../lib/format';
 import StatusBadge, { type StatusTone } from '../ui/StatusBadge';
 import {
   EditorActions,
@@ -49,6 +50,15 @@ function status(rep: RosterRepresentationRow): [StatusTone, string] {
   if (rep.voided) return ['neutral', 'Voided'];
   if (rep.current) return ['success', 'Current'];
   return ['ended', rep.endDay ? 'Ended' : 'Not current'];
+}
+
+/**
+ * Whether the scope can still be corrected: the server refuses a voided
+ * representation, or one whose end day has come (#751 offers no action the
+ * server refuses).
+ */
+function scopeCorrectable(rep: RosterRepresentationRow, today: string) {
+  return !rep.voided && (rep.endDay === null || rep.endDay > today);
 }
 
 /** The scope's two choices, and the lots for a named-lots scope. */
@@ -125,6 +135,7 @@ export default function RosterRepresentationsView({
   tools: RosterTools;
 }) {
   const { roster, labels, busy, run, reload } = tools;
+  const today = associationDateIso();
   const { lotLabel, partyLabel, lotOptions } = labels;
 
   const [editor, setEditor] = useState<RepEditor>(null);
@@ -298,20 +309,22 @@ export default function RosterRepresentationsView({
                                 End
                               </button>
                             )}
-                            <button
-                              className="btn btn--small btn--secondary"
-                              type="button"
-                              aria-label={`Correct scope: ${name}`}
-                              onClick={() => {
-                                setEditor({ kind: 'scope', rep });
-                                setScopeEdit({
-                                  scopeKind: rep.scopeKind,
-                                  lotIds: rep.scopeLotIds,
-                                });
-                              }}
-                            >
-                              Correct scope
-                            </button>
+                            {scopeCorrectable(rep, today) && (
+                              <button
+                                className="btn btn--small btn--secondary"
+                                type="button"
+                                aria-label={`Correct scope: ${name}`}
+                                onClick={() => {
+                                  setEditor({ kind: 'scope', rep });
+                                  setScopeEdit({
+                                    scopeKind: rep.scopeKind,
+                                    lotIds: rep.scopeLotIds,
+                                  });
+                                }}
+                              >
+                                Correct scope
+                              </button>
+                            )}
                             <button
                               className="btn btn--small btn--quiet btn--danger-text"
                               type="button"

@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import RosterAdminPanel from './RosterAdminPanel';
 import * as rosterAdmin from '../../lib/roster-admin';
 import type { AdminRoster } from '../../lib/roster-admin';
+import { associationDateIso } from '../../lib/format';
 
 vi.mock('../../lib/roster-admin');
 
@@ -462,6 +463,50 @@ describe('RosterAdminPanel contact methods', () => {
     expect(value).toHaveAttribute('maxLength', '32');
   });
 
+  it('names each open contact form, and its close button, for the owner and row it acts on', async () => {
+    const user = userEvent.setup();
+    mocked.fetchRoster.mockResolvedValue(
+      roster({
+        ...OWNED,
+        people: [
+          person(),
+          person({ partyId: 'p2', displayName: 'Sam Sample' }),
+        ],
+        ownerships: [ownership(), ownership({ id: 'o2', ownerPartyId: 'p2' })],
+      }),
+    );
+    render(<RosterAdminPanel />);
+
+    for (const name of ['Jane Doe', 'Sam Sample']) {
+      await user.click(
+        await screen.findByRole('button', {
+          name: `Add a contact method for ${name}`,
+        }),
+      );
+    }
+    for (const name of ['Jane Doe', 'Sam Sample']) {
+      const form = screen.getByRole('form', {
+        name: `Add a contact method for ${name}`,
+      });
+      expect(
+        within(form).getByRole('button', {
+          name: `Close: Add a contact method for ${name}`,
+        }),
+      ).toBeInTheDocument();
+    }
+
+    const row = 'Jane Doe: Email jane@example.test';
+    await user.click(
+      screen.getByRole('button', { name: `End contact method for ${row}` }),
+    );
+    expect(
+      screen.getByRole('form', { name: `End contact method: ${row}` }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `Close: End contact method: ${row}` }),
+    ).toBeInTheDocument();
+  });
+
   it('adds a contact method for the owner it sits under', async () => {
     const user = userEvent.setup();
     mocked.fetchRoster.mockResolvedValue(OWNED);
@@ -639,6 +684,28 @@ describe('RosterAdminPanel by lot', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows a listed lot when the finder hides the one picked', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/admin/roster?lot=l1');
+    mocked.fetchRoster.mockResolvedValue(TWO_LOTS);
+    render(<RosterAdminPanel />);
+    expect(
+      await screen.findByRole('heading', { level: 2, name: '100 Main St' }),
+    ).toBeInTheDocument();
+
+    await user.type(
+      screen.getByLabelText('Find a lot by address or plat number'),
+      'oak',
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: '200 Oak St' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: '100 Main St' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('finds a lot by address and keeps the words in the URL', async () => {
     const user = userEvent.setup();
     mocked.fetchRoster.mockResolvedValue(TWO_LOTS);
@@ -653,6 +720,10 @@ describe('RosterAdminPanel by lot', () => {
     expect(within(list).getAllByRole('button')).toHaveLength(1);
     expect(list).toHaveTextContent('200 Oak St');
     expect(window.location.search).toBe('?q=oak');
+    // The lot shown is always one the finder still lists.
+    expect(
+      screen.getByRole('heading', { level: 2, name: '200 Oak St' }),
+    ).toBeInTheDocument();
 
     await user.clear(
       screen.getByLabelText('Find a lot by address or plat number'),
@@ -662,6 +733,9 @@ describe('RosterAdminPanel by lot', () => {
       'nowhere',
     );
     expect(screen.getByText('No lots match.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: /Main St|Oak St/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('names who represents an organization that owns the lot', async () => {
@@ -883,6 +957,11 @@ describe('RosterAdminPanel by lot', () => {
 
     expect(
       await screen.findByRole('form', { name: 'Add a lot' }),
+    ).toBeInTheDocument();
+    // It sits above the lot card's own h2, so it is a section of the
+    // panel, not of that lot.
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Add a lot' }),
     ).toBeInTheDocument();
   });
 });
@@ -1231,7 +1310,7 @@ describe('RosterAdminPanel representations', () => {
     );
   });
 
-  it('offers no End on an ended representation and nothing on a voided one', async () => {
+  it('offers only Void on an ended representation and nothing on a voided one', async () => {
     await openRepresentations(
       roster({
         ...ORG,
@@ -1252,10 +1331,45 @@ describe('RosterAdminPanel representations', () => {
       .filter((row) => within(row).queryByRole('rowheader'));
     expect(ended).toHaveTextContent('Ended');
     expect(within(ended).queryByRole('button', { name: /^End/ })).toBeNull();
+    // The server refuses a scope correction once the end day has come.
+    expect(
+      within(ended).queryByRole('button', { name: /^Correct scope/ }),
+    ).toBeNull();
     expect(
       within(ended).getByRole('button', { name: /^Void/ }),
     ).toBeInTheDocument();
     expect(voided).toHaveTextContent('Voided');
     expect(within(voided).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('offers no scope correction on the day a representation ends', async () => {
+    await openRepresentations(
+      roster({
+        ...ORG,
+        representations: [representation({ endDay: associationDateIso() })],
+      }),
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Void representation: Rae Agent for Oak Holdings LLC',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Correct scope/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('still corrects the scope of a representation whose end day is to come', async () => {
+    await openRepresentations(
+      roster({
+        ...ORG,
+        representations: [representation({ endDay: '2999-01-01' })],
+      }),
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Correct scope: Rae Agent for Oak Holdings LLC',
+      }),
+    ).toBeInTheDocument();
   });
 });

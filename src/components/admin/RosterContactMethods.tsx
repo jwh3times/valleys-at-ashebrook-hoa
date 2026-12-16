@@ -180,8 +180,7 @@ export default function RosterContactMethods({
                 {endingId === contact.id && (
                   <RosterEditor
                     inline
-                    title="End this contact method"
-                    closeLabel="Close: End this contact method"
+                    title={`End contact method: ${row}`}
                     onClose={() => setEndingId(null)}
                     onSubmit={submitEnd}
                   >
@@ -224,8 +223,7 @@ export default function RosterContactMethods({
       {adding && (
         <RosterEditor
           inline
-          title="Add a contact method"
-          closeLabel="Close: Add a contact method"
+          title={`Add a contact method for ${partyName}`}
           onClose={() => setAdding(false)}
           onSubmit={submitContact}
         >

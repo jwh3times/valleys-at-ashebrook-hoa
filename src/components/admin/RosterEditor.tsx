@@ -70,19 +70,17 @@ export function RosterEditor({
   title,
   onSubmit,
   onClose,
-  closeLabel,
   inline = false,
   level = 3,
   children,
 }: {
+  /** Names the form and its close button, so it says whose record it acts on. */
   title: string;
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   onClose: () => void;
-  /** The close button's name; it says which editor it closes. */
-  closeLabel?: string;
   /** Under the record it acts on, rather than beside a table. */
   inline?: boolean;
-  /** The title's heading level: 2 beside a table, 3 under a lot. */
+  /** The title's heading level: 2 beside a table or above the lot, 3 under a lot. */
   level?: 2 | 3;
   children: ReactNode;
 }) {
@@ -101,10 +99,7 @@ export function RosterEditor({
     >
       <div className="admin-manager__editor-head">
         <Heading className="admin-manager__editor-title">{title}</Heading>
-        <CloseButton
-          label={closeLabel ?? `Close: ${title}`}
-          onClose={onClose}
-        />
+        <CloseButton label={`Close: ${title}`} onClose={onClose} />
       </div>
       {children}
     </form>

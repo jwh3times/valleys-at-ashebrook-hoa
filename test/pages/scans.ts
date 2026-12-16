@@ -1273,9 +1273,9 @@ export function defineRosterCheck(pass: Pass): void {
         await expect(
           page.getByRole('rowheader', { name: lot.repName }),
         ).toBeVisible();
-        await expect(page.getByRole('status')).toContainText(
-          SEED.rosterOwnerlessLot.address,
-        );
+        await expect(
+          page.getByRole('status').filter({ hasText: 'Ownerless lots' }),
+        ).toContainText(SEED.rosterOwnerlessLot.address);
         await page
           .getByRole('button', { name: `Transfer ownership: ${lot.label}` })
           .click();

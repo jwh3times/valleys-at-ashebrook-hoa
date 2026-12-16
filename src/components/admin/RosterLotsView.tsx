@@ -148,8 +148,9 @@ export default function RosterLotsView({
   const shownLots = roster.lots.filter(
     (lot) => !q || lotName(lot).toLowerCase().includes(q),
   );
+  // The chosen lot is always one the finder still lists.
   const lot =
-    roster.lots.find((row) => row.id === lotParam) ?? roster.lots[0] ?? null;
+    shownLots.find((row) => row.id === lotParam) ?? shownLots[0] ?? null;
 
   function pick(id: string) {
     setLotParam(id);
@@ -282,7 +283,12 @@ export default function RosterLotsView({
   // ---- Forms --------------------------------------------------------------
 
   const addLotEditor = adding && (
-    <RosterEditor title="Add a lot" onClose={closeAdding} onSubmit={submitLot}>
+    <RosterEditor
+      title="Add a lot"
+      level={2}
+      onClose={closeAdding}
+      onSubmit={submitLot}
+    >
       <div className="field">
         <label htmlFor="add-lot-plat-number">Plat lot number</label>
         <input
