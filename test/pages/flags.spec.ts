@@ -3,6 +3,7 @@
 // photo mode with a seeded synthetic hero photo (#742), and scans the Lots and
 // money admin panels, which need Lot records on (#753).
 import {
+  defineAdminQueueCheck,
   defineHeroPhotoCheck,
   defineLotsAndMoneyCheck,
   defineScans,
@@ -10,4 +11,5 @@ import {
 
 defineScans('flags');
 defineHeroPhotoCheck('flags');
+defineAdminQueueCheck('flags');
 defineLotsAndMoneyCheck('flags');

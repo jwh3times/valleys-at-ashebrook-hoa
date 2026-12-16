@@ -1,16 +1,20 @@
 // The default settings pass: resident mode, every flag off.
 import {
   defineAdminEditorCheck,
+  defineAdminQueueCheck,
   defineBandColourCheck,
+  defineContentEditorsCheck,
   defineDetailTabsCheck,
   defineElectionStatementsCheck,
   defineFollowDeviceScan,
+  defineGovernancePanelsCheck,
   defineHeaderMenusCheck,
   defineHomeCalendarCheck,
   defineHomeSearchCheck,
   defineHomeTabsCheck,
   defineLibraryCheck,
   defineListFiltersCheck,
+  defineRosterCheck,
   defineScans,
 } from './scans.ts';
 
@@ -26,3 +30,7 @@ defineLibraryCheck('default');
 defineHomeSearchCheck('default');
 defineHomeCalendarCheck('default');
 defineAdminEditorCheck('default');
+defineAdminQueueCheck('default');
+defineContentEditorsCheck('default');
+defineRosterCheck('default');
+defineGovernancePanelsCheck('default');

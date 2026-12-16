@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   deleteDocument,
   editDocument,
@@ -11,8 +11,18 @@ import {
   type AdminDocumentItem,
   type Visibility,
 } from '../../lib/types';
+import Alert from '../ui/Alert';
+import TierBadge, { TIER_LABELS } from '../ui/TierBadge';
+import {
+  CloseEditorButton,
+  ManagerSearch,
+  PlusIcon,
+  countOf,
+  useEditorFocus,
+} from './ContentManagerParts';
 import { useAdminResource } from './useAdminResource';
 import { EditParamNotice, useEditParam } from './useEditParam';
+import { useNewParam, useSearchParam } from './useSearchParam';
 import { DOCUMENT_EXTENSIONS } from '../../lib/document-types';
 import { DriveImportButton } from './DriveImport';
 import {
@@ -23,6 +33,12 @@ import {
   formatDocumentDate,
 } from '../../lib/document-dates';
 
+// The Documents panel (#750) in the Announcements layout (#748): a title with
+// Upload a document (`?new`), Drive import below it, a toolbar of search and a
+// Visible to filter kept in the URL, the data table with its sortable
+// Document Date column, and an editor beside it that uploads a new document
+// or edits one (`?edit=<id>`).
+
 type EditForm = {
   title: string;
   category: string;
@@ -32,15 +48,26 @@ type EditForm = {
   documentDate: string;
 };
 
-// #732: the list as loaded (most recently updated first), or by Document
+// #732: the table as loaded (most recently updated first), or by Document
 // Date. Newest first puts undated documents last, the library's Newest rule;
-// oldest first puts them first, so the blanks are easy to find and fill.
+// oldest first puts them first, so the blanks are easy to find and fill. The
+// Document Date heading steps through them: newest, oldest, then as loaded.
 type Sort = 'updated' | 'date-desc' | 'date-asc';
-const SORT_OPTIONS: { value: Sort; label: string }[] = [
-  { value: 'updated', label: 'Last updated' },
-  { value: 'date-desc', label: 'Document Date, newest first' },
-  { value: 'date-asc', label: 'Document Date, oldest first' },
-];
+const NEXT_SORT: Record<Sort, Sort> = {
+  updated: 'date-desc',
+  'date-desc': 'date-asc',
+  'date-asc': 'updated',
+};
+const ARIA_SORT: Record<Sort, 'none' | 'descending' | 'ascending'> = {
+  updated: 'none',
+  'date-desc': 'descending',
+  'date-asc': 'ascending',
+};
+const SORT_NOTE: Record<Sort, string> = {
+  updated: 'Last updated first.',
+  'date-desc': 'Newest Document Date first, undated last.',
+  'date-asc': 'Oldest Document Date first, undated first.',
+};
 
 function sortDocuments(
   docs: AdminDocumentItem[],
@@ -65,11 +92,6 @@ function DetailFields({
   documentDate: string;
   onChange: (patch: { description?: string; documentDate?: string }) => void;
 }) {
-  const hintStyle = {
-    fontSize: '13px',
-    color: 'var(--color-text-muted)',
-    marginTop: '6px',
-  };
   return (
     <>
       <div className="field">
@@ -84,10 +106,10 @@ function DetailFields({
           aria-describedby={`${idPrefix}-description-hint`}
           onChange={(e) => onChange({ description: e.target.value })}
         />
-        <p id={`${idPrefix}-description-hint`} style={hintStyle}>
+        <span id={`${idPrefix}-description-hint`} className="field__hint">
           A sentence or two on what this is, shown with the document. Up to{' '}
           {DOCUMENT_DESCRIPTION_MAX} characters.
-        </p>
+        </span>
       </div>
       <div className="field">
         <label htmlFor={`${idPrefix}-date`}>Document Date (optional)</label>
@@ -100,31 +122,32 @@ function DetailFields({
           aria-describedby={`${idPrefix}-date-hint`}
           onChange={(e) => onChange({ documentDate: e.target.value })}
         />
-        <p id={`${idPrefix}-date-hint`} style={hintStyle}>
+        <span id={`${idPrefix}-date-hint`} className="field__hint">
           The date the document carries: {DOCUMENT_DATE_HINT}. Leave it blank if
           it has none.
-        </p>
+        </span>
       </div>
     </>
   );
 }
 
-const VISIBILITY_OPTIONS: { value: Visibility; label: string }[] = [
-  { value: 'public', label: 'Public (everyone)' },
-  { value: 'homeowner', label: 'Homeowners only' },
-  { value: 'board', label: 'Board only' },
-];
+/** Who can see it, in the canvas's words: TierBadge's, widest first. */
+const VISIBILITY_OPTIONS = (['public', 'homeowner', 'board'] as const).map(
+  (value) => ({ value: value as Visibility, label: TIER_LABELS[value] }),
+);
 
-// Segmented filter for the document list. 'all' is the reset that shows every
-// doc; 'tenant' is the homeowner documents marked Tenant-Visible (#294).
+// The Visible to filter. 'all' is the reset that shows every doc; 'tenant'
+// is the homeowner documents marked Tenant-Visible (#294).
 type Filter = Visibility | 'all' | 'tenant';
 const FILTER_TABS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'public', label: 'Public' },
-  { value: 'homeowner', label: 'Homeowners' },
-  { value: 'board', label: 'Board' },
+  ...VISIBILITY_OPTIONS,
   { value: 'tenant', label: 'Tenant-Visible' },
 ];
+
+function parseFilter(value: string | null): Filter {
+  return FILTER_TABS.find((t) => t.value === value)?.value ?? 'all';
+}
 
 function matchesFilter(d: AdminDocumentItem, filter: Filter): boolean {
   if (filter === 'all') return true;
@@ -133,6 +156,9 @@ function matchesFilter(d: AdminDocumentItem, filter: Filter): boolean {
 }
 
 const ACCEPT_ATTR = DOCUMENT_EXTENSIONS.map((e) => `.${e}`).join(',');
+
+/** What the editor holds: an upload, a saved document, or nothing. */
+type Editing = 'new' | AdminDocumentItem | null;
 
 export default function DocumentsManager() {
   const {
@@ -156,16 +182,10 @@ export default function DocumentsManager() {
   const [dupWarning, setDupWarning] = useState<{
     similar: { id: string; title?: string; filename?: string }[];
   } | null>(null);
-  const [filter, setFilter] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const editNotice = useEditParam({
-    items,
-    loading,
-    loadFailed: loadError !== '',
-    editingId: editingId,
-    open: startEdit,
-  });
+  const [filterParam, setFilter] = useSearchParam('visible');
+  const filter = parseFilter(filterParam);
+  const [query, setQuery] = useSearchParam('q');
+  const [editing, setEditing] = useState<Editing>(null);
   const [editForm, setEditForm] = useState<EditForm>({
     title: '',
     category: DOCUMENT_CATEGORIES[0],
@@ -174,10 +194,31 @@ export default function DocumentsManager() {
     description: '',
     documentDate: '',
   });
-  const fileInput = useRef<HTMLInputElement>(null);
+  const record = editing === 'new' ? null : editing;
+
+  const newButton = useRef<HTMLButtonElement>(null);
+  const titleField = useRef<HTMLInputElement>(null);
+  const openerRef = useEditorFocus(
+    editing === null ? null : record ? record.id : 'new',
+    titleField,
+    newButton,
+  );
+
+  // A fresh upload form each time it opens; pressing Upload a document while
+  // it is open keeps what was typed (the button's own handler).
+  const openNew = useCallback(() => {
+    setEditing('new');
+    setTitle('');
+    setCategory(DOCUMENT_CATEGORIES[0]);
+    setVisibility('board');
+    setDescription('');
+    setDocumentDate('');
+    setFile(null);
+    setDupWarning(null);
+  }, []);
 
   function startEdit(d: AdminDocumentItem) {
-    setEditingId(d.id);
+    setEditing(d);
     setEditForm({
       title: d.title,
       category: d.category,
@@ -187,17 +228,26 @@ export default function DocumentsManager() {
       documentDate: d.documentDate ?? '',
     });
     setMsg('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function resetEdit() {
-    setEditingId(null);
+  const editNotice = useEditParam({
+    items,
+    loading,
+    loadFailed: loadError !== '',
+    editingId: record?.id ?? null,
+    open: startEdit,
+  });
+  useNewParam({ creating: editing === 'new', openNew });
+
+  function close() {
+    setEditing(null);
+    setDupWarning(null);
   }
 
   async function submitUpload(confirmDuplicate: boolean) {
     setMsg('');
     if (!file) {
-      setMsg('Please choose a file.');
+      setMsg('Error: Please choose a file.');
       return;
     }
     setUploading(true);
@@ -213,12 +263,7 @@ export default function DocumentsManager() {
           documentDate: documentDate.trim(),
         },
       );
-      setDupWarning(null);
-      setTitle('');
-      setDescription('');
-      setDocumentDate('');
-      setFile(null);
-      if (fileInput.current) fileInput.current.value = '';
+      close();
       await reload();
       setMsg('Document uploaded.');
     } catch (err: unknown) {
@@ -246,13 +291,13 @@ export default function DocumentsManager() {
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault();
     if (!file) {
-      setMsg('Please choose a file.');
+      setMsg('Error: Please choose a file.');
       return;
     }
     const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
     if (!DOCUMENT_EXTENSIONS.includes(ext)) {
       setMsg(
-        'Unsupported file type. Allowed: PDF, Word, Excel, CSV, text, Markdown.',
+        'Error: Unsupported file type. Allowed: PDF, Word, Excel, CSV, text, Markdown.',
       );
       return;
     }
@@ -267,7 +312,7 @@ export default function DocumentsManager() {
 
   async function handleEdit(e: React.FormEvent) {
     e.preventDefault();
-    if (!editingId) return;
+    if (!record) return;
     const invalid = documentDetailsError(
       editForm.description,
       editForm.documentDate,
@@ -277,8 +322,8 @@ export default function DocumentsManager() {
       return;
     }
     await run(async () => {
-      await editDocument(editingId, editForm);
-      resetEdit();
+      await editDocument(record.id, editForm);
+      close();
       await reload();
     }, 'Document updated.');
   }
@@ -289,11 +334,13 @@ export default function DocumentsManager() {
     // instead of dropping it; the list reloads either way.
     await run(async () => {
       await deleteDocument(item.id);
+      if (record?.id === item.id) close();
     }, 'Document deleted.');
     await reload();
   }
 
-  const q = query.trim().toLowerCase();
+  const isError = msg.startsWith('Error:');
+  const q = (query ?? '').trim().toLowerCase();
   const byVisibility = items.filter((d) => matchesFilter(d, filter));
   const shown = sortDocuments(
     q
@@ -309,29 +356,220 @@ export default function DocumentsManager() {
     items.filter((d) => matchesFilter(d, value)).length;
 
   return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>Documents</h1>
+    <div className="admin-manager">
+      <div className="admin-manager__head">
+        <div>
+          <p className="admin-page__eyebrow">Content</p>
+          <h1 className="admin-page__title">Documents</h1>
+        </div>
+        <button
+          ref={newButton}
+          type="button"
+          className="btn"
+          onClick={(e) => {
+            if (editing === 'new') {
+              titleField.current?.focus();
+              return;
+            }
+            openerRef.current = e.currentTarget;
+            openNew();
+          }}
+        >
+          <PlusIcon />
+          Upload a document
+        </button>
       </div>
-      <p className="admin-panel__intro">
-        Upload, organize, and remove the documents shown on the public Documents
-        page.
-      </p>
 
-      {msg && <div className="form-message form-message--success">{msg}</div>}
+      {msg && <Alert tone={isError ? 'danger' : 'success'}>{msg}</Alert>}
       <EditParamNotice notice={editNotice} />
 
-      {editingId ? (
-        <form
-          className="panel-card"
-          onSubmit={handleEdit}
-          style={{ marginBottom: '26px' }}
-        >
-          <div className="panel-editor__title">Edit Document</div>
-          <div className="field-grid" style={{ marginBottom: '16px' }}>
-            <div className="field" style={{ margin: 0 }}>
+      {/* #290 slice 3: imports go through the same store as uploads. */}
+      <DriveImportButton onImported={() => void reload()} />
+
+      <div className="admin-manager__toolbar">
+        <ManagerSearch
+          id="doc-search"
+          label="Search documents"
+          placeholder="Search by title or filename"
+          value={query}
+          onChange={setQuery}
+        />
+        <div className="chips" role="group" aria-label="Visible to">
+          {FILTER_TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              className="chip"
+              aria-pressed={filter === tab.value}
+              onClick={() => setFilter(tab.value === 'all' ? null : tab.value)}
+            >
+              {tab.label} ({countFor(tab.value)})
+            </button>
+          ))}
+        </div>
+        <p className="admin-manager__count">
+          {countOf(shown.length, 'document', 'documents')}
+        </p>
+      </div>
+
+      <div className="admin-manager__body">
+        <div className="admin-manager__table admin-manager__table--wrap">
+          {loading ? (
+            <p className="admin-manager__empty">Loading…</p>
+          ) : items.length === 0 ? (
+            <p className="admin-manager__empty">None yet.</p>
+          ) : shown.length === 0 ? (
+            <p className="admin-manager__empty">
+              {q
+                ? 'No documents match your search.'
+                : 'No documents are set to this visibility.'}
+            </p>
+          ) : (
+            <table className="data-table data-table--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Title</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Visible to</th>
+                  <th scope="col" aria-sort={ARIA_SORT[sort]}>
+                    <button
+                      type="button"
+                      className="admin-manager__sort"
+                      aria-describedby="doc-sort-note"
+                      onClick={() => setSort(NEXT_SORT[sort])}
+                    >
+                      Document Date
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 12 12"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d={
+                            sort === 'date-asc'
+                              ? 'm3 7.5 3-3 3 3'
+                              : sort === 'date-desc'
+                                ? 'm3 4.5 3 3 3-3'
+                                : 'm3 4.5 3-3 3 3M3 7.5l3 3 3-3'
+                          }
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                    <span id="doc-sort-note" className="sr-only">
+                      {SORT_NOTE[sort]}
+                    </span>
+                  </th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((d) => (
+                  <tr
+                    key={d.id}
+                    aria-current={record?.id === d.id ? 'true' : undefined}
+                  >
+                    <th scope="row" className="data-table__title">
+                      {d.title}
+                      {d.ragStatus === 'unsupported' && (
+                        <span
+                          className="badge admin-manager__flag"
+                          title="This file (a scan or unsupported format) couldn't be made searchable — download still works."
+                        >
+                          Not searchable
+                        </span>
+                      )}
+                      <span className="data-table__secondary">
+                        {d.uploadedBy
+                          ? `${d.filename} · Uploaded by ${d.uploadedByName ?? 'a former account'}`
+                          : d.filename}
+                      </span>
+                    </th>
+                    <td>
+                      <span className="data-table__label">Category</span>{' '}
+                      {d.category}
+                    </td>
+                    <td>
+                      <span className="data-table__label">Visible to</span>{' '}
+                      <span className="admin-manager__badges">
+                        <TierBadge tier={d.visibility} />
+                        {d.tenantVisible && (
+                          <span
+                            className="badge admin-manager__flag"
+                            title="Tenants can see this homeowner document."
+                          >
+                            Tenant-Visible
+                          </span>
+                        )}
+                      </span>
+                    </td>
+                    <td className="admin-manager__nowrap">
+                      <span className="data-table__label">Document Date</span>{' '}
+                      {d.documentDate
+                        ? formatDocumentDate(d.documentDate)
+                        : '—'}
+                    </td>
+                    <td className="data-table__actions">
+                      <div className="data-table__buttons">
+                        <a
+                          className="btn btn--small btn--secondary"
+                          aria-label={`View document: ${d.title}`}
+                          href={`/api/files/${d.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          View
+                        </a>
+                        <button
+                          type="button"
+                          className="btn btn--small btn--secondary"
+                          aria-label={`Edit document: ${d.title}`}
+                          onClick={(e) => {
+                            openerRef.current = e.currentTarget;
+                            startEdit(d);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--small btn--quiet btn--danger-text"
+                          aria-label={`Delete document: ${d.title}`}
+                          onClick={() => void handleDelete(d)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {record && (
+          <form
+            className="admin-manager__editor"
+            aria-label={`Edit document: ${record.title}`}
+            onSubmit={handleEdit}
+          >
+            <div className="admin-manager__editor-head">
+              <h2 className="admin-manager__editor-title">Edit document</h2>
+              <CloseEditorButton onClick={close} />
+            </div>
+            <p className="admin-manager__note">{record.filename}</p>
+            <div className="field">
               <label htmlFor="doc-edit-title">Title</label>
               <input
+                ref={titleField}
                 id="doc-edit-title"
                 type="text"
                 value={editForm.title}
@@ -341,103 +579,109 @@ export default function DocumentsManager() {
                 required
               />
             </div>
-            <div className="field" style={{ margin: 0 }}>
-              <label htmlFor="doc-edit-category">Category</label>
-              <select
-                id="doc-edit-category"
-                value={editForm.category}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, category: e.target.value })
-                }
-              >
-                {DOCUMENT_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="doc-edit-visibility">Visibility</label>
-            <select
-              id="doc-edit-visibility"
-              value={editForm.visibility}
-              onChange={(e) =>
-                setEditForm({
-                  ...editForm,
-                  visibility: e.target.value as Visibility,
-                  // The mark belongs to the homeowner tier only; the server
-                  // clears it too when a document leaves that tier.
-                  tenantVisible: false,
-                })
-              }
-            >
-              {VISIBILITY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          {editForm.visibility === 'homeowner' && (
-            <div className="field">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={editForm.tenantVisible}
+            <div className="admin-manager__pair">
+              <div className="field">
+                <label htmlFor="doc-edit-category">Category</label>
+                <select
+                  id="doc-edit-category"
+                  value={editForm.category}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, category: e.target.value })
+                  }
+                >
+                  {DOCUMENT_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="doc-edit-visibility">Visible to</label>
+                <select
+                  id="doc-edit-visibility"
+                  value={editForm.visibility}
                   onChange={(e) =>
                     setEditForm({
                       ...editForm,
-                      tenantVisible: e.target.checked,
+                      visibility: e.target.value as Visibility,
+                      // The mark belongs to the homeowner tier only; the
+                      // server clears it too when a document leaves that tier.
+                      tenantVisible: false,
                     })
                   }
-                />{' '}
-                Tenant-Visible
-              </label>
-              <p
-                style={{
-                  fontSize: '13px',
-                  color: 'var(--color-text-muted)',
-                  marginTop: '6px',
-                }}
-              >
-                Tenants see this document as well as homeowners, such as the
-                architectural rules or amenity policy. They see it only once
-                tenant access is turned on in the site settings.
-              </p>
+                >
+                  {VISIBILITY_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          )}
-          <DetailFields
-            idPrefix="doc-edit"
-            description={editForm.description}
-            documentDate={editForm.documentDate}
-            onChange={(patch) => setEditForm({ ...editForm, ...patch })}
-          />
-          <div className="btn-row">
-            <button className="btn btn--small" type="submit" disabled={busy}>
-              {busy ? 'Saving…' : 'Save Changes'}
-            </button>
-            <button
-              type="button"
-              className="btn btn--outline btn--small"
-              onClick={resetEdit}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : (
-        <form
-          className="panel-card"
-          onSubmit={handleUpload}
-          style={{ marginBottom: '26px' }}
-        >
-          <div className="panel-editor__title">Upload a document</div>
-          <div className="field-grid" style={{ marginBottom: '16px' }}>
-            <div className="field" style={{ margin: 0 }}>
+            {editForm.visibility === 'homeowner' && (
+              <div>
+                <label className="admin-check">
+                  <input
+                    type="checkbox"
+                    checked={editForm.tenantVisible}
+                    aria-describedby="doc-edit-tenant-hint"
+                    onChange={(e) =>
+                      setEditForm({
+                        ...editForm,
+                        tenantVisible: e.target.checked,
+                      })
+                    }
+                  />
+                  <span className="admin-check__mark" aria-hidden="true" />
+                  Tenant-Visible
+                </label>
+                <p id="doc-edit-tenant-hint" className="admin-manager__note">
+                  Tenants see this document as well as homeowners, such as the
+                  architectural rules or amenity policy. They see it only once
+                  tenant access is turned on in the site settings.
+                </p>
+              </div>
+            )}
+            <DetailFields
+              idPrefix="doc-edit"
+              description={editForm.description}
+              documentDate={editForm.documentDate}
+              onChange={(patch) => setEditForm({ ...editForm, ...patch })}
+            />
+            <div className="admin-manager__actions">
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={close}
+              >
+                Cancel
+              </button>
+              <button className="btn" type="submit" disabled={busy}>
+                {busy ? 'Saving…' : 'Save changes'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {editing === 'new' && (
+          <form
+            className="admin-manager__editor"
+            aria-label="Upload a document"
+            onSubmit={handleUpload}
+          >
+            <div className="admin-manager__editor-head">
+              <h2 className="admin-manager__editor-title">Upload a document</h2>
+              <CloseEditorButton onClick={close} />
+            </div>
+            <p className="admin-manager__note">
+              It shows on the Documents page to everyone it is visible to as
+              soon as it uploads.
+            </p>
+            <div className="field">
               <label htmlFor="doc-upload-title">Title</label>
               <input
+                ref={titleField}
                 id="doc-upload-title"
                 type="text"
                 value={title}
@@ -446,249 +690,110 @@ export default function DocumentsManager() {
                 required
               />
             </div>
-            <div className="field" style={{ margin: 0 }}>
-              <label htmlFor="doc-upload-category">Category</label>
-              <select
-                id="doc-upload-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                {DOCUMENT_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+            <div className="admin-manager__pair">
+              <div className="field">
+                <label htmlFor="doc-upload-category">Category</label>
+                <select
+                  id="doc-upload-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  {DOCUMENT_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="doc-upload-visibility">Visible to</label>
+                <select
+                  id="doc-upload-visibility"
+                  value={visibility}
+                  onChange={(e) => setVisibility(e.target.value as Visibility)}
+                >
+                  {VISIBILITY_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
-          <div className="field">
-            <label htmlFor="doc-upload-visibility">Visibility</label>
-            <select
-              id="doc-upload-visibility"
-              value={visibility}
-              onChange={(e) => setVisibility(e.target.value as Visibility)}
-            >
-              {VISIBILITY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <DetailFields
-            idPrefix="doc-upload"
-            description={description}
-            documentDate={documentDate}
-            onChange={(patch) => {
-              if (patch.description !== undefined)
-                setDescription(patch.description);
-              if (patch.documentDate !== undefined)
-                setDocumentDate(patch.documentDate);
-            }}
-          />
-          <div className="field">
-            <label htmlFor="doc-upload-file">File (max 25 MB)</label>
-            <input
-              id="doc-upload-file"
-              ref={fileInput}
-              type="file"
-              accept={ACCEPT_ATTR}
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              required
-            />
-            <p
-              style={{
-                fontSize: '13px',
-                color: 'var(--color-text-muted)',
-                marginTop: '6px',
+            <DetailFields
+              idPrefix="doc-upload"
+              description={description}
+              documentDate={documentDate}
+              onChange={(patch) => {
+                if (patch.description !== undefined)
+                  setDescription(patch.description);
+                if (patch.documentDate !== undefined)
+                  setDocumentDate(patch.documentDate);
               }}
-            >
-              Allowed: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), CSV, text,
-              Markdown.
-            </p>
-          </div>
-          <div className="btn-row">
-            <button
-              className="btn btn--small"
-              type="submit"
-              disabled={uploading}
-            >
-              {uploading ? 'Uploading…' : 'Upload document'}
-            </button>
-          </div>
-          {dupWarning && (
-            <div
-              className="form-message"
-              style={{ marginTop: '12px' }}
-              role="alert"
-            >
-              <p style={{ margin: '0 0 8px' }}>
-                A similar document is already on the site:
-              </p>
-              <ul style={{ margin: '0 0 10px 18px' }}>
-                {dupWarning.similar.map((s) => (
-                  <li key={s.id}>
-                    {s.title ?? 'Untitled'}{' '}
-                    <span className="muted">
-                      ({s.filename ?? 'unknown filename'})
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <div className="btn-row">
-                <button
-                  type="button"
-                  className="btn btn--small"
-                  disabled={uploading}
-                  onClick={() => submitUpload(true)}
-                >
-                  Upload anyway
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--outline btn--small"
-                  onClick={() => setDupWarning(null)}
-                >
-                  Cancel
-                </button>
-              </div>
+            />
+            <div className="field">
+              <label htmlFor="doc-upload-file">File (max 25 MB)</label>
+              <input
+                id="doc-upload-file"
+                className="admin-manager__file"
+                type="file"
+                accept={ACCEPT_ATTR}
+                aria-describedby="doc-upload-file-hint"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                required
+              />
+              <span id="doc-upload-file-hint" className="field__hint">
+                Allowed: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), CSV, text,
+                Markdown.
+              </span>
             </div>
-          )}
-        </form>
-      )}
-
-      {/* #290 slice 3: imports go through the same store as uploads. */}
-      <DriveImportButton onImported={() => void reload()} />
-
-      {!loading && items.length > 0 && (
-        <div className="field" style={{ marginBottom: '14px' }}>
-          <label htmlFor="doc-search">Search</label>
-          <input
-            id="doc-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by title or filename…"
-          />
-        </div>
-      )}
-
-      {!loading && items.length > 0 && (
-        <div className="field" style={{ marginBottom: '14px' }}>
-          <label htmlFor="doc-sort">Sort by</label>
-          <select
-            id="doc-sort"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-          >
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {!loading && items.length > 0 && (
-        <div
-          className="doc-filter"
-          role="group"
-          aria-label="Filter documents by visibility"
-          style={{
-            display: 'flex',
-            gap: '8px',
-            flexWrap: 'wrap',
-            marginBottom: '14px',
-          }}
-        >
-          {FILTER_TABS.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              className={`btn btn--small${filter === tab.value ? '' : ' btn--outline'}`}
-              aria-pressed={filter === tab.value}
-              onClick={() => setFilter(tab.value)}
-            >
-              {tab.label} ({countFor(tab.value)})
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="panel-list">
-        {loading ? (
-          <p className="loading panel-pad">Loading…</p>
-        ) : items.length === 0 ? (
-          <p className="muted panel-pad">None yet.</p>
-        ) : shown.length === 0 ? (
-          <p className="muted panel-pad">
-            {q
-              ? 'No documents match your search.'
-              : 'No documents are set to this visibility.'}
-          </p>
-        ) : (
-          shown.map((d) => (
-            <div key={d.id} className="list-row">
-              <div className="admin-row-main">
-                <div className="admin-row-title">{d.title}</div>
-                <div className="admin-row-sub">
-                  {d.category} &middot; {d.visibility} &middot;{' '}
-                  {d.documentDate
-                    ? `Dated ${formatDocumentDate(d.documentDate)}`
-                    : 'No Document Date'}
-                  {d.uploadedBy && (
-                    <>
-                      {' '}
-                      &middot; Uploaded by{' '}
-                      {d.uploadedByName ?? 'a former account'}
-                    </>
-                  )}
-                  {d.tenantVisible && (
-                    <span
-                      className="pinned-badge"
-                      title="Tenants can see this homeowner document."
-                    >
-                      Tenant-Visible
-                    </span>
-                  )}
-                  {d.ragStatus === 'unsupported' && (
-                    <span
-                      className="pinned-badge"
-                      title="This file (a scan or unsupported format) couldn't be made searchable — download still works."
-                    >
-                      Not searchable
-                    </span>
-                  )}
+            {dupWarning && (
+              <Alert
+                tone="warning"
+                title="A similar document is already on the site:"
+              >
+                <ul className="admin-manager__list">
+                  {dupWarning.similar.map((s) => (
+                    <li key={s.id}>
+                      {s.title ?? 'Untitled'}{' '}
+                      <span className="admin-manager__note">
+                        ({s.filename ?? 'unknown filename'})
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="admin-manager__actions">
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    onClick={() => setDupWarning(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={uploading}
+                    onClick={() => void submitUpload(true)}
+                  >
+                    Upload anyway
+                  </button>
                 </div>
-              </div>
-              <div className="row-actions">
-                <a
-                  className="row-link"
-                  aria-label={`View document: ${d.title}`}
-                  href={`/api/files/${d.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View
-                </a>
-                <button
-                  className="row-link"
-                  aria-label={`Edit document: ${d.title}`}
-                  onClick={() => startEdit(d)}
-                >
-                  Edit
-                </button>
-                <button
-                  className="row-link row-link--danger"
-                  aria-label={`Delete document: ${d.title}`}
-                  onClick={() => handleDelete(d)}
-                >
-                  Delete
-                </button>
-              </div>
+              </Alert>
+            )}
+            <div className="admin-manager__actions">
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={close}
+              >
+                Cancel
+              </button>
+              <button className="btn" type="submit" disabled={uploading}>
+                {uploading ? 'Uploading…' : 'Upload document'}
+              </button>
             </div>
-          ))
+          </form>
         )}
       </div>
     </div>

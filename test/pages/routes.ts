@@ -291,9 +291,10 @@ export const ADMIN_NO_JS: {
     // Jump search's no-JavaScript page (#746).
     { url: '/admin/jump?q=annual', text: SEED.meetingTitle },
     // The three server-read panels (#747). Each text shows only once the
-    // panel holds its read, never while it loads: the seed has no review
-    // flag and no saved report, and its board caller is no System
-    // Administrator, so Compliance renders its capability card.
+    // panel holds its read, never while it loads: the default pass's seed
+    // has no review flag and no saved report, and its board caller is no
+    // System Administrator, so Compliance renders its capability card. (The
+    // flags pass seeds all three, #749, but never scans these routes.)
     { url: '/admin/review', text: 'No review flags.' },
     { url: '/admin/reports', text: 'No reports yet.' },
     { url: '/admin/compliance', text: 'Requires System Administrator access' },
