@@ -660,7 +660,7 @@ describe('DocumentsManager Document Date and Description', () => {
     // The Document Date column (#750): the date as written, or a dash.
     const dated = (title: string) =>
       screen
-        .getByRole('rowheader', { name: new RegExp(`^${title}`) })
+        .getByRole('rowheader', { name: (name) => name.startsWith(title) })
         .closest('tr')!
         .querySelectorAll('td')[2].textContent;
     expect(dated('Year doc')).toBe('Document Date 2023');
@@ -796,6 +796,37 @@ describe('DocumentsManager layout and URL state (#750)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText('Document updated.')).toBeVisible();
     expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('closes the editor when the document it holds is deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await renderPanel();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit document: Budget' }),
+    );
+    expect(screen.getByRole('form')).toHaveAccessibleName(
+      'Edit document: Budget',
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Delete document: Budget' }),
+    );
+    expect(await screen.findByText('Document deleted.')).toBeVisible();
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('keeps the editor on another document when a different one is deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await renderPanel();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit document: Budget' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Delete document: Pool Rules' }),
+    );
+    expect(await screen.findByText('Document deleted.')).toBeVisible();
+    expect(screen.getByRole('form')).toHaveAccessibleName(
+      'Edit document: Budget',
+    );
   });
 
   it('keeps the search in ?q= and the audience in ?visible=', async () => {
