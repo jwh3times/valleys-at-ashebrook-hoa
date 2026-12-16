@@ -781,7 +781,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   (#546), behind the route's `export` action: board-recorded entries are left out, amounts are
   built from integer cents, and every text cell is neutralized against spreadsheet formulas before
   RFC 4180 quoting. The board panel is `src/components/admin/PaymentsManager.tsx`, the
-  **Payments** tab after **Dues ledger**, whose labels for exception reasons, resolutions, fact
+  **Payments** panel (`/admin/payments`) after **Dues ledger**, whose labels for exception reasons, resolutions, fact
   types, `via` and outcomes live in `src/lib/payments.ts`.
   `reconcile.ts`'s `reconcilePayments(env, now)` is the daily job's body (#543): silent with no
   provider configured and skipped during the write freeze, it applies the provider's events since

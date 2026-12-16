@@ -164,7 +164,8 @@ and shot at 1280 and 390 px when the admin page is shot.
 The `flags` pass scans the four Lots and money panels the same way (#753), since the route scan of
 `[section].astro` is Announcements': `/admin/lot-records?new` and `/admin/dues-ledger?new` with
 their editor beside the seeded violation and charge, `/admin/dues` with a way to pay added, and
-`/admin/payments` with the seeded payment and its open exception.
+`/admin/payments` with the seeded payment and its open exception, each shot at 1280 and 390 px
+when the admin page is shot.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
