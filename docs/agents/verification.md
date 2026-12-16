@@ -144,8 +144,11 @@ default pass with their empty states and the
 flags pass with a seeded open tenancy request, open review flag and saved report, and with the
 board admin granted System Administration Access so that Compliance shows its form and sections
 rather than its capability card (no flags-pass route is scanned as the board admin). In the flags
-pass Tenants' Approve and Refuse dialogs are scanned open too, and Escape closing one must hand
-focus back to the button that opened it.
+pass each panel's decision dialogs are scanned open too (#880): Tenants' Approve and Refuse,
+Review's Resolve, Compliance's redaction and Reports' Delete, in day and dusk and at 320 px; in
+day and dusk Escape closing one must hand focus back to the button that opened it, and at 320 px
+it must close it. Each panel's entry in the scan lists its own dialogs. The redaction dialog
+opens from a form filled with an id no record holds, and Escape closes it, so nothing is written.
 The content panels' editors (#750) are scanned like the Announcements editor, in the default pass
 only, each with what opens below its table: `/admin/documents?new`,
 `/admin/meetings?edit=<the seeded meeting>` with its attendance and motions open,
@@ -356,10 +359,14 @@ check, what it compares and what it ignores are in
   A page gets its template's classes by importing that template's layout from `src/layouts/` and
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
-  holds them on `BaseLayout`). The rest is still
-  `legacy.css`: the admin panels not yet on `admin-manager__*` or `admin-queue__*` use
-  `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use
-  `page-section`, `page-lead` and their own `*-list` block.
+  holds them on `BaseLayout`). The FAQ panel (#755) wears `admin-manager__*` with its intro,
+  `admin-manager__intro`, and lists its entries in their order as `faq-manager__*` rows in the
+  table's box, `admin-manager__table--list`. Below them all, `base.css` (the `base` layer)
+  holds the elements' own defaults and two helpers, `muted` and `sr-only`; components.css
+  holds `report-md`, what `ReportMarkdown` renders. The `legacy` layer and its old token names are gone (#755);
+  `test/unit/stylesheet-contract.test.ts` keeps the layer and the token names out. It does not
+  check class names, so a class that lived only in that layer (`panel-card`, `row-link`,
+  `form-message` and the rest) now resolves nowhere and renders unstyled.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty
   state from the lines that will render.

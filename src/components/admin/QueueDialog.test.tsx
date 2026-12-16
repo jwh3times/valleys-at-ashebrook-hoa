@@ -48,4 +48,23 @@ describe('QueueDialog', () => {
     renderDialog(false);
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
   });
+
+  it('names its confirm button for the record while showing the bare verb', () => {
+    render(
+      <QueueDialog
+        title="Delete report: Rentals and leasing"
+        confirmLabel="Delete"
+        confirmName="Delete report: Rentals and leasing"
+        busy={false}
+        onConfirm={() => {}}
+        onCancel={() => {}}
+      >
+        <p>This cannot be undone.</p>
+      </QueueDialog>,
+    );
+    const confirm = screen.getByRole('button', {
+      name: 'Delete report: Rentals and leasing',
+    });
+    expect(confirm).toHaveTextContent(/^Delete$/);
+  });
 });

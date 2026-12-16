@@ -518,7 +518,7 @@ function FinalityDialog({
       >
         <h3>{title}</h3>
         {children}
-        <div className="btn-row">
+        <div className="vote-dialog__actions">
           <button
             ref={firstButtonRef}
             type="button"

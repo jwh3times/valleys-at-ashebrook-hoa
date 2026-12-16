@@ -11,6 +11,7 @@ import { INPUT_LIMITS } from '../../lib/types';
 import ReportMarkdown from '../react/ReportMarkdown';
 import Alert from '../ui/Alert';
 import QueueSection from './QueueSection';
+import QueueDialog from './QueueDialog';
 import { associationMoment, associationShortDate } from '../../lib/format';
 
 type View =
@@ -42,6 +43,13 @@ export default function ReportsManager({
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [topicInput, setTopicInput] = useState('');
+  // The report whose Delete dialog is open (#880), and whether a delete
+  // is on its way to the server.
+  const [pendingDelete, setPendingDelete] = useState<{
+    id: string;
+    topic: string;
+  } | null>(null);
+  const [deleteInFlight, setDeleteInFlight] = useState(false);
 
   // `isStale` lets a caller discard a response it no longer wants; the mount
   // effect passes one, the generate/delete callers are driven by a live
@@ -168,14 +176,21 @@ export default function ReportsManager({
     }
   }
 
-  async function onDelete(id: string, topic: string) {
-    if (!confirm(`Delete "${topic}"? This cannot be undone.`)) return;
+  // Confirmed in the dialog: it closes at once, as Tenancy Requests' do,
+  // and the Delete buttons stay disabled until the server answers.
+  async function confirmDelete() {
+    const report = pendingDelete;
+    if (!report) return;
+    setPendingDelete(null);
+    setDeleteInFlight(true);
     try {
-      await deleteReport(id);
+      await deleteReport(report.id);
       setView({ kind: 'list' });
       void refresh();
     } catch {
       setError('Delete failed.');
+    } finally {
+      setDeleteInFlight(false);
     }
   }
 
@@ -229,6 +244,23 @@ export default function ReportsManager({
 
       {error && <Alert tone="danger">{error}</Alert>}
 
+      {pendingDelete && (
+        <QueueDialog
+          title={`Delete report: ${pendingDelete.topic}`}
+          confirmLabel="Delete"
+          confirmName={`Delete report: ${pendingDelete.topic}`}
+          danger
+          busy={deleteInFlight}
+          onConfirm={() => void confirmDelete()}
+          onCancel={() => setPendingDelete(null)}
+        >
+          <p>
+            The saved report is removed for every board member. This cannot be
+            undone.
+          </p>
+        </QueueDialog>
+      )}
+
       {view.kind === 'list' && (
         <QueueSection id="reports-saved" title="Saved reports">
           {loading ? (
@@ -260,7 +292,10 @@ export default function ReportsManager({
                         type="button"
                         className="btn btn--small btn--quiet btn--danger-text"
                         aria-label={`Delete report: ${r.topic}`}
-                        onClick={() => void onDelete(r.id, r.topic)}
+                        disabled={deleteInFlight}
+                        onClick={() =>
+                          setPendingDelete({ id: r.id, topic: r.topic })
+                        }
                       >
                         Delete
                       </button>
@@ -350,7 +385,13 @@ export default function ReportsManager({
               type="button"
               className="btn btn--small btn--quiet btn--danger-text"
               aria-label={`Delete report: ${view.report.topic}`}
-              onClick={() => void onDelete(view.report.id, view.report.topic)}
+              disabled={deleteInFlight}
+              onClick={() =>
+                setPendingDelete({
+                  id: view.report.id,
+                  topic: view.report.topic,
+                })
+              }
             >
               Delete
             </button>

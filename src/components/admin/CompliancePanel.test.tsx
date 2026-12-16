@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {
   AccessDenialRow,
@@ -102,10 +108,6 @@ describe('CompliancePanel', () => {
     h.redactPersonName.mockResolvedValue(undefined);
     h.redactContactMethod.mockResolvedValue(undefined);
     h.recordRedactionCleanup.mockResolvedValue(undefined);
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
   });
 
   it('explains itself instead of erroring when the caller lacks the capability', async () => {
@@ -169,38 +171,44 @@ describe('CompliancePanel', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('redacts only after a confirm that says the change is irreversible', async () => {
+  /** Fills the redaction form; typing itself is not what these tests are
+   * about, so each field is set in one change (verification.md). */
+  function fillRedaction(idLabel: RegExp, id: string) {
+    fireEvent.change(screen.getByLabelText(idLabel), {
+      target: { value: id },
+    });
+    fireEvent.change(screen.getByLabelText(/statute, policy, or order/i), {
+      target: { value: 'NCGS 47F-3-118' },
+    });
+    fireEvent.change(screen.getByLabelText(/reason code/i), {
+      target: { value: 'resident_request' },
+    });
+  }
+  const fillPersonRedaction = () => fillRedaction(/person id/i, 'person-1');
+
+  it('redacts only after a dialog that names the target and says the change is irreversible', async () => {
     authorized();
-    // Typed with its message parameter so the assertions below can read the
-    // wording the administrator was actually shown.
-    const confirmMock = vi.fn((_message: string) => false);
-    vi.stubGlobal('confirm', confirmMock);
     render(<CompliancePanel />);
     await screen.findByText('Redactions');
-
-    await userEvent.type(screen.getByLabelText(/person id/i), 'person-1');
-    await userEvent.type(
-      screen.getByLabelText(/statute, policy, or order/i),
-      'NCGS 47F-3-118',
-    );
-    await userEvent.type(
-      screen.getByLabelText(/reason code/i),
-      'resident_request',
-    );
-    await userEvent.click(
+    const user = userEvent.setup();
+    fillPersonRedaction();
+    await user.click(
       screen.getByRole('button', { name: /redact permanently/i }),
     );
 
-    expect(confirmMock).toHaveBeenCalledTimes(1);
-    expect(confirmMock.mock.calls[0][0]).toMatch(/irreversible/i);
-    expect(confirmMock.mock.calls[0][0]).toMatch(
-      /permanently removed for every viewer/i,
-    );
+    const dialog = screen.getByRole('dialog', {
+      name: 'Redact person name: person-1',
+    });
+    expect(within(dialog).getByText(/irreversible/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/permanently removed for every viewer/i),
+    ).toBeInTheDocument();
     expect(h.redactPersonName).not.toHaveBeenCalled();
 
-    confirmMock.mockReturnValue(true);
-    await userEvent.click(
-      screen.getByRole('button', { name: /redact permanently/i }),
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Redact permanently: person name person-1',
+      }),
     );
 
     await waitFor(() =>
@@ -211,12 +219,100 @@ describe('CompliancePanel', () => {
         reason: 'resident_request',
       }),
     );
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('records a cleanup outcome without a confirm', async () => {
+  it('names a contact method in the dialog and redacts it once confirmed', async () => {
     authorized();
-    const confirmMock = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirmMock);
+    render(<CompliancePanel />);
+    await screen.findByText('Redactions');
+    const user = userEvent.setup();
+    await user.selectOptions(
+      screen.getByLabelText(/what to redact/i),
+      'contact_method',
+    );
+    fillRedaction(/contact method id/i, 'cm-1');
+    await user.click(
+      screen.getByRole('button', { name: /redact permanently/i }),
+    );
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Redact contact method value: cm-1',
+    });
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Redact permanently: contact method value cm-1',
+      }),
+    );
+    await waitFor(() =>
+      expect(h.redactContactMethod).toHaveBeenCalledWith({
+        contactMethodId: 'cm-1',
+        authorityKind: 'legal_requirement',
+        authorityReference: 'NCGS 47F-3-118',
+        reason: 'resident_request',
+      }),
+    );
+    expect(h.redactPersonName).not.toHaveBeenCalled();
+  });
+
+  it('redacts nothing when the dialog is cancelled, keeping the form and handing focus back', async () => {
+    authorized();
+    render(<CompliancePanel />);
+    await screen.findByText('Redactions');
+    const user = userEvent.setup();
+    fillPersonRedaction();
+    const opener = screen.getByRole('button', { name: /redact permanently/i });
+    await user.click(opener);
+    const dialog = screen.getByRole('dialog', {
+      name: 'Redact person name: person-1',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+    expect(h.redactPersonName).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/person id/i)).toHaveValue('person-1');
+  });
+
+  it('takes focus into the dialog, and Escape closes it redacting nothing', async () => {
+    authorized();
+    render(<CompliancePanel />);
+    await screen.findByText('Redactions');
+    const user = userEvent.setup();
+    fillPersonRedaction();
+    const opener = screen.getByRole('button', { name: /redact permanently/i });
+    await user.click(opener);
+    const dialog = screen.getByRole('dialog', {
+      name: 'Redact person name: person-1',
+    });
+    expect(
+      within(dialog).getByRole('button', { name: 'Cancel' }),
+    ).toHaveFocus();
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+    expect(h.redactPersonName).not.toHaveBeenCalled();
+  });
+
+  it('refuses an id of only spaces instead of opening a dialog that names nothing', async () => {
+    authorized();
+    render(<CompliancePanel />);
+    await screen.findByText('Redactions');
+    fillRedaction(/person id/i, '   ');
+    await userEvent.click(
+      screen.getByRole('button', { name: /redact permanently/i }),
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByText('Error: Enter the person id to redact.'),
+    ).toBeInTheDocument();
+    expect(h.redactPersonName).not.toHaveBeenCalled();
+  });
+
+  it('records a cleanup outcome without a dialog', async () => {
+    authorized();
     render(<CompliancePanel />);
 
     await userEvent.click(
@@ -231,7 +327,7 @@ describe('CompliancePanel', () => {
         status: 'succeeded',
       }),
     );
-    expect(confirmMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it("surfaces the server's own message when a write is refused", async () => {

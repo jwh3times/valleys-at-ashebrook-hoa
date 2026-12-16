@@ -138,7 +138,7 @@ describe('privacy page', () => {
     const container = await createContainer();
     const html = await container.renderToString(PrivacyPage);
     expect(html).not.toContain('site-canvas');
-    expect(html).toMatch(/<main class="site-main site-main--template"/);
+    expect(html).toMatch(/<main class="site-main"/);
   });
 
   it('states its effective date in the lead under the title', async () => {
