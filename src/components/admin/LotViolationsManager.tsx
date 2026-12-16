@@ -118,6 +118,9 @@ export default function LotViolationsManager() {
   /** Whether the editor is open: to record a violation, or to correct one. */
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  /** The record being corrected, as its row named it when Correct was
+   * pressed: the filter may since have moved the row off the list. */
+  const [editingName, setEditingName] = useState('');
 
   /** Which record is being voided, and with which reason. */
   const [voidingId, setVoidingId] = useState<string | null>(null);
@@ -254,11 +257,15 @@ export default function LotViolationsManager() {
   const identityOf = (row: LotViolationDetail) =>
     `${addressOf(row.lotId)}: ${row.summary}`;
 
+  // Already recording one, a draft stays: `?new` is read again whenever the
+  // panel recovers from a failed read, and must not wipe what was typed.
+  const creating = editorOpen && editingId === null;
   const openNew = useCallback(() => {
+    if (creating) return;
     setEditingId(null);
     setForm(emptyForm);
     setEditorOpen(true);
-  }, []);
+  }, [creating]);
 
   function close() {
     setEditorOpen(false);
@@ -331,6 +338,7 @@ export default function LotViolationsManager() {
 
   function startEdit(row: LotViolationDetail) {
     setEditingId(row.id);
+    setEditingName(identityOf(row));
     setForm({
       lotId: row.lotId,
       category: row.category,
@@ -407,7 +415,6 @@ export default function LotViolationsManager() {
     );
 
   const banner = loadError ? `Error: ${loadError}` : msg;
-  const record = rows.find((r) => r.id === editingId) ?? null;
 
   return (
     <div className="admin-manager">
@@ -417,11 +424,15 @@ export default function LotViolationsManager() {
             ref={newButton}
             type="button"
             className="btn"
+            // Locked during a write, as the editor is: a save that lands
+            // closes or clears the editor, and would take a form opened
+            // meanwhile with it.
+            disabled={busy}
             onClick={(e) => {
               // Already recording one: what was typed stays, and focus goes
               // back to it. Otherwise this button opened the editor, and
               // takes focus back when it closes.
-              if (editorOpen && editingId === null) {
+              if (creating) {
                 lotField.current?.focus();
                 return;
               }
@@ -568,7 +579,7 @@ export default function LotViolationsManager() {
             className="admin-manager__editor"
             aria-label={
               editingId
-                ? `Correct violation: ${record ? identityOf(record) : ''}`
+                ? `Correct violation: ${editingName}`
                 : 'Record a violation'
             }
             onSubmit={submitForm}
@@ -581,6 +592,7 @@ export default function LotViolationsManager() {
                 type="button"
                 className="btn btn--secondary btn--icon"
                 aria-label="Close the editor"
+                disabled={busy}
                 onClick={close}
               >
                 <svg

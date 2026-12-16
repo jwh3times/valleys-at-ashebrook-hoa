@@ -743,3 +743,95 @@ describe('the manager layout (#753)', () => {
     );
   });
 });
+
+describe('the editor across reloads and writes (#753)', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/admin/lot-records');
+  });
+
+  it('keeps a draft through a failed reload and the next good one', async () => {
+    const user = userEvent.setup();
+    render(<LotViolationsManager />);
+    await loaded();
+    await openRecord(user);
+    await user.type(screen.getByLabelText(/summary/i), 'Hedge too tall');
+
+    const filter = screen.getByLabelText(/show violations for/i);
+    mocked.fetchLotViolations.mockRejectedValueOnce(
+      new Error('D1 unavailable'),
+    );
+    await user.selectOptions(filter, '2 Ashebrook Lane');
+    await screen.findByText(/d1 unavailable/i);
+
+    await user.selectOptions(filter, 'Every lot');
+    await loaded();
+    expect(
+      await screen.findByRole('form', { name: 'Record a violation' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/summary/i)).toHaveValue('Hedge too tall');
+  });
+
+  it('keeps naming the record being corrected when the filter moves its row away', async () => {
+    const user = userEvent.setup();
+    render(<LotViolationsManager />);
+    await loaded();
+    await user.click(
+      screen.getByRole('button', { name: /^Correct violation/ }),
+    );
+
+    mocked.fetchLotViolations.mockResolvedValue({
+      enabled: true,
+      rows: [violation({ id: 'v2', lotId: 'lot-b', summary: 'Bins left out' })],
+    });
+    await user.selectOptions(
+      screen.getByLabelText(/show violations for/i),
+      '2 Ashebrook Lane',
+    );
+    await screen.findByText('Bins left out');
+    expect(
+      screen.getByRole('form', {
+        name: 'Correct violation: 1 Ashebrook Lane: Boat parked in the street',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('locks Record a violation and the close button while a correction saves', async () => {
+    const user = userEvent.setup();
+    let finish: () => void = () => {};
+    mocked.editLotViolation.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<LotViolationsManager />);
+    await loaded();
+    await user.click(
+      screen.getByRole('button', { name: /^Correct violation/ }),
+    );
+    await user.click(screen.getByRole('button', { name: /save correction/i }));
+
+    expect(
+      screen.getByRole('button', { name: 'Record a violation' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Close the editor' }),
+    ).toBeDisabled();
+    // The reload after the save is slow: the editor closes while the row's
+    // Correct is still disabled, and focus goes back to it once it is not.
+    let reloaded: () => void = () => {};
+    mocked.fetchLotViolations.mockReturnValueOnce(
+      new Promise((resolve) => {
+        reloaded = () => resolve({ enabled: true, rows: [violation()] });
+      }),
+    );
+    finish();
+    await waitFor(() =>
+      expect(screen.queryByRole('form')).not.toBeInTheDocument(),
+    );
+    const correct = screen.getByRole('button', { name: /^Correct violation/ });
+    expect(correct).toBeDisabled();
+    reloaded();
+    await screen.findByText('Violation updated.');
+    await waitFor(() => expect(correct).toHaveFocus());
+  });
+});

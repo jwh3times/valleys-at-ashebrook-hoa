@@ -416,6 +416,10 @@ export default function DuesLedgerManager() {
               ref={entryButton}
               type="button"
               className="btn"
+              // Locked during a write, as the bulk button is: a bulk post
+              // that lands closes the editor, and would take a form opened
+              // meanwhile with it.
+              disabled={busy}
               onClick={(e) => {
                 // Already open: what was typed stays, and focus goes back to
                 // it. Otherwise this button opened the editor, and takes
@@ -580,7 +584,11 @@ export default function DuesLedgerManager() {
             aria-label="Post an entry"
             onSubmit={submitEntry}
           >
-            <EditorHead title="Post an entry" onClose={() => setEditor(null)} />
+            <EditorHead
+              title="Post an entry"
+              busy={busy}
+              onClose={() => setEditor(null)}
+            />
             <div className="admin-manager__pair">
               <div className="field">
                 <label htmlFor="entry-kind">Kind</label>
@@ -763,6 +771,7 @@ export default function DuesLedgerManager() {
           >
             <EditorHead
               title="Assessment for every active lot"
+              busy={busy}
               onClose={() => setEditor(null)}
             />
             <p className="admin-manager__note">
@@ -864,12 +873,15 @@ function NewParam(props: { creating: boolean; openNew: () => void }) {
   return null;
 }
 
-/** The editor's title and its close button. */
+/** The editor's title and its close button, locked like Cancel while a
+ * write is in flight. */
 function EditorHead({
   title,
+  busy,
   onClose,
 }: {
   title: string;
+  busy: boolean;
   onClose: () => void;
 }) {
   return (
@@ -879,6 +891,7 @@ function EditorHead({
         type="button"
         className="btn btn--secondary btn--icon"
         aria-label="Close the editor"
+        disabled={busy}
         onClick={onClose}
       >
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">

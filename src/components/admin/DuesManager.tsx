@@ -115,7 +115,7 @@ export default function DuesManager() {
 
       <form
         className="form-page__card form-page__form"
-        aria-labelledby="dues-amount-heading"
+        aria-label="Dues information"
         onSubmit={handleSave}
       >
         <h2 id="dues-amount-heading" className="admin-money__heading">

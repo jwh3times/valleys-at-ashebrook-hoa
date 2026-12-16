@@ -916,11 +916,64 @@ describe('focus after a write (#753)', () => {
     fireEvent.change(screen.getByLabelText(/every homeowner sees this/i), {
       target: { value: 'Q1 assessment' },
     });
+    // The reload after the post is slow, so the editor has closed while the
+    // write is still busy and the bulk button still disabled.
+    let reloaded: () => void = () => {};
+    mocked.fetchDuesLedger.mockReturnValueOnce(
+      new Promise((resolve) => {
+        reloaded = () => resolve({ enabled: true, rows: [entry()] });
+      }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: /^post to every active lot$/i }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('form', { name: /assessment for every/i }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(open).toBeDisabled();
+
+    reloaded();
+    expect(await screen.findByText(/posted to 2 lots/i)).toBeInTheDocument();
+    await waitFor(() => expect(open).toHaveFocus());
+  });
+
+  it('locks Post an entry and the close button while the assessment posts', async () => {
+    const user = userEvent.setup();
+    let finish: (value: { posted: number }) => void = () => {};
+    mocked.postBulkAssessment.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<DuesLedgerManager />);
+    await loaded();
+
+    await user.click(
+      screen.getByRole('button', { name: /post an assessment to every lot/i }),
+    );
+    fireEvent.change(screen.getByLabelText(/amount per lot/i), {
+      target: { value: '450' },
+    });
+    fireEvent.change(
+      screen.getByLabelText(/^date$/i, { selector: '#bulk-day' }),
+      { target: { value: '2026-01-01' } },
+    );
+    fireEvent.change(screen.getByLabelText(/every homeowner sees this/i), {
+      target: { value: 'Q1 assessment' },
+    });
     await user.click(
       screen.getByRole('button', { name: /^post to every active lot$/i }),
     );
 
+    expect(
+      screen.getByRole('button', { name: 'Post an entry' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Close the editor' }),
+    ).toBeDisabled();
+    finish({ posted: 2 });
     expect(await screen.findByText(/posted to 2 lots/i)).toBeInTheDocument();
-    await waitFor(() => expect(open).toHaveFocus());
   });
 });
