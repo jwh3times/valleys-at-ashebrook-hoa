@@ -871,8 +871,9 @@ personId, associationDay)` returns each Lot's itemized entries from the caller's
   `fetchDriveContent` (streaming, enforces the 10 MiB export / 25 MiB download caps),
   `DRIVE_FILE_ID` (shape check applied before any ID reaches a URL) and `MAX_FILES_PER_BATCH`.
   `src/lib/drive-picker.ts` is the browser adapter that loads Google's Picker script and opens it
-  with the minted token; `src/components/admin/DriveImport.tsx` (beside Upload in
-  `DocumentsManager`) drives pick, preview table, per-file import results, and "Import anyway".
+  with the minted token; `src/components/admin/DriveImport.tsx` (below the panel's title and its
+  Upload a document button in `DocumentsManager`, #750) drives pick, preview table, per-file
+  import results, and "Import anyway".
 - `http.ts`: `readJson` and `stringField` request-body helpers for admin writes.
 - `ai/`: the board-only document assistant and report generator — `search.ts` (`retrieve`, library-wide
   Cloudflare AI Search/autorag retrieval, and `retrieveFrom`, the same query restricted to named

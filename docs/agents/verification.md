@@ -145,10 +145,11 @@ board admin granted System Administration Access so that Compliance shows its fo
 rather than its capability card (no flags-pass route is scanned as the board admin). In the flags
 pass Tenants' Approve and Refuse dialogs are scanned open too, and Escape closing one must hand
 focus back to the button that opened it.
-The content panels' editors (#750) are scanned the same way, each with what opens below its
-table: `/admin/documents?new`, `/admin/meetings?edit=<the seeded meeting>` with its attendance
-and motions open, `/admin/resolutions?new`, and `/admin/elections?view=history&new` with the
-recorded election's details open.
+The content panels' editors (#750) are scanned like the Announcements editor, in the default pass
+only, each with what opens below its table: `/admin/documents?new`,
+`/admin/meetings?edit=<the seeded meeting>` with its attendance and motions open,
+`/admin/resolutions?new`, and `/admin/elections?view=history&new` with the recorded election's
+details open.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's

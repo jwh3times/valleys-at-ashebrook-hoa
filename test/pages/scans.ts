@@ -1,10 +1,11 @@
 // The `pages` checks (#716, decided on #700), one Playwright test per route
 // and caller in a settings pass. They hold pages to the redesign's quality
-// bar and test no behaviour but one, the no-JavaScript menus below:
+// bar and test no behaviour but the interactions named below:
 //
 // - axe on the WCAG 2.2 A/AA tags, in day and in dusk (the
 //   `__Host-color-scheme=dark` cookie), with `target-size` at 44 px and its
-//   spacing exception off;
+//   spacing exception off, and home once more with no cookie and a dark
+//   device preference ("Follow device");
 // - no animation still running after load under reduced motion;
 // - no horizontal scroll at 320 px wide;
 // - with JavaScript off, a 200 and the page's main content (plain
@@ -17,15 +18,24 @@
 // - with JavaScript off, on `/resolutions`, the List template's filters: a
 //   sheet a phone opens from its Filters button, and a column on a wide
 //   screen (#723);
+// - on a meeting, the Detail template's record: sections under an in-page
+//   nav without JavaScript, keyboard tabs with it (#724);
+// - on `/elections`, a candidate's statement opening without JavaScript and
+//   from the keyboard (#726);
+// - on `/`, the announcement category tabs as links without JavaScript, and
+//   swapping the list in place with it (#728);
 // - on `/documents`, the library's search, filters, sort and preview as
 //   URLs without JavaScript, and in place with it (#733);
 // - on `/`, the hero search as a GET form to `/search` and its Popular
 //   chips as links without JavaScript, and its suggestions with it (#735);
+// - on `/`, the month calendar as links without JavaScript, and paging in
+//   place with it (#737);
 // - on `/` in the flags pass, the seeded hero photo shown and loaded, so that
 //   pass's home scans are photo mode's (#742);
 // - states no route scan opens, scanned like a route: the Announcements
-//   panel's editor (#748), and the four card-queue panels with, in the flags
-//   pass, Tenants' decision dialogs open (#749);
+//   panel's editor (#748), the four card-queue panels with, in the flags
+//   pass, Tenants' decision dialogs open (#749), and the content panels'
+//   editors with what opens below their tables (#750);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
