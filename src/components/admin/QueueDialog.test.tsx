@@ -38,4 +38,14 @@ describe('QueueDialog', () => {
       screen.getByRole('dialog', { name: 'Refuse request' }),
     ).toBeInTheDocument();
   });
+
+  it('disables Cancel while the decision saves', () => {
+    renderDialog(true);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  });
+
+  it('offers Cancel when no decision is saving', () => {
+    renderDialog(false);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+  });
 });
