@@ -38,9 +38,12 @@
 //   editors with what opens below their tables (#750), the Roster
 //   panel's three views with an ownership transfer reviewed (#751), in the
 //   default pass, the governance and access panels' create forms beside
-//   their seeded rows (#752), and, in the flags pass, the Lots and money
+//   their seeded rows (#752), in the flags pass, the Lots and money
 //   panels with Lot records' and Dues ledger's editors open beside their
-//   seeded rows (#753);
+//   seeded rows (#753), and, in the default pass, the Tools and Settings
+//   panels: the Assistant holding a canned two-turn conversation, Duplicates
+//   with the seed's identical pair, and Site Settings, which the flags pass
+//   scans again with the seeded hero photo stored (#754);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
