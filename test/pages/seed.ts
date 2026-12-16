@@ -160,6 +160,98 @@ export function seedSql(
     }),
   );
 
+  // The Roster panel's scan (#751): an organization-owned Lot with its
+  // representative, contact methods and an earlier owner, and an ownerless
+  // Lot. None of them holds an account, so no caller's access changes.
+  {
+    const r = SEED.rosterOrgLot;
+    s.push(
+      insert('lots', {
+        id: r.lotId,
+        address: r.address,
+        address_normalized: r.address.toLowerCase(),
+        plat_lot_number: r.platNumber,
+        status: 'active',
+        vote_weight: 1,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      insert('lots', {
+        id: SEED.rosterOwnerlessLot.lotId,
+        address: SEED.rosterOwnerlessLot.address,
+        address_normalized: SEED.rosterOwnerlessLot.address.toLowerCase(),
+        status: 'active',
+        vote_weight: 1,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      insert('parties', {
+        id: r.orgId,
+        kind: 'organization',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('organizations', {
+        party_id: r.orgId,
+        party_kind: 'organization',
+        legal_name: r.orgName,
+        name_normalized: r.orgName.toLowerCase(),
+        updated_at: AT,
+      }),
+      ...person(r.repPersonId, r.repName),
+      insert('ownerships', {
+        id: `${r.repPersonId}-own-earlier`,
+        owner_party_id: r.repPersonId,
+        lot_id: r.lotId,
+        start_day: '2015-08-03',
+        end_day: '2021-02-02',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('ownerships', {
+        id: `${r.orgId}-own`,
+        owner_party_id: r.orgId,
+        lot_id: r.lotId,
+        start_day: '2021-02-02',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('representations', {
+        id: `${r.orgId}-rep`,
+        representative_person_id: r.repPersonId,
+        organization_party_id: r.orgId,
+        scope_kind: 'organization',
+        start_day: '2021-02-02',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('contact_methods', {
+        id: `${r.orgId}-email`,
+        party_id: r.orgId,
+        party_kind: 'organization',
+        channel: 'email',
+        value: r.email,
+        value_normalized: r.email,
+        is_preferred: 1,
+        start_day: '2021-02-02',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('contact_methods', {
+        id: `${r.orgId}-sms`,
+        party_id: r.orgId,
+        party_kind: 'organization',
+        channel: 'sms',
+        value: r.phone,
+        value_normalized: r.phone,
+        is_preferred: 0,
+        start_day: '2024-01-04',
+        created_at: AT,
+        updated_at: AT,
+      }),
+    );
+  }
+
   // Content behind the list pages, one row per tier the scans compare.
   s.push(
     insert('announcements', {
@@ -345,6 +437,34 @@ export function seedSql(
     }),
   );
 
+  // The governance and access panels' rows (#752), in the default pass only,
+  // where nothing else reads them: a paper proxy for the homeowner's Lot at
+  // the seeded member meeting, and the President's office on the board
+  // admin's Board Term.
+  if (pass === 'default') {
+    s.push(
+      insert('proxies', {
+        id: 'pages-proxy-1',
+        property_id: SEED.lotId,
+        grantor_person_id: homeowner.personId,
+        holder_name: SEED.proxyHolderName,
+        meeting_id: SEED.meetingId,
+        created_by: board.accountId,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      insert('board_office_assignments', {
+        id: 'pages-office-1',
+        board_term_id: `${board.accountId}-term`,
+        person_id: board.personId,
+        office: 'president',
+        start_day: '2026-01-01',
+        created_at: AT,
+        updated_at: AT,
+      }),
+    );
+  }
+
   if (pass === 'flags') {
     s.push(
       insert('settings', {
@@ -425,6 +545,14 @@ export function seedSql(
         ledger_state: 'none',
         created_at: AT,
         updated_at: AT,
+      }),
+      // An open exception on it, so the admin Payments panel is scanned with
+      // both of its tables (#753).
+      insert('payment_exceptions', {
+        id: 'pages-payment-exception-1',
+        payment_id: SEED.paymentId,
+        reason: 'possible_duplicate',
+        opened_at: AT,
       }),
       // A renter on a second Lot, with a live invitation to claim it. The
       // Tenancy runs to 2099 so it stays current whenever the run is.
@@ -543,6 +671,71 @@ export function seedSql(
         contact_normalized: SEED.ownRequest.email,
         scheduled_end_day: '2099-01-01',
         created_at: AT,
+      }),
+      // An open review flag and a saved report (#749), so the Review and
+      // Reports panels are scanned with a card and a row, not only their
+      // empty states, which the default pass scans. The flag's source event
+      // is opened by an ownership's end, as a transfer opens one.
+      insert('audit_events', {
+        id: 'pages-event-ownership-ended',
+        family: 'roster_change',
+        event_kind: 'ownership_ended',
+        correlation_id: 'pages-correlation-review',
+        correlation_sequence: 0,
+        actor_kind: 'account',
+        actor_account_id: board.accountId,
+        operation_key: 'pages-operation-review',
+        recorded_at: AT,
+      }),
+      insert('roster_changes', {
+        event_id: 'pages-event-ownership-ended',
+        effective_day: null,
+        effective_day_basis: 'not_applicable',
+        reason_code: 'ownership_transfer',
+        evidence_kind: 'operator_observation',
+      }),
+      insert('audit_events', {
+        id: 'pages-event-review-opened',
+        family: 'review',
+        event_kind: 'review_flag_opened',
+        correlation_id: 'pages-correlation-review',
+        correlation_sequence: 1,
+        causing_event_id: 'pages-event-ownership-ended',
+        actor_kind: 'automatic',
+        automatic_cause: 'ownership_ended',
+        recorded_at: AT,
+      }),
+      insert('review_events', {
+        event_id: 'pages-event-review-opened',
+        review_flag_id: SEED.reviewFlagId,
+        resolution_code: null,
+      }),
+      insert('review_flags', {
+        id: SEED.reviewFlagId,
+        category: 'vote_reset_on_transfer',
+        source_event_id: 'pages-event-review-opened',
+        status: 'open',
+        opened_at: AT,
+      }),
+      insert('reports', {
+        id: 'pages-report-1',
+        topic: SEED.reportTopic,
+        template_key: null,
+        content_md: 'A sample report with no sources.',
+        sources_json: '[]',
+        created_at: AT_SECONDS,
+        created_by: board.accountId,
+      }),
+      // System Administration Access for the board admin (#749), so the
+      // Compliance panel is scanned whole, its redaction form and sections,
+      // rather than as its capability card, which the default pass scans.
+      // No flags-pass route is scanned as the board admin, so nothing else
+      // sees the grant.
+      insert('access_grants', {
+        id: `${board.accountId}-system-admin`,
+        account_id: board.accountId,
+        grant_type: 'system_admin',
+        started_at: AT,
       }),
     );
   }

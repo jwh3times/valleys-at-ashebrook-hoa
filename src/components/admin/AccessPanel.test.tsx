@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AccessPanel from './AccessPanel';
 import * as rosterAdmin from '../../lib/roster-admin';
@@ -75,6 +75,7 @@ function term(
 
 beforeEach(() => {
   vi.resetAllMocks();
+  window.history.replaceState(null, '', '/admin/access');
   mocked.fetchAccessGrants.mockResolvedValue([]);
   mocked.fetchPersonLinks.mockResolvedValue([]);
   mocked.fetchBoardService.mockResolvedValue({
@@ -107,6 +108,26 @@ beforeEach(() => {
   });
 });
 
+/** The table row a row header heads. */
+function rowOf(header: HTMLElement): HTMLElement {
+  return header.closest('tr') as HTMLElement;
+}
+
+/** A row's cells as text, its header and actions aside. */
+function cellsOf(row: HTMLElement): (string | null)[] {
+  return within(row)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent);
+}
+
+/** Open the grant form, or the manual verification form. */
+async function openForm(
+  user: ReturnType<typeof userEvent.setup>,
+  name: 'New access grant' | 'Verify by hand',
+) {
+  await user.click(screen.getByRole('button', { name }));
+}
+
 describe('AccessPanel', () => {
   it('shows an empty state for both registers', async () => {
     render(<AccessPanel />);
@@ -132,12 +153,30 @@ describe('AccessPanel', () => {
     ]);
     render(<AccessPanel />);
 
-    expect(
-      await screen.findByText(/alice@example\.com — Board access · Live/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/bob@example\.com — System administration · Ended/),
-    ).toBeInTheDocument();
+    const alice = rowOf(
+      await screen.findByRole('rowheader', { name: 'alice@example.com' }),
+    );
+    expect(cellsOf(alice).slice(0, 3)).toEqual([
+      'Access Board access',
+      'Status Live',
+      expect.stringMatching(/^Started .*2026.* \(certification\)$/),
+    ]);
+    expect(cellsOf(alice)[3]).toBe('Ended —');
+    // The term reads as the picker names it, once the board service loads.
+    await waitFor(() =>
+      expect(cellsOf(alice)[4]).toBe(
+        'Qualifying term Alice Owner — 100 Main St (2026-01-01 → 2027-01-01)',
+      ),
+    );
+    const bob = rowOf(
+      screen.getByRole('rowheader', { name: 'bob@example.com' }),
+    );
+    expect(cellsOf(bob).slice(0, 2)).toEqual([
+      'Access System administration',
+      'Status Ended',
+    ]);
+    expect(cellsOf(bob)[3]).toMatch(/^Ended .*2026.* \(revoked\)$/);
+    expect(cellsOf(bob)[4]).toBe('Qualifying term None');
     // Only the live grant offers a revoke.
     expect(
       screen.getByRole('button', { name: /revoke board grant for alice/i }),
@@ -190,6 +229,7 @@ describe('AccessPanel', () => {
     mocked.grantAccess.mockResolvedValue({ id: 'g9' });
     render(<AccessPanel />);
     await screen.findByText(/no access grants recorded/i);
+    await openForm(user, 'New access grant');
 
     await user.type(screen.getByLabelText(/account id to grant/i), 'acct-9');
     await waitFor(() =>
@@ -210,12 +250,16 @@ describe('AccessPanel', () => {
         qualifyingBoardTermId: 't1',
       }),
     );
+    expect(await screen.findByText('Access granted.')).toBeInTheDocument();
+    // The editor closes once the grant is recorded.
+    expect(screen.queryByRole('form')).toBeNull();
   });
 
   it('refuses a board grant with no qualifying term chosen', async () => {
     const user = userEvent.setup();
     render(<AccessPanel />);
     await screen.findByText(/no access grants recorded/i);
+    await openForm(user, 'New access grant');
 
     await user.type(screen.getByLabelText(/account id to grant/i), 'acct-9');
     await user.click(screen.getByRole('button', { name: 'Grant access' }));
@@ -234,6 +278,7 @@ describe('AccessPanel', () => {
     });
     render(<AccessPanel />);
     await screen.findByText(/no person links recorded/i);
+    await openForm(user, 'Verify by hand');
 
     await user.type(screen.getByLabelText(/account id to link/i), 'acct-9');
     await waitFor(() =>
@@ -303,5 +348,92 @@ describe('AccessPanel', () => {
         endReason: 'recorded_in_error',
       }),
     );
+  });
+
+  it('lists person links, heading each row with the account', async () => {
+    mocked.fetchPersonLinks.mockResolvedValue([
+      link(),
+      link({
+        id: 'l2',
+        accountId: 'acct-2',
+        accountEmail: null,
+        accountName: 'Bob Former',
+        personDisplayName: 'Bob Former',
+        current: false,
+        endedAt: Date.UTC(2026, 5, 1, 12, 0),
+        endReason: 'account_replaced',
+      }),
+    ]);
+    render(<AccessPanel />);
+
+    const alice = rowOf(
+      await screen.findByRole('rowheader', { name: 'alice@example.com' }),
+    );
+    expect(cellsOf(alice).slice(0, 3)).toEqual([
+      'Person Alice Owner',
+      'Status Current',
+      expect.stringMatching(
+        /^Verified otp_email \(automatic_contact_proof\) on .*2026/,
+      ),
+    ]);
+    // Only a current link offers its end reason and Unlink.
+    expect(
+      within(alice).getByRole('combobox', {
+        name: 'End reason for alice@example.com',
+      }),
+    ).toBeInTheDocument();
+    const bob = rowOf(screen.getByRole('rowheader', { name: 'Bob Former' }));
+    expect(cellsOf(bob)[1]).toBe('Status Ended');
+    expect(cellsOf(bob)[3]).toMatch(/· Ended .*2026.* \(account_replaced\)$/);
+    expect(within(bob).queryByRole('button')).toBeNull();
+    expect(within(bob).queryByRole('combobox')).toBeNull();
+  });
+
+  it('keeps both forms closed until their buttons open them, one at a time', async () => {
+    const user = userEvent.setup();
+    render(<AccessPanel />);
+    await screen.findByText(/no access grants recorded/i);
+    expect(screen.queryByRole('form')).toBeNull();
+
+    await openForm(user, 'New access grant');
+    expect(screen.getByRole('form', { name: 'Grant access' })).toBeVisible();
+    expect(screen.getByLabelText(/account id to grant/i)).toHaveFocus();
+
+    await openForm(user, 'Verify by hand');
+    expect(screen.queryByRole('form', { name: 'Grant access' })).toBeNull();
+    expect(screen.getByRole('form', { name: 'Verify by hand' })).toBeVisible();
+    expect(screen.getByLabelText(/account id to link/i)).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Close the editor' }));
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Verify by hand' }),
+    ).toHaveFocus();
+  });
+
+  it('keeps what was typed when its button is pressed again', async () => {
+    const user = userEvent.setup();
+    render(<AccessPanel />);
+    await screen.findByText(/no access grants recorded/i);
+    await openForm(user, 'New access grant');
+    await user.type(screen.getByLabelText(/account id to grant/i), 'acct-9');
+    await openForm(user, 'New access grant');
+    expect(screen.getByLabelText(/account id to grant/i)).toHaveValue('acct-9');
+    expect(screen.getByLabelText(/account id to grant/i)).toHaveFocus();
+  });
+
+  it('opens the grant form from ?new, and keeps ?new in step', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/admin/access?new');
+    render(<AccessPanel />);
+    expect(
+      await screen.findByRole('form', { name: 'Grant access' }),
+    ).toBeVisible();
+    expect(window.location.search).toBe('?new');
+    // The manual verification form is no create form of `?new`'s.
+    await openForm(user, 'Verify by hand');
+    expect(window.location.search).toBe('');
+    await openForm(user, 'New access grant');
+    expect(window.location.search).toBe('?new');
   });
 });

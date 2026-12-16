@@ -14,6 +14,130 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.0] - 2026-12-16
+
+### Added
+
+- A link ending in `?new` opens the admin **Lot records** and **Dues ledger** panels' entry form
+  directly (#753), as it already did for Announcements. It opens nothing while Lot records is off
+  or the panel's first read failed.
+
+### Changed
+
+- The admin **Lot records**, **Dues ledger** and **Payments** panels take the layout Announcements
+  introduced (#753):
+  - Each has a title with its primary action and a labelled filter in the toolbar.
+  - Their records are tables that stack into cards on a phone. A row's void, reverse, history or
+    payment detail opens in a row of its own below it.
+  - Recording a violation and posting an entry happen in the editor beside the table.
+- The **Dues** settings panel is a single form card, with its ways to pay under **Payment
+  options**, and each remove button shows the words its name starts with.
+- While a violation or ledger entry is saving, its button and the editor's close button are
+  locked, so a save cannot close a form opened meanwhile. A draft survives a failed reload, and a
+  correction names the row it came from even after the filter hides that row.
+- Panel titles are written in sentence case: Lot records, Dues ledger, and Dues (was "Dues &
+  Payment Info").
+
+## [2.36.0] - 2026-12-16
+
+### Added
+
+- A link ending in `?new` opens the create form of the admin **Proxies**, **Board service**,
+  **Access** and **Board access** panels directly (#752), as it already did for Announcements.
+
+### Changed
+
+- The admin **Proxies**, **Board service**, **Access** and **Board access** panels take the layout
+  Announcements introduced (#752):
+  - Each has a title with one primary action: New proxy, New term, New access grant, or Promote an
+    account.
+  - Their records are tables that stack into cards on a phone. A panel with more than one table
+    (an occasion's proxies, terms and offices, grants and person links) stands them in a column.
+  - The editor opens beside the tables from the primary action or a row's action, and hands focus
+    back when it closes.
+- A form opened while an earlier save was still going keeps what was typed: a save closes the
+  editor only while it still holds what was saved.
+- Wording: Proxies' Property field and column are **Lot**, beside a **Grantor** column; Board
+  access's button is **Promote to board admin**; Board service names a term's status and its badge
+  the same way everywhere, and its Offices table says while it is loading.
+
+## [2.35.0] - 2026-12-16
+
+### Added
+
+- **Find a Lot on the admin Roster by its address or plat number** (#751), and open one Lot's
+  record by itself.
+- The Roster keeps its place in the address: the view (`?view=`), the chosen Lot (`?lot=`), the
+  finder's words (`?q=`) and Add a lot (`?new`), so a copied or refreshed link opens the same
+  record.
+
+### Changed
+
+- The admin **Roster** panel takes the Roster design (#751). Its five sections become three tabs:
+  - **By lot:** a Lot's card with its Owners, each owner's Contact Methods and the Lot's earlier
+    ownerships, and the ownership transfer form with its review.
+  - **Parties** and **Representations:** the same lists as before, in the table and editor the
+    other admin panels use.
+- Each Contact Method form, and the button that closes it, names the owner and the method it acts
+  on, so two open forms can be told apart.
+- End is no longer offered on a Contact Method that has already ended, and Correct scope is not
+  offered once a representation's end day has come: the server refused both.
+
+## [2.34.0] - 2026-12-16
+
+### Added
+
+- **Search the admin Meetings, Resolutions and Elections lists** (#750), as Documents and
+  Announcements already could, and filter Resolutions by status.
+- The four panels keep their search and filters in the address (`?q=`, Documents' `?visible=`,
+  Resolutions' `?status=` and Elections' `?view=` for Active or History), so a copied or refreshed
+  link keeps the list as it was.
+- A link ending in `?new` opens each of these panels' create form directly, as it already did for
+  Announcements, and `?edit=` opens one record.
+
+### Changed
+
+- The admin **Documents**, **Meetings**, **Resolutions** and **Elections** panels take the layout
+  Announcements introduced (#750):
+  - A table of the records, each row's actions named with its title. On a phone each row becomes a
+    card.
+  - The editor stays closed until the panel's New or Upload button, or a row's Edit, opens it
+    beside the table. Focus moves into it and back to what opened it, and deleting or repealing the
+    record it holds closes it.
+  - Documents' editor carries the Description and Document Date fields, and Drive import sits
+    below the panel's head. The table sorts by Document Date from its column header, in place of
+    the Sort by menu, and the visibility filter is a row of Visible to chips.
+  - Meetings' editor carries the agenda, the attachment picker and the Calendar Entry picker, and a
+    meeting's attendance and motions open below the table.
+  - Resolutions show their status in a column rather than under status headings, and Adopt and
+    Supersede open in the editor.
+  - Elections' procedures are folded sections, and an election's details open below the table.
+  - The audience field and column are **Visible to**, with Everyone, Homeowners and Board, and dates
+    are written out.
+- A Documents form that is missing something now says so as an error, not in the success colour.
+
+## [2.33.8] - 2026-12-16
+
+### Changed
+
+- The admin **Tenancy Requests** panel takes the redesign's card queue (#749):
+  - Waiting requests sit under "Requests waiting", each a card with Approve and Refuse. A request
+    whose owner's ownership has ended is marked with an amber edge.
+  - Tenancies are listed as rows, each with a status dot and its actions.
+  - Approve and Refuse open the decision dialog. It takes focus, keeps Tab inside it, and gives
+    focus back to the button that opened it when it closes. Escape cancels it, except while its
+    decision is being saved, when it stays open.
+  - "Who is the tenant?" is a set of whole-row choices, and the refusal reason counts its
+    characters against the 500 allowed.
+- The admin **Review**, **Compliance** and **Reports** panels follow the same layout (#749):
+  - Review shows open flags as cards, with resolved flags in a section of their own below.
+  - Compliance's Refresh is beside its title, and the redaction form is a card. Cleanup tasks are
+    queue cards above Redactions, and denials and integrity checks are lists.
+  - Reports lists saved reports as rows with Open and Delete, offers the topic templates as cards,
+    and gives the own-topic box a visible label. Delete on an open report is named with its topic.
+  - Each panel keeps its own decision controls for now. Moving them onto the decision dialog is
+    #880.
+
 ## [2.33.7] - 2026-12-15
 
 ### Changed
@@ -6992,7 +7116,12 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.7...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.0...HEAD
+[2.37.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.36.0...v2.37.0
+[2.36.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.35.0...v2.36.0
+[2.35.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.34.0...v2.35.0
+[2.34.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.8...v2.34.0
+[2.33.8]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.7...v2.33.8
 [2.33.7]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.6...v2.33.7
 [2.33.6]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.5...v2.33.6
 [2.33.5]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.4...v2.33.5

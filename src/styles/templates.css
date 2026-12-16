@@ -5350,6 +5350,1617 @@ body.body--bare {
   }
 }
 
+/* ---------- A card queue and its decision dialog (#749) ---------- */
+/* The Tenancy Requests panel as drawn (the Admin artboard's Tenants
+   section), which Review, Compliance and Reports follow (spec #715): a title
+   and intro, then sections, each a heading with a count beside it and either
+   cards (a queue waiting on the board, each with an edge and its actions) or
+   a bordered list of rows. The decision dialog is the shared `.dialog`; its
+   body and radio choices are drawn here. On a phone a card's or row's
+   actions drop below its words and share the width, as phone Lot records
+   puts them last. */
+.admin-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1000px;
+}
+
+.admin-queue__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-queue__head > :first-child {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.admin-queue__intro {
+  max-width: 760px;
+  margin: 10px 0 0;
+  color: var(--color-text);
+}
+
+/* A standing note under the title (the Reports disclaimer). */
+.admin-queue__notice {
+  max-width: 760px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-info-soft);
+  color: var(--color-text-strong);
+}
+
+.admin-queue__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admin-queue__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.admin-queue__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.admin-queue__count {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* A section's own explanation, under its heading. */
+.admin-queue__section-note {
+  max-width: 760px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.admin-queue__empty {
+  margin: 0;
+  padding: 24px;
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.admin-queue__cards,
+.admin-queue__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-queue__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* A card waiting on the board: green edge; amber when it can only go one
+   way; a plain border once it is done. The edge is decoration, held to no
+   contrast pair: the card's words say the same (a note, a status). */
+.admin-queue__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.admin-queue__card--warn {
+  border-left-color: var(--color-accent);
+}
+
+.admin-queue__card--done {
+  border-left-color: var(--color-border-strong);
+}
+
+/* A card that is a notice rather than a queue item. */
+.admin-queue__card--plain {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  border-left-width: 1px;
+  border-left-color: var(--color-border);
+}
+
+.admin-queue__card--plain > * {
+  margin: 0;
+}
+
+.admin-queue__main {
+  display: flex;
+  flex: 1 1 420px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-queue__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-queue__detail {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.admin-queue__note {
+  margin: 4px 0 0;
+  color: var(--color-accent-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-queue__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* An inline decision on a card (Review's outcome): the choice, then the
+   button that records it, side by side where there is room. */
+.admin-queue__decision {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.admin-queue__decision .field {
+  flex: 1 1 320px;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Rows in one bordered box: the record below a queue (Tenancies). */
+.admin-queue__list {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.admin-queue__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.admin-queue__row + .admin-queue__row {
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-queue__row-main {
+  display: flex;
+  flex: 1 1 360px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-queue__row-title {
+  font-weight: 700;
+}
+
+.admin-queue__row-sub {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.admin-queue__row-date {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* A row's status: a dot and the words, green while it is live. */
+.admin-queue__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.admin-queue__status--live {
+  color: var(--color-primary);
+}
+
+.admin-queue__status-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* A row's title that opens it (a saved report): a link-looking button. */
+.admin-queue__open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.admin-queue__open:hover {
+  color: var(--color-text-strong);
+}
+
+/* A form on a card (Compliance's redaction, Reports' own topic). */
+.admin-queue__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.admin-queue__form .field {
+  margin: 0;
+}
+
+.admin-queue__form > :is(h2, p) {
+  margin: 0;
+}
+
+.admin-queue__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+}
+
+/* Reports' topic choices: a card per template. */
+.admin-queue__templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-queue__template {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-fast) ease;
+}
+
+.admin-queue__template:hover {
+  border-color: var(--color-primary);
+}
+
+.admin-queue__template-label {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.admin-queue__template-desc {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* A field and its button on one line where there is room. */
+.admin-queue__inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.admin-queue__inline .field {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+/* A saved or streaming report. */
+.admin-queue__report {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 28px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.admin-queue__report > :is(h2, p) {
+  margin: 0;
+}
+
+.admin-queue__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.admin-queue__sources {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+  font-size: 14px;
+}
+
+/* The decision dialog: the owner's wrapper takes no box of its own. */
+.admin-queue__dialog {
+  display: contents;
+}
+
+.admin-queue__dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-queue__dialog-body > p,
+.admin-queue__dialog-body .field {
+  margin: 0;
+}
+
+.admin-queue__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-queue__legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+/* A radio as a whole-row 48 px target, as drawn and as `.admin-check` is:
+   the native input stretched over its label and made transparent, and the
+   round mark beside the words drawn. */
+.admin-queue__choice {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+.admin-queue__choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.admin-queue__radio {
+  flex: none;
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.admin-queue__choice:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.admin-queue__choice:has(input:checked) .admin-queue__radio {
+  border-color: var(--color-primary);
+}
+
+/* Checked: a dot in the primary colour. */
+.admin-queue__choice:has(input:checked) .admin-queue__radio::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.admin-queue__choice:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .admin-queue__card,
+  .admin-queue__row {
+    padding: 16px;
+  }
+
+  /* Actions last, sharing the width. */
+  .admin-queue__actions {
+    flex: 1 1 100%;
+  }
+
+  .admin-queue__actions > .btn {
+    flex: 1;
+  }
+
+  .admin-queue__report {
+    padding: 18px;
+  }
+}
+
+/* ---------- The content managers (#750) ---------- */
+/* Documents, Meetings, Resolutions and Elections in the manager layout above.
+   Their rows carry more actions than Announcements' two, so their buttons wrap
+   rather than widen the table. Meetings' attachments sit in the editor; a
+   meeting's attendance and motions, and an election's candidates, registers,
+   tallies, ballots and certification, open in a record below the table. */
+.admin-manager__table--wrap .data-table__buttons {
+  flex-wrap: wrap;
+}
+
+/* Badges beside a row's title or in a cell, wrapping as one group. */
+.admin-manager__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.data-table__title .admin-manager__badges,
+.data-table__title .admin-manager__flag {
+  margin-left: 8px;
+}
+
+/* A plain-words flag on a document: Not searchable, Tenant-Visible. */
+.admin-manager__flag {
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-strong);
+}
+
+.admin-manager__list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.admin-manager__file {
+  width: 100%;
+  min-height: 44px;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 15px;
+}
+
+.admin-manager__file::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* A sortable column's header: the whole label is the button. */
+.admin-manager__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.admin-manager__sort:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The procedures the board follows, closed until asked for. */
+.admin-manager__procedures {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-manager__procedure {
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.admin-manager__procedure > summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--color-text-strong);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-manager__procedure[open] {
+  padding-bottom: 14px;
+}
+
+.admin-manager__procedure :is(ol, p) {
+  margin: 0 0 10px;
+}
+
+.admin-manager__procedure ol {
+  padding-left: 20px;
+}
+
+/* A meeting's attachments, in the editor: one row per document. */
+.admin-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+/* Floated, so the legend is laid out with the fieldset's content. */
+.admin-attachments__legend,
+.admin-record__legend {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-strong);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.admin-attachments__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-attachments__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.admin-attachments__title {
+  flex-basis: 100%;
+  color: var(--color-text-strong);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-attachments__role {
+  flex: 1 1 140px;
+  width: auto;
+  min-width: 0;
+}
+
+.admin-attachments__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* One record's working parts, below the table. */
+.admin-record {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.admin-record__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-record__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-record__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.admin-record__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.admin-record .field {
+  margin: 0;
+}
+
+.admin-record .data-table__buttons {
+  flex-wrap: wrap;
+}
+
+.admin-record__card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.admin-record__subform {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-record__set {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* One lot's controls: its check, then the fields it opens. */
+.admin-record__lot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-record__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+/* The proxy picker renders nothing for a lot with no proxy on file. */
+.admin-record__proxy:empty {
+  display: none;
+}
+
+.admin-record__register {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-record__register > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-record__register-name {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+@media (max-width: 639px) {
+  .admin-record {
+    padding: 16px;
+  }
+
+  .admin-record__card {
+    padding: 14px;
+  }
+}
+
+/* ---------- The Roster panel (#751) ---------- */
+/* The Roster artboard: three views behind tabs. By lot is the finder and the
+   lot list beside the chosen lot, its owners as cards each holding their
+   Contact Methods, and the ownership transfer form; Parties and
+   Representations are the Announcements table and editor. On a phone the
+   list sits above the lot, and the tables stack their rows. */
+.roster__intro {
+  max-width: 760px;
+}
+
+.roster__lede {
+  margin: 10px 0 0;
+  color: var(--color-text);
+}
+
+/* The tabs are buttons here, not the Tabs wrapper's links. */
+.roster__tabs {
+  margin-bottom: 0;
+}
+
+.roster__tabs .tabs__tab {
+  border: 0;
+  background: transparent;
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.roster__view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Editors in a column are as tall as their fields, not the flex basis the
+   editor beside a table takes. */
+.roster-lots .roster-editor,
+.roster-contacts .roster-editor {
+  flex: none;
+}
+
+.roster-editor--inline {
+  box-shadow: none;
+}
+
+/* Rows of buttons that wrap rather than overflow. */
+.roster-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.roster-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.roster-empty--boxed {
+  padding: 22px;
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+/* A small uppercase heading over a group: Owners, Contact methods. */
+.roster-eyebrow {
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.roster-eyebrow--small {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+/* A dashed button that adds one more of what is above it. */
+.roster-add {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.roster-add:hover {
+  background: var(--color-primary-soft);
+}
+
+.roster-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.roster-fieldset__legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+.roster-line {
+  display: block;
+}
+
+/* ----- By lot ----- */
+.roster-lots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.roster-lots__aside {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+  min-width: 0;
+}
+
+.roster-lots__aside .admin-manager__search {
+  flex: none;
+}
+
+.roster-lots__aside .alert {
+  margin: 0;
+}
+
+/* The lot list scrolls in its own box once it is longer than the screen. */
+.roster-lots__list {
+  max-height: 32rem;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.roster-lot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.roster-lot:hover {
+  background: var(--color-surface-raised);
+}
+
+.roster-lot[aria-current='true'] {
+  background: var(--color-primary-soft);
+}
+
+.roster-lot__label {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.roster-lot__sub {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.roster-lot__sub--warn {
+  color: var(--color-accent-text);
+}
+
+.roster-lots__detail {
+  display: flex;
+  flex: 999 1 520px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The chosen lot: its name and status, with Edit, Retire and Transfer. */
+.roster-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.roster-card__text {
+  min-width: 0;
+}
+
+.roster-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.roster-card__sub {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* An owner, and under it their Contact Methods. */
+.roster-owner {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.roster-owner__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 20px;
+  background: var(--color-surface-raised);
+}
+
+.roster-owner__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.roster-owner__avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.roster-owner__name {
+  display: block;
+  color: var(--color-text-strong);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.roster-owner__since {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.roster-owner > .roster-editor {
+  margin: 14px 20px 0;
+}
+
+.roster-owner__body {
+  padding: 8px 20px 14px;
+}
+
+.roster-contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.roster-contacts__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.roster-contact + .roster-contact {
+  border-top: 1px solid var(--color-border);
+}
+
+.roster-contact__channel {
+  flex: none;
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.roster-contact__main {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.roster-contact__value {
+  color: var(--color-text-strong);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.roster-contact__preferred {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.roster-contact__since {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.roster-contact > .roster-editor {
+  flex: 1 1 100%;
+}
+
+/* The ownership transfer form, and the review the board confirms. */
+.roster-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  border: 1.5px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.roster-transfer__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.roster-transfer__title:focus {
+  outline: none;
+}
+
+.roster-transfer__title:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.roster-transfer__lede {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.roster-transfer__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.roster-transfer__form .field {
+  margin: 0;
+}
+
+.roster-transfer__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px;
+}
+
+.roster-transfer .alert {
+  margin: 0;
+}
+
+.roster-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.roster-review__title {
+  margin: 0;
+  font-size: 17px;
+}
+
+.roster-review__line {
+  margin: 0;
+}
+
+.roster-review__list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.roster-review__list dt {
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+.roster-review__list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.roster-review__changes {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--color-text);
+}
+
+.roster-review__effects {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: 14px;
+}
+
+/* The consolidation summary before Confirm. */
+.roster-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.roster-confirm__text {
+  margin: 0;
+}
+
+/* Fields side by side in a form without the editor's own spacing rule. */
+.roster-fieldset .field,
+.roster .admin-manager__pair .field {
+  margin: 0;
+}
+
+@media (max-width: 639px) {
+  .roster-lots__aside {
+    max-width: none;
+  }
+
+  .roster-lots__list {
+    max-height: 18rem;
+  }
+
+  .roster-card,
+  .roster-transfer {
+    padding: 18px;
+  }
+
+  .roster-owner__head,
+  .roster-owner__body {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .roster-owner > .roster-editor {
+    margin: 12px 16px 0;
+  }
+
+  /* The definition list stacks each term over its value. */
+  .roster-review__list {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .roster-review__list dd + dt {
+    margin-top: 8px;
+  }
+}
+
+/* ---------- A manager's registers: titled tables beside one editor (#752) ---------- */
+/* Proxies, Board service and Access hold more than one table (an occasion's
+   proxies, terms and offices, grants and links). Each table takes a heading
+   of its own, and the column of them stands in `admin-manager__body` where a
+   single `admin-manager__table` would. */
+.admin-registers {
+  display: flex;
+  flex: 999 1 520px;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.admin-registers__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Inside the column a table box is as tall as its table. */
+.admin-registers .admin-manager__table {
+  flex: none;
+}
+
+.admin-registers__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.admin-registers__list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* A row with more actions than sit side by side (a board term's six) wraps
+   them, its danger action last. */
+.admin-manager .admin-registers__buttons {
+  flex-wrap: wrap;
+  max-width: 400px;
+  margin-left: auto;
+}
+
+/* A register row's own control beside its action (a Person Link's end
+   reason). */
+.admin-registers__control {
+  width: auto;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+@media (max-width: 639px) {
+  .admin-manager .admin-registers__buttons {
+    max-width: none;
+    margin-left: 0;
+  }
+
+  .admin-manager .admin-registers__buttons > .btn {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+
+  .admin-registers__control {
+    flex: 1 1 100%;
+  }
+}
+
+/* ---------- Lots and money: Lot records, Dues, Dues ledger, Payments (#753) */
+/* Lot records, Dues ledger and Payments take the manager layout above. What
+   they add is theirs alone: a lead under the title, a filter with a visible
+   label in the toolbar, rows with more actions than Edit and Delete, and a
+   row's disclosure (void, reverse, history, a payment's detail) opening in a
+   row of its own under it. Payments holds two tables, each a section. Dues is
+   the Form template's card (#722) inside the shell. */
+.admin-money__lead {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.admin-money__filter {
+  flex: 0 1 320px;
+  min-width: 0;
+  margin: 0;
+}
+
+.admin-money__balance {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.admin-money__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-money__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Up to five actions a row: they wrap in their cell rather than widening
+   the table, and share a stacked row's width on a phone. */
+td.admin-money__actions {
+  white-space: normal;
+}
+
+.admin-manager .admin-money__buttons {
+  flex-wrap: wrap;
+  max-width: 280px;
+  margin-left: auto;
+}
+
+/* A cell holding more than one line: the value, then what qualifies it. */
+.admin-money__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-money__muted {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* What the homeowner never sees, marked on the row it belongs to. */
+.admin-money__board-note {
+  padding-left: 10px;
+  border-left: 3px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.admin-money__board-note strong {
+  color: var(--color-text-strong);
+}
+
+/* A row's disclosure: the void or reverse form, a history, a payment's
+   detail, in a full-width row under the row it belongs to. */
+.data-table td.admin-money__disclosure {
+  padding: 16px 18px 20px;
+  border-top: 0;
+  background: var(--color-surface-raised);
+}
+
+.admin-money__disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.admin-money__disclosure-body .field {
+  margin: 0;
+}
+
+.admin-money__disclosure-body p {
+  margin: 0;
+}
+
+.admin-money__disclosure-body .btn {
+  align-self: flex-start;
+}
+
+.admin-money__events {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.admin-money__detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+
+.admin-money__detail-title {
+  margin: 0 0 6px;
+  color: var(--color-text-strong);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* The export: a card of its own under the payments. */
+.admin-money__card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.admin-money__card p {
+  margin: 0;
+}
+
+.admin-money__card .field {
+  margin: 0;
+}
+
+.admin-money__card .btn {
+  align-self: flex-start;
+}
+
+/* Dues: the Form template's card inside the shell, wide enough for two
+   fields a row, with each way to pay a fieldset of its own. */
+.admin-dues {
+  max-width: 760px;
+}
+
+.admin-dues .form-page__card {
+  max-width: none;
+}
+
+.admin-dues__option {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.admin-dues__option legend {
+  padding: 0 6px;
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+.admin-dues__option .field {
+  margin: 0;
+}
+
+.admin-dues__option .btn {
+  align-self: flex-start;
+}
+
+.admin-dues__options-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 639px) {
+  .admin-money__filter {
+    flex-basis: 100%;
+  }
+
+  .admin-manager .admin-money__buttons {
+    max-width: none;
+    margin-left: 0;
+  }
+
+  /* A stacked row's disclosure is a raised card under its row's card. */
+  .data-table--stack tr.admin-money__disclosure-row {
+    background: var(--color-surface-raised);
+  }
+
+  .data-table--stack td.admin-money__disclosure {
+    display: block;
+    padding: 0;
+    background: none;
+  }
+}
+
 /* ---------- Tools and settings (#754) ---------- */
 /* The Document Assistant, as the Admin artboard draws it (`AdminAssistant`):
    the AI notice on the info tint, the conversation as a log of bubbles (the

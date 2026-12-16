@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import BoardServicePanel from './BoardServicePanel';
 import * as rosterAdmin from '../../lib/roster-admin';
@@ -71,6 +71,7 @@ function service(
 
 beforeEach(() => {
   vi.resetAllMocks();
+  window.history.replaceState(null, '', '/admin/board-service');
   // The pickers load on every mount; default them to something so tests that
   // don't exercise a picker aren't forced to mock all three.
   mockedAdmin.fetchRosterPeople.mockResolvedValue([
@@ -142,6 +143,7 @@ describe('BoardServicePanel', () => {
     mockedRoster.createBoardTerm.mockResolvedValue({ id: 't-new' });
     render(<BoardServicePanel />);
     await screen.findByText(/no board terms recorded yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New term' }));
     // Wait for the pickers, so selecting isn't a race against their fetch.
     await screen.findByRole('option', { name: 'Dana Reeves' });
 
@@ -171,6 +173,8 @@ describe('BoardServicePanel', () => {
       'electionId',
     );
     expect(await screen.findByText(/term recorded/i)).toBeInTheDocument();
+    // The editor closes once the term is recorded.
+    expect(screen.queryByRole('form')).toBeNull();
   });
 
   it('offers the three ending kinds as three distinctly named controls', async () => {
@@ -288,7 +292,7 @@ describe('BoardServicePanel', () => {
 
     await userEvent.click(
       screen.getByRole('button', {
-        name: /substitute qualifying lot for dana reeves/i,
+        name: /substitute lot for dana reeves/i,
       }),
     );
     await userEvent.selectOptions(
@@ -311,7 +315,7 @@ describe('BoardServicePanel', () => {
     render(<BoardServicePanel />);
     await userEvent.click(
       await screen.findByRole('button', {
-        name: /end president for dana reeves/i,
+        name: 'End office: President, Dana Reeves',
       }),
     );
     await userEvent.type(
@@ -329,5 +333,188 @@ describe('BoardServicePanel', () => {
       }),
     );
     expect(await screen.findByText(/office ended/i)).toBeInTheDocument();
+  });
+
+  it('says there are no advisories when the board is in order', async () => {
+    mockedRoster.fetchBoardService.mockResolvedValue(
+      service({
+        terms: [term()],
+        advisories: { ...service().advisories, currentMemberCount: 1 },
+      }),
+    );
+    render(<BoardServicePanel />);
+    expect(
+      await screen.findByText('1 current board member.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('No advisories.')).toBeInTheDocument();
+  });
+});
+
+describe('BoardServicePanel tables (#752)', () => {
+  /** The table row whose header is `name`, in the table under `heading`. */
+  function rowIn(heading: string, name: string): HTMLElement {
+    const section = screen
+      .getByRole('heading', { level: 2, name: heading })
+      .closest('section') as HTMLElement;
+    return within(section)
+      .getByRole('rowheader', { name })
+      .closest('tr') as HTMLElement;
+  }
+
+  it('heads each term row with the person, then its lot, dates, status and office', async () => {
+    mockedRoster.fetchBoardService.mockResolvedValue(
+      service({ terms: [term()], offices: [office()] }),
+    );
+    render(<BoardServicePanel />);
+    await screen.findByRole('button', { name: /void term for dana reeves/i });
+    const cells = within(rowIn('Terms', 'Dana Reeves'))
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+    expect(cells.slice(0, 4)).toEqual([
+      'Qualifying lot 12 Valley Way',
+      'Term 2026-01-01 → 2027-01-01',
+      'Status Current',
+      'Office President',
+    ]);
+  });
+
+  it('heads each office row with the person, then the office, dates and status', async () => {
+    mockedRoster.fetchBoardService.mockResolvedValue(
+      service({ terms: [term()], offices: [office({ endDay: '2026-06-30' })] }),
+    );
+    render(<BoardServicePanel />);
+    await screen.findByRole('button', {
+      name: 'Void office: President, Dana Reeves',
+    });
+    const cells = within(rowIn('Offices', 'Dana Reeves'))
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+    expect(cells.slice(0, 3)).toEqual([
+      'Office President',
+      'Held 2026-01-01 → 2026-06-30',
+      'Status Ended 2026-06-30',
+    ]);
+    // An ended assignment can be voided but not ended again.
+    expect(
+      screen.queryByRole('button', {
+        name: 'End office: President, Dana Reeves',
+      }),
+    ).toBeNull();
+  });
+
+  it.each([
+    ['Voided', { voided: true }],
+    ['Cancelled 2026-02-01', { cancelledDay: '2026-02-01', current: false }],
+    ['Ended 2026-05-01', { actualEndDay: '2026-05-01', current: false }],
+    ['Scheduled', { startDay: '2099-01-01', current: false }],
+  ])('shows a term’s status: %s', async (status, overrides) => {
+    mockedRoster.fetchBoardService.mockResolvedValue(
+      service({ terms: [term(overrides)] }),
+    );
+    render(<BoardServicePanel />);
+    await screen.findByRole('rowheader', { name: 'Dana Reeves' });
+    expect(
+      within(rowIn('Terms', 'Dana Reeves')).getByText(status),
+    ).toBeVisible();
+  });
+
+  it('offers a concluded term only Void term', async () => {
+    mockedRoster.fetchBoardService.mockResolvedValue(
+      service({
+        terms: [term({ actualEndDay: '2026-05-01', current: false })],
+      }),
+    );
+    render(<BoardServicePanel />);
+    await screen.findByRole('rowheader', { name: 'Dana Reeves' });
+    expect(
+      within(rowIn('Terms', 'Dana Reeves'))
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Void term']);
+  });
+
+  it('keeps the editor closed until New term or a row action opens it', async () => {
+    mockedRoster.fetchBoardService.mockResolvedValue(
+      service({ terms: [term()] }),
+    );
+    render(<BoardServicePanel />);
+    await screen.findByRole('button', { name: /void term for dana reeves/i });
+    expect(screen.queryByRole('form')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'New term' }));
+    expect(screen.getByRole('form', { name: 'Record a term' })).toBeVisible();
+    expect(screen.getByLabelText(/^person$/i)).toHaveFocus();
+
+    // A row action takes the editor's place, and marks its row.
+    await userEvent.click(
+      screen.getByRole('button', { name: /end term for dana reeves/i }),
+    );
+    expect(
+      screen.getByRole('form', { name: 'End term: Dana Reeves' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('form', { name: 'Record a term' })).toBeNull();
+    expect(screen.getByLabelText(/^end reason$/i)).toHaveFocus();
+    expect(rowIn('Terms', 'Dana Reeves')).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
+  it('keeps a new term the board opened while a row action was saving', async () => {
+    mockedRoster.fetchBoardService.mockResolvedValue(
+      service({ terms: [term()] }),
+    );
+    let finish: () => void = () => {};
+    mockedRoster.cancelBoardTerm.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<BoardServicePanel />);
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: /cancel term for dana reeves/i,
+      }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^confirm$/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'New term' }));
+    await userEvent.type(screen.getByLabelText(/^start day$/i), '2026-01-01');
+
+    finish();
+    expect(await screen.findByText('Term cancelled.')).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Record a term' })).toBeVisible();
+    expect(screen.getByLabelText(/^start day$/i)).toHaveValue('2026-01-01');
+  });
+
+  it('closes a row action from its close button and hands focus back', async () => {
+    mockedRoster.fetchBoardService.mockResolvedValue(
+      service({ terms: [term()] }),
+    );
+    render(<BoardServicePanel />);
+    const correct = await screen.findByRole('button', {
+      name: /correct term for dana reeves/i,
+    });
+    await userEvent.click(correct);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Close the editor' }),
+    );
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(correct).toHaveFocus();
+    expect(mockedRoster.correctBoardTerm).not.toHaveBeenCalled();
+  });
+
+  it('opens the record-a-term form from ?new, and keeps ?new in step', async () => {
+    window.history.replaceState(null, '', '/admin/board-service?new');
+    mockedRoster.fetchBoardService.mockResolvedValue(service());
+    render(<BoardServicePanel />);
+    expect(
+      await screen.findByRole('form', { name: 'Record a term' }),
+    ).toBeVisible();
+    expect(window.location.search).toBe('?new');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Close the editor' }),
+    );
+    expect(window.location.search).toBe('');
+    expect(screen.getByRole('button', { name: 'New term' })).toHaveFocus();
   });
 });
