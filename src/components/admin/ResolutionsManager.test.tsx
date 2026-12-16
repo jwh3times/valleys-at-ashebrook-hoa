@@ -16,6 +16,8 @@ beforeEach(() => {
   // default to none so tests that don't care about the picker aren't forced
   // to mock it.
   mocked.fetchAllMotions.mockResolvedValue([]);
+  // The panel keeps ?new, ?edit=, ?q= and ?status= in the URL (#750).
+  window.history.replaceState(null, '', '/admin/resolutions');
 });
 
 function resolution(
@@ -78,29 +80,32 @@ describe('ResolutionsManager', () => {
     render(<ResolutionsManager />);
     await screen.findByText('2024-05 — Pool Hours');
 
-    const headings = screen
-      .getAllByRole('heading', { level: 2 })
-      .map((h) => h.textContent);
-    expect(headings).toEqual(['In force', 'Superseded', 'Repealed', 'Drafts']);
+    // One row per resolution, in force first and drafts last, each saying
+    // its status (#750: the table replaced the grouped list's headings).
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => {
+          const cells = within(row).getAllByRole('cell');
+          return [
+            within(row).getByRole('rowheader').firstChild?.textContent,
+            cells[0].textContent?.replace('Status', '').trim(),
+          ];
+        }),
+    ).toEqual([
+      ['2024-05', 'In force'],
+      ['2024-02', 'Superseded'],
+      ['2024-03', 'Repealed'],
+      ['2024-04', 'Draft'],
+    ]);
+    expect(screen.getByText('Superseded by 2024-05')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Edit resolution: 2024-04' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Adopt resolution: 2024-04' }),
     ).toBeInTheDocument();
-
-    // Pin real DOM order, not just heading presence: each resolution's
-    // number must land after its own group heading and before the next one.
-    const text = document.querySelector('.panel-list')?.textContent ?? '';
-    const idx = (s: string) => text.indexOf(s);
-    expect(idx('In force')).toBeGreaterThanOrEqual(0);
-    expect(idx('In force')).toBeLessThan(idx('2024-05'));
-    expect(idx('2024-05')).toBeLessThan(idx('Superseded'));
-    expect(idx('Superseded')).toBeLessThan(idx('2024-02'));
-    expect(idx('2024-02')).toBeLessThan(idx('Repealed'));
-    expect(idx('Repealed')).toBeLessThan(idx('2024-03'));
-    expect(idx('2024-03')).toBeLessThan(idx('Drafts'));
-    expect(idx('Drafts')).toBeLessThan(idx('2024-04'));
   });
 
   it('adds a draft and reloads', async () => {
@@ -109,6 +114,9 @@ describe('ResolutionsManager', () => {
     render(<ResolutionsManager />);
     await screen.findByText(/no resolutions yet/i);
 
+    await userEvent.click(
+      screen.getByRole('button', { name: 'New resolution' }),
+    );
     await userEvent.type(screen.getByLabelText(/^number$/i), '2024-01');
     await userEvent.type(screen.getByLabelText(/^title$/i), 'Pool Hours');
     await userEvent.type(
@@ -274,6 +282,9 @@ describe('ResolutionsManager', () => {
     mocked.fetchResolutions.mockResolvedValue([]);
     render(<ResolutionsManager />);
     await screen.findByText(/no resolutions yet/i);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'New resolution' }),
+    );
 
     const form = screen
       .getByRole('button', { name: /^add resolution$/i })
@@ -545,5 +556,217 @@ describe('ResolutionsManager', () => {
         'r1',
       ),
     );
+  });
+});
+
+// The Announcements layout (#750, after #748): a table, a toolbar whose
+// search and status filter live in the URL, and an editor beside the table
+// that opens from New resolution (`?new`), a row's Edit (`?edit=`), or a
+// draft's Adopt or Supersede….
+describe('ResolutionsManager layout (#750)', () => {
+  const ROWS = [
+    resolution({ id: 'r-draft', number: '2024-04', title: 'Parking' }),
+    resolution({
+      id: 'r-inforce',
+      number: '2024-05',
+      title: 'Pool Hours',
+      status: 'in_force',
+      effectiveDate: '2024-05-01',
+      visibility: 'public',
+    }),
+  ];
+
+  async function renderPanel() {
+    mocked.fetchResolutions.mockResolvedValue(ROWS);
+    render(<ResolutionsManager />);
+    await screen.findByRole('rowheader', { name: /2024-05/ });
+  }
+
+  function shownNumbers() {
+    return screen
+      .queryAllByRole('rowheader')
+      .map((cell) => cell.firstChild?.textContent);
+  }
+
+  it('heads each row with its number and title, and shows its date and audience', async () => {
+    await renderPanel();
+    const row = screen
+      .getByRole('rowheader', { name: '2024-05 — Pool Hours' })
+      .closest('tr') as HTMLElement;
+    expect(within(row).getByText('May 1, 2024')).toBeInTheDocument();
+    expect(within(row).getByText('Everyone')).toBeInTheDocument();
+    expect(within(row).getByText('In force')).toBeInTheDocument();
+  });
+
+  it('keeps the editor closed until New resolution opens it, focus in Number', async () => {
+    await renderPanel();
+    expect(screen.queryByRole('form')).toBeNull();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'New resolution' }),
+    );
+    expect(screen.getByRole('form')).toHaveAccessibleName('New resolution');
+    expect(screen.getByLabelText(/^number$/i)).toHaveFocus();
+    expect(window.location.search).toBe('?new');
+  });
+
+  it('closes from its close button and hands focus back to the row', async () => {
+    await renderPanel();
+    const edit = screen.getByRole('button', {
+      name: 'Edit resolution: 2024-05',
+    });
+    await userEvent.click(edit);
+    expect(screen.getByRole('form')).toHaveAccessibleName(
+      'Edit resolution: 2024-05',
+    );
+    expect(edit.closest('tr')).toHaveAttribute('aria-current', 'true');
+    expect(window.location.search).toBe('?edit=r-inforce');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Close the editor' }),
+    );
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(edit).toHaveFocus();
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens Adopt in the editor in place of the fields, and Cancel closes it', async () => {
+    await renderPanel();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Edit resolution: 2024-04' }),
+    );
+    const adopt = screen.getByRole('button', {
+      name: 'Adopt resolution: 2024-04',
+    });
+    await userEvent.click(adopt);
+    expect(screen.getByRole('form')).toHaveAccessibleName(
+      'Adopt resolution: 2024-04',
+    );
+    expect(screen.queryByLabelText(/^number$/i)).toBeNull();
+    expect(screen.getByLabelText(/^effective date$/i)).toHaveFocus();
+    // A transition is not ?edit=: a refresh shows the table.
+    expect(window.location.search).toBe('');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(adopt).toHaveFocus();
+  });
+
+  it('narrows the table by number or title, and keeps it in ?q=', async () => {
+    await renderPanel();
+    expect(screen.getByText('2 resolutions')).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Search resolutions' }),
+      'park',
+    );
+    expect(shownNumbers()).toEqual(['2024-04']);
+    expect(screen.getByText('1 resolution')).toBeInTheDocument();
+    expect(window.location.search).toBe('?q=park');
+    await userEvent.clear(
+      screen.getByRole('searchbox', { name: 'Search resolutions' }),
+    );
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Search resolutions' }),
+      '2024-05',
+    );
+    expect(shownNumbers()).toEqual(['2024-05']);
+  });
+
+  it('narrows the table to one status, and keeps it in ?status=', async () => {
+    await renderPanel();
+    const status = screen.getByRole('group', { name: 'Status' });
+    await userEvent.click(
+      within(status).getByRole('button', { name: 'Drafts' }),
+    );
+    expect(shownNumbers()).toEqual(['2024-04']);
+    expect(window.location.search).toBe('?status=draft');
+    await userEvent.click(within(status).getByRole('button', { name: 'All' }));
+    expect(shownNumbers()).toEqual(['2024-05', '2024-04']);
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens on the search and status the URL names', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/admin/resolutions?status=in_force&q=pool',
+    );
+    await renderPanel();
+    expect(shownNumbers()).toEqual(['2024-05']);
+    expect(
+      screen.getByRole('button', { name: 'In force', pressed: true }),
+    ).toBeInTheDocument();
+  });
+
+  it('says so when nothing matches', async () => {
+    window.history.replaceState(null, '', '/admin/resolutions?q=zzz');
+    mocked.fetchResolutions.mockResolvedValue(ROWS);
+    render(<ResolutionsManager />);
+    expect(await screen.findByText('No resolutions match.')).toBeVisible();
+  });
+
+  it('closes the editor when the resolution it holds is deleted', async () => {
+    mocked.deleteResolution.mockResolvedValue(undefined);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await renderPanel();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Edit resolution: 2024-04' }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete 2024-04' }),
+    );
+    expect(await screen.findByText(/resolution deleted/i)).toBeVisible();
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+});
+
+describe('ResolutionsManager ?new and ?edit= (#750)', () => {
+  beforeEach(() => {
+    mocked.fetchResolutions.mockResolvedValue([
+      resolution({ id: 'r1', number: '2024-01', title: 'Pool Hours' }),
+    ]);
+  });
+
+  it('opens the new resolution form from ?new', async () => {
+    window.history.replaceState(null, '', '/admin/resolutions?new');
+    render(<ResolutionsManager />);
+    expect(await screen.findByRole('form')).toHaveAccessibleName(
+      'New resolution',
+    );
+    expect(window.location.search).toBe('?new');
+  });
+
+  it('drops ?new once the new resolution is saved', async () => {
+    mocked.saveResolution.mockResolvedValue(undefined);
+    window.history.replaceState(null, '', '/admin/resolutions?new');
+    render(<ResolutionsManager />);
+    await screen.findByRole('form');
+    await userEvent.type(screen.getByLabelText(/^number$/i), '2024-02');
+    await userEvent.type(screen.getByLabelText(/^title$/i), 'Quiet Hours');
+    await userEvent.type(screen.getByLabelText(/^text$/i), 'After 10 p.m.');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Add resolution' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('form')).toBeNull());
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens the record ?edit= names, not the new form, when the URL has both', async () => {
+    window.history.replaceState(null, '', '/admin/resolutions?new&edit=r1');
+    render(<ResolutionsManager />);
+    expect(await screen.findByDisplayValue('Pool Hours')).toBe(
+      screen.getByLabelText(/^title$/i),
+    );
+    expect(screen.getByRole('form')).toHaveAccessibleName(
+      'Edit resolution: 2024-01',
+    );
+    expect(window.location.search).toBe('?edit=r1');
+  });
+
+  it('shows the table and says so for an unknown ?edit=, dropping it', async () => {
+    window.history.replaceState(null, '', '/admin/resolutions?edit=gone');
+    render(<ResolutionsManager />);
+    expect(
+      await screen.findByText('That record wasn’t found.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(window.location.search).toBe('');
   });
 });

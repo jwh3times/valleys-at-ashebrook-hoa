@@ -140,16 +140,25 @@ describe('ElectionsManager', () => {
     expect(screen.getByText('Certified one')).toBeInTheDocument();
     expect(screen.getByText('Void one')).toBeInTheDocument();
 
-    const headings = screen
-      .getAllByRole('heading', { level: 2 })
-      .map((heading) => heading.textContent);
-    expect(headings).toEqual(['Closed', 'Certified', 'Void']);
+    const statuses = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [
+        within(row).getByRole('rowheader').firstChild?.textContent,
+        within(row).getByText('Status').closest('td')?.textContent?.trim(),
+      ]);
+    expect(statuses).toEqual([
+      ['Closed one', 'Status Closed'],
+      ['Certified one', 'Status Certified'],
+      ['Void one', 'Status Void'],
+    ]);
   });
 
   it('offers Recorded and Conducted election sources on create', async () => {
     mocked.fetchElections.mockResolvedValue([]);
     render(<ElectionsManager />);
     await screen.findByText(/no elections yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New election' }));
 
     const source = screen.getByLabelText(/^election type$/i);
     expect(
@@ -250,15 +259,19 @@ describe('ElectionsManager', () => {
     ]);
     render(<ElectionsManager />);
     const title = await screen.findByText('Open conducted election');
-    const card = title.closest('.panel-card') as HTMLElement;
+    const row = title.closest('tr') as HTMLElement;
 
-    expect(within(card).getByText(/2 of 5 ballots cast/i)).toBeInTheDocument();
-    expect(within(card).getByText(/4 of 8 weight cast/i)).toBeInTheDocument();
-    expect(within(card).queryByText(/42 votes/i)).not.toBeInTheDocument();
+    expect(within(row).getByText(/2 of 5 ballots cast/i)).toBeInTheDocument();
+    expect(within(row).getByText(/4 of 8 weight cast/i)).toBeInTheDocument();
+    expect(within(row).queryByText(/42 votes/i)).not.toBeInTheDocument();
 
     await userEvent.click(
-      within(card).getByRole('button', { name: /details/i }),
+      within(row).getByRole('button', { name: /details/i }),
     );
+    const card = screen.getByRole('region', {
+      name: 'Open conducted election',
+    });
+    expect(within(card).queryByText(/42 votes/i)).not.toBeInTheDocument();
     expect(
       within(card).queryByLabelText(/tally — alice/i),
     ).not.toBeInTheDocument();
@@ -297,7 +310,7 @@ describe('ElectionsManager', () => {
     ]);
     render(<ElectionsManager />);
     const title = await screen.findByText('Paused election');
-    const card = title.closest('.panel-card') as HTMLElement;
+    const card = title.closest('tr') as HTMLElement;
 
     expect(within(card).getByText('Paused globally')).toBeInTheDocument();
     expect(
@@ -332,7 +345,7 @@ describe('ElectionsManager', () => {
     ]);
     render(<ElectionsManager />);
     const title = await screen.findByText('Official mode paused election');
-    const card = title.closest('.panel-card') as HTMLElement;
+    const card = title.closest('tr') as HTMLElement;
 
     expect(within(card).getByText('Paused globally')).toBeInTheDocument();
     expect(
@@ -358,16 +371,19 @@ describe('ElectionsManager', () => {
       await screen.findByRole('button', { name: /^history$/i }),
     );
     const title = screen.getByText('Closed recorded election');
-    const card = title.closest('.panel-card') as HTMLElement;
+    const row = title.closest('tr') as HTMLElement;
     await userEvent.click(
-      within(card).getByRole('button', { name: /details/i }),
+      within(row).getByRole('button', { name: /details/i }),
     );
+    const card = screen.getByRole('region', {
+      name: 'Closed recorded election',
+    });
 
     expect(within(card).queryByText('Add candidate')).not.toBeInTheDocument();
     // The rest of the record is still editable, so this is not the panel
     // simply having gone read-only.
     expect(
-      within(card).getByRole('button', {
+      within(row).getByRole('button', {
         name: /edit closed recorded election/i,
       }),
     ).toBeInTheDocument();
@@ -394,10 +410,13 @@ describe('ElectionsManager', () => {
       await screen.findByRole('button', { name: /^history$/i }),
     );
     const title = screen.getByText('Closed conducted election');
-    const card = title.closest('.panel-card') as HTMLElement;
+    const row = title.closest('tr') as HTMLElement;
     await userEvent.click(
-      within(card).getByRole('button', { name: /details/i }),
+      within(row).getByRole('button', { name: /details/i }),
     );
+    const card = screen.getByRole('region', {
+      name: 'Closed conducted election',
+    });
 
     expect(within(card).getByText(/^alice$/i)).toBeInTheDocument();
     expect(within(card).getByText(/6 votes/i)).toBeInTheDocument();
@@ -434,21 +453,22 @@ describe('ElectionsManager', () => {
     ]);
     render(<ElectionsManager />);
     const title = await screen.findByText('Provenance election');
-    const card = title.closest('.panel-card') as HTMLElement;
+    const row = title.closest('tr') as HTMLElement;
     await userEvent.click(
-      within(card).getByRole('button', { name: /details/i }),
+      within(row).getByRole('button', { name: /details/i }),
     );
+    const card = screen.getByRole('region', { name: 'Provenance election' });
 
     const eligibility = within(card)
       .getByText('Eligibility register')
-      .closest('.panel-card') as HTMLElement;
+      .closest('.admin-record__card') as HTMLElement;
     expect(within(eligibility).getByText('100 Main St')).toBeInTheDocument();
     expect(within(eligibility).getByText('102 Main St')).toBeInTheDocument();
     expect(within(eligibility).getByText(/weight 2/i)).toBeInTheDocument();
 
     const turnout = within(card)
       .getByText('Turnout register')
-      .closest('.panel-card') as HTMLElement;
+      .closest('.admin-record__card') as HTMLElement;
     expect(within(turnout).getByText('100 Main St')).toBeInTheDocument();
     expect(within(turnout).getByText(/weight 2/i)).toBeInTheDocument();
     expect(within(turnout).queryByText(/selection/i)).not.toBeInTheDocument();
@@ -470,10 +490,11 @@ describe('ElectionsManager', () => {
       await screen.findByRole('button', { name: /^history$/i }),
     );
     const title = screen.getByText('Recorded election');
-    const card = title.closest('.panel-card') as HTMLElement;
+    const row = title.closest('tr') as HTMLElement;
     await userEvent.click(
-      within(card).getByRole('button', { name: /details/i }),
+      within(row).getByRole('button', { name: /details/i }),
     );
+    const card = screen.getByRole('region', { name: 'Recorded election' });
 
     expect(within(card).getByLabelText(/tally — alice/i)).toBeInTheDocument();
     expect(
@@ -507,12 +528,13 @@ describe('ElectionsManager', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: /^history$/i }),
     );
-    const card = screen
+    const row = screen
       .getByText('Recorded election')
-      .closest('.panel-card') as HTMLElement;
+      .closest('tr') as HTMLElement;
     await userEvent.click(
-      within(card).getByRole('button', { name: /details/i }),
+      within(row).getByRole('button', { name: /details/i }),
     );
+    const card = screen.getByRole('region', { name: 'Recorded election' });
 
     expect(within(card).getByLabelText(/tally — alice/i)).toHaveValue(42);
     expect(
@@ -528,6 +550,7 @@ describe('ElectionsManager', () => {
     mocked.saveElection.mockResolvedValue(undefined);
     render(<ElectionsManager />);
     await screen.findByText(/no elections yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New election' }));
 
     await userEvent.type(
       screen.getByLabelText(/^title$/i),
@@ -869,6 +892,7 @@ describe('ElectionsManager', () => {
     mocked.fetchElections.mockResolvedValue([]);
     render(<ElectionsManager />);
     await screen.findByText(/no elections yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New election' }));
 
     const form = screen
       .getByRole('button', { name: /^add election$/i })
@@ -1044,6 +1068,7 @@ describe('ElectionsManager', () => {
     );
     render(<ElectionsManager />);
     await screen.findByText(/no elections yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New election' }));
 
     await userEvent.type(
       screen.getByLabelText(/^title$/i),
@@ -1377,6 +1402,7 @@ describe('ElectionsManager Association Calendar entry picker', () => {
     });
     render(<ElectionsManager />);
     await screen.findByText(/no elections yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New election' }));
 
     await userEvent.type(
       screen.getByLabelText(/^title$/i),
@@ -1472,5 +1498,195 @@ describe('?edit= (#746)', () => {
       screen.queryByDisplayValue('Board Election 2026'),
     ).not.toBeInTheDocument();
     expect(window.location.search).toBe('');
+  });
+
+  it('opens the election ?edit= names, not the new form, when the URL has both', async () => {
+    mocked.fetchElections.mockResolvedValue([election()]);
+    window.history.replaceState(null, '', '/admin/elections?new&edit=e1');
+    render(<ElectionsManager />);
+    expect(await screen.findByRole('form')).toHaveAccessibleName(
+      'Edit election: Board Election 2026',
+    );
+    expect(window.location.search).toBe('?edit=e1');
+  });
+
+  it('opens the new election form from ?new', async () => {
+    mocked.fetchElections.mockResolvedValue([election()]);
+    window.history.replaceState(null, '', '/admin/elections?new');
+    render(<ElectionsManager />);
+    expect(await screen.findByRole('form')).toHaveAccessibleName(
+      'New election',
+    );
+    expect(screen.getByLabelText(/^election type$/i)).toBeInTheDocument();
+    expect(window.location.search).toBe('?new');
+  });
+});
+
+// The Announcements layout (#750, after #748): New election (`?new`) and a
+// row's Edit open the editor beside the table, the search and the History
+// view live in the URL, and an election's details open below the table.
+describe('ElectionsManager layout (#750)', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/admin/elections');
+  });
+
+  async function renderPanel() {
+    mocked.fetchElections.mockResolvedValue([
+      election({ id: 'e1', title: 'Board Election 2026' }),
+      election({ id: 'e2', title: 'Special Election', status: 'open' }),
+      election({ id: 'e3', title: 'Board Election 2025', status: 'closed' }),
+    ]);
+    render(<ElectionsManager />);
+    await screen.findByRole('rowheader', { name: /^Board Election 2026/ });
+  }
+
+  it('lists each election with its status, written-out date and audience', async () => {
+    await renderPanel();
+    const row = screen
+      .getByRole('rowheader', { name: /^Board Election 2026/ })
+      .closest('tr') as HTMLElement;
+    expect(within(row).getByText('Draft')).toBeInTheDocument();
+    expect(within(row).getByText('January 15, 2026')).toBeInTheDocument();
+    expect(within(row).getByText('Board')).toBeInTheDocument();
+    expect(within(row).getByText(/Recorded · 2 seats/)).toBeInTheDocument();
+  });
+
+  it('keeps the editor closed until New election opens it, focus in Title', async () => {
+    await renderPanel();
+    expect(screen.queryByRole('form')).toBeNull();
+    const newButton = screen.getByRole('button', { name: 'New election' });
+    await userEvent.click(newButton);
+    expect(screen.getByRole('form')).toHaveAccessibleName('New election');
+    expect(screen.getByLabelText(/^title$/i)).toHaveFocus();
+    expect(window.location.search).toBe('?new');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(newButton).toHaveFocus();
+    expect(window.location.search).toBe('');
+  });
+
+  it('closes the editor and drops ?new once the new election is saved', async () => {
+    mocked.saveElection.mockResolvedValue(undefined);
+    window.history.replaceState(null, '', '/admin/elections?new');
+    await renderPanel();
+    await userEvent.type(screen.getByLabelText(/^title$/i), 'Fall Election');
+    await userEvent.type(
+      screen.getByLabelText(/^election date$/i),
+      '2026-10-01',
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: /^add election$/i }),
+    );
+    expect(await screen.findByText('Election added.')).toBeVisible();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens a row’s Edit beside the table, marks the row, and hands focus back on close', async () => {
+    await renderPanel();
+    const edit = screen.getByRole('button', {
+      name: 'Edit Board Election 2026',
+    });
+    await userEvent.click(edit);
+    expect(screen.getByRole('form')).toHaveAccessibleName(
+      'Edit election: Board Election 2026',
+    );
+    expect(screen.getByLabelText(/^title$/i)).toHaveFocus();
+    expect(edit.closest('tr')).toHaveAttribute('aria-current', 'true');
+    expect(window.location.search).toBe('?edit=e1');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Close the editor' }),
+    );
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(edit).toHaveFocus();
+    expect(window.location.search).toBe('');
+  });
+
+  it('closes the editor when the election it holds is deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocked.deleteElection.mockResolvedValue(undefined);
+    await renderPanel();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Edit Board Election 2026' }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete Board Election 2026' }),
+    );
+    expect(await screen.findByText('Election deleted.')).toBeVisible();
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('narrows the table to titles matching the search, and keeps it in ?q=', async () => {
+    await renderPanel();
+    expect(screen.getByText('2 elections')).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Search elections' }),
+      'special',
+    );
+    expect(
+      screen
+        .getAllByRole('rowheader')
+        .map((cell) => cell.firstChild?.textContent),
+    ).toEqual(['Special Election']);
+    expect(screen.getByText('1 election')).toBeInTheDocument();
+    expect(window.location.search).toBe('?q=special');
+    expect(screen.getByRole('button', { name: 'Active' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('keeps the History view in ?view=, and opens on it from the URL', async () => {
+    await renderPanel();
+    await userEvent.click(screen.getByRole('button', { name: 'History' }));
+    expect(window.location.search).toBe('?view=history');
+    expect(
+      screen
+        .getAllByRole('rowheader')
+        .map((cell) => cell.firstChild?.textContent),
+    ).toEqual(['Board Election 2025']);
+    await userEvent.click(screen.getByRole('button', { name: 'Active' }));
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens on the History view the URL names, and says so when the search matches nothing', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/admin/elections?view=history&q=zzz',
+    );
+    mocked.fetchElections.mockResolvedValue([
+      election({ id: 'e3', title: 'Board Election 2025', status: 'closed' }),
+    ]);
+    render(<ElectionsManager />);
+    expect(await screen.findByText('No elections match.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'History' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('opens an election’s details below the table, focused, and closes back to the toggle', async () => {
+    await renderPanel();
+    const toggle = screen.getByRole('button', {
+      name: 'Details for Board Election 2026',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    const record = screen.getByRole('region', { name: 'Board Election 2026' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('aria-controls', record.id);
+    expect(
+      within(record).getByRole('heading', { name: 'Board Election 2026' }),
+    ).toHaveFocus();
+    await userEvent.click(
+      within(record).getByRole('button', {
+        name: 'Close the election record: Board Election 2026',
+      }),
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Board Election 2026' }),
+    ).toBeNull();
+    expect(toggle).toHaveFocus();
   });
 });

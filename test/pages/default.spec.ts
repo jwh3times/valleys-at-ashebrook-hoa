@@ -2,6 +2,7 @@
 import {
   defineAdminEditorCheck,
   defineBandColourCheck,
+  defineContentEditorsCheck,
   defineDetailTabsCheck,
   defineElectionStatementsCheck,
   defineFollowDeviceScan,
@@ -26,3 +27,4 @@ defineLibraryCheck('default');
 defineHomeSearchCheck('default');
 defineHomeCalendarCheck('default');
 defineAdminEditorCheck('default');
+defineContentEditorsCheck('default');

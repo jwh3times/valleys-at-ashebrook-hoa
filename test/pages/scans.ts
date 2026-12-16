@@ -1242,3 +1242,120 @@ export function defineAdminEditorCheck(pass: Pass): void {
     );
   });
 }
+
+/**
+ * The content panels' editors and records (#750): Documents, Meetings,
+ * Resolutions and Elections. Each editor opens only from `?new` or a row's
+ * Edit, and a meeting's attendance and motions or an election's details only
+ * from the row, so the route scans never see them. Axe in day and dusk at
+ * 1280 px and the 320 px reflow check, each with the editor open and, where
+ * the panel has one, the record below the table; findings join the
+ * known-violations list's like a route's.
+ */
+const CONTENT_EDITORS: {
+  url: string;
+  editor: string;
+  /** A row the table shows, by its row header. */
+  row: string | RegExp;
+  /** The row button that opens the record below the table, if any. */
+  record?: { button: string; region: string };
+}[] = [
+  {
+    url: '/admin/documents?new',
+    editor: 'Upload a document',
+    row: new RegExp(`^${escapeRegExp(SEED.documentPublicTitle)}`),
+  },
+  {
+    url: `/admin/meetings?edit=${SEED.meetingId}`,
+    editor: `Edit meeting: ${SEED.meetingTitle}`,
+    row: SEED.meetingTitle,
+    record: {
+      button: `Show attendance & motions for meeting: ${SEED.meetingTitle}`,
+      region: SEED.meetingTitle,
+    },
+  },
+  {
+    url: '/admin/resolutions?new',
+    editor: 'New resolution',
+    row: new RegExp(escapeRegExp(SEED.resolutionTitle)),
+  },
+  {
+    url: '/admin/elections?view=history&new',
+    editor: 'New election',
+    row: new RegExp(`^${escapeRegExp(SEED.electionRecordedTitle)}`),
+    record: {
+      button: `Details for ${SEED.electionRecordedTitle}`,
+      region: SEED.electionRecordedTitle,
+    },
+  },
+];
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function defineContentEditorsCheck(pass: Pass): void {
+  for (const panel of CONTENT_EDITORS) {
+    test(`${panel.url} editor`, async ({ browser, baseURL }) => {
+      const findings = new Findings(panel.url);
+      const open = async (page: Page) => {
+        await page.goto(panel.url);
+        const editor = page.getByRole('form', { name: panel.editor });
+        await expect(editor, 'the URL opens the editor').toBeVisible();
+        if (panel.record) {
+          await page.getByRole('button', { name: panel.record.button }).click();
+          await expect(
+            page.getByRole('region', { name: panel.record.region }),
+          ).toBeVisible();
+        }
+        await settle(page);
+        return editor;
+      };
+
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        await axeScan(page, findings, `editor in ${scheme}`);
+        await context.close();
+      }
+
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'board',
+        'day',
+        { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' },
+      );
+      const page = await context.newPage();
+      const editor = await open(page);
+      // The table stacks its rows on a phone, each titled by its row header.
+      await expect(
+        page.getByRole('rowheader', { name: panel.row }),
+      ).toBeVisible();
+      await expect(editor).toBeVisible();
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      if (overflow > 0) {
+        findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+      }
+      await context.close();
+
+      recordAndAssert(
+        `${pass}--${slug(panel.url)}--board`,
+        `${panel.url} as board`,
+        findings,
+      );
+    });
+  }
+}

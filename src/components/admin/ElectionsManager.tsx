@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   fetchElections,
   saveElection,
@@ -35,12 +35,31 @@ import type {
   ProxyDetail,
 } from '../../lib/types';
 import type { LotPeople } from '../../lib/admin';
+import { formatDate } from '../../lib/format';
+import Alert from '../ui/Alert';
+import StatusBadge, { type StatusTone } from '../ui/StatusBadge';
+import TierBadge, { TIER_LABELS } from '../ui/TierBadge';
+import {
+  CloseEditorButton,
+  ManagerSearch,
+  PlusIcon,
+  countOf,
+  useEditorFocus,
+} from './ContentManagerParts';
 import { useAdminResource } from './useAdminResource';
 import { EditParamNotice, useEditParam } from './useEditParam';
+import { useNewParam, useSearchParam } from './useSearchParam';
 import ProxyPicker, { proxiesForOccasion } from './ProxyPicker';
 import CalendarEntryPicker from './CalendarEntryPicker';
 
-// Render order for the list: a board member managing an election is almost
+// The Elections panel (#750) in the Announcements layout (#748): a title with
+// New election (`?new`), the two procedures the board follows, a toolbar of
+// search and the Active and History views kept in the URL, the data table, an
+// editor beside it (`?edit=<id>`) that carries the Calendar Entry picker, and
+// below them the open election's candidates, registers, tallies, ballots and
+// certification.
+
+// Render order for the table: a board member managing an election is almost
 // always looking at what's still open, so drafts lead, followed by closed
 // (awaiting certification), then the settled states.
 const STATUS_GROUPS: { status: ElectionStatus; label: string }[] = [
@@ -51,11 +70,18 @@ const STATUS_GROUPS: { status: ElectionStatus; label: string }[] = [
   { status: 'void', label: 'Void' },
 ];
 
-const VISIBILITY_OPTIONS: { value: Visibility; label: string }[] = [
-  { value: 'public', label: 'Public (everyone)' },
-  { value: 'homeowner', label: 'Homeowners only' },
-  { value: 'board', label: 'Board only' },
-];
+const STATUS_TONES: Record<ElectionStatus, StatusTone> = {
+  draft: 'neutral',
+  open: 'accent',
+  closed: 'ended',
+  certified: 'success',
+  void: 'danger',
+};
+
+/** Who can see it, in the canvas's words: TierBadge's, widest first. */
+const VISIBILITY_OPTIONS = (['public', 'homeowner', 'board'] as const).map(
+  (value) => ({ value: value as Visibility, label: TIER_LABELS[value] }),
+);
 
 const emptyElection = {
   title: '',
@@ -131,7 +157,11 @@ export default function ElectionsManager() {
     run,
   } = useAdminResource<ElectionDetail[]>(fetchElections, []);
   const [votingAvailable, setVotingAvailable] = useState(false);
-  const [view, setView] = useState<'active' | 'history'>('active');
+  // Draft and open elections are Active; closed, certified and void ones
+  // are History (`?view=history`), a durable association record.
+  const [viewParam, setViewParam] = useSearchParam('view');
+  const view = viewParam === 'history' ? 'history' : 'active';
+  const [query, setQuery] = useSearchParam('q');
 
   useEffect(() => {
     fetchSiteSettings()
@@ -212,6 +242,8 @@ export default function ElectionsManager() {
   const [editingElectionId, setEditingElectionId] = useState<string | null>(
     null,
   );
+  // Whether the editor holds a new election; a saved one is editingElectionId.
+  const [creating, setCreating] = useState(false);
 
   const editNotice = useEditParam({
     items: elections,
@@ -221,6 +253,20 @@ export default function ElectionsManager() {
     open: startEdit,
     refusal: editRefusal,
   });
+  const openNew = useCallback(() => {
+    setEditingElectionId(null);
+    setElectionForm(emptyElection);
+    setCreating(true);
+  }, []);
+  useNewParam({ creating, openNew });
+
+  const newButton = useRef<HTMLButtonElement>(null);
+  const titleField = useRef<HTMLInputElement>(null);
+  const openerRef = useEditorFocus(
+    editingElectionId ?? (creating ? 'new' : null),
+    titleField,
+    newButton,
+  );
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [candidateForm, setCandidateForm] = useState(emptyCandidate);
@@ -266,20 +312,19 @@ export default function ElectionsManager() {
     setWinnerForm({});
   }
 
+  /** Close the editor, dropping what it held. */
   function resetElection() {
     setEditingElectionId(null);
+    setCreating(false);
     setElectionForm(emptyElection);
   }
   function resetCandidate() {
     setEditingCandidateId(null);
     setCandidateForm(emptyCandidate);
   }
-  function toTop() {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
   function startEdit(e: ElectionDetail) {
     setEditingElectionId(e.id);
+    setCreating(false);
     setElectionForm({
       title: e.title,
       seats: String(e.seats),
@@ -290,8 +335,23 @@ export default function ElectionsManager() {
       calendarEntryId: e.calendarEntryId,
     });
     setMsg('');
-    toTop();
   }
+
+  // The open election's details sit below the table: its heading takes focus
+  // when it opens, and closing it from its own button hands focus back to the
+  // row's Details that opened it.
+  const recordHeading = useRef<HTMLHeadingElement>(null);
+  const recordOpener = useRef<HTMLElement | null>(null);
+  const shownRecord = useRef<string | null>(null);
+  useEffect(() => {
+    const was = shownRecord.current;
+    shownRecord.current = expandedId;
+    if (expandedId !== null && expandedId !== was) {
+      recordHeading.current?.focus();
+    } else if (expandedId === null && was !== null) {
+      if (recordOpener.current?.isConnected) recordOpener.current.focus();
+    }
+  }, [expandedId]);
 
   function toggleExpand(id: string) {
     const next = expandedId === id ? null : id;
@@ -382,6 +442,7 @@ export default function ElectionsManager() {
     await run(async () => {
       await deleteElection(e.id);
       if (expandedId === e.id) setExpandedId(null);
+      if (editingElectionId === e.id) resetElection();
       await reload();
     }, 'Election deleted.');
   }
@@ -509,1148 +570,1165 @@ export default function ElectionsManager() {
     }, 'Election certified.');
   }
 
-  return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>Elections</h1>
-      </div>
-      <p className="admin-panel__intro">
-        Record paper elections or conduct homeowner voting through the site. An
-        election stays active while it is a draft or open; closed, certified,
-        and void elections remain in History as a durable association record.
-        Certifying seats the winners on the board.
-      </p>
-      <details
-        className="admin-panel__intro"
-        aria-label="If a result is challenged"
-      >
-        <summary>If a result is challenged</summary>
-        <ol>
-          <li>
-            Recount first. A paper election is recounted from its paper ballots.
-            For an election conducted on the site, ask the site operator to
-            recount from the stored selections and compare the totals with the
-            recorded result. Record the outcome in the minutes.
-          </li>
-          <li>
-            If the recount matches and the challenge was only about the count,
-            the result stands.
-          </li>
-          <li>
-            Otherwise, the board votes on a motion to void the result,
-            uncertifying it first if it is certified. The same motion decides
-            whether the new election is held on the site or on paper.
-          </li>
-        </ol>
-        <p>
-          Selections cast on the site are not linked to any lot, so no one can
-          see or correct how a particular household voted.
-        </p>
-      </details>
-      <details
-        className="admin-panel__intro"
-        aria-label="If a homeowner reports a missing paper ballot"
-      >
-        <summary>If a homeowner reports a missing paper ballot</summary>
-        <p>
-          A homeowner can see, for each lot they held on a paper election's
-          date, whether that lot is recorded as having returned a ballot. They
-          never see what any ballot said. A homeowner who disputes a missing
-          record contacts the board.
-        </p>
-        <ol>
-          <li>
-            Verify against the physical ballots. If none was returned, tell the
-            homeowner and record it in the minutes; there is nothing to correct.
-          </li>
-          <li>
-            If the ballot was missed and the result is certified, uncertify it
-            first. <strong>This interrupts board members' site access</strong>:
-            it voids the terms certification created and ends the board access
-            those terms qualified, and access never resumes automatically.
-          </li>
-          <li>
-            Add the lot to the ballots for that election, and re-enter the
-            tallies if the physical recount shows the ballot was never counted.
-            Correcting one lot leaves every other recorded ballot untouched.
-          </li>
-          <li>
-            Certify again if you uncertified, then re-grant board access
-            explicitly under Roles. Certifying does not restore it.
-          </li>
-        </ol>
-      </details>
+  const isError = msg.startsWith('Error:');
+  const q = (query ?? '').trim().toLowerCase();
+  const rows = STATUS_GROUPS.filter(({ status }) =>
+    view === 'active'
+      ? status === 'draft' || status === 'open'
+      : status === 'closed' || status === 'certified' || status === 'void',
+  )
+    .flatMap(({ status }) => elections.filter((e) => e.status === status))
+    .filter((e) => !q || e.title.toLowerCase().includes(q));
+  const expanded = elections.find((e) => e.id === expandedId) ?? null;
+  const expandedCan = expanded ? electionAffordances(expanded) : null;
+  const editorOpen = creating || editingElectionId !== null;
+  // The editor's name keeps the saved title while the field is retyped.
+  const editingTitle =
+    elections.find((e) => e.id === editingElectionId)?.title ??
+    electionForm.title;
 
-      {msg && (
-        <div
-          className={
-            msg.startsWith('Error:')
-              ? 'form-message form-message--error'
-              : 'form-message form-message--success'
-          }
-        >
-          {msg}
+  return (
+    <div className="admin-manager">
+      <div className="admin-manager__head">
+        <div>
+          <p className="admin-page__eyebrow">Governance</p>
+          <h1 className="admin-page__title">Elections</h1>
         </div>
-      )}
+        <button
+          ref={newButton}
+          type="button"
+          className="btn"
+          onClick={(e) => {
+            // Already creating: what was typed stays, and focus goes back.
+            if (creating) {
+              titleField.current?.focus();
+              return;
+            }
+            openerRef.current = e.currentTarget;
+            openNew();
+          }}
+        >
+          <PlusIcon />
+          New election
+        </button>
+      </div>
+
+      <div className="admin-manager__procedures">
+        <details
+          className="admin-manager__procedure"
+          aria-label="If a result is challenged"
+        >
+          <summary>If a result is challenged</summary>
+          <ol>
+            <li>
+              Recount first. A paper election is recounted from its paper
+              ballots. For an election conducted on the site, ask the site
+              operator to recount from the stored selections and compare the
+              totals with the recorded result. Record the outcome in the
+              minutes.
+            </li>
+            <li>
+              If the recount matches and the challenge was only about the count,
+              the result stands.
+            </li>
+            <li>
+              Otherwise, the board votes on a motion to void the result,
+              uncertifying it first if it is certified. The same motion decides
+              whether the new election is held on the site or on paper.
+            </li>
+          </ol>
+          <p>
+            Selections cast on the site are not linked to any lot, so no one can
+            see or correct how a particular household voted.
+          </p>
+        </details>
+        <details
+          className="admin-manager__procedure"
+          aria-label="If a homeowner reports a missing paper ballot"
+        >
+          <summary>If a homeowner reports a missing paper ballot</summary>
+          <p>
+            A homeowner can see, for each lot they held on a paper election's
+            date, whether that lot is recorded as having returned a ballot. They
+            never see what any ballot said. A homeowner who disputes a missing
+            record contacts the board.
+          </p>
+          <ol>
+            <li>
+              Verify against the physical ballots. If none was returned, tell
+              the homeowner and record it in the minutes; there is nothing to
+              correct.
+            </li>
+            <li>
+              If the ballot was missed and the result is certified, uncertify it
+              first. <strong>This interrupts board members' site access</strong>
+              : it voids the terms certification created and ends the board
+              access those terms qualified, and access never resumes
+              automatically.
+            </li>
+            <li>
+              Add the lot to the ballots for that election, and re-enter the
+              tallies if the physical recount shows the ballot was never
+              counted. Correcting one lot leaves every other recorded ballot
+              untouched.
+            </li>
+            <li>
+              Certify again if you uncertified, then re-grant board access
+              explicitly under Roles. Certifying does not restore it.
+            </li>
+          </ol>
+        </details>
+      </div>
+
+      {msg && <Alert tone={isError ? 'danger' : 'success'}>{msg}</Alert>}
       <EditParamNotice notice={editNotice} />
 
-      <form
-        className="panel-card"
-        onSubmit={submitElection}
-        style={{ marginBottom: '26px' }}
-      >
-        <div className="panel-editor__title">
-          {editingElectionId ? 'Edit Election' : 'Add Election'}
-        </div>
-        <div className="field-grid" style={{ marginBottom: '16px' }}>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="election-title">Title</label>
-            <input
-              id="election-title"
-              type="text"
-              value={electionForm.title}
-              onChange={(e) =>
-                setElectionForm({ ...electionForm, title: e.target.value })
-              }
-              placeholder="2026 Board Election"
-              required
-            />
-          </div>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="election-seats">Seats</label>
-            <input
-              id="election-seats"
-              type="number"
-              value={electionForm.seats}
-              onChange={(e) =>
-                setElectionForm({ ...electionForm, seats: e.target.value })
-              }
-            />
-          </div>
-        </div>
-        <div className="field-grid" style={{ marginBottom: '16px' }}>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="election-date">Election date</label>
-            <input
-              id="election-date"
-              type="date"
-              value={electionForm.electionDate}
-              onChange={(e) =>
-                setElectionForm({
-                  ...electionForm,
-                  electionDate: e.target.value,
-                })
-              }
-              required
-            />
-          </div>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="election-meeting">Meeting ID (optional)</label>
-            <input
-              id="election-meeting"
-              type="text"
-              value={electionForm.meetingId}
-              onChange={(e) =>
-                setElectionForm({
-                  ...electionForm,
-                  meetingId: e.target.value,
-                })
-              }
-              placeholder="From the Meetings tab"
-            />
-          </div>
-        </div>
-        <CalendarEntryPicker
-          id="election-calendar-entry"
-          date={electionForm.electionDate}
-          value={electionForm.calendarEntryId}
-          onChange={(calendarEntryId) =>
-            setElectionForm((form) => ({ ...form, calendarEntryId }))
-          }
-          preselect={!editingElectionId}
+      <div className="admin-manager__toolbar">
+        <ManagerSearch
+          id="election-search"
+          label="Search elections"
+          placeholder="Search titles"
+          value={query}
+          onChange={setQuery}
         />
-        <div className="field" style={{ marginBottom: '16px' }}>
-          <label htmlFor="election-visibility">Visibility</label>
-          <select
-            id="election-visibility"
-            value={electionForm.visibility}
-            onChange={(e) =>
-              setElectionForm({
-                ...electionForm,
-                visibility: e.target.value as Visibility,
-              })
-            }
+        <div className="chips" role="group" aria-label="Election view">
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={view === 'active'}
+            onClick={() => setViewParam(null)}
           >
-            {VISIBILITY_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        {!editingElectionId && (
-          <div className="field" style={{ marginBottom: '16px' }}>
-            <label htmlFor="election-source">Election type</label>
-            <select
-              id="election-source"
-              value={electionForm.source}
-              onChange={(event) =>
-                setElectionForm({
-                  ...electionForm,
-                  source: event.target.value as ElectionSource,
-                })
-              }
-            >
-              <option value="recorded">Recorded</option>
-              <option value="conducted">Conducted</option>
-            </select>
-            <p className="muted" style={{ marginTop: '6px' }}>
-              Recorded elections preserve paper results. Conducted elections
-              accept homeowner ballots through this site once opened.
-            </p>
-          </div>
-        )}
-        <div className="btn-row">
-          <button className="btn btn--small" type="submit" disabled={busy}>
-            {busy
-              ? 'Saving…'
-              : editingElectionId
-                ? 'Save Election'
-                : 'Add Election'}
+            Active
           </button>
-          {editingElectionId && (
-            <button
-              type="button"
-              className="btn btn--outline btn--small"
-              onClick={resetElection}
-            >
-              Cancel
-            </button>
-          )}
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={view === 'history'}
+            onClick={() => setViewParam('history')}
+          >
+            History
+          </button>
         </div>
-      </form>
-
-      <div
-        className="btn-row"
-        aria-label="Election view"
-        style={{ marginBottom: '18px' }}
-      >
-        <button
-          type="button"
-          className={
-            view === 'active' ? 'btn btn--small' : 'btn btn--outline btn--small'
-          }
-          aria-pressed={view === 'active'}
-          onClick={() => setView('active')}
-        >
-          Active
-        </button>
-        <button
-          type="button"
-          className={
-            view === 'history'
-              ? 'btn btn--small'
-              : 'btn btn--outline btn--small'
-          }
-          aria-pressed={view === 'history'}
-          onClick={() => setView('history')}
-        >
-          History
-        </button>
+        <p className="admin-manager__count">
+          {countOf(rows.length, 'election', 'elections')}
+        </p>
       </div>
 
-      <div className="panel-list">
-        {loading ? (
-          <p className="loading panel-pad">Loading…</p>
-        ) : elections.length === 0 ? (
-          <p className="muted panel-pad">No elections yet.</p>
-        ) : (
-          STATUS_GROUPS.filter(({ status }) =>
-            view === 'active'
-              ? status === 'draft' || status === 'open'
-              : status === 'closed' ||
-                status === 'certified' ||
-                status === 'void',
-          ).map(({ status, label }) => {
-            const group = elections.filter((e) => e.status === status);
-            if (group.length === 0) return null;
-            return (
-              <div key={status} style={{ marginBottom: '22px' }}>
-                <h2 style={{ marginBottom: '10px' }}>{label}</h2>
-                {group.map((e) => {
+      <div className="admin-manager__body">
+        <div className="admin-manager__table admin-manager__table--wrap">
+          {loading ? (
+            <p className="admin-manager__empty">Loading…</p>
+          ) : elections.length === 0 ? (
+            <p className="admin-manager__empty">No elections yet.</p>
+          ) : rows.length === 0 ? (
+            <p className="admin-manager__empty">
+              {q
+                ? 'No elections match.'
+                : view === 'active'
+                  ? 'No draft or open elections.'
+                  : 'No closed, certified or void elections.'}
+            </p>
+          ) : (
+            <table className="data-table data-table--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Title</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Election date</th>
+                  <th scope="col">Turnout</th>
+                  <th scope="col">Visible to</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((e) => {
                   const can = electionAffordances(e);
                   return (
-                    <div
+                    <tr
                       key={e.id}
-                      className="panel-card"
-                      style={{ marginBottom: '14px' }}
+                      aria-current={
+                        editingElectionId === e.id ? 'true' : undefined
+                      }
                     >
-                      <div className="list-row">
-                        <div className="admin-row-main">
-                          <div className="admin-row-title">
-                            {e.title}{' '}
-                            <span className="pinned-badge">
-                              {e.source === 'conducted'
-                                ? 'Conducted'
-                                : 'Recorded'}
-                            </span>
-                            {e.source === 'conducted' &&
-                              e.status === 'open' &&
-                              !votingAvailable && (
-                                <span className="pinned-badge">
-                                  {' '}
-                                  Paused globally
-                                </span>
-                              )}
-                          </div>
-                          <div className="admin-row-sub">
-                            {e.electionDate} · {e.seats}{' '}
-                            {e.seats === 1 ? 'seat' : 'seats'} ·{' '}
-                            {e.candidates.length}{' '}
-                            {e.candidates.length === 1
-                              ? 'candidate'
-                              : 'candidates'}{' '}
-                            · {e.turnout.ballotsCast} of{' '}
-                            {e.turnout.eligibleCount} ballots cast
-                            {e.source === 'conducted' && (
-                              <>
-                                {' '}
-                                · {e.turnout.weightCast} of{' '}
-                                {e.turnout.eligibleWeight} weight cast
-                              </>
+                      <th scope="row" className="data-table__title">
+                        {e.title}
+                        <span className="data-table__secondary">
+                          {e.source === 'conducted' ? 'Conducted' : 'Recorded'}{' '}
+                          · {countOf(e.seats, 'seat', 'seats')} ·{' '}
+                          {countOf(
+                            e.candidates.length,
+                            'candidate',
+                            'candidates',
+                          )}
+                        </span>
+                      </th>
+                      <td>
+                        <span className="data-table__label">Status</span>{' '}
+                        <span className="admin-manager__badges">
+                          <StatusBadge tone={STATUS_TONES[e.status]}>
+                            {STATUS_GROUPS.find((g) => g.status === e.status)
+                              ?.label ?? e.status}
+                          </StatusBadge>
+                          {e.source === 'conducted' &&
+                            e.status === 'open' &&
+                            !votingAvailable && (
+                              <StatusBadge tone="danger">
+                                Paused globally
+                              </StatusBadge>
                             )}
-                          </div>
-                        </div>
-                        <div className="row-actions">
+                        </span>
+                      </td>
+                      <td className="admin-manager__nowrap">
+                        <span className="data-table__label">Election date</span>{' '}
+                        {formatDate(e.electionDate)}
+                      </td>
+                      <td>
+                        <span className="data-table__label">Turnout</span>{' '}
+                        {e.turnout.ballotsCast} of {e.turnout.eligibleCount}{' '}
+                        ballots cast
+                        {e.source === 'conducted' && (
+                          <>
+                            {' '}
+                            · {e.turnout.weightCast} of{' '}
+                            {e.turnout.eligibleWeight} weight cast
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        <span className="data-table__label">Visible to</span>{' '}
+                        <TierBadge tier={e.visibility} />
+                      </td>
+                      <td className="data-table__actions">
+                        <div className="data-table__buttons">
                           {can.canEditElection && (
                             <button
-                              className="row-link"
+                              type="button"
+                              className="btn btn--small btn--secondary"
                               aria-label={`Edit ${e.title}`}
-                              onClick={() => startEdit(e)}
+                              onClick={(evt) => {
+                                openerRef.current = evt.currentTarget;
+                                startEdit(e);
+                              }}
                             >
                               Edit
                             </button>
                           )}
                           <button
-                            className="row-link"
+                            type="button"
+                            className="btn btn--small btn--secondary"
                             aria-label={
                               expandedId === e.id
                                 ? `Hide details for ${e.title}`
                                 : `Details for ${e.title}`
                             }
-                            onClick={() => toggleExpand(e.id)}
+                            aria-expanded={expandedId === e.id}
+                            aria-controls={
+                              expandedId === e.id
+                                ? 'election-record'
+                                : undefined
+                            }
+                            onClick={(evt) => {
+                              recordOpener.current = evt.currentTarget;
+                              toggleExpand(e.id);
+                            }}
                           >
                             {expandedId === e.id ? 'Hide details' : 'Details'}
                           </button>
-                          {e.status === 'draft' && (
-                            <>
-                              {e.source === 'conducted' ? (
-                                <button
-                                  className="row-link"
-                                  aria-label={`Open ${e.title}`}
-                                  onClick={() => handleOpen(e)}
-                                >
-                                  Open
-                                </button>
-                              ) : (
-                                <button
-                                  className="row-link"
-                                  aria-label={`Close ${e.title}`}
-                                  onClick={() => handleClose(e)}
-                                >
-                                  Close
-                                </button>
-                              )}
+                          {e.status === 'draft' &&
+                            (e.source === 'conducted' ? (
                               <button
-                                className="row-link row-link--danger"
-                                aria-label={`Delete ${e.title}`}
-                                onClick={() => handleDelete(e)}
+                                type="button"
+                                className="btn btn--small btn--secondary"
+                                aria-label={`Open ${e.title}`}
+                                onClick={() => void handleOpen(e)}
                               >
-                                Delete
+                                Open
                               </button>
-                            </>
-                          )}
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn--small btn--secondary"
+                                aria-label={`Close ${e.title}`}
+                                onClick={() => void handleClose(e)}
+                              >
+                                Close
+                              </button>
+                            ))}
                           {e.status === 'open' && (
                             <button
-                              className="row-link"
+                              type="button"
+                              className="btn btn--small btn--secondary"
                               aria-label={`Close ${e.title}`}
-                              onClick={() => handleClose(e)}
+                              onClick={() => void handleClose(e)}
                             >
                               Close
                             </button>
                           )}
-                          {can.canVoid && (
-                            <button
-                              className="row-link row-link--danger"
-                              aria-label={`Void ${e.title}`}
-                              onClick={() => handleVoid(e)}
-                            >
-                              Void
-                            </button>
-                          )}
                           {can.canUncertify && (
                             <button
-                              className="row-link"
+                              type="button"
+                              className="btn btn--small btn--secondary"
                               aria-label={`Uncertify ${e.title}`}
-                              onClick={() => handleUncertify(e)}
+                              onClick={() => void handleUncertify(e)}
                             >
                               Uncertify
                             </button>
                           )}
+                          {e.status === 'draft' && (
+                            <button
+                              type="button"
+                              className="btn btn--small btn--quiet btn--danger-text"
+                              aria-label={`Delete ${e.title}`}
+                              onClick={() => void handleDelete(e)}
+                            >
+                              Delete
+                            </button>
+                          )}
+                          {can.canVoid && (
+                            <button
+                              type="button"
+                              className="btn btn--small btn--quiet btn--danger-text"
+                              aria-label={`Void ${e.title}`}
+                              onClick={() => void handleVoid(e)}
+                            >
+                              Void
+                            </button>
+                          )}
                         </div>
-                      </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
 
-                      {expandedId === e.id && (
-                        <div
-                          style={{ paddingLeft: '18px', paddingTop: '10px' }}
-                        >
-                          <div
-                            className="panel-card"
-                            style={{ marginBottom: '14px' }}
-                          >
-                            <div className="panel-editor__title">
-                              Candidates
-                            </div>
-                            {e.candidates.length === 0 ? (
-                              <p className="muted">
-                                No candidates recorded yet.
-                              </p>
-                            ) : (
-                              e.candidates.map((c) => (
-                                <div key={c.id} className="list-row">
-                                  <div className="admin-row-main">
-                                    <div className="admin-row-title">
-                                      {c.fullName}
-                                      {c.won && (
-                                        <span className="pinned-badge">
-                                          {' '}
-                                          Won
-                                        </span>
-                                      )}
-                                      {c.withdrawn && (
-                                        <span className="pinned-badge">
-                                          {' '}
-                                          Withdrawn
-                                        </span>
-                                      )}
-                                    </div>
-                                    {!(
-                                      e.source === 'conducted' &&
-                                      e.status === 'open'
-                                    ) && (
-                                      <div className="admin-row-sub">
-                                        {c.votes === null
-                                          ? 'No tally recorded'
-                                          : `${c.votes} votes`}
-                                      </div>
-                                    )}
-                                  </div>
-                                  {(can.canEditCandidate ||
-                                    canWithdrawCandidate(e, c)) && (
-                                    <div className="row-actions">
-                                      {can.canEditCandidate && (
-                                        <button
-                                          className="row-link"
-                                          aria-label={`Edit candidate ${c.fullName}`}
-                                          onClick={() => startEditCandidate(c)}
-                                        >
-                                          Edit
-                                        </button>
-                                      )}
-                                      {canWithdrawCandidate(e, c) && (
-                                        <button
-                                          className="row-link"
-                                          aria-label={`${c.withdrawn ? 'Reinstate' : 'Withdraw'} candidate: ${c.fullName}`}
-                                          onClick={() =>
-                                            toggleWithdrawn(e.id, c)
-                                          }
-                                        >
-                                          {c.withdrawn
-                                            ? 'Reinstate'
-                                            : 'Withdraw'}
-                                        </button>
-                                      )}
-                                      {can.canRemoveCandidate && (
-                                        <button
-                                          className="row-link row-link--danger"
-                                          aria-label={`Remove candidate ${c.fullName}`}
-                                          onClick={() => removeCandidate(c)}
-                                        >
-                                          Remove
-                                        </button>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              ))
+        {editorOpen && (
+          <form
+            className="admin-manager__editor"
+            aria-label={
+              editingElectionId
+                ? `Edit election: ${editingTitle}`
+                : 'New election'
+            }
+            onSubmit={submitElection}
+          >
+            <div className="admin-manager__editor-head">
+              <h2 className="admin-manager__editor-title">
+                {editingElectionId ? 'Edit election' : 'New election'}
+              </h2>
+              <CloseEditorButton onClick={resetElection} />
+            </div>
+            <p className="admin-manager__note">
+              {editingElectionId
+                ? 'Saving keeps its status: open, close or certify it from the table.'
+                : 'Record a paper election or conduct homeowner voting through the site. Certifying seats the winners on the board.'}
+            </p>
+            <div className="field">
+              <label htmlFor="election-title">Title</label>
+              <input
+                ref={titleField}
+                id="election-title"
+                type="text"
+                value={electionForm.title}
+                onChange={(e) =>
+                  setElectionForm({ ...electionForm, title: e.target.value })
+                }
+                placeholder="2026 Board Election"
+                required
+              />
+            </div>
+            <div className="admin-manager__pair">
+              <div className="field">
+                <label htmlFor="election-seats">Seats</label>
+                <input
+                  id="election-seats"
+                  type="number"
+                  value={electionForm.seats}
+                  onChange={(e) =>
+                    setElectionForm({ ...electionForm, seats: e.target.value })
+                  }
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="election-date">Election date</label>
+                <input
+                  id="election-date"
+                  type="date"
+                  value={electionForm.electionDate}
+                  onChange={(e) =>
+                    setElectionForm({
+                      ...electionForm,
+                      electionDate: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+            </div>
+            <CalendarEntryPicker
+              id="election-calendar-entry"
+              date={electionForm.electionDate}
+              value={electionForm.calendarEntryId}
+              onChange={(calendarEntryId) =>
+                setElectionForm((form) => ({ ...form, calendarEntryId }))
+              }
+              preselect={!editingElectionId}
+            />
+            <div className="field">
+              <label htmlFor="election-meeting">Meeting ID (optional)</label>
+              <input
+                id="election-meeting"
+                type="text"
+                value={electionForm.meetingId}
+                onChange={(e) =>
+                  setElectionForm({
+                    ...electionForm,
+                    meetingId: e.target.value,
+                  })
+                }
+                placeholder="From the Meetings tab"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="election-visibility">Visible to</label>
+              <select
+                id="election-visibility"
+                value={electionForm.visibility}
+                onChange={(e) =>
+                  setElectionForm({
+                    ...electionForm,
+                    visibility: e.target.value as Visibility,
+                  })
+                }
+              >
+                {VISIBILITY_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {!editingElectionId && (
+              <div className="field">
+                <label htmlFor="election-source">Election type</label>
+                <select
+                  id="election-source"
+                  aria-describedby="election-source-hint"
+                  value={electionForm.source}
+                  onChange={(event) =>
+                    setElectionForm({
+                      ...electionForm,
+                      source: event.target.value as ElectionSource,
+                    })
+                  }
+                >
+                  <option value="recorded">Recorded</option>
+                  <option value="conducted">Conducted</option>
+                </select>
+                <span id="election-source-hint" className="field__hint">
+                  Recorded elections preserve paper results. Conducted elections
+                  accept homeowner ballots through this site once opened.
+                </span>
+              </div>
+            )}
+            <div className="admin-manager__actions">
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={resetElection}
+              >
+                Cancel
+              </button>
+              <button className="btn" type="submit" disabled={busy}>
+                {busy
+                  ? 'Saving…'
+                  : editingElectionId
+                    ? 'Save election'
+                    : 'Add election'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {expanded && expandedCan && (
+        <section
+          id="election-record"
+          className="admin-record"
+          aria-labelledby="election-record-title"
+        >
+          <div className="admin-record__head">
+            <div>
+              <p className="admin-page__eyebrow">Election details</p>
+              <h2
+                ref={recordHeading}
+                id="election-record-title"
+                className="admin-record__title"
+                tabIndex={-1}
+              >
+                {expanded.title}
+              </h2>
+            </div>
+            <button
+              type="button"
+              className="btn btn--secondary btn--icon"
+              aria-label={`Close the election record: ${expanded.title}`}
+              onClick={() => toggleExpand(expanded.id)}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                aria-hidden="true"
+              >
+                <path
+                  d="m3 3 8 8M11 3l-8 8"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div className="admin-record__card">
+            <h3 className="admin-record__card-title">Candidates</h3>
+            {expanded.candidates.length === 0 ? (
+              <p className="admin-manager__note">No candidates recorded yet.</p>
+            ) : (
+              <table className="data-table data-table--stack">
+                <thead>
+                  <tr>
+                    <th scope="col">Candidate</th>
+                    <th scope="col">Tally</th>
+                    <th scope="col">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expanded.candidates.map((c) => (
+                    <tr
+                      key={c.id}
+                      aria-current={
+                        editingCandidateId === c.id ? 'true' : undefined
+                      }
+                    >
+                      <th scope="row" className="data-table__title">
+                        {c.fullName}
+                        {(c.won || c.withdrawn) && (
+                          <span className="admin-manager__badges">
+                            {c.won && (
+                              <StatusBadge tone="success">Won</StatusBadge>
                             )}
-
-                            {(editingCandidateId
-                              ? can.canEditCandidate
-                              : can.canAddCandidate) && (
-                              <form
-                                onSubmit={(evt) => submitCandidate(evt, e.id)}
-                                style={{ marginTop: '14px' }}
+                            {c.withdrawn && (
+                              <StatusBadge tone="ended">Withdrawn</StatusBadge>
+                            )}
+                          </span>
+                        )}
+                      </th>
+                      <td>
+                        <span className="data-table__label">Tally</span>{' '}
+                        {expanded.source === 'conducted' &&
+                        expanded.status === 'open'
+                          ? 'Counted at close'
+                          : c.votes === null
+                            ? 'No tally recorded'
+                            : `${c.votes} votes`}
+                      </td>
+                      <td className="data-table__actions">
+                        {(expandedCan.canEditCandidate ||
+                          canWithdrawCandidate(expanded, c)) && (
+                          <div className="data-table__buttons">
+                            {expandedCan.canEditCandidate && (
+                              <button
+                                type="button"
+                                className="btn btn--small btn--secondary"
+                                aria-label={`Edit candidate ${c.fullName}`}
+                                onClick={() => startEditCandidate(c)}
                               >
-                                <div className="panel-editor__title">
-                                  {editingCandidateId
-                                    ? 'Edit candidate'
-                                    : 'Add candidate'}
-                                </div>
-                                <div
-                                  className="field-grid"
-                                  style={{ marginBottom: '16px' }}
-                                >
-                                  <div className="field" style={{ margin: 0 }}>
-                                    <label htmlFor={`candidate-name-${e.id}`}>
-                                      Full name
-                                    </label>
-                                    <input
-                                      id={`candidate-name-${e.id}`}
-                                      type="text"
-                                      value={candidateForm.fullName}
-                                      onChange={(evt) =>
-                                        setCandidateForm({
-                                          ...candidateForm,
-                                          fullName: evt.target.value,
-                                        })
-                                      }
-                                      required
-                                    />
-                                  </div>
-                                  <div className="field" style={{ margin: 0 }}>
-                                    <label htmlFor={`candidate-person-${e.id}`}>
-                                      Link to a resident (optional)
-                                    </label>
-                                    <select
-                                      id={`candidate-person-${e.id}`}
-                                      value={candidateForm.personId}
-                                      onChange={(evt) =>
-                                        setCandidateForm({
-                                          ...candidateForm,
-                                          personId: evt.target.value,
-                                        })
-                                      }
-                                    >
-                                      <option value="">— none —</option>
-                                      {boardPeople.map((p) => (
-                                        <option key={p.id} value={p.id}>
-                                          {p.fullName}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                </div>
-                                <div
-                                  className="field"
-                                  style={{ marginBottom: '16px' }}
-                                >
-                                  <label
-                                    htmlFor={`candidate-statement-${e.id}`}
-                                  >
-                                    Statement (optional)
-                                  </label>
-                                  <textarea
-                                    id={`candidate-statement-${e.id}`}
-                                    value={candidateForm.statementMd}
-                                    onChange={(evt) =>
-                                      setCandidateForm({
-                                        ...candidateForm,
-                                        statementMd: evt.target.value,
-                                      })
-                                    }
-                                  />
-                                </div>
-                                <div className="btn-row">
-                                  <button
-                                    className="btn btn--small"
-                                    type="submit"
-                                    disabled={busy}
-                                  >
-                                    {busy
-                                      ? 'Saving…'
-                                      : editingCandidateId
-                                        ? 'Save candidate'
-                                        : 'Add candidate'}
-                                  </button>
-                                  {editingCandidateId && (
-                                    <button
-                                      type="button"
-                                      className="btn btn--outline btn--small"
-                                      onClick={resetCandidate}
-                                    >
-                                      Cancel
-                                    </button>
-                                  )}
-                                </div>
-                              </form>
+                                Edit
+                              </button>
+                            )}
+                            {canWithdrawCandidate(expanded, c) && (
+                              <button
+                                type="button"
+                                className="btn btn--small btn--secondary"
+                                aria-label={`${c.withdrawn ? 'Reinstate' : 'Withdraw'} candidate: ${c.fullName}`}
+                                onClick={() =>
+                                  void toggleWithdrawn(expanded.id, c)
+                                }
+                              >
+                                {c.withdrawn ? 'Reinstate' : 'Withdraw'}
+                              </button>
+                            )}
+                            {expandedCan.canRemoveCandidate && (
+                              <button
+                                type="button"
+                                className="btn btn--small btn--quiet btn--danger-text"
+                                aria-label={`Remove candidate ${c.fullName}`}
+                                onClick={() => void removeCandidate(c)}
+                              >
+                                Remove
+                              </button>
                             )}
                           </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
 
-                          {e.source === 'conducted' && (
-                            <>
-                              <div
-                                className="panel-card"
-                                style={{ marginBottom: '14px' }}
+            {(editingCandidateId
+              ? expandedCan.canEditCandidate
+              : expandedCan.canAddCandidate) && (
+              <form
+                className="admin-record__subform"
+                aria-labelledby="candidate-form-title"
+                onSubmit={(evt) => submitCandidate(evt, expanded.id)}
+              >
+                <h4 id="candidate-form-title" className="admin-record__legend">
+                  {editingCandidateId ? 'Edit candidate' : 'Add candidate'}
+                </h4>
+                <div className="admin-manager__pair">
+                  <div className="field">
+                    <label htmlFor={`candidate-name-${expanded.id}`}>
+                      Full name
+                    </label>
+                    <input
+                      id={`candidate-name-${expanded.id}`}
+                      type="text"
+                      value={candidateForm.fullName}
+                      onChange={(evt) =>
+                        setCandidateForm({
+                          ...candidateForm,
+                          fullName: evt.target.value,
+                        })
+                      }
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`candidate-person-${expanded.id}`}>
+                      Link to a resident (optional)
+                    </label>
+                    <select
+                      id={`candidate-person-${expanded.id}`}
+                      value={candidateForm.personId}
+                      onChange={(evt) =>
+                        setCandidateForm({
+                          ...candidateForm,
+                          personId: evt.target.value,
+                        })
+                      }
+                    >
+                      <option value="">— none —</option>
+                      {boardPeople.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.fullName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="field">
+                  <label htmlFor={`candidate-statement-${expanded.id}`}>
+                    Statement (optional)
+                  </label>
+                  <textarea
+                    id={`candidate-statement-${expanded.id}`}
+                    value={candidateForm.statementMd}
+                    onChange={(evt) =>
+                      setCandidateForm({
+                        ...candidateForm,
+                        statementMd: evt.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div className="admin-manager__actions">
+                  {editingCandidateId && (
+                    <button
+                      type="button"
+                      className="btn btn--secondary"
+                      onClick={resetCandidate}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  <button className="btn" type="submit" disabled={busy}>
+                    {busy
+                      ? 'Saving…'
+                      : editingCandidateId
+                        ? 'Save candidate'
+                        : 'Add candidate'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          {expanded.source === 'conducted' && (
+            <div className="admin-record__grid">
+              <div className="admin-record__card">
+                <h3 className="admin-record__card-title">
+                  Eligibility register
+                </h3>
+                <p className="admin-manager__note">
+                  {expanded.turnout.eligibleWeight} eligible weight ·{' '}
+                  {countOf(expanded.turnout.eligibleCount, 'lot', 'lots')} ·{' '}
+                  {expanded.turnout.eligibilityFrozen
+                    ? 'Frozen at open'
+                    : 'Current roster'}
+                </p>
+                {(expanded.eligibleProperties?.length ?? 0) === 0 ? (
+                  <p className="admin-manager__note">
+                    No eligible properties recorded.
+                  </p>
+                ) : (
+                  <ul className="admin-record__register">
+                    {expanded.eligibleProperties!.map((property) => (
+                      <li key={property.propertyId}>
+                        <span className="admin-record__register-name">
+                          {property.address}
+                        </span>
+                        <span className="admin-manager__note">
+                          Weight {property.weight}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="admin-record__card">
+                <h3 className="admin-record__card-title">Turnout register</h3>
+                {(expanded.ballots?.length ?? 0) === 0 ? (
+                  <p className="admin-manager__note">
+                    No ballots received yet.
+                  </p>
+                ) : (
+                  <ul className="admin-record__register">
+                    {expanded.ballots!.map((ballot) => (
+                      <li key={ballot.propertyId}>
+                        <span className="admin-record__register-name">
+                          {ballot.address}
+                          {ballot.viaProxy && (
+                            <span className="data-table__secondary">
+                              Via proxy
+                            </span>
+                          )}
+                        </span>
+                        <span className="admin-manager__note">
+                          Weight {ballot.weight}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+
+          {expandedCan.canEditTallies && expanded.candidates.length > 0 && (
+            <form
+              className="admin-record__card"
+              aria-labelledby="election-tallies-title"
+              onSubmit={(evt) => submitTallies(evt, expanded)}
+            >
+              <h3
+                id="election-tallies-title"
+                className="admin-record__card-title"
+              >
+                Tallies
+              </h3>
+              <div className="admin-record__fields">
+                {expanded.candidates.map((c) => (
+                  <div key={c.id} className="field">
+                    <label htmlFor={`tally-${expanded.id}-${c.id}`}>
+                      Tally — {c.fullName}
+                    </label>
+                    <input
+                      id={`tally-${expanded.id}-${c.id}`}
+                      type="number"
+                      value={tallyForm[c.id] ?? ''}
+                      onChange={(evt) =>
+                        setTallyForm((prev) => ({
+                          ...prev,
+                          [c.id]: evt.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="admin-manager__actions">
+                <button className="btn" type="submit" disabled={busy}>
+                  {busy ? 'Saving…' : 'Save tallies'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {expandedCan.canEditBallots && (
+            <form
+              className="admin-record__card"
+              aria-labelledby="election-ballots-title"
+              onSubmit={(evt) => submitBallots(evt, expanded)}
+            >
+              <h3
+                id="election-ballots-title"
+                className="admin-record__card-title"
+              >
+                Ballots
+              </h3>
+              {activeProperties.length === 0 ? (
+                <p className="admin-manager__note">
+                  No properties yet — add homes on The Roster tab.
+                </p>
+              ) : (
+                activeProperties.map((p) => {
+                  const row = ballotForm[p.id];
+                  return (
+                    <div key={p.id} className="admin-record__lot">
+                      <label
+                        className="admin-check"
+                        htmlFor={`ballot-${expanded.id}-${p.id}`}
+                      >
+                        <input
+                          id={`ballot-${expanded.id}-${p.id}`}
+                          type="checkbox"
+                          checked={!!row?.selected}
+                          onChange={(evt) =>
+                            setBallotForm((prev) => ({
+                              ...prev,
+                              [p.id]: {
+                                selected: evt.target.checked,
+                                weight: prev[p.id]?.weight ?? '',
+                                proxyId: prev[p.id]?.proxyId ?? '',
+                                castByPersonId:
+                                  prev[p.id]?.castByPersonId ?? '',
+                              },
+                            }))
+                          }
+                        />
+                        <span
+                          className="admin-check__mark"
+                          aria-hidden="true"
+                        />
+                        Ballot returned — {p.address}
+                        {p.unit ? ` ${p.unit}` : ''}
+                      </label>
+                      {row?.selected && (
+                        <div className="admin-record__fields">
+                          <div className="field">
+                            <label
+                              htmlFor={`ballot-weight-${expanded.id}-${p.id}`}
+                            >
+                              Weight override (optional) — {p.address}
+                            </label>
+                            <input
+                              id={`ballot-weight-${expanded.id}-${p.id}`}
+                              type="number"
+                              value={row?.weight ?? ''}
+                              onChange={(evt) =>
+                                setBallotForm((prev) => ({
+                                  ...prev,
+                                  [p.id]: {
+                                    selected: prev[p.id]?.selected ?? true,
+                                    weight: evt.target.value,
+                                    proxyId: prev[p.id]?.proxyId ?? '',
+                                    castByPersonId:
+                                      prev[p.id]?.castByPersonId ?? '',
+                                  },
+                                }))
+                              }
+                              placeholder={String(p.voteWeight)}
+                            />
+                          </div>
+                          {personsForLot(p.id, lotPeople).length > 0 && (
+                            <div className="field">
+                              <label
+                                htmlFor={`ballot-cast-by-${expanded.id}-${p.id}`}
                               >
-                                <div className="panel-editor__title">
-                                  Eligibility register
-                                </div>
-                                <p className="muted">
-                                  {e.turnout.eligibleWeight} eligible weight ·{' '}
-                                  {e.turnout.eligibleCount}{' '}
-                                  {e.turnout.eligibleCount === 1
-                                    ? 'lot'
-                                    : 'lots'}{' '}
-                                  ·{' '}
-                                  {e.turnout.eligibilityFrozen
-                                    ? 'Frozen at open'
-                                    : 'Current roster'}
-                                </p>
-                                {(e.eligibleProperties?.length ?? 0) === 0 ? (
-                                  <p className="muted">
-                                    No eligible properties recorded.
-                                  </p>
-                                ) : (
-                                  e.eligibleProperties!.map((property) => (
-                                    <div
-                                      key={property.propertyId}
-                                      className="list-row"
-                                    >
-                                      <div className="admin-row-main">
-                                        <div className="admin-row-title">
-                                          {property.address}
-                                        </div>
-                                      </div>
-                                      <div className="admin-row-sub">
-                                        Weight {property.weight}
-                                      </div>
-                                    </div>
-                                  ))
-                                )}
-                              </div>
-
-                              <div
-                                className="panel-card"
-                                style={{ marginBottom: '14px' }}
+                                Cast by — {p.address}
+                              </label>
+                              <select
+                                id={`ballot-cast-by-${expanded.id}-${p.id}`}
+                                value={row?.castByPersonId ?? ''}
+                                disabled={busy || !!row?.proxyId}
+                                onChange={(evt) =>
+                                  setBallotForm((prev) => ({
+                                    ...prev,
+                                    [p.id]: {
+                                      selected: prev[p.id]?.selected ?? true,
+                                      weight: prev[p.id]?.weight ?? '',
+                                      proxyId: prev[p.id]?.proxyId ?? '',
+                                      castByPersonId: evt.target.value,
+                                    },
+                                  }))
+                                }
                               >
-                                <div className="panel-editor__title">
-                                  Turnout register
-                                </div>
-                                {(e.ballots?.length ?? 0) === 0 ? (
-                                  <p className="muted">
-                                    No ballots received yet.
-                                  </p>
-                                ) : (
-                                  e.ballots!.map((ballot) => (
-                                    <div
-                                      key={ballot.propertyId}
-                                      className="list-row"
-                                    >
-                                      <div className="admin-row-main">
-                                        <div className="admin-row-title">
-                                          {ballot.address}
-                                        </div>
-                                        {ballot.viaProxy && (
-                                          <div className="admin-row-sub">
-                                            Via proxy
-                                          </div>
-                                        )}
-                                      </div>
-                                      <div className="admin-row-sub">
-                                        Weight {ballot.weight}
-                                      </div>
-                                    </div>
-                                  ))
-                                )}
-                              </div>
-                            </>
+                                <option value="">— none —</option>
+                                {personsForLot(p.id, lotPeople).map((o) => (
+                                  <option key={o.id} value={o.id}>
+                                    {o.fullName}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
                           )}
-
-                          {can.canEditTallies && e.candidates.length > 0 && (
-                            <form
-                              className="panel-card"
-                              onSubmit={(evt) => submitTallies(evt, e)}
-                              style={{ marginBottom: '14px' }}
-                            >
-                              <div className="panel-editor__title">Tallies</div>
-                              {e.candidates.map((c) => (
-                                <div
-                                  key={c.id}
-                                  className="field"
-                                  style={{ margin: '0 0 10px' }}
-                                >
-                                  <label htmlFor={`tally-${e.id}-${c.id}`}>
-                                    Tally — {c.fullName}
-                                  </label>
-                                  <input
-                                    id={`tally-${e.id}-${c.id}`}
-                                    type="number"
-                                    value={tallyForm[c.id] ?? ''}
-                                    onChange={(evt) =>
-                                      setTallyForm((prev) => ({
-                                        ...prev,
-                                        [c.id]: evt.target.value,
-                                      }))
-                                    }
-                                  />
-                                </div>
-                              ))}
-                              <div className="btn-row">
-                                <button
-                                  className="btn btn--small"
-                                  type="submit"
-                                  disabled={busy}
-                                >
-                                  {busy ? 'Saving…' : 'Save tallies'}
-                                </button>
-                              </div>
-                            </form>
-                          )}
-
-                          {can.canEditBallots && (
-                            <form
-                              className="panel-card"
-                              onSubmit={(evt) => submitBallots(evt, e)}
-                              style={{ marginBottom: '14px' }}
-                            >
-                              <div className="panel-editor__title">Ballots</div>
-                              {activeProperties.length === 0 ? (
-                                <p className="muted">
-                                  No properties yet — add homes on The Roster
-                                  tab.
-                                </p>
-                              ) : (
-                                activeProperties.map((p) => {
-                                  const row = ballotForm[p.id];
-                                  return (
-                                    <div
-                                      key={p.id}
-                                      style={{ marginBottom: '10px' }}
-                                    >
-                                      <label
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: '8px',
-                                        }}
-                                        htmlFor={`ballot-${e.id}-${p.id}`}
-                                      >
-                                        <input
-                                          id={`ballot-${e.id}-${p.id}`}
-                                          type="checkbox"
-                                          checked={!!row?.selected}
-                                          onChange={(evt) =>
-                                            setBallotForm((prev) => ({
-                                              ...prev,
-                                              [p.id]: {
-                                                selected: evt.target.checked,
-                                                weight:
-                                                  prev[p.id]?.weight ?? '',
-                                                proxyId:
-                                                  prev[p.id]?.proxyId ?? '',
-                                                castByPersonId:
-                                                  prev[p.id]?.castByPersonId ??
-                                                  '',
-                                              },
-                                            }))
-                                          }
-                                        />
-                                        Ballot returned — {p.address}
-                                        {p.unit ? ` ${p.unit}` : ''}
-                                      </label>
-                                      {row?.selected && (
-                                        <div
-                                          style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            flexWrap: 'wrap',
-                                            gap: '8px',
-                                            paddingLeft: '26px',
-                                            marginTop: '4px',
-                                          }}
-                                        >
-                                          <label
-                                            htmlFor={`ballot-weight-${e.id}-${p.id}`}
-                                          >
-                                            Weight override (optional) —{' '}
-                                            {p.address}
-                                          </label>
-                                          <input
-                                            id={`ballot-weight-${e.id}-${p.id}`}
-                                            type="number"
-                                            value={row?.weight ?? ''}
-                                            onChange={(evt) =>
-                                              setBallotForm((prev) => ({
-                                                ...prev,
-                                                [p.id]: {
-                                                  selected:
-                                                    prev[p.id]?.selected ??
-                                                    true,
-                                                  weight: evt.target.value,
-                                                  proxyId:
-                                                    prev[p.id]?.proxyId ?? '',
-                                                  castByPersonId:
-                                                    prev[p.id]
-                                                      ?.castByPersonId ?? '',
-                                                },
-                                              }))
-                                            }
-                                            placeholder={String(p.voteWeight)}
-                                          />
-                                          {personsForLot(p.id, lotPeople)
-                                            .length > 0 && (
-                                            <>
-                                              <label
-                                                htmlFor={`ballot-cast-by-${e.id}-${p.id}`}
-                                              >
-                                                Cast by — {p.address}
-                                              </label>
-                                              <select
-                                                id={`ballot-cast-by-${e.id}-${p.id}`}
-                                                value={
-                                                  row?.castByPersonId ?? ''
-                                                }
-                                                disabled={
-                                                  busy || !!row?.proxyId
-                                                }
-                                                onChange={(evt) =>
-                                                  setBallotForm((prev) => ({
-                                                    ...prev,
-                                                    [p.id]: {
-                                                      selected:
-                                                        prev[p.id]?.selected ??
-                                                        true,
-                                                      weight:
-                                                        prev[p.id]?.weight ??
-                                                        '',
-                                                      proxyId:
-                                                        prev[p.id]?.proxyId ??
-                                                        '',
-                                                      castByPersonId:
-                                                        evt.target.value,
-                                                    },
-                                                  }))
-                                                }
-                                              >
-                                                <option value="">
-                                                  — none —
-                                                </option>
-                                                {personsForLot(
-                                                  p.id,
-                                                  lotPeople,
-                                                ).map((o) => (
-                                                  <option
-                                                    key={o.id}
-                                                    value={o.id}
-                                                  >
-                                                    {o.fullName}
-                                                  </option>
-                                                ))}
-                                              </select>
-                                            </>
-                                          )}
-                                          <ProxyPicker
-                                            id={`ballot-proxy-${e.id}-${p.id}`}
-                                            address={p.address}
-                                            lotProxies={proxiesForOccasion(
-                                              proxyList,
-                                              p.id,
-                                              {
-                                                kind: 'election',
-                                                electionId: e.id,
-                                                meetingId: e.meetingId,
-                                              },
-                                            )}
-                                            value={row?.proxyId ?? ''}
-                                            bare
-                                            onChange={(proxyId) =>
-                                              setBallotForm((prev) => ({
-                                                ...prev,
-                                                [p.id]: {
-                                                  selected:
-                                                    prev[p.id]?.selected ??
-                                                    true,
-                                                  weight:
-                                                    prev[p.id]?.weight ?? '',
-                                                  proxyId,
-                                                  // Mutual exclusion, mirrored
-                                                  // from the server: picking
-                                                  // a proxy clears the
-                                                  // cast-by owner.
-                                                  castByPersonId: proxyId
-                                                    ? ''
-                                                    : (prev[p.id]
-                                                        ?.castByPersonId ?? ''),
-                                                },
-                                              }))
-                                            }
-                                          />
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })
-                              )}
-                              <div className="btn-row">
-                                <button
-                                  className="btn btn--small"
-                                  type="submit"
-                                  disabled={
-                                    busy || activeProperties.length === 0
-                                  }
-                                >
-                                  {busy ? 'Saving…' : 'Save ballots'}
-                                </button>
-                              </div>
-                            </form>
-                          )}
-
-                          {can.canCertify && (
-                            <form
-                              className="panel-card"
-                              onSubmit={(evt) => submitCertify(evt, e)}
-                            >
-                              <div className="panel-editor__title">
-                                Certify this election
-                              </div>
-                              {e.candidates.filter((c) => !c.withdrawn)
-                                .length === 0 ? (
-                                <p className="muted">
-                                  No eligible candidates to certify.
-                                </p>
-                              ) : (
-                                e.candidates
-                                  .filter((c) => !c.withdrawn)
-                                  .map((c) => {
-                                    const row = winnerRow(c.id);
-                                    return (
-                                      <div
-                                        key={c.id}
-                                        style={{ marginBottom: '14px' }}
-                                      >
-                                        <label
-                                          style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '8px',
-                                          }}
-                                          htmlFor={`winner-${e.id}-${c.id}`}
-                                        >
-                                          <input
-                                            id={`winner-${e.id}-${c.id}`}
-                                            type="checkbox"
-                                            checked={row.selected}
-                                            onChange={(evt) =>
-                                              setWinnerForm((prev) => ({
-                                                ...prev,
-                                                [c.id]: {
-                                                  ...winnerRow(c.id),
-                                                  selected: evt.target.checked,
-                                                },
-                                              }))
-                                            }
-                                          />
-                                          Winner — {c.fullName}
-                                        </label>
-                                        {row.selected && (
-                                          <div
-                                            className="field-grid"
-                                            style={{
-                                              marginTop: '8px',
-                                              paddingLeft: '26px',
-                                            }}
-                                          >
-                                            <div
-                                              className="field"
-                                              style={{ margin: 0 }}
-                                            >
-                                              <label
-                                                htmlFor={`winner-person-${e.id}-${c.id}`}
-                                              >
-                                                Person — {c.fullName}
-                                              </label>
-                                              <select
-                                                id={`winner-person-${e.id}-${c.id}`}
-                                                value={row.personId}
-                                                onChange={(evt) =>
-                                                  setWinnerForm((prev) => ({
-                                                    ...prev,
-                                                    [c.id]: {
-                                                      ...winnerRow(c.id),
-                                                      personId:
-                                                        evt.target.value,
-                                                    },
-                                                  }))
-                                                }
-                                              >
-                                                <option value="">
-                                                  {'\u2014'} select the person{' '}
-                                                  {'\u2014'}
-                                                </option>
-                                                {rosterPeople.map((p) => (
-                                                  <option
-                                                    key={p.partyId}
-                                                    value={p.partyId}
-                                                  >
-                                                    {p.displayName}
-                                                  </option>
-                                                ))}
-                                              </select>
-                                            </div>
-                                            <div
-                                              className="field"
-                                              style={{ margin: 0 }}
-                                            >
-                                              <label
-                                                htmlFor={`winner-lot-${e.id}-${c.id}`}
-                                              >
-                                                Qualifying lot — {c.fullName}
-                                              </label>
-                                              <select
-                                                id={`winner-lot-${e.id}-${c.id}`}
-                                                value={row.qualifyingLotId}
-                                                onChange={(evt) =>
-                                                  setWinnerForm((prev) => ({
-                                                    ...prev,
-                                                    [c.id]: {
-                                                      ...winnerRow(c.id),
-                                                      qualifyingLotId:
-                                                        evt.target.value,
-                                                    },
-                                                  }))
-                                                }
-                                                required
-                                              >
-                                                <option value="">
-                                                  {'\u2014'} select a lot{' '}
-                                                  {'\u2014'}
-                                                </option>
-                                                {activeProperties.map((p) => (
-                                                  <option
-                                                    key={p.id}
-                                                    value={p.id}
-                                                  >
-                                                    {p.address}
-                                                  </option>
-                                                ))}
-                                              </select>
-                                            </div>
-                                            <div
-                                              className="field"
-                                              style={{ margin: 0 }}
-                                            >
-                                              <label
-                                                htmlFor={`start-day-${e.id}-${c.id}`}
-                                              >
-                                                Start day — {c.fullName}
-                                              </label>
-                                              <input
-                                                id={`start-day-${e.id}-${c.id}`}
-                                                type="date"
-                                                value={row.startDay}
-                                                onChange={(evt) =>
-                                                  setWinnerForm((prev) => ({
-                                                    ...prev,
-                                                    [c.id]: {
-                                                      ...winnerRow(c.id),
-                                                      startDay:
-                                                        evt.target.value,
-                                                    },
-                                                  }))
-                                                }
-                                                required
-                                              />
-                                            </div>
-                                            <div
-                                              className="field"
-                                              style={{ margin: 0 }}
-                                            >
-                                              <label
-                                                htmlFor={`scheduled-end-${e.id}-${c.id}`}
-                                              >
-                                                Scheduled end day — {c.fullName}
-                                              </label>
-                                              <input
-                                                id={`scheduled-end-${e.id}-${c.id}`}
-                                                type="date"
-                                                value={row.scheduledEndDay}
-                                                onChange={(evt) =>
-                                                  setWinnerForm((prev) => ({
-                                                    ...prev,
-                                                    [c.id]: {
-                                                      ...winnerRow(c.id),
-                                                      scheduledEndDay:
-                                                        evt.target.value,
-                                                    },
-                                                  }))
-                                                }
-                                                required
-                                              />
-                                            </div>
-                                            <div
-                                              className="field"
-                                              style={{ margin: 0 }}
-                                            >
-                                              <label
-                                                htmlFor={`winner-office-${e.id}-${c.id}`}
-                                              >
-                                                Office (optional) — {c.fullName}
-                                              </label>
-                                              <select
-                                                id={`winner-office-${e.id}-${c.id}`}
-                                                value={row.office}
-                                                onChange={(evt) =>
-                                                  setWinnerForm((prev) => ({
-                                                    ...prev,
-                                                    [c.id]: {
-                                                      ...winnerRow(c.id),
-                                                      office: evt.target.value,
-                                                    },
-                                                  }))
-                                                }
-                                              >
-                                                <option value="">
-                                                  {'\u2014'} none {'\u2014'}
-                                                </option>
-                                                <option value="president">
-                                                  President
-                                                </option>
-                                                <option value="vice_president">
-                                                  Vice President
-                                                </option>
-                                                <option value="secretary_treasurer">
-                                                  Secretary-Treasurer
-                                                </option>
-                                              </select>
-                                            </div>
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })
-                              )}
-                              <div className="btn-row">
-                                <button
-                                  className="btn btn--small"
-                                  type="submit"
-                                  disabled={busy}
-                                >
-                                  {busy ? 'Certifying…' : 'Certify election'}
-                                </button>
-                              </div>
-                            </form>
-                          )}
+                          <div className="field admin-record__proxy">
+                            <ProxyPicker
+                              id={`ballot-proxy-${expanded.id}-${p.id}`}
+                              address={p.address}
+                              lotProxies={proxiesForOccasion(proxyList, p.id, {
+                                kind: 'election',
+                                electionId: expanded.id,
+                                meetingId: expanded.meetingId,
+                              })}
+                              value={row?.proxyId ?? ''}
+                              bare
+                              onChange={(proxyId) =>
+                                setBallotForm((prev) => ({
+                                  ...prev,
+                                  [p.id]: {
+                                    selected: prev[p.id]?.selected ?? true,
+                                    weight: prev[p.id]?.weight ?? '',
+                                    proxyId,
+                                    // Mutual exclusion, mirrored from the
+                                    // server: picking a proxy clears the
+                                    // cast-by owner.
+                                    castByPersonId: proxyId
+                                      ? ''
+                                      : (prev[p.id]?.castByPersonId ?? ''),
+                                  },
+                                }))
+                              }
+                            />
+                          </div>
                         </div>
                       )}
                     </div>
                   );
-                })}
+                })
+              )}
+              <div className="admin-manager__actions">
+                <button
+                  className="btn"
+                  type="submit"
+                  disabled={busy || activeProperties.length === 0}
+                >
+                  {busy ? 'Saving…' : 'Save ballots'}
+                </button>
               </div>
-            );
-          })
-        )}
-      </div>
+            </form>
+          )}
+
+          {expandedCan.canCertify && (
+            <form
+              className="admin-record__card"
+              aria-labelledby="election-certify-title"
+              onSubmit={(evt) => submitCertify(evt, expanded)}
+            >
+              <h3
+                id="election-certify-title"
+                className="admin-record__card-title"
+              >
+                Certify this election
+              </h3>
+              {expanded.candidates.filter((c) => !c.withdrawn).length === 0 ? (
+                <p className="admin-manager__note">
+                  No eligible candidates to certify.
+                </p>
+              ) : (
+                expanded.candidates
+                  .filter((c) => !c.withdrawn)
+                  .map((c) => {
+                    const row = winnerRow(c.id);
+                    return (
+                      <div key={c.id} className="admin-record__lot">
+                        <label
+                          className="admin-check"
+                          htmlFor={`winner-${expanded.id}-${c.id}`}
+                        >
+                          <input
+                            id={`winner-${expanded.id}-${c.id}`}
+                            type="checkbox"
+                            checked={row.selected}
+                            onChange={(evt) =>
+                              setWinnerForm((prev) => ({
+                                ...prev,
+                                [c.id]: {
+                                  ...winnerRow(c.id),
+                                  selected: evt.target.checked,
+                                },
+                              }))
+                            }
+                          />
+                          <span
+                            className="admin-check__mark"
+                            aria-hidden="true"
+                          />
+                          Winner — {c.fullName}
+                        </label>
+                        {row.selected && (
+                          <div className="admin-record__fields">
+                            <div className="field">
+                              <label
+                                htmlFor={`winner-person-${expanded.id}-${c.id}`}
+                              >
+                                Person — {c.fullName}
+                              </label>
+                              <select
+                                id={`winner-person-${expanded.id}-${c.id}`}
+                                value={row.personId}
+                                onChange={(evt) =>
+                                  setWinnerForm((prev) => ({
+                                    ...prev,
+                                    [c.id]: {
+                                      ...winnerRow(c.id),
+                                      personId: evt.target.value,
+                                    },
+                                  }))
+                                }
+                              >
+                                <option value="">
+                                  {'—'} select the person {'—'}
+                                </option>
+                                {rosterPeople.map((p) => (
+                                  <option key={p.partyId} value={p.partyId}>
+                                    {p.displayName}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="field">
+                              <label
+                                htmlFor={`winner-lot-${expanded.id}-${c.id}`}
+                              >
+                                Qualifying lot — {c.fullName}
+                              </label>
+                              <select
+                                id={`winner-lot-${expanded.id}-${c.id}`}
+                                value={row.qualifyingLotId}
+                                onChange={(evt) =>
+                                  setWinnerForm((prev) => ({
+                                    ...prev,
+                                    [c.id]: {
+                                      ...winnerRow(c.id),
+                                      qualifyingLotId: evt.target.value,
+                                    },
+                                  }))
+                                }
+                                required
+                              >
+                                <option value="">
+                                  {'—'} select a lot {'—'}
+                                </option>
+                                {activeProperties.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.address}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="field">
+                              <label
+                                htmlFor={`start-day-${expanded.id}-${c.id}`}
+                              >
+                                Start day — {c.fullName}
+                              </label>
+                              <input
+                                id={`start-day-${expanded.id}-${c.id}`}
+                                type="date"
+                                value={row.startDay}
+                                onChange={(evt) =>
+                                  setWinnerForm((prev) => ({
+                                    ...prev,
+                                    [c.id]: {
+                                      ...winnerRow(c.id),
+                                      startDay: evt.target.value,
+                                    },
+                                  }))
+                                }
+                                required
+                              />
+                            </div>
+                            <div className="field">
+                              <label
+                                htmlFor={`scheduled-end-${expanded.id}-${c.id}`}
+                              >
+                                Scheduled end day — {c.fullName}
+                              </label>
+                              <input
+                                id={`scheduled-end-${expanded.id}-${c.id}`}
+                                type="date"
+                                value={row.scheduledEndDay}
+                                onChange={(evt) =>
+                                  setWinnerForm((prev) => ({
+                                    ...prev,
+                                    [c.id]: {
+                                      ...winnerRow(c.id),
+                                      scheduledEndDay: evt.target.value,
+                                    },
+                                  }))
+                                }
+                                required
+                              />
+                            </div>
+                            <div className="field">
+                              <label
+                                htmlFor={`winner-office-${expanded.id}-${c.id}`}
+                              >
+                                Office (optional) — {c.fullName}
+                              </label>
+                              <select
+                                id={`winner-office-${expanded.id}-${c.id}`}
+                                value={row.office}
+                                onChange={(evt) =>
+                                  setWinnerForm((prev) => ({
+                                    ...prev,
+                                    [c.id]: {
+                                      ...winnerRow(c.id),
+                                      office: evt.target.value,
+                                    },
+                                  }))
+                                }
+                              >
+                                <option value="">
+                                  {'—'} none {'—'}
+                                </option>
+                                <option value="president">President</option>
+                                <option value="vice_president">
+                                  Vice President
+                                </option>
+                                <option value="secretary_treasurer">
+                                  Secretary-Treasurer
+                                </option>
+                              </select>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+              )}
+              <div className="admin-manager__actions">
+                <button className="btn" type="submit" disabled={busy}>
+                  {busy ? 'Certifying…' : 'Certify election'}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -137,6 +137,10 @@ state no route scan opens, a quality check rather than a ninth behaviour: the An
 panel's editor (#748), as a board admin. `/admin/announcements?new` opens it, and with its
 Schedule… picker open it is scanned with axe in day and dusk at 1280 px and for reflow at 320 px,
 where the table stacks its rows; its findings join the known-violations list's like a route's.
+The content panels' editors (#750) are scanned the same way, each with what opens below its
+table: `/admin/documents?new`, `/admin/meetings?edit=<the seeded meeting>` with its attendance
+and motions open, `/admin/resolutions?new`, and `/admin/elections?view=history&new` with the
+recorded election's details open.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -279,7 +283,11 @@ check, what it compares and what it ignores are in
   `admin-check`, a checkbox drawn as a whole-row 44 px target, and `admin-manager__*` (#748), a
   manager's title and primary action, toolbar, data table and the editor beside it, first worn by
   Announcements and followed by every later manager. Its red-worded buttons (Unpublish, Delete)
-  are `components.css`'s `btn--danger-text`.
+  are `components.css`'s `btn--danger-text`. The content managers (#750) add
+  `admin-manager__table--wrap` (row actions that wrap), a sortable header's
+  `admin-manager__sort`, Elections' procedures (`admin-manager__procedure`), a meeting's
+  `admin-attachments__*` in its editor, and `admin-record__*`, the record that opens below the
+  table: a meeting's attendance and motions, an election's candidates, registers and ballots.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,

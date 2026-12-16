@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 
 // The factory's locals are suffixed so they don't shadow the names this
 // destructuring binds in the module scope around it.
@@ -56,12 +62,20 @@ function submitForm() {
   fireEvent.submit(form);
 }
 
+/** Open the upload form, which stays closed until asked for (#750). */
+async function openUpload() {
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Upload a document' }),
+  );
+  await screen.findByRole('form', { name: 'Upload a document' });
+}
+
 describe('DocumentsManager upload types', () => {
   beforeEach(() => uploadDocument.mockClear());
 
   it('accepts the widened extension set on the file input', async () => {
     render(<DocumentsManager />);
-    await screen.findByText(/upload a document/i);
+    await openUpload();
     const accept = fileInput().getAttribute('accept') ?? '';
     for (const ext of [
       '.pdf',
@@ -79,7 +93,7 @@ describe('DocumentsManager upload types', () => {
 
   it('uploads a non-PDF allowed type (.csv)', async () => {
     render(<DocumentsManager />);
-    await screen.findByText(/upload a document/i);
+    await openUpload();
     fireEvent.change(screen.getByPlaceholderText(/bylaws/i), {
       target: { value: 'Roster' },
     });
@@ -95,7 +109,7 @@ describe('DocumentsManager upload types', () => {
 
   it('rejects a disallowed extension with a friendly message and no upload', async () => {
     render(<DocumentsManager />);
-    await screen.findByText(/upload a document/i);
+    await openUpload();
     fireEvent.change(screen.getByPlaceholderText(/bylaws/i), {
       target: { value: 'Bad' },
     });
@@ -149,7 +163,7 @@ describe('DocumentsManager visibility filter', () => {
       screen.getByRole('button', { name: /All \(3\)/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Public \(1\)/ }),
+      screen.getByRole('button', { name: /Everyone \(1\)/ }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Homeowners \(0\)/ }),
@@ -215,7 +229,7 @@ describe('DocumentsManager duplicate handling', () => {
       }),
     );
     render(<DocumentsManager />);
-    await screen.findByText(/upload a document/i);
+    await openUpload();
     fillAndSubmit();
     await waitFor(() =>
       expect(screen.getByText(/already on the site/i)).toBeInTheDocument(),
@@ -234,7 +248,7 @@ describe('DocumentsManager duplicate handling', () => {
       )
       .mockResolvedValueOnce(undefined);
     render(<DocumentsManager />);
-    await screen.findByText(/upload a document/i);
+    await openUpload();
     fillAndSubmit();
     const anyway = await screen.findByRole('button', {
       name: /upload anyway/i,
@@ -327,7 +341,9 @@ describe('DocumentsManager search', () => {
     // 'minutes-jan' is only in the filename of doc 2; also substring of its title,
     // so use the date fragment that is filename-only.
     fireEvent.change(searchBox(), { target: { value: 'jan' } });
-    expect(screen.getByText('Meeting Minutes')).toBeInTheDocument();
+    expect(
+      screen.getByRole('rowheader', { name: /^Meeting Minutes/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Annual Budget')).not.toBeInTheDocument();
     expect(screen.queryByText('Community Bylaws')).not.toBeInTheDocument();
   });
@@ -444,7 +460,7 @@ describe('DocumentsManager Tenant-Visible mark', () => {
   }
 
   function setVisibility(value: string) {
-    fireEvent.change(screen.getByLabelText('Visibility'), {
+    fireEvent.change(screen.getByRole('combobox', { name: 'Visible to' }), {
       target: { value },
     });
   }
@@ -461,7 +477,7 @@ describe('DocumentsManager Tenant-Visible mark', () => {
     fetchAdminDocuments.mockResolvedValue([row({})]);
     await openEdit('Architectural Rules');
     fireEvent.click(screen.getByLabelText(/Tenant-Visible/));
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(edited).toHaveBeenCalledWith(
         'h1',
@@ -477,7 +493,7 @@ describe('DocumentsManager Tenant-Visible mark', () => {
     setVisibility('homeowner');
     expect(screen.getByLabelText(/Tenant-Visible/)).not.toBeChecked();
     setVisibility('board');
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(edited).toHaveBeenCalledWith(
         'h1',
@@ -542,14 +558,14 @@ describe('DocumentsManager Document Date and Description', () => {
 
   it('starts both upload fields blank', async () => {
     render(<DocumentsManager />);
-    await screen.findByText(/upload a document/i);
+    await openUpload();
     expect(screen.getByLabelText(/^Description/)).toHaveValue('');
     expect(screen.getByLabelText(/^Document Date/)).toHaveValue('');
   });
 
   it('uploads with a description and a Document Date', async () => {
     render(<DocumentsManager />);
-    await screen.findByText(/upload a document/i);
+    await openUpload();
     chooseFile();
     fireEvent.change(screen.getByLabelText(/^Description/), {
       target: { value: 'Hours and guest rules.' },
@@ -567,7 +583,7 @@ describe('DocumentsManager Document Date and Description', () => {
 
   it('refuses a malformed Document Date before uploading', async () => {
     render(<DocumentsManager />);
-    await screen.findByText(/upload a document/i);
+    await openUpload();
     chooseFile();
     fireEvent.change(screen.getByLabelText(/^Document Date/), {
       target: { value: '2023-00' },
@@ -581,7 +597,7 @@ describe('DocumentsManager Document Date and Description', () => {
 
   it('caps the description at 300 characters', async () => {
     render(<DocumentsManager />);
-    await screen.findByText(/upload a document/i);
+    await openUpload();
     expect(screen.getByLabelText(/^Description/)).toHaveAttribute(
       'maxLength',
       '300',
@@ -604,7 +620,7 @@ describe('DocumentsManager Document Date and Description', () => {
     fireEvent.change(screen.getByLabelText(/^Description/), {
       target: { value: '' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(edited).toHaveBeenCalledWith(
         'd1',
@@ -625,7 +641,7 @@ describe('DocumentsManager Document Date and Description', () => {
     fireEvent.change(screen.getByLabelText(/^Document Date/), {
       target: { value: '2023-02-30' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(
       await screen.findByText(/Enter the Document Date as a year/),
     ).toBeInTheDocument();
@@ -641,12 +657,16 @@ describe('DocumentsManager Document Date and Description', () => {
     ]);
     render(<DocumentsManager />);
     await screen.findByText('Year doc');
-    const sub = (title: string) =>
-      screen.getByText(title).closest('.list-row')!.textContent;
-    expect(sub('Year doc')).toContain('Dated 2023');
-    expect(sub('Month doc')).toContain('Dated March 2023');
-    expect(sub('Day doc')).toContain('Dated 14 March 2023');
-    expect(sub('Undated doc')).toContain('No Document Date');
+    // The Document Date column (#750): the date as written, or a dash.
+    const dated = (title: string) =>
+      screen
+        .getByRole('rowheader', { name: new RegExp(`^${title}`) })
+        .closest('tr')!
+        .querySelectorAll('td')[2].textContent;
+    expect(dated('Year doc')).toBe('Document Date 2023');
+    expect(dated('Month doc')).toBe('Document Date March 2023');
+    expect(dated('Day doc')).toBe('Document Date 14 March 2023');
+    expect(dated('Undated doc')).toBe('Document Date —');
   });
 
   it('sorts by Document Date either way, undated last then first', async () => {
@@ -661,15 +681,193 @@ describe('DocumentsManager Document Date and Description', () => {
     render(<DocumentsManager />);
     await screen.findByText('Undated');
     const order = () =>
-      Array.from(document.querySelectorAll('.admin-row-title')).map(
-        (el) => el.textContent,
-      );
+      screen
+        .getAllByRole('rowheader')
+        .map((cell) => cell.firstChild?.textContent);
+    // The sortable column (#750): its heading steps from the list as loaded
+    // to newest first, oldest first, and back.
+    const heading = screen.getByRole('columnheader', { name: /Document Date/ });
+    const sort = within(heading).getByRole('button', { name: 'Document Date' });
     // The default stays the list as loaded: most recently updated first.
     expect(order()).toEqual(['Older', 'Undated', 'Year 2023', 'Day 2023']);
-    const sort = screen.getByLabelText('Sort by');
-    fireEvent.change(sort, { target: { value: 'date-desc' } });
+    expect(heading).toHaveAttribute('aria-sort', 'none');
+    fireEvent.click(sort);
     expect(order()).toEqual(['Day 2023', 'Year 2023', 'Older', 'Undated']);
-    fireEvent.change(sort, { target: { value: 'date-asc' } });
+    expect(heading).toHaveAttribute('aria-sort', 'descending');
+    expect(sort).toHaveAccessibleDescription(
+      'Newest Document Date first, undated last.',
+    );
+    fireEvent.click(sort);
     expect(order()).toEqual(['Undated', 'Older', 'Year 2023', 'Day 2023']);
+    expect(heading).toHaveAttribute('aria-sort', 'ascending');
+    fireEvent.click(sort);
+    expect(order()).toEqual(['Older', 'Undated', 'Year 2023', 'Day 2023']);
+    expect(heading).toHaveAttribute('aria-sort', 'none');
+  });
+});
+
+// The Announcements layout (#750, after #748): the editor opens beside the
+// table from Upload a document (`?new`) or a row's Edit (`?edit=`), and the
+// toolbar's search and Visible to filter live in the URL.
+describe('DocumentsManager layout and URL state (#750)', () => {
+  const doc = (id: string, title: string, visibility: string) => ({
+    id,
+    title,
+    category: 'Policies',
+    visibility,
+    updatedAt: '2026-01-01',
+    filename: `${id}.pdf`,
+    ragStatus: 'ok',
+    tenantVisible: false,
+    uploadedBy: null,
+    uploadedByName: null,
+    description: null,
+    documentDate: null,
+  });
+
+  beforeEach(() => {
+    vi.mocked(editDocument).mockReset().mockResolvedValue(undefined);
+    fetchAdminDocuments.mockResolvedValue([
+      doc('d1', 'Pool Rules', 'public'),
+      doc('d2', 'Budget', 'board'),
+    ]);
+  });
+
+  async function renderPanel() {
+    render(<DocumentsManager />);
+    await screen.findByRole('rowheader', { name: /^Pool Rules/ });
+  }
+
+  function shownTitles() {
+    return screen
+      .queryAllByRole('rowheader')
+      .map((cell) => cell.firstChild?.textContent);
+  }
+
+  it('keeps the editor closed until Upload a document opens it, focus in Title', async () => {
+    await renderPanel();
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a document' }));
+    expect(screen.getByRole('form')).toHaveAccessibleName('Upload a document');
+    expect(screen.getByPlaceholderText(/bylaws/i)).toHaveFocus();
+    expect(window.location.search).toBe('?new');
+  });
+
+  it('starts each upload blank, but keeps what was typed when pressed again', async () => {
+    await renderPanel();
+    const open = screen.getByRole('button', { name: 'Upload a document' });
+    fireEvent.click(open);
+    fireEvent.change(screen.getByPlaceholderText(/bylaws/i), {
+      target: { value: 'Pool Rules 2026' },
+    });
+    fireEvent.click(open);
+    expect(screen.getByPlaceholderText(/bylaws/i)).toHaveValue(
+      'Pool Rules 2026',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(open);
+    expect(screen.getByPlaceholderText(/bylaws/i)).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Visible to' })).toHaveValue(
+      'board',
+    );
+  });
+
+  it('opens a row’s Edit beside the table, marks the row, and hands focus back on close', async () => {
+    await renderPanel();
+    const edit = screen.getByRole('button', { name: 'Edit document: Budget' });
+    fireEvent.click(edit);
+    expect(screen.getByRole('form')).toHaveAccessibleName(
+      'Edit document: Budget',
+    );
+    expect(screen.getByLabelText('Title')).toHaveFocus();
+    expect(edit.closest('tr')).toHaveAttribute('aria-current', 'true');
+    expect(window.location.search).toBe('?edit=d2');
+    fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(edit).toHaveFocus();
+    expect(window.location.search).toBe('');
+  });
+
+  it('closes the editor once an edit is saved', async () => {
+    await renderPanel();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit document: Budget' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Document updated.')).toBeVisible();
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('keeps the search in ?q= and the audience in ?visible=', async () => {
+    await renderPanel();
+    expect(screen.getByText('2 documents')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Board \(1\)/ }));
+    expect(shownTitles()).toEqual(['Budget']);
+    expect(window.location.search).toBe('?visible=board');
+    fireEvent.click(screen.getByRole('button', { name: /All \(2\)/ }));
+    expect(window.location.search).toBe('');
+    fireEvent.change(
+      screen.getByRole('searchbox', { name: 'Search documents' }),
+      {
+        target: { value: 'pool' },
+      },
+    );
+    expect(shownTitles()).toEqual(['Pool Rules']);
+    expect(screen.getByText('1 document')).toBeInTheDocument();
+    expect(window.location.search).toBe('?q=pool');
+  });
+
+  it('opens on the search and audience the URL names', async () => {
+    window.history.replaceState(null, '', '/admin/documents?visible=public');
+    await renderPanel();
+    expect(shownTitles()).toEqual(['Pool Rules']);
+    expect(
+      screen.getByRole('button', { name: /Everyone \(1\)/, pressed: true }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the upload form from ?new', async () => {
+    window.history.replaceState(null, '', '/admin/documents?new');
+    await renderPanel();
+    expect(screen.getByRole('form')).toHaveAccessibleName('Upload a document');
+    expect(window.location.search).toBe('?new');
+  });
+
+  it('opens the document ?edit= names, not the upload form, when the URL has both', async () => {
+    window.history.replaceState(null, '', '/admin/documents?new&edit=d1');
+    render(<DocumentsManager />);
+    expect(await screen.findByDisplayValue('Pool Rules')).toBe(
+      screen.getByLabelText('Title'),
+    );
+    expect(screen.getByRole('form')).toHaveAccessibleName(
+      'Edit document: Pool Rules',
+    );
+    expect(window.location.search).toBe('?edit=d1');
+  });
+
+  it('shows the table and says so for an unknown ?edit=, dropping it', async () => {
+    window.history.replaceState(null, '', '/admin/documents?edit=gone');
+    render(<DocumentsManager />);
+    expect(
+      await screen.findByText('That record wasn’t found.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(window.location.search).toBe('');
+  });
+
+  it('closes the upload form and drops ?new once the upload succeeds', async () => {
+    uploadDocument.mockReset().mockResolvedValue(undefined);
+    window.history.replaceState(null, '', '/admin/documents?new');
+    await renderPanel();
+    fireEvent.change(screen.getByPlaceholderText(/bylaws/i), {
+      target: { value: 'Roster' },
+    });
+    fireEvent.change(fileInput(), {
+      target: { files: [new File(['a'], 'roster.pdf', { type: '' })] },
+    });
+    submitForm();
+    expect(await screen.findByText('Document uploaded.')).toBeVisible();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(window.location.search).toBe('');
   });
 });

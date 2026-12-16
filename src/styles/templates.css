@@ -5349,3 +5349,311 @@ body.body--bare {
     padding: 18px;
   }
 }
+
+/* ---------- The content managers (#750) ---------- */
+/* Documents, Meetings, Resolutions and Elections in the manager layout above.
+   Their rows carry more actions than Announcements' two, so their buttons wrap
+   rather than widen the table. Meetings' attachments sit in the editor; a
+   meeting's attendance and motions, and an election's candidates, registers,
+   tallies, ballots and certification, open in a record below the table. */
+.admin-manager__table--wrap .data-table__buttons {
+  flex-wrap: wrap;
+}
+
+/* Badges beside a row's title or in a cell, wrapping as one group. */
+.admin-manager__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.data-table__title .admin-manager__badges,
+.data-table__title .admin-manager__flag {
+  margin-left: 8px;
+}
+
+/* A plain-words flag on a document: Not searchable, Tenant-Visible. */
+.admin-manager__flag {
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-strong);
+}
+
+.admin-manager__list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.admin-manager__file {
+  width: 100%;
+  min-height: 44px;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 15px;
+}
+
+.admin-manager__file::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* A sortable column's header: the whole label is the button. */
+.admin-manager__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.admin-manager__sort:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The procedures the board follows, closed until asked for. */
+.admin-manager__procedures {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-manager__procedure {
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.admin-manager__procedure > summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--color-text-strong);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-manager__procedure[open] {
+  padding-bottom: 14px;
+}
+
+.admin-manager__procedure :is(ol, p) {
+  margin: 0 0 10px;
+}
+
+.admin-manager__procedure ol {
+  padding-left: 20px;
+}
+
+/* A meeting's attachments, in the editor: one row per document. */
+.admin-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+/* Floated, so the legend is laid out with the fieldset's content. */
+.admin-attachments__legend,
+.admin-record__legend {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-strong);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.admin-attachments__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-attachments__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.admin-attachments__title {
+  flex-basis: 100%;
+  color: var(--color-text-strong);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-attachments__role {
+  flex: 1 1 140px;
+  width: auto;
+  min-width: 0;
+}
+
+.admin-attachments__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* One record's working parts, below the table. */
+.admin-record {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.admin-record__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-record__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-record__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.admin-record__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.admin-record .field {
+  margin: 0;
+}
+
+.admin-record .data-table__buttons {
+  flex-wrap: wrap;
+}
+
+.admin-record__card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.admin-record__subform {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-record__set {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* One lot's controls: its check, then the fields it opens. */
+.admin-record__lot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-record__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+/* The proxy picker renders nothing for a lot with no proxy on file. */
+.admin-record__proxy:empty {
+  display: none;
+}
+
+.admin-record__register {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-record__register > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-record__register-name {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+@media (max-width: 639px) {
+  .admin-record {
+    padding: 16px;
+  }
+
+  .admin-record__card {
+    padding: 14px;
+  }
+}
