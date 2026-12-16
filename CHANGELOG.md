@@ -14,6 +14,22 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.3] - 2026-12-16
+
+### Changed
+
+- The admin **Review**, **Compliance** and **Reports** panels take their decisions in the same
+  dialog as Tenancy Requests (#880). Each dialog names the record it acts on, takes focus when it
+  opens, keeps Tab inside, closes on Escape and hands focus back to the button that opened it:
+  - Review's Resolve opens a dialog naming the flag, where the outcome is chosen. The choice is no
+    longer on the flag's card, and Resolve in the dialog waits until one is picked.
+  - Compliance's Redact permanently opens a dialog naming the person or contact method, with the
+    warning that the redaction cannot be undone, in place of the browser's confirm box. An id of
+    only spaces is refused with a message before the dialog opens, where before the server
+    answered that it found no such record.
+  - Reports' Delete, from the list or from an open report, opens a dialog naming the report, in
+    place of the browser's confirm box. Delete stays unavailable while a delete is on its way.
+
 ## [2.37.2] - 2026-12-16
 
 ### Changed
@@ -7160,7 +7176,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.2...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.3...HEAD
+[2.37.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.2...v2.37.3
 [2.37.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.1...v2.37.2
 [2.37.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.0...v2.37.1
 [2.37.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.36.0...v2.37.0
