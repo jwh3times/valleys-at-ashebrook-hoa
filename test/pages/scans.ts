@@ -35,8 +35,10 @@
 // - states no route scan opens, scanned like a route: the Announcements
 //   panel's editor (#748), the four card-queue panels with, in the flags
 //   pass, Tenants' decision dialogs open (#749), the content panels'
-//   editors with what opens below their tables (#750), and the Roster
-//   panel's three views with an ownership transfer reviewed (#751);
+//   editors with what opens below their tables (#750), the Roster
+//   panel's three views with an ownership transfer reviewed (#751), and,
+//   in the default pass, the governance and access panels' create forms
+//   beside their seeded rows (#752);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
