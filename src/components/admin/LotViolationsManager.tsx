@@ -15,6 +15,7 @@ import {
   type LotRecordReasonCode,
   type LotViolationCategory,
   type LotViolationDetail,
+  type LotViolationStatus,
   type LotSummary,
 } from '../../lib/types';
 // Shared with the homeowner page, so the board and the homeowner cannot word
@@ -26,7 +27,10 @@ import {
   LOT_VIOLATION_STATUS_LABELS as STATUS_LABELS,
 } from '../../lib/lot-records';
 import { replaceSearchParam } from '../../lib/url-params';
+import Alert from '../ui/Alert';
+import StatusBadge, { type StatusTone } from '../ui/StatusBadge';
 import { EditParamNotice, RECORD_NOT_FOUND } from './useEditParam';
+import { useNewParam } from './useSearchParam';
 
 /**
  * The Lot `?lot=` names (#746): jump search links a Lot here. The server
@@ -39,7 +43,10 @@ function lotFromUrl(): string {
 }
 
 /**
- * The board's Lot Record surface (ADR 0024, #291 slice 3).
+ * The board's Lot Record surface (ADR 0024, #291 slice 3), in the manager
+ * layout of #748 (#753): a title with "Record a violation" (`?new`), the Lot
+ * filter in the toolbar, the table (stacked rows on a phone, the Lot as each
+ * row's title), and the editor beside it.
  *
  * Three things shape this panel more than the CRUD does.
  *
@@ -76,6 +83,14 @@ const ACTIONS: Record<
   voided: [],
 };
 
+/** Open waits on the board; the others are settled, one way or another. */
+const TONES: Record<LotViolationStatus, StatusTone> = {
+  open: 'accent',
+  cured: 'success',
+  closed: 'ended',
+  voided: 'neutral',
+};
+
 const emptyForm = {
   lotId: '',
   category: 'other' as LotViolationCategory,
@@ -83,6 +98,9 @@ const emptyForm = {
   summary: '',
   internalNote: '',
 };
+
+/** The columns a row's disclosure spans. */
+const COLUMNS = 6;
 
 export default function LotViolationsManager() {
   const [rows, setRows] = useState<LotViolationDetail[]>([]);
@@ -97,6 +115,8 @@ export default function LotViolationsManager() {
   /** Whether `?lot=` named a Lot the list lacks. */
   const [lotMissing, setLotMissing] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  /** Whether the editor is open: to record a violation, or to correct one. */
+  const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   /** Which record is being voided, and with which reason. */
@@ -107,6 +127,12 @@ export default function LotViolationsManager() {
   /** Which record's history is open, and what it holds. */
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [history, setHistory] = useState<LotRecordEventDetail[]>([]);
+
+  const newButton = useRef<HTMLButtonElement>(null);
+  const lotField = useRef<HTMLSelectElement>(null);
+  const categoryField = useRef<HTMLSelectElement>(null);
+  /** The control that opened the editor, which gets focus when it closes. */
+  const opener = useRef<HTMLElement | null>(null);
 
   /**
    * Every read is numbered, and only the newest may write. The mount effect
@@ -228,6 +254,43 @@ export default function LotViolationsManager() {
   const identityOf = (row: LotViolationDetail) =>
     `${addressOf(row.lotId)}: ${row.summary}`;
 
+  const openNew = useCallback(() => {
+    setEditingId(null);
+    setForm(emptyForm);
+    setEditorOpen(true);
+  }, []);
+
+  function close() {
+    setEditorOpen(false);
+    setEditingId(null);
+    setForm(emptyForm);
+  }
+
+  // Focus follows the editor: into its first field it can change when it
+  // opens or changes record (Category when correcting, since the Lot is
+  // fixed), and back to whatever opened it when it closes. A save closes it
+  // while the write is still busy, and a row's Correct is disabled until it
+  // is done, so focus goes back once nothing is busy.
+  const editorKey = editorOpen ? (editingId ?? 'new') : null;
+  const shownKey = useRef<string | null>(null);
+  const focusBack = useRef(false);
+  useEffect(() => {
+    const was = shownKey.current;
+    shownKey.current = editorKey;
+    if (editorKey !== null && editorKey !== was) {
+      focusBack.current = false;
+      (editorKey === 'new' ? lotField : categoryField).current?.focus();
+    }
+    if (editorKey === null && was !== null) focusBack.current = true;
+    if (focusBack.current && !busy) {
+      focusBack.current = false;
+      const back = opener.current?.isConnected
+        ? opener.current
+        : newButton.current;
+      back?.focus();
+    }
+  }, [editorKey, busy]);
+
   function submitForm(e: React.FormEvent) {
     e.preventDefault();
     const summary = form.summary.trim();
@@ -247,8 +310,7 @@ export default function LotViolationsManager() {
           summary,
           internalNote: note,
         });
-        setEditingId(null);
-        setForm(emptyForm);
+        close();
       }, 'Violation updated.');
       return;
     }
@@ -261,7 +323,8 @@ export default function LotViolationsManager() {
         ...(note ? { internalNote: note } : {}),
       });
       // Inside the action, after the await: a failed create keeps the lot the
-      // board chose, so a retry cannot attach to a different one.
+      // board chose, so a retry cannot attach to a different one. A success
+      // leaves the editor open and empty, for the next violation.
       setForm(emptyForm);
     }, 'Violation recorded.');
   }
@@ -275,6 +338,7 @@ export default function LotViolationsManager() {
       summary: row.summary,
       internalNote: row.internalNote ?? '',
     });
+    setEditorOpen(true);
   }
 
   function toggleVoid(row: LotViolationDetail) {
@@ -306,22 +370,31 @@ export default function LotViolationsManager() {
     })();
   }
 
+  const head = (action?: React.ReactNode) => (
+    <div className="admin-manager__head">
+      <div>
+        <p className="admin-page__eyebrow">Lots and money</p>
+        <h1 className="admin-page__title">Lot records</h1>
+      </div>
+      {action}
+    </div>
+  );
+
   // Only the first load replaces the panel. A filter change keeps the list and
   // its controls mounted, so focus stays where the board member put it.
   if (loading)
     return (
-      <div className="admin-panel">
-        <p className="loading panel-pad">Loading…</p>
+      <div className="admin-manager">
+        {head()}
+        <p className="admin-manager__empty">Loading…</p>
       </div>
     );
 
   if (gateOff)
     return (
-      <div className="admin-panel">
-        <div className="admin-bar">
-          <h1>Lot Records</h1>
-        </div>
-        <p className="admin-panel__intro">
+      <div className="admin-manager">
+        {head()}
+        <Alert tone="info">
           Lot records are switched off. They hold what belongs to one lot rather
           than to the association — dues balances and violations — and they need
           both <strong>Official mode</strong> and <strong>Lot records</strong>{' '}
@@ -329,95 +402,245 @@ export default function LotViolationsManager() {
           Turn them on only once the records are loaded and checked: a homeowner
           reading their own record is the point, and a wrong one is worse than
           none.
-        </p>
+        </Alert>
       </div>
     );
 
   const banner = loadError ? `Error: ${loadError}` : msg;
+  const record = rows.find((r) => r.id === editingId) ?? null;
 
   return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>Lot Records</h1>
-      </div>
-      <p className="admin-panel__intro">
+    <div className="admin-manager">
+      {head(
+        loadError ? null : (
+          <button
+            ref={newButton}
+            type="button"
+            className="btn"
+            onClick={(e) => {
+              // Already recording one: what was typed stays, and focus goes
+              // back to it. Otherwise this button opened the editor, and
+              // takes focus back when it closes.
+              if (editorOpen && editingId === null) {
+                lotField.current?.focus();
+                return;
+              }
+              opener.current = e.currentTarget;
+              openNew();
+            }}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Record a violation
+          </button>
+        ),
+      )}
+      <p className="admin-money__lead">
         Violations recorded against one lot. Everyone who holds that lot sees
         them — co-owners and an organization&rsquo;s representatives alike —
         from the day their ownership began. Board notes stay here and are never
         shown to a homeowner.
       </p>
 
+      {/* `?new` is read once the panel can record anything: after the first
+          read, and never while it failed. */}
+      {!loadError && (
+        <NewParam
+          creating={editorOpen && editingId === null}
+          openNew={openNew}
+        />
+      )}
       {banner && (
-        <div
-          className={
-            banner.startsWith('Error:')
-              ? 'form-message form-message--error'
-              : 'form-message form-message--success'
-          }
-        >
+        <Alert tone={banner.startsWith('Error:') ? 'danger' : 'success'}>
           {banner}
-        </div>
+        </Alert>
       )}
       <EditParamNotice notice={lotMissing ? RECORD_NOT_FOUND : ''} />
 
-      {loadError ? (
-        <div className="panel-card" style={{ marginBottom: '26px' }}>
-          <p className="muted" style={{ margin: 0 }}>
-            The records could not be read, so nothing is shown and nothing can
-            be recorded. This is not the same as a lot having no violations.
-          </p>
+      <div className="admin-manager__toolbar">
+        <div className="field admin-money__filter">
+          <label htmlFor="violation-filter">Show violations for</label>
+          <select
+            id="violation-filter"
+            value={filterLotId}
+            // Locked during a write: the list is reloaded when the write
+            // returns, and a filter changed mid-flight would label those rows
+            // with the wrong lot.
+            disabled={busy}
+            onChange={(e) => {
+              setLotMissing(false);
+              setFilterLotId(e.target.value);
+            }}
+          >
+            <option value="">Every lot</option>
+            {lots.map((lot) => (
+              <option key={lot.id} value={lot.id}>
+                {lot.address}
+              </option>
+            ))}
+          </select>
         </div>
-      ) : (
-        <form
-          className="panel-card"
-          onSubmit={submitForm}
-          style={{ marginBottom: '26px' }}
-        >
-          <div className="panel-editor__title">
-            {editingId ? 'Correct this violation' : 'Record a violation'}
-          </div>
-          <div className="field-grid" style={{ marginBottom: '16px' }}>
-            <div className="field" style={{ margin: 0 }}>
-              <label htmlFor="violation-lot">Lot</label>
-              <select
-                id="violation-lot"
-                value={form.lotId}
-                // The lot is the audience, so it is fixed once a record
-                // exists; the server refuses to move it either.
-                disabled={editingId !== null || busy}
-                onChange={(e) => setForm({ ...form, lotId: e.target.value })}
-              >
-                <option value="">— choose a lot —</option>
-                {lots.map((lot) => (
-                  <option key={lot.id} value={lot.id}>
-                    {lot.address}
-                  </option>
+        {!loadError && (
+          <p className="admin-manager__count">
+            {rows.length === 1 ? '1 violation' : `${rows.length} violations`}
+          </p>
+        )}
+      </div>
+
+      <div className="admin-manager__body">
+        <div className="admin-manager__table">
+          {loadError ? (
+            <p className="admin-manager__empty">
+              The records could not be read, so nothing is shown and nothing can
+              be recorded. This is not the same as a lot having no violations.
+            </p>
+          ) : rows.length === 0 ? (
+            <p className="admin-manager__empty">No violations recorded.</p>
+          ) : (
+            <table className="data-table data-table--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Lot</th>
+                  <th scope="col">Summary</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Observed</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <ViolationRows
+                    key={row.id}
+                    row={row}
+                    address={addressOf(row.lotId)}
+                    identity={identityOf(row)}
+                    busy={busy}
+                    editing={editingId === row.id}
+                    voiding={voidingId === row.id}
+                    historyOpen={historyId === row.id}
+                    history={history}
+                    voidReason={voidReason}
+                    onVoidReason={setVoidReason}
+                    onTransition={(action, label) =>
+                      void run(
+                        () => transitionLotViolation(action, row.id),
+                        `Violation marked ${label.toLowerCase()}.`,
+                      )
+                    }
+                    onCorrect={(opened) => {
+                      opener.current = opened;
+                      startEdit(row);
+                    }}
+                    onToggleVoid={() => toggleVoid(row)}
+                    onConfirmVoid={() =>
+                      void run(async () => {
+                        await transitionLotViolation(
+                          'void',
+                          row.id,
+                          voidReason,
+                        );
+                        setVoidingId(null);
+                      }, 'Violation voided.')
+                    }
+                    onToggleHistory={() => toggleHistory(row)}
+                  />
                 ))}
-              </select>
-            </div>
-            <div className="field" style={{ margin: 0 }}>
-              <label htmlFor="violation-category">Category</label>
-              <select
-                id="violation-category"
-                value={form.category}
-                disabled={busy}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    category: e.target.value as LotViolationCategory,
-                  })
-                }
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {editorOpen && !loadError && (
+          <form
+            className="admin-manager__editor"
+            aria-label={
+              editingId
+                ? `Correct violation: ${record ? identityOf(record) : ''}`
+                : 'Record a violation'
+            }
+            onSubmit={submitForm}
+          >
+            <div className="admin-manager__editor-head">
+              <h2 className="admin-manager__editor-title">
+                {editingId ? 'Correct this violation' : 'Record a violation'}
+              </h2>
+              <button
+                type="button"
+                className="btn btn--secondary btn--icon"
+                aria-label="Close the editor"
+                onClick={close}
               >
-                {LOT_VIOLATION_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </select>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="m3 3 8 8M11 3l-8 8"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
             </div>
-          </div>
-          <div className="field-grid" style={{ marginBottom: '16px' }}>
-            <div className="field" style={{ margin: 0 }}>
+            <div className="admin-manager__pair">
+              <div className="field">
+                <label htmlFor="violation-lot">Lot</label>
+                <select
+                  ref={lotField}
+                  id="violation-lot"
+                  value={form.lotId}
+                  // The lot is the audience, so it is fixed once a record
+                  // exists; the server refuses to move it either.
+                  disabled={editingId !== null || busy}
+                  onChange={(e) => setForm({ ...form, lotId: e.target.value })}
+                >
+                  <option value="">— choose a lot —</option>
+                  {lots.map((lot) => (
+                    <option key={lot.id} value={lot.id}>
+                      {lot.address}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="violation-category">Category</label>
+                <select
+                  ref={categoryField}
+                  id="violation-category"
+                  value={form.category}
+                  disabled={busy}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      category: e.target.value as LotViolationCategory,
+                    })
+                  }
+                >
+                  {LOT_VIOLATION_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {CATEGORY_LABELS[c]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="field">
               <label htmlFor="violation-day">Date observed</label>
               <input
                 id="violation-day"
@@ -429,9 +652,12 @@ export default function LotViolationsManager() {
                 }
               />
             </div>
-            <div className="field" style={{ margin: 0 }}>
+            <div className="field">
               <label htmlFor="violation-summary">
-                Summary (the homeowner sees this)
+                Summary{' '}
+                <span className="admin-manager__label-hint">
+                  (the homeowner sees this)
+                </span>
               </label>
               <input
                 id="violation-summary"
@@ -441,220 +667,235 @@ export default function LotViolationsManager() {
                 onChange={(e) => setForm({ ...form, summary: e.target.value })}
               />
             </div>
-          </div>
-          <div className="field" style={{ marginBottom: '16px' }}>
-            <label htmlFor="violation-note">
-              Board note (never shown to the homeowner)
-            </label>
-            <textarea
-              id="violation-note"
-              value={form.internalNote}
-              rows={2}
-              disabled={busy}
-              onChange={(e) =>
-                setForm({ ...form, internalNote: e.target.value })
-              }
-            />
-          </div>
-          <div className="btn-row">
-            <button className="btn btn--small" type="submit" disabled={busy}>
-              {busy
-                ? 'Saving…'
-                : editingId
-                  ? 'Save correction'
-                  : 'Record violation'}
-            </button>
-            {editingId && (
+            <div className="field">
+              <label htmlFor="violation-note">
+                Board note{' '}
+                <span className="admin-manager__label-hint">
+                  (never shown to the homeowner)
+                </span>
+              </label>
+              <textarea
+                id="violation-note"
+                value={form.internalNote}
+                rows={2}
+                disabled={busy}
+                onChange={(e) =>
+                  setForm({ ...form, internalNote: e.target.value })
+                }
+              />
+            </div>
+            <div className="admin-manager__actions">
               <button
                 type="button"
-                className="btn btn--outline btn--small"
+                className="btn btn--secondary"
                 disabled={busy}
-                onClick={() => {
-                  setEditingId(null);
-                  setForm(emptyForm);
-                }}
+                onClick={close}
               >
                 Cancel
               </button>
-            )}
-          </div>
-        </form>
-      )}
-
-      <div className="field" style={{ marginBottom: '16px' }}>
-        <label htmlFor="violation-filter">Show violations for</label>
-        <select
-          id="violation-filter"
-          value={filterLotId}
-          // Locked during a write: the list is reloaded when the write
-          // returns, and a filter changed mid-flight would label those rows
-          // with the wrong lot.
-          disabled={busy}
-          onChange={(e) => {
-            setLotMissing(false);
-            setFilterLotId(e.target.value);
-          }}
-        >
-          <option value="">Every lot</option>
-          {lots.map((lot) => (
-            <option key={lot.id} value={lot.id}>
-              {lot.address}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="panel-list">
-        {loadError ? null : rows.length === 0 ? (
-          <p className="muted panel-pad">No violations recorded.</p>
-        ) : (
-          rows.map((row) => (
-            <div
-              key={row.id}
-              className="panel-card"
-              style={{ marginBottom: '14px' }}
-            >
-              <div className="list-row">
-                <div className="admin-row-main">
-                  <div className="admin-row-title">{addressOf(row.lotId)}</div>
-                  <div className="admin-row-sub">
-                    {CATEGORY_LABELS[row.category]} · {row.effectiveDay} ·{' '}
-                    {STATUS_LABELS[row.status]}
-                  </div>
-                  <div style={{ marginTop: '6px' }}>{row.summary}</div>
-                  {row.internalNote && (
-                    <div
-                      className="admin-row-sub"
-                      style={{
-                        marginTop: '8px',
-                        paddingLeft: '10px',
-                        borderLeft: '3px solid var(--border-soft)',
-                      }}
-                    >
-                      <strong>Board only</strong> — never shown to the
-                      homeowner: {row.internalNote}
-                    </div>
-                  )}
-                </div>
-                <div className="row-actions">
-                  {ACTIONS[row.status].map(({ action, label }) => (
-                    <button
-                      key={action}
-                      type="button"
-                      className="row-link"
-                      disabled={busy}
-                      aria-label={`${label} violation: ${identityOf(row)}`}
-                      onClick={() =>
-                        void run(
-                          () => transitionLotViolation(action, row.id),
-                          `Violation marked ${label.toLowerCase()}.`,
-                        )
-                      }
-                    >
-                      {label}
-                    </button>
-                  ))}
-                  {row.status !== 'voided' && (
-                    <>
-                      <button
-                        type="button"
-                        className="row-link"
-                        disabled={busy}
-                        aria-label={`Correct violation: ${identityOf(row)}`}
-                        onClick={() => startEdit(row)}
-                      >
-                        Correct
-                      </button>
-                      <button
-                        type="button"
-                        className="row-link"
-                        disabled={busy}
-                        aria-expanded={voidingId === row.id}
-                        aria-label={`Void violation: ${identityOf(row)}`}
-                        onClick={() => toggleVoid(row)}
-                      >
-                        Void
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    className="row-link"
-                    disabled={busy}
-                    aria-expanded={historyId === row.id}
-                    aria-label={`History of violation: ${identityOf(row)}`}
-                    onClick={() => toggleHistory(row)}
-                  >
-                    History
-                  </button>
-                </div>
-              </div>
-
-              {voidingId === row.id && (
-                <div className="panel-pad">
-                  <p className="muted">
-                    Voiding keeps the record here and removes it from the
-                    lot&rsquo;s own view. It cannot be undone, and a voided
-                    record cannot be corrected — record a new violation instead.
-                  </p>
-                  <div className="field" style={{ marginBottom: '12px' }}>
-                    <label htmlFor={`void-reason-${row.id}`}>Reason</label>
-                    <select
-                      id={`void-reason-${row.id}`}
-                      value={voidReason}
-                      disabled={busy}
-                      onChange={(e) =>
-                        setVoidReason(e.target.value as LotRecordReasonCode)
-                      }
-                    >
-                      {LOT_RECORD_REASON_CODES.map((code) => (
-                        <option key={code} value={code}>
-                          {REASON_LABELS[code]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="btn-row">
-                    <button
-                      type="button"
-                      className="btn btn--small"
-                      disabled={busy}
-                      aria-label={`Confirm voiding violation: ${identityOf(row)}`}
-                      onClick={() =>
-                        void run(async () => {
-                          await transitionLotViolation(
-                            'void',
-                            row.id,
-                            voidReason,
-                          );
-                          setVoidingId(null);
-                        }, 'Violation voided.')
-                      }
-                    >
-                      Void this violation
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {historyId === row.id && (
-                <ol className="panel-pad">
-                  {history.map((event) => (
-                    <li key={event.id}>
-                      {EVENT_LABELS[event.action]}
-                      {event.reasonCode
-                        ? ` — ${REASON_LABELS[event.reasonCode]}`
-                        : ''}{' '}
-                      — {new Date(event.recordedAt).toLocaleString()} — by{' '}
-                      {event.actingAccountId}
-                    </li>
-                  ))}
-                </ol>
-              )}
+              <button className="btn" type="submit" disabled={busy}>
+                {busy
+                  ? 'Saving…'
+                  : editingId
+                    ? 'Save correction'
+                    : 'Record violation'}
+              </button>
             </div>
-          ))
+          </form>
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * `?new` (#748's `useNewParam`), mounted only once the panel can record:
+ * the hook reads the URL when it mounts, and this panel's first read decides
+ * whether there is anything to open.
+ */
+function NewParam(props: { creating: boolean; openNew: () => void }) {
+  useNewParam(props);
+  return null;
+}
+
+/**
+ * One violation's row, and under it, when open, its void form or its
+ * history: a row of its own spanning the table, so on a phone it reads as the
+ * foot of the row's card.
+ */
+function ViolationRows({
+  row,
+  address,
+  identity,
+  busy,
+  editing,
+  voiding,
+  historyOpen,
+  history,
+  voidReason,
+  onVoidReason,
+  onTransition,
+  onCorrect,
+  onToggleVoid,
+  onConfirmVoid,
+  onToggleHistory,
+}: {
+  row: LotViolationDetail;
+  address: string;
+  identity: string;
+  busy: boolean;
+  editing: boolean;
+  voiding: boolean;
+  historyOpen: boolean;
+  history: LotRecordEventDetail[];
+  voidReason: LotRecordReasonCode;
+  onVoidReason: (code: LotRecordReasonCode) => void;
+  onTransition: (action: 'cure' | 'close' | 'reopen', label: string) => void;
+  onCorrect: (opener: HTMLElement) => void;
+  onToggleVoid: () => void;
+  onConfirmVoid: () => void;
+  onToggleHistory: () => void;
+}) {
+  return (
+    <>
+      <tr aria-current={editing ? 'true' : undefined}>
+        <th scope="row" className="data-table__title">
+          {address}
+        </th>
+        <td>
+          <span className="data-table__label">Summary</span>{' '}
+          <span className="admin-money__cell">
+            <span>{row.summary}</span>
+            {row.internalNote && (
+              <span className="admin-money__board-note">
+                <strong>Board only</strong> — never shown to the homeowner:{' '}
+                {row.internalNote}
+              </span>
+            )}
+          </span>
+        </td>
+        <td>
+          <span className="data-table__label">Category</span>{' '}
+          {CATEGORY_LABELS[row.category]}
+        </td>
+        <td className="admin-manager__nowrap">
+          <span className="data-table__label">Observed</span> {row.effectiveDay}
+        </td>
+        <td className="admin-manager__nowrap">
+          <span className="data-table__label">Status</span>{' '}
+          <StatusBadge tone={TONES[row.status]}>
+            {STATUS_LABELS[row.status]}
+          </StatusBadge>
+        </td>
+        <td className="data-table__actions admin-money__actions">
+          <div className="data-table__buttons admin-money__buttons">
+            {ACTIONS[row.status].map(({ action, label }) => (
+              <button
+                key={action}
+                type="button"
+                className="btn btn--small btn--secondary"
+                disabled={busy}
+                aria-label={`${label} violation: ${identity}`}
+                onClick={() => onTransition(action, label)}
+              >
+                {label}
+              </button>
+            ))}
+            {row.status !== 'voided' && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn--small btn--secondary"
+                  disabled={busy}
+                  aria-label={`Correct violation: ${identity}`}
+                  onClick={(e) => onCorrect(e.currentTarget)}
+                >
+                  Correct
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--small btn--quiet btn--danger-text"
+                  disabled={busy}
+                  aria-expanded={voiding}
+                  aria-label={`Void violation: ${identity}`}
+                  onClick={onToggleVoid}
+                >
+                  Void
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="btn btn--small btn--quiet"
+              disabled={busy}
+              aria-expanded={historyOpen}
+              aria-label={`History of violation: ${identity}`}
+              onClick={onToggleHistory}
+            >
+              History
+            </button>
+          </div>
+        </td>
+      </tr>
+
+      {voiding && (
+        <tr className="admin-money__disclosure-row">
+          <td colSpan={COLUMNS} className="admin-money__disclosure">
+            <div className="admin-money__disclosure-body">
+              <p>
+                Voiding keeps the record here and removes it from the
+                lot&rsquo;s own view. It cannot be undone, and a voided record
+                cannot be corrected — record a new violation instead.
+              </p>
+              <div className="field">
+                <label htmlFor={`void-reason-${row.id}`}>Reason</label>
+                <select
+                  id={`void-reason-${row.id}`}
+                  value={voidReason}
+                  disabled={busy}
+                  onChange={(e) =>
+                    onVoidReason(e.target.value as LotRecordReasonCode)
+                  }
+                >
+                  {LOT_RECORD_REASON_CODES.map((code) => (
+                    <option key={code} value={code}>
+                      {REASON_LABELS[code]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                className="btn btn--small btn--secondary btn--danger-text"
+                disabled={busy}
+                aria-label={`Confirm voiding violation: ${identity}`}
+                onClick={onConfirmVoid}
+              >
+                Void this violation
+              </button>
+            </div>
+          </td>
+        </tr>
+      )}
+
+      {historyOpen && (
+        <tr className="admin-money__disclosure-row">
+          <td colSpan={COLUMNS} className="admin-money__disclosure">
+            <ol className="admin-money__events">
+              {history.map((event) => (
+                <li key={event.id}>
+                  {EVENT_LABELS[event.action]}
+                  {event.reasonCode
+                    ? ` — ${REASON_LABELS[event.reasonCode]}`
+                    : ''}{' '}
+                  — {new Date(event.recordedAt).toLocaleString()} — by{' '}
+                  {event.actingAccountId}
+                </li>
+              ))}
+            </ol>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

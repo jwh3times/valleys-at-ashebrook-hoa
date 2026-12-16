@@ -34,6 +34,10 @@ function violation(
  * because the lot picker lists every address as an option. */
 const loaded = () => screen.findByText('Boat parked in the street');
 
+/** Opens the editor to record a violation, as the title's button does. */
+const openRecord = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole('button', { name: 'Record a violation' }));
+
 beforeEach(() => {
   vi.resetAllMocks();
   mocked.fetchLots.mockResolvedValue([
@@ -282,6 +286,7 @@ describe('recording a violation', () => {
     const user = userEvent.setup();
     render(<LotViolationsManager />);
     await loaded();
+    await openRecord(user);
 
     await user.click(
       screen.getByRole('button', { name: /^Record violation$/ }),
@@ -295,6 +300,7 @@ describe('recording a violation', () => {
     mocked.createLotViolation.mockResolvedValue({ id: 'v2' });
     render(<LotViolationsManager />);
     await loaded();
+    await openRecord(user);
 
     await user.selectOptions(
       screen.getByLabelText(/^lot$/i),
@@ -397,6 +403,7 @@ describe('after a write', () => {
     mocked.createLotViolation.mockRejectedValue(new Error('D1 unavailable'));
     render(<LotViolationsManager />);
     await loaded();
+    await openRecord(user);
 
     await user.selectOptions(
       screen.getByLabelText(/^lot$/i),
@@ -418,6 +425,7 @@ describe('after a write', () => {
     mocked.createLotViolation.mockResolvedValue({ id: 'v2' });
     render(<LotViolationsManager />);
     await loaded();
+    await openRecord(user);
 
     await user.selectOptions(
       screen.getByLabelText(/^lot$/i),
@@ -631,5 +639,107 @@ describe('?lot= (#746)', () => {
     ).not.toBeInTheDocument();
     expect(mocked.fetchLotViolations).toHaveBeenLastCalledWith('lot-b');
     expect(window.location.search).toBe('?lot=lot-b');
+  });
+});
+
+describe('the manager layout (#753)', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/admin/lot-records');
+  });
+
+  it('heads each row with its Lot, the title of its stacked card on a phone', async () => {
+    render(<LotViolationsManager />);
+    await loaded();
+    expect(
+      screen.getByRole('rowheader', { name: '1 Ashebrook Lane' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Open')).toBeInTheDocument();
+  });
+
+  it('opens the editor from Record a violation, and gives focus back when it closes', async () => {
+    const user = userEvent.setup();
+    render(<LotViolationsManager />);
+    await loaded();
+    expect(
+      screen.queryByRole('form', { name: 'Record a violation' }),
+    ).not.toBeInTheDocument();
+
+    const opener = screen.getByRole('button', { name: 'Record a violation' });
+    await user.click(opener);
+    expect(
+      screen.getByRole('form', { name: 'Record a violation' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^lot$/i)).toHaveFocus();
+    expect(window.location.search).toBe('?new');
+
+    await user.click(screen.getByRole('button', { name: 'Close the editor' }));
+    expect(
+      screen.queryByRole('form', { name: 'Record a violation' }),
+    ).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+    expect(window.location.search).toBe('');
+  });
+
+  it('keeps what was typed when Record a violation is pressed again', async () => {
+    const user = userEvent.setup();
+    render(<LotViolationsManager />);
+    await loaded();
+    await openRecord(user);
+    await user.type(screen.getByLabelText(/summary/i), 'Bins left out');
+    await openRecord(user);
+    expect(screen.getByLabelText(/summary/i)).toHaveValue('Bins left out');
+  });
+
+  it('opens the editor from ?new once the records have loaded', async () => {
+    window.history.replaceState(null, '', '/admin/lot-records?new');
+    render(<LotViolationsManager />);
+    expect(
+      await screen.findByRole('form', { name: 'Record a violation' }),
+    ).toBeInTheDocument();
+    expect(window.location.search).toBe('?new');
+  });
+
+  it('opens nothing from ?new while lot records are switched off', async () => {
+    mocked.fetchLotViolations.mockResolvedValue({ enabled: false, rows: [] });
+    window.history.replaceState(null, '', '/admin/lot-records?new');
+    render(<LotViolationsManager />);
+    await screen.findByText(/lot records are switched off/i);
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/summary/i)).not.toBeInTheDocument();
+  });
+
+  it('corrects a record beside the table, then closes and hands focus back', async () => {
+    const user = userEvent.setup();
+    mocked.editLotViolation.mockResolvedValue(undefined);
+    render(<LotViolationsManager />);
+    await loaded();
+
+    const correct = screen.getByRole('button', { name: /^Correct violation/ });
+    await user.click(correct);
+    expect(
+      screen.getByRole('form', {
+        name: 'Correct violation: 1 Ashebrook Lane: Boat parked in the street',
+      }),
+    ).toBeInTheDocument();
+    expect(correct.closest('tr')).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByLabelText(/category/i)).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: /save correction/i }));
+    await screen.findByText('Violation updated.');
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(correct.closest('tr')).not.toHaveAttribute('aria-current');
+    expect(correct).toHaveFocus();
+  });
+
+  it('opens a void form in a row of its own under the record', async () => {
+    const user = userEvent.setup();
+    render(<LotViolationsManager />);
+    await loaded();
+    const voidButton = screen.getByRole('button', { name: /^Void violation/ });
+    await user.click(voidButton);
+    const reason = screen.getByLabelText(/reason/i);
+    expect(reason.closest('tr')).toBe(
+      voidButton.closest('tr')?.nextElementSibling,
+    );
   });
 });

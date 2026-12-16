@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DuesLedgerManager from './DuesLedgerManager';
 import * as admin from '../../lib/admin';
@@ -46,6 +52,10 @@ function entry(
 /** The list has loaded when the first entry's description is on screen. */
 const loaded = () => screen.findByText('Q1 assessment');
 
+/** Opens the entry form beside the table, as the title's button does. */
+const openEntry = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole('button', { name: 'Post an entry' }));
+
 beforeEach(() => {
   vi.resetAllMocks();
   let keys = 0;
@@ -89,6 +99,7 @@ describe('the money a board member types', () => {
     mocked.postDuesCharge.mockResolvedValue({ id: 'e2' });
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     await user.selectOptions(
       screen.getByLabelText(/^lot$/i),
@@ -110,6 +121,7 @@ describe('the money a board member types', () => {
     const user = userEvent.setup();
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     await user.selectOptions(
       screen.getByLabelText(/^lot$/i),
@@ -127,6 +139,7 @@ describe('the money a board member types', () => {
     const user = userEvent.setup();
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     await user.type(screen.getByLabelText(/^amount/i), '450.755');
     await user.click(screen.getByRole('button', { name: /^post entry$/i }));
@@ -140,6 +153,7 @@ describe('the money a board member types', () => {
     mocked.postDuesAdjustment.mockResolvedValue({ id: 'e3' });
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     await user.selectOptions(
       screen.getByLabelText(/^lot$/i),
@@ -168,6 +182,7 @@ describe('the operation key', () => {
     mocked.postDuesCharge.mockRejectedValue(new Error('D1 unavailable'));
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     await user.selectOptions(
       screen.getByLabelText(/^lot$/i),
@@ -192,6 +207,7 @@ describe('the operation key', () => {
     mocked.postDuesCharge.mockResolvedValue({ id: 'e2' });
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     // One change per field, as in the bulk form's key test (#494): this is
     // about the key, not about typing.
@@ -243,8 +259,16 @@ describe('the list', () => {
     render(<DuesLedgerManager />);
     await loaded();
 
-    expect(screen.getByText(/\$450\.00 — Charge/)).toBeInTheDocument();
-    expect(screen.getByText(/-\$200\.00 — Payment/)).toBeInTheDocument();
+    // Each row titled by its description, with its kind under it and its
+    // amount in a column of its own (#753).
+    const charge = screen.getByRole('rowheader', { name: /Q1 assessment/ })
+      .parentElement as HTMLElement;
+    expect(within(charge).getByText('Charge (Assessment)')).toBeInTheDocument();
+    expect(within(charge).getByText(/^\s*\$450\.00$/)).toBeInTheDocument();
+    const payment = screen.getByRole('rowheader', { name: /Check 1041/ })
+      .parentElement as HTMLElement;
+    expect(within(payment).getByText('Payment (Check)')).toBeInTheDocument();
+    expect(within(payment).getByText(/^\s*-\$200\.00$/)).toBeInTheDocument();
     // 45000 - 20000 = 25000 owed, said rather than signed.
     expect(screen.getByText(/\$250\.00 owed/)).toBeInTheDocument();
   });
@@ -501,6 +525,7 @@ describe('posting a payment', () => {
     mocked.postDuesPayment.mockResolvedValue({ id: 'e2' });
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     await user.selectOptions(screen.getByLabelText(/^kind$/i), 'payment');
     await user.selectOptions(
@@ -529,6 +554,7 @@ describe('posting a payment', () => {
     const user = userEvent.setup();
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     await user.selectOptions(screen.getByLabelText(/^kind$/i), 'payment');
     const options = Array.from(
@@ -542,6 +568,7 @@ describe('posting a payment', () => {
     const user = userEvent.setup();
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     await user.selectOptions(screen.getByLabelText(/^kind$/i), 'payment');
     await user.selectOptions(
@@ -561,6 +588,7 @@ describe('posting a payment', () => {
     const user = userEvent.setup();
     render(<DuesLedgerManager />);
     await loaded();
+    await openEntry(user);
 
     await user.type(screen.getByLabelText(/^amount/i), '0');
     await user.click(screen.getByRole('button', { name: /^post entry$/i }));
@@ -709,5 +737,190 @@ describe('the gate, read from the site settings', () => {
     expect(
       await screen.findByText(/dues ledger is switched off/i),
     ).toBeInTheDocument();
+  });
+});
+
+describe('the manager layout (#753)', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/admin/dues-ledger');
+  });
+
+  it('heads each row with its description, the title of its stacked card on a phone', async () => {
+    render(<DuesLedgerManager />);
+    await loaded();
+    const row = screen.getByRole('rowheader', { name: /Q1 assessment/ })
+      .parentElement as HTMLElement;
+    expect(within(row).getByText('1 Ashebrook Lane')).toBeInTheDocument();
+    expect(within(row).getByText('2026-01-01')).toBeInTheDocument();
+  });
+
+  it('opens the entry form from Post an entry, and gives focus back when it closes', async () => {
+    const user = userEvent.setup();
+    render(<DuesLedgerManager />);
+    await loaded();
+    expect(
+      screen.queryByRole('form', { name: 'Post an entry' }),
+    ).not.toBeInTheDocument();
+
+    const opener = screen.getByRole('button', { name: 'Post an entry' });
+    await user.click(opener);
+    expect(
+      screen.getByRole('form', { name: 'Post an entry' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^kind$/i)).toHaveFocus();
+    expect(window.location.search).toBe('?new');
+
+    await user.click(screen.getByRole('button', { name: 'Close the editor' }));
+    expect(
+      screen.queryByRole('form', { name: 'Post an entry' }),
+    ).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens the entry form from ?new once the ledger has loaded', async () => {
+    window.history.replaceState(null, '', '/admin/dues-ledger?new');
+    render(<DuesLedgerManager />);
+    expect(
+      await screen.findByRole('form', { name: 'Post an entry' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens nothing from ?new while the ledger is switched off', async () => {
+    mocked.fetchDuesLedger.mockResolvedValue({ enabled: false, rows: [] });
+    mockedContent.fetchSiteSettings.mockResolvedValue({
+      ...DEFAULT_SITE_SETTINGS,
+      officialMode: true,
+      lotRecordsEnabled: false,
+    });
+    window.history.replaceState(null, '', '/admin/dues-ledger?new');
+    render(<DuesLedgerManager />);
+    await screen.findByText(/dues ledger is switched off/i);
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+  });
+
+  it('holds one form at a time beside the table', async () => {
+    const user = userEvent.setup();
+    render(<DuesLedgerManager />);
+    await loaded();
+    await openEntry(user);
+    const bulk = screen.getByRole('button', {
+      name: /post an assessment to every lot/i,
+    });
+    await user.click(bulk);
+    expect(bulk).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByRole('form', { name: 'Assessment for every active lot' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('form', { name: 'Post an entry' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^category$/i)).toHaveFocus();
+  });
+
+  it('keeps the entry form open, on the same Lot, for the next entry', async () => {
+    const user = userEvent.setup();
+    mocked.postDuesCharge.mockResolvedValue({ id: 'e2' });
+    render(<DuesLedgerManager />);
+    await loaded();
+    await openEntry(user);
+    await user.selectOptions(
+      screen.getByLabelText(/^lot$/i),
+      '2 Ashebrook Lane',
+    );
+    fireEvent.change(screen.getByLabelText(/^amount/i), {
+      target: { value: '25' },
+    });
+    fireEvent.change(screen.getByLabelText(/^date$/i), {
+      target: { value: '2026-02-01' },
+    });
+    fireEvent.change(screen.getByLabelText(/description/i), {
+      target: { value: 'Late fee' },
+    });
+    await user.click(screen.getByRole('button', { name: /^post entry$/i }));
+
+    expect(await screen.findByText('Entry posted.')).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Post an entry' })).toBeVisible();
+    expect(screen.getByLabelText(/^lot$/i)).toHaveValue('lot-b');
+    expect(screen.getByLabelText(/^amount/i)).toHaveValue('');
+  });
+
+  it('keeps the entry key across closing the form after a failure', async () => {
+    // The key is the entry's, not the opening's: a post whose answer was
+    // lost, retried after closing and reopening, must not post twice.
+    const user = userEvent.setup();
+    mocked.postDuesCharge.mockRejectedValue(new Error('D1 unavailable'));
+    render(<DuesLedgerManager />);
+    await loaded();
+
+    async function post() {
+      await openEntry(user);
+      await user.selectOptions(
+        screen.getByLabelText(/^lot$/i),
+        '1 Ashebrook Lane',
+      );
+      fireEvent.change(screen.getByLabelText(/^amount/i), {
+        target: { value: '450' },
+      });
+      fireEvent.change(screen.getByLabelText(/^date$/i), {
+        target: { value: '2026-02-01' },
+      });
+      fireEvent.change(screen.getByLabelText(/description/i), {
+        target: { value: 'Q1' },
+      });
+      await user.click(screen.getByRole('button', { name: /^post entry$/i }));
+    }
+
+    await post();
+    await screen.findByText(/d1 unavailable/i);
+    await user.click(screen.getByRole('button', { name: 'Close the editor' }));
+    await post();
+
+    const keys = mocked.postDuesCharge.mock.calls.map(
+      ([input]) => input.operationKey,
+    );
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+  });
+
+  it('opens a reversal in a row of its own under the entry', async () => {
+    const user = userEvent.setup();
+    render(<DuesLedgerManager />);
+    await loaded();
+    const reverse = screen.getByRole('button', { name: /^Reverse entry:/ });
+    await user.click(reverse);
+    expect(
+      screen.getByLabelText(/description for the reversal/i).closest('tr'),
+    ).toBe(reverse.closest('tr')?.nextElementSibling);
+  });
+});
+
+describe('focus after a write (#753)', () => {
+  it('gives focus back to the bulk button once the assessment has posted', async () => {
+    const user = userEvent.setup();
+    mocked.postBulkAssessment.mockResolvedValue({ posted: 2 });
+    render(<DuesLedgerManager />);
+    await loaded();
+
+    const open = screen.getByRole('button', {
+      name: /post an assessment to every lot/i,
+    });
+    await user.click(open);
+    fireEvent.change(screen.getByLabelText(/amount per lot/i), {
+      target: { value: '450' },
+    });
+    fireEvent.change(
+      screen.getByLabelText(/^date$/i, { selector: '#bulk-day' }),
+      { target: { value: '2026-01-01' } },
+    );
+    fireEvent.change(screen.getByLabelText(/every homeowner sees this/i), {
+      target: { value: 'Q1 assessment' },
+    });
+    await user.click(
+      screen.getByRole('button', { name: /^post to every active lot$/i }),
+    );
+
+    expect(await screen.findByText(/posted to 2 lots/i)).toBeInTheDocument();
+    await waitFor(() => expect(open).toHaveFocus());
   });
 });

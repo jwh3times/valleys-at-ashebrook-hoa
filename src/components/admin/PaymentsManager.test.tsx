@@ -141,9 +141,14 @@ const detail: AdminPaymentDetail = {
   ],
 };
 
-/** The panel has loaded when the payment's reference is on screen. */
-const loaded = () =>
-  screen.findByText(/cs_test_one/, { selector: '.admin-row-sub' });
+/** The panel has loaded when the payment's references are on screen. */
+const loaded = () => screen.findByText(/^Payment Reference DE50-1DC2 · /);
+
+/** A payment's row in the payments table, found by its Details control. */
+const paymentRow = (reference: string) =>
+  screen
+    .getByRole('button', { name: `Details of payment: ${reference}` })
+    .closest('tr') as HTMLElement;
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -182,11 +187,16 @@ describe('the list of payments', () => {
     render(<PaymentsManager />);
     await loaded();
 
-    const row = screen
-      .getByRole('button', { name: 'Re-sync payment: DE50-1DC2' })
-      .closest('.panel-card') as HTMLElement;
-    expect(within(row).getByText(/\$450\.00 — Processing/)).toBeInTheDocument();
-    expect(within(row).getByText(/1 Ashebrook Lane/)).toBeInTheDocument();
+    // Titled by its Lot, its amount and status in columns of their own (#753).
+    const row = paymentRow('DE50-1DC2');
+    expect(
+      within(row).getByRole('rowheader', { name: /^1 Ashebrook Lane/ }),
+    ).toBeInTheDocument();
+    expect(within(row).getByText('$450.00')).toBeInTheDocument();
+    expect(within(row).getByText('Processing')).toBeInTheDocument();
+    expect(
+      within(row).getByRole('button', { name: 'Re-sync payment: DE50-1DC2' }),
+    ).toBeInTheDocument();
   });
 
   it('filters by Lot and by status', async () => {
@@ -362,9 +372,7 @@ describe("a payment's detail", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/provider reference none yet/, {
-        selector: '.admin-row-sub',
-      }),
+      within(paymentRow('DE50-1DC2')).getByText(/provider reference none yet/),
     ).toBeInTheDocument();
   });
 
@@ -373,9 +381,8 @@ describe("a payment's detail", () => {
     await loaded();
 
     expect(
-      screen.getByText(
+      within(paymentRow('DE50-1DC2')).getByText(
         /Payment Reference DE50-1DC2 · provider reference cs_test_one/,
-        { selector: '.admin-row-sub' },
       ),
     ).toBeInTheDocument();
   });
@@ -689,5 +696,47 @@ describe("the treasurer's export", () => {
       await screen.findByText(/Error: The site is read-only for maintenance/),
     ).toBeInTheDocument();
     expect(saved).toHaveLength(0);
+  });
+});
+
+describe('the manager layout (#753)', () => {
+  it('titles each exception by why it opened, its amount in a column of its own', async () => {
+    render(<PaymentsManager />);
+    await loaded();
+    const row = screen
+      .getByRole('rowheader', { name: /^The payer disputed the payment/ })
+      .closest('tr') as HTMLElement;
+    expect(within(row).getByText('$450.00')).toBeInTheDocument();
+    expect(
+      within(row).getByRole('button', {
+        name: 'Resolve exception: The payer disputed the payment, DE50-1DC2',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens a payment’s detail in a row of its own under the payment', async () => {
+    render(<PaymentsManager />);
+    await loaded();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Details of payment: DE50-1DC2' }),
+    );
+    const heading = await screen.findByRole('heading', {
+      name: 'What the provider reported',
+    });
+    expect(heading.closest('tr')).toBe(
+      paymentRow('DE50-1DC2').nextElementSibling,
+    );
+  });
+
+  it('opens a resolve form in a row of its own under the exception', async () => {
+    render(<PaymentsManager />);
+    await loaded();
+    const resolve = screen.getByRole('button', {
+      name: 'Resolve exception: The payer disputed the payment, DE50-1DC2',
+    });
+    fireEvent.click(resolve);
+    expect(screen.getByLabelText(/^resolution$/i).closest('tr')).toBe(
+      resolve.closest('tr')?.nextElementSibling,
+    );
   });
 });

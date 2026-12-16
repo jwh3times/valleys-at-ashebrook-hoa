@@ -410,6 +410,14 @@ export function seedSql(
         created_at: AT,
         updated_at: AT,
       }),
+      // An open exception on it, so the admin Payments panel is scanned with
+      // both of its tables (#753).
+      insert('payment_exceptions', {
+        id: 'pages-payment-exception-1',
+        payment_id: SEED.paymentId,
+        reason: 'possible_duplicate',
+        opened_at: AT,
+      }),
       // A renter on a second Lot, with a live invitation to claim it. The
       // Tenancy runs to 2099 so it stays current whenever the run is.
       insert('lots', {

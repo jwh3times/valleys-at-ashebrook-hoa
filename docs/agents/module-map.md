@@ -580,7 +580,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `useNewParam` opens the create form from `?new` (unless `?edit=` names a record) and keeps
   `?new` there exactly while it is open, and `useSearchParam` mirrors one parameter, such as
   Announcements' search `?q=` and its Visible to filter `?visible=`. Both read the URL in an
-  effect after mount, since the island is first rendered on the server.
+  effect after mount, since the island is first rendered on the server. Lot records and Dues
+  ledger (#753) call `useNewParam` from a child mounted only once their first read shows they can
+  take a record, so `?new` opens nothing while the feature is off or the read failed.
 - `admin/review-flags.ts`, `admin/reports.ts` and `admin/compliance.ts` (#747): the reads behind
   the three `serverRead` panels. Each is the one function its `GET /api/admin/*` route calls after
   its guard and `src/pages/admin/[section].astro` calls after `adminPageRedirect`:
