@@ -174,9 +174,15 @@ export default function ProxiesManager() {
   const grantorInactive =
     selectedGrantor !== undefined && !selectedGrantor.current;
 
+  // Opening the editor fills the form afresh, so closing clears nothing.
   function close() {
-    setForm(emptyProxy);
     setEditing(null);
+  }
+
+  /** Close the editor if it still holds the proxy `id` (null: a new one)
+   * once a write about it lands, not whatever the board opened meanwhile. */
+  function closeAfter(id: string | null) {
+    setEditing((current) => (current?.id === id ? null : current));
   }
 
   function startEdit(px: ProxyDetail) {
@@ -215,7 +221,7 @@ export default function ProxiesManager() {
           electionId: form.occasionKind === 'election' ? form.occasionId : null,
         });
       }
-      close();
+      closeAfter(editingId);
       await reload();
     }, done);
   }
@@ -226,7 +232,7 @@ export default function ProxiesManager() {
     if (!window.confirm(`Delete the proxy for ${px.address}?`)) return;
     void run(async () => {
       await deleteProxy(px.id);
-      if (editingId === px.id) close();
+      closeAfter(px.id);
       await reload();
     }, 'Proxy deleted.');
   }
@@ -292,8 +298,17 @@ export default function ProxiesManager() {
             </div>
           ) : (
             groups.map((group) => (
-              <section key={group.key} className="admin-registers__section">
-                <h2 className="admin-registers__title">{group.title}</h2>
+              <section
+                key={group.key}
+                className="admin-registers__section"
+                aria-labelledby={`proxies-${group.key}`}
+              >
+                <h2
+                  id={`proxies-${group.key}`}
+                  className="admin-registers__title"
+                >
+                  {group.title}
+                </h2>
                 <div className="admin-manager__table">
                   <table className="data-table data-table--stack">
                     <thead>

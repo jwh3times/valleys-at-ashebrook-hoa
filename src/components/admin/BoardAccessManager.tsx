@@ -210,7 +210,7 @@ export default function BoardAccessManager() {
             </div>
             <div className="admin-manager__actions">
               <button className="btn" type="submit" disabled={busy}>
-                {busy ? 'Promoting…' : 'Promote to board'}
+                {busy ? 'Promoting…' : 'Promote to board admin'}
               </button>
             </div>
           </form>

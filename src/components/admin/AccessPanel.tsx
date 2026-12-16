@@ -220,10 +220,15 @@ export default function AccessPanel() {
     setEditing(form);
   }
 
+  // Each form starts afresh when `open` opens it, so closing clears nothing.
   function close() {
     setEditing(null);
-    setGrantForm(emptyGrantForm);
-    setVerifyForm(emptyVerifyForm);
+  }
+
+  /** Close `form` after its write, unless the board has opened the other
+   * form while the write was in flight. */
+  function closeAfter(form: 'grant' | 'link') {
+    setEditing((current) => (current === form ? null : current));
   }
 
   // A board grant hangs off a term that is still live or scheduled; an ended,
@@ -276,7 +281,7 @@ export default function AccessPanel() {
             // key is omitted rather than sent empty.
             { accountId, grantType: 'system_admin' },
       );
-      close();
+      closeAfter('grant');
       await reload();
     }, 'Access granted.');
   }
@@ -318,7 +323,7 @@ export default function AccessPanel() {
         reason: verifyForm.reason,
         evidence,
       });
-      close();
+      closeAfter('link');
       await reload();
     }, 'Person link recorded.');
   }

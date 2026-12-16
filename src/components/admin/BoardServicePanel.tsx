@@ -143,33 +143,29 @@ function termConcluded(t: BoardServiceTermRow): boolean {
   return t.voided || t.actualEndDay !== null || t.cancelledDay !== null;
 }
 
-function termStatus(t: BoardServiceTermRow, today: string): string {
-  if (t.voided) return 'Voided';
-  if (t.cancelledDay) return `Cancelled ${t.cancelledDay}`;
-  if (t.actualEndDay) return `Ended ${t.actualEndDay}`;
-  if (t.current) return 'Current';
-  if (t.startDay > today) return 'Scheduled';
-  return 'Concluded';
+/** A row's status: its words, and the badge tone that repeats them. */
+interface RowStatus {
+  label: string;
+  tone: StatusTone;
 }
 
-function termTone(t: BoardServiceTermRow, today: string): StatusTone {
-  if (t.voided) return 'neutral';
-  if (t.cancelledDay || t.actualEndDay) return 'ended';
-  if (t.current) return 'success';
-  if (t.startDay > today) return 'accent';
-  return 'ended';
+function termStatus(t: BoardServiceTermRow, today: string): RowStatus {
+  if (t.voided) return { label: 'Voided', tone: 'neutral' };
+  if (t.cancelledDay)
+    return { label: `Cancelled ${t.cancelledDay}`, tone: 'ended' };
+  if (t.actualEndDay)
+    return { label: `Ended ${t.actualEndDay}`, tone: 'ended' };
+  if (t.current) return { label: 'Current', tone: 'success' };
+  if (t.startDay > today) return { label: 'Scheduled', tone: 'accent' };
+  return { label: 'Concluded', tone: 'ended' };
 }
 
-function officeStatus(o: BoardOfficeRow): string {
-  if (o.voided) return 'Voided';
-  if (o.endDay) return `Ended ${o.endDay}`;
-  return o.current ? 'Current' : 'Not current';
-}
-
-function officeTone(o: BoardOfficeRow): StatusTone {
-  if (o.voided) return 'neutral';
-  if (o.endDay) return 'ended';
-  return o.current ? 'success' : 'neutral';
+function officeStatus(o: BoardOfficeRow): RowStatus {
+  if (o.voided) return { label: 'Voided', tone: 'neutral' };
+  if (o.endDay) return { label: `Ended ${o.endDay}`, tone: 'ended' };
+  return o.current
+    ? { label: 'Current', tone: 'success' }
+    : { label: 'Not current', tone: 'neutral' };
 }
 
 export default function BoardServicePanel() {
@@ -297,9 +293,13 @@ export default function BoardServicePanel() {
 
   function close() {
     setEditing(null);
-    setCreateForm(emptyCreate);
-    setRowForm(emptyRowForm);
-    setOfficeEndDay('');
+  }
+
+  /** Close the editor after a write, unless the board has opened something
+   * else in it while the write was in flight. */
+  function closeAfter(done: Editing) {
+    const doneKey = editingKey(done);
+    setEditing((current) => (editingKey(current) === doneKey ? null : current));
   }
 
   async function submitCreate(e: React.FormEvent) {
@@ -315,7 +315,7 @@ export default function BoardServicePanel() {
         // route treats an empty string as an unknown election.
         ...(createForm.electionId ? { electionId: createForm.electionId } : {}),
       });
-      close();
+      closeAfter({ kind: 'new' });
       await reload();
     }, 'Term recorded.');
   }
@@ -331,7 +331,7 @@ export default function BoardServicePanel() {
           reasonCode: rowForm.endReason,
           endDay: rowForm.endDay,
         });
-        close();
+        closeAfter(rowAction);
         await reload();
       }, 'Term ended.');
       return;
@@ -339,7 +339,7 @@ export default function BoardServicePanel() {
     if (kind === 'cancel') {
       await run(async () => {
         await cancelBoardTerm({ termId, reasonCode: rowForm.cancelReason });
-        close();
+        closeAfter(rowAction);
         await reload();
       }, 'Term cancelled.');
       return;
@@ -350,7 +350,7 @@ export default function BoardServicePanel() {
           termId,
           qualifyingLotId: rowForm.substituteLotId,
         });
-        close();
+        closeAfter(rowAction);
         await reload();
       }, 'Qualifying lot substituted.');
       return;
@@ -371,7 +371,7 @@ export default function BoardServicePanel() {
         patch.electionId = rowForm.correctElectionId;
       await run(async () => {
         await correctBoardTerm(termId, patch);
-        close();
+        closeAfter(rowAction);
         await reload();
       }, 'Term corrected.');
       return;
@@ -382,7 +382,7 @@ export default function BoardServicePanel() {
         office: rowForm.office,
         ...(rowForm.officeStartDay ? { startDay: rowForm.officeStartDay } : {}),
       });
-      close();
+      closeAfter(rowAction);
       await reload();
     }, 'Office assigned.');
   }
@@ -398,8 +398,8 @@ export default function BoardServicePanel() {
       return;
     void run(async () => {
       await voidBoardTerm(t.id);
-      // A row action held open for this term no longer applies.
-      if (rowAction) close();
+      // A row action held open (for any term) closes, as it always has.
+      if (rowAction) closeAfter(rowAction);
       await reload();
     }, 'Term voided.');
   }
@@ -411,7 +411,7 @@ export default function BoardServicePanel() {
     const endDay = officeEndDay;
     await run(async () => {
       await endOffice({ assignmentId, ...(endDay ? { endDay } : {}) });
-      close();
+      closeAfter({ kind: 'end-office', assignmentId });
       await reload();
     }, 'Office ended.');
   }
@@ -425,7 +425,8 @@ export default function BoardServicePanel() {
       return;
     void run(async () => {
       await voidOffice(o.id);
-      if (endingOfficeId === o.id) close();
+      if (endingOfficeId === o.id)
+        closeAfter({ kind: 'end-office', assignmentId: o.id });
       await reload();
     }, 'Office voided.');
   }
@@ -616,8 +617,8 @@ export default function BoardServicePanel() {
                           </td>
                           <td className="admin-manager__nowrap">
                             <span className="data-table__label">Status</span>{' '}
-                            <StatusBadge tone={termTone(t, today)}>
-                              {termStatus(t, today)}
+                            <StatusBadge tone={termStatus(t, today).tone}>
+                              {termStatus(t, today).label}
                             </StatusBadge>
                           </td>
                           <td>
@@ -728,7 +729,11 @@ export default function BoardServicePanel() {
             <h2 id="board-service-offices" className="admin-registers__title">
               Offices
             </h2>
-            {loading ? null : service.offices.length === 0 ? (
+            {loading ? (
+              <div className="admin-manager__table">
+                <p className="admin-manager__empty">Loading…</p>
+              </div>
+            ) : service.offices.length === 0 ? (
               <div className="admin-manager__table">
                 <p className="admin-manager__empty">
                   No office assignments recorded yet.
@@ -769,8 +774,8 @@ export default function BoardServicePanel() {
                         </td>
                         <td className="admin-manager__nowrap">
                           <span className="data-table__label">Status</span>{' '}
-                          <StatusBadge tone={officeTone(o)}>
-                            {officeStatus(o)}
+                          <StatusBadge tone={officeStatus(o).tone}>
+                            {officeStatus(o).label}
                           </StatusBadge>
                         </td>
                         <td className="data-table__actions">

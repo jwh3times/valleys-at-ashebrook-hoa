@@ -460,6 +460,32 @@ describe('BoardServicePanel tables (#752)', () => {
     );
   });
 
+  it('keeps a new term the board opened while a row action was saving', async () => {
+    mockedRoster.fetchBoardService.mockResolvedValue(
+      service({ terms: [term()] }),
+    );
+    let finish: () => void = () => {};
+    mockedRoster.cancelBoardTerm.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<BoardServicePanel />);
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: /cancel term for dana reeves/i,
+      }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^confirm$/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'New term' }));
+    await userEvent.type(screen.getByLabelText(/^start day$/i), '2026-01-01');
+
+    finish();
+    expect(await screen.findByText('Term cancelled.')).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Record a term' })).toBeVisible();
+    expect(screen.getByLabelText(/^start day$/i)).toHaveValue('2026-01-01');
+  });
+
   it('closes a row action from its close button and hands focus back', async () => {
     mockedRoster.fetchBoardService.mockResolvedValue(
       service({ terms: [term()] }),

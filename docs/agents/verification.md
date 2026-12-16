@@ -300,10 +300,10 @@ check, what it compares and what it ignores are in
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
   holds them on `BaseLayout`). The rest is still
-  `legacy.css`: the admin panels not yet on `admin-manager__*` (Proxies, Board service, Access and
-  Board access moved with #752) use `panel-card`, `field-grid`, `row-link` and `list-row`; public
-  pages use
-  `page-section`, `page-lead` and their own `*-list` block.
+  `legacy.css`: the admin panels not yet on `admin-manager__*` use `panel-card`, `field-grid`,
+  `row-link` and `list-row` (Announcements left them with #748; Proxies, Board service, Access and
+  Board access with #752); public pages use `page-section`, `page-lead` and their own `*-list`
+  block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty
   state from the lines that will render.
