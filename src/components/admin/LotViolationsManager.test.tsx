@@ -688,6 +688,21 @@ describe('the manager layout (#753)', () => {
     await user.type(screen.getByLabelText(/summary/i), 'Bins left out');
     await openRecord(user);
     expect(screen.getByLabelText(/summary/i)).toHaveValue('Bins left out');
+    expect(screen.getByLabelText(/^lot$/i)).toHaveFocus();
+  });
+
+  it('leaves focus where a row action put it while the editor is open', async () => {
+    const user = userEvent.setup();
+    mocked.transitionLotViolation.mockResolvedValue(undefined);
+    render(<LotViolationsManager />);
+    await loaded();
+    await openRecord(user);
+    await user.click(screen.getByRole('button', { name: /^Cured violation/ }));
+    await waitFor(() =>
+      expect(mocked.fetchLotViolations).toHaveBeenCalledTimes(2),
+    );
+    await waitFor(() => expect(screen.getByLabelText(/^lot$/i)).toBeEnabled());
+    expect(screen.getByLabelText(/^lot$/i)).not.toHaveFocus();
   });
 
   it('opens the editor from ?new once the records have loaded', async () => {
@@ -738,6 +753,7 @@ describe('the manager layout (#753)', () => {
     const voidButton = screen.getByRole('button', { name: /^Void violation/ });
     await user.click(voidButton);
     const reason = screen.getByLabelText(/reason/i);
+    expect(reason.closest('tr')).not.toBeNull();
     expect(reason.closest('tr')).toBe(
       voidButton.closest('tr')?.nextElementSibling,
     );
@@ -762,6 +778,7 @@ describe('the editor across reloads and writes (#753)', () => {
     );
     await user.selectOptions(filter, '2 Ashebrook Lane');
     await screen.findByText(/d1 unavailable/i);
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
 
     await user.selectOptions(filter, 'Every lot');
     await loaded();

@@ -723,6 +723,7 @@ describe('the manager layout (#753)', () => {
     const heading = await screen.findByRole('heading', {
       name: 'What the provider reported',
     });
+    expect(heading.closest('tr')).not.toBeNull();
     expect(heading.closest('tr')).toBe(
       paymentRow('DE50-1DC2').nextElementSibling,
     );
@@ -735,6 +736,7 @@ describe('the manager layout (#753)', () => {
       name: 'Resolve exception: The payer disputed the payment, DE50-1DC2',
     });
     fireEvent.click(resolve);
+    expect(screen.getByLabelText(/^resolution$/i).closest('tr')).not.toBeNull();
     expect(screen.getByLabelText(/^resolution$/i).closest('tr')).toBe(
       resolve.closest('tr')?.nextElementSibling,
     );

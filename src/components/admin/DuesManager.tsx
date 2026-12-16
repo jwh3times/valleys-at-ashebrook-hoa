@@ -234,7 +234,8 @@ export default function DuesManager() {
                 aria-label={`Remove payment option: ${name}`}
                 onClick={() => removeOption(i)}
               >
-                Remove option
+                {/* The visible words begin the accessible name (WCAG 2.5.3). */}
+                Remove payment option
               </button>
             </fieldset>
           );

@@ -1292,8 +1292,12 @@ const LOTS_AND_MONEY_PANELS: {
   {
     url: '/admin/payments',
     ready: async (page) => {
+      // The payment's row is titled by its Lot; the exception's row names
+      // the Lot too, after its reason.
       await expect(
-        page.getByRole('rowheader', { name: SEED.lotAddress }),
+        page.getByRole('rowheader', {
+          name: new RegExp(`^${SEED.lotAddress}`),
+        }),
       ).toBeVisible();
       await expect(
         page.getByRole('rowheader', { name: /^Looks like a check/ }),

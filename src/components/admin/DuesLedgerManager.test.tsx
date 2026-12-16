@@ -843,6 +843,21 @@ describe('the manager layout (#753)', () => {
     expect(screen.getByRole('form', { name: 'Post an entry' })).toBeVisible();
     expect(screen.getByLabelText(/^lot$/i)).toHaveValue('lot-b');
     expect(screen.getByLabelText(/^amount/i)).toHaveValue('');
+    // The write ending does not pull focus back to the form's first field.
+    expect(screen.getByLabelText(/^kind$/i)).not.toHaveFocus();
+  });
+
+  it('keeps what was typed when Post an entry is pressed again', async () => {
+    const user = userEvent.setup();
+    render(<DuesLedgerManager />);
+    await loaded();
+    await openEntry(user);
+    fireEvent.change(screen.getByLabelText(/description/i), {
+      target: { value: 'Late fee' },
+    });
+    await openEntry(user);
+    expect(screen.getByLabelText(/description/i)).toHaveValue('Late fee');
+    expect(screen.getByLabelText(/^kind$/i)).toHaveFocus();
   });
 
   it('keeps the entry key across closing the form after a failure', async () => {
@@ -889,6 +904,9 @@ describe('the manager layout (#753)', () => {
     await loaded();
     const reverse = screen.getByRole('button', { name: /^Reverse entry:/ });
     await user.click(reverse);
+    expect(
+      screen.getByLabelText(/description for the reversal/i).closest('tr'),
+    ).not.toBeNull();
     expect(
       screen.getByLabelText(/description for the reversal/i).closest('tr'),
     ).toBe(reverse.closest('tr')?.nextElementSibling);
