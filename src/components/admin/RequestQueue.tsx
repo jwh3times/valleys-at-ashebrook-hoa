@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import QueueSection from './QueueSection';
 
 // The list half of a board request queue (#294 slice 3), the sibling of
 // `QueueDialog`, drawn as the Tenancy Requests card queue (#749, spec #715):
@@ -37,15 +38,11 @@ export default function RequestQueue<T>({
 }: Props<T>) {
   const headingId = `queue-${title.toLowerCase().replace(/\W+/g, '-')}`;
   return (
-    <section aria-labelledby={headingId} className="admin-queue__section">
-      <div className="admin-queue__section-head">
-        <h2 id={headingId} className="admin-queue__heading">
-          {title}
-        </h2>
-        {items.length > 0 && (
-          <span className="admin-queue__count">{countLabel(items.length)}</span>
-        )}
-      </div>
+    <QueueSection
+      id={headingId}
+      title={title}
+      count={items.length > 0 ? countLabel(items.length) : undefined}
+    >
       {items.length === 0 ? (
         <p className="admin-queue__empty">{emptyText}</p>
       ) : (
@@ -69,6 +66,6 @@ export default function RequestQueue<T>({
           ))}
         </ul>
       )}
-    </section>
+    </QueueSection>
   );
 }

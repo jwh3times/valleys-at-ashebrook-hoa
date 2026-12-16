@@ -140,7 +140,9 @@ where the table stacks its rows; its findings join the known-violations list's l
 It does the same for the four card-queue panels (#749), `/admin/tenants`, `/admin/review`,
 `/admin/compliance` and `/admin/reports`, which no route scan opens: axe in day and dusk at
 1280 px and reflow at 320 px, in both passes, the default pass with their empty states and the
-flags pass with a seeded open tenancy request, open review flag and saved report. In the flags
+flags pass with a seeded open tenancy request, open review flag and saved report, and with the
+board admin granted System Administration Access so that Compliance shows its form and sections
+rather than its capability card (no flags-pass route is scanned as the board admin). In the flags
 pass Tenants' Approve and Refuse dialogs are scanned open too, and Escape closing one must hand
 focus back to the button that opened it.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
@@ -303,8 +305,7 @@ check, what it compares and what it ignores are in
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
   holds them on `BaseLayout`). The rest is still
   `legacy.css`: the admin panels not yet on `admin-manager__*` or `admin-queue__*` use
-  `panel-card`, `field-grid`,
-  `row-link` and `list-row`; public pages use
+  `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use
   `page-section`, `page-lead` and their own `*-list` block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty

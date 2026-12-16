@@ -582,6 +582,17 @@ export function seedSql(
         created_at: AT_SECONDS,
         created_by: board.accountId,
       }),
+      // System Administration Access for the board admin (#749), so the
+      // Compliance panel is scanned whole, its redaction form and sections,
+      // rather than as its capability card, which the default pass scans.
+      // No flags-pass route is scanned as the board admin, so nothing else
+      // sees the grant.
+      insert('access_grants', {
+        id: `${board.accountId}-system-admin`,
+        account_id: board.accountId,
+        grant_type: 'system_admin',
+        started_at: AT,
+      }),
     );
   }
 

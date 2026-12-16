@@ -22,6 +22,7 @@ import type {
 } from '../../lib/roster-admin';
 import { useAdminResource } from './useAdminResource';
 import Alert from '../ui/Alert';
+import QueueSection from './QueueSection';
 // The Association Day's clock, so the server's first view (#747) and the
 // browser's hydration render the same text.
 import { associationMoment as moment } from '../../lib/format';
@@ -257,34 +258,6 @@ function Head({ children }: { children?: ReactNode }) {
   );
 }
 
-/** A section: its heading, an optional note under it, then its content. */
-function Section({
-  id,
-  title,
-  count,
-  note,
-  children,
-}: {
-  id: string;
-  title: string;
-  count?: string;
-  note?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id} className="admin-queue__section">
-      <div className="admin-queue__section-head">
-        <h2 id={id} className="admin-queue__heading">
-          {title}
-        </h2>
-        {count && <span className="admin-queue__count">{count}</span>}
-      </div>
-      {note && <p className="admin-queue__section-note">{note}</p>}
-      {children}
-    </section>
-  );
-}
-
 /**
  * `initial` is what the `/admin/compliance` page read on the server (#747):
  * the record, or null when the caller lacks one of its parts' capabilities,
@@ -498,7 +471,7 @@ export default function CompliancePanel({
         </div>
       </form>
 
-      <Section
+      <QueueSection
         id="compliance-tasks"
         title="Cleanup tasks"
         count={tasks.length > 0 ? `${waiting} waiting` : undefined}
@@ -517,9 +490,9 @@ export default function CompliancePanel({
             ))}
           </ul>
         )}
-      </Section>
+      </QueueSection>
 
-      <Section id="compliance-redactions" title="Redactions">
+      <QueueSection id="compliance-redactions" title="Redactions">
         {compliance.length === 0 ? (
           <p className="admin-queue__empty">Nothing has been redacted.</p>
         ) : (
@@ -529,9 +502,9 @@ export default function CompliancePanel({
             ))}
           </ul>
         )}
-      </Section>
+      </QueueSection>
 
-      <Section
+      <QueueSection
         id="compliance-denials"
         title="Access denials"
         note="Privileged acts the ledger recorded as refused. Ordinary sign-in and permission failures are not recorded here, so an empty list does not mean nobody was ever turned away."
@@ -547,9 +520,9 @@ export default function CompliancePanel({
             ))}
           </ul>
         )}
-      </Section>
+      </QueueSection>
 
-      <Section
+      <QueueSection
         id="compliance-integrity"
         title="Audit integrity"
         note="Two operator-run checks. They are query shapes, never authorization boundaries: a row here is an anomaly to investigate, and never a reason to grant or deny anyone access."
@@ -566,7 +539,7 @@ export default function CompliancePanel({
             {auditViolations.map((row) => (
               <li
                 className="admin-queue__row"
-                key={`${row.event_id}-${row.violation}`}
+                key={`ledger-${row.event_id}-${row.violation}`}
               >
                 <div className="admin-queue__row-main">
                   <span className="admin-queue__row-title">
@@ -584,7 +557,7 @@ export default function CompliancePanel({
             {boardEligibilityViolations.map((row) => (
               <li
                 className="admin-queue__row"
-                key={`${row.board_term_id}-${row.violation}`}
+                key={`term-${row.board_term_id}-${row.violation}`}
               >
                 <div className="admin-queue__row-main">
                   <span className="admin-queue__row-title">
@@ -604,7 +577,7 @@ export default function CompliancePanel({
             ))}
           </ul>
         )}
-      </Section>
+      </QueueSection>
     </div>
   );
 }

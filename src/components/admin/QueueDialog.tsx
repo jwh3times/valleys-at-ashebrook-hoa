@@ -54,20 +54,22 @@ export default function QueueDialog({
 
   return (
     // Escape and Tab bubble here from inside the dialog. Escape is handled
-    // here rather than by the browser, so a busy dialog stays open. The
-    // wrapper is no element of its own to a reader: `presentation`, and
+    // here rather than by the browser: its default (the native dialog's own
+    // cancel) is always prevented, so a busy dialog stays open. The wrapper
+    // is no element of its own to a reader: `presentation`, and
     // `display: contents`.
     <div
       className="admin-queue__dialog"
       role="presentation"
-      onKeyDown={(event) =>
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') event.preventDefault();
         handleModalKeyDown(
           event,
           bodyRef.current?.closest('dialog') ?? null,
           busy,
           onCancel,
-        )
-      }
+        );
+      }}
     >
       <Dialog
         open

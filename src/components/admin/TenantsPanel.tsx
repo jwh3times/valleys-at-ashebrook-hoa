@@ -15,6 +15,7 @@ import {
 } from '../../lib/roster-admin';
 import Alert from '../ui/Alert';
 import QueueDialog from './QueueDialog';
+import QueueSection from './QueueSection';
 import RequestQueue from './RequestQueue';
 import { useAdminResource } from './useAdminResource';
 
@@ -251,14 +252,16 @@ export default function TenantsPanel() {
   return (
     <div className="admin-queue">
       <div className="admin-queue__head">
-        <p className="admin-page__eyebrow">People and access</p>
-        <h1 className="admin-page__title">Tenants</h1>
-        <p className="admin-queue__intro">
-          A tenancy lets a tenant read the documents marked Tenant-Visible,
-          until its end day or until the owner&apos;s ownership ends. Ending or
-          voiding one takes effect at once, whether or not tenant access is
-          switched on.
-        </p>
+        <div>
+          <p className="admin-page__eyebrow">People and access</p>
+          <h1 className="admin-page__title">Tenants</h1>
+          <p className="admin-queue__intro">
+            A tenancy lets a tenant read the documents marked Tenant-Visible,
+            until its end day or until the owner&apos;s ownership ends. Ending
+            or voiding one takes effect at once, whether or not tenant access is
+            switched on.
+          </p>
+        </div>
       </div>
 
       {msg && <Alert tone={isError ? 'danger' : 'success'}>{msg}</Alert>}
@@ -415,13 +418,7 @@ export default function TenantsPanel() {
         </QueueDialog>
       )}
 
-      <section
-        aria-labelledby={`${ids}-tenancies`}
-        className="admin-queue__section"
-      >
-        <h2 id={`${ids}-tenancies`} className="admin-queue__heading">
-          Tenancies
-        </h2>
+      <QueueSection id={`${ids}-tenancies`} title="Tenancies">
         {loading ? (
           <p className="admin-queue__empty">Loading…</p>
         ) : tenancies.length === 0 ? (
@@ -490,7 +487,7 @@ export default function TenantsPanel() {
             })}
           </ul>
         )}
-      </section>
+      </QueueSection>
     </div>
   );
 }

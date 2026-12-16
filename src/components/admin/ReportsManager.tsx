@@ -10,6 +10,7 @@ import {
 import { INPUT_LIMITS } from '../../lib/types';
 import ReportMarkdown from '../react/ReportMarkdown';
 import Alert from '../ui/Alert';
+import QueueSection from './QueueSection';
 import { associationMoment, associationShortDate } from '../../lib/format';
 
 type View =
@@ -229,13 +230,7 @@ export default function ReportsManager({
       {error && <Alert tone="danger">{error}</Alert>}
 
       {view.kind === 'list' && (
-        <section
-          aria-labelledby="reports-saved"
-          className="admin-queue__section"
-        >
-          <h2 id="reports-saved" className="admin-queue__heading">
-            Saved reports
-          </h2>
+        <QueueSection id="reports-saved" title="Saved reports">
           {loading ? (
             <p className="admin-queue__empty">Loading…</p>
           ) : items.length === 0 ? (
@@ -287,17 +282,11 @@ export default function ReportsManager({
               )}
             </>
           )}
-        </section>
+        </QueueSection>
       )}
 
       {view.kind === 'new' && (
-        <section
-          aria-labelledby="reports-topic"
-          className="admin-queue__section"
-        >
-          <h2 id="reports-topic" className="admin-queue__heading">
-            Pick a topic
-          </h2>
+        <QueueSection id="reports-topic" title="Pick a topic">
           <ul className="admin-queue__templates">
             {REPORT_TEMPLATES.map((t) => (
               <li key={t.key}>
@@ -332,7 +321,7 @@ export default function ReportsManager({
               </button>
             </div>
           </form>
-        </section>
+        </QueueSection>
       )}
 
       {view.kind === 'generating' && (

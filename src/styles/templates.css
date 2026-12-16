@@ -5453,7 +5453,8 @@ body.body--bare {
 }
 
 /* A card waiting on the board: green edge; amber when it can only go one
-   way; a plain border once it is done. */
+   way; a plain border once it is done. The edge is decoration, held to no
+   contrast pair: the card's words say the same (a note, a status). */
 .admin-queue__card {
   display: flex;
   flex-wrap: wrap;

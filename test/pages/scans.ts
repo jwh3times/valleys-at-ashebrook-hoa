@@ -1248,8 +1248,10 @@ export function defineAdminEditorCheck(pass: Pass): void {
  * the route scan of `/admin/[section]` (Announcements) never opens. Each is
  * scanned with axe in day and dusk at 1280 px and for reflow at 320 px, once
  * its island shows `ready`: the flags pass seeds an open tenancy request, an
- * open review flag and a saved report, and the default pass has their empty
- * states. In the flags pass Tenants' two decision dialogs are scanned open as
+ * open review flag and a saved report, and grants the board admin System
+ * Administration Access so Compliance shows its form and sections; the
+ * default pass has their empty states and Compliance's capability card. In
+ * the flags pass Tenants' two decision dialogs are scanned open as
  * well, at 320 px too, and Escape closing one hands focus back to the button
  * that opened it. Findings join the known-violations list's like a route's.
  */
@@ -1266,8 +1268,9 @@ export function defineAdminQueueCheck(pass: Pass): void {
     { url: '/admin/review', ready: flags ? 'Open flags' : 'No review flags.' },
     {
       url: '/admin/compliance',
-      // The seeded board caller is no System Administrator.
-      ready: 'Requires System Administrator access',
+      // The flags pass grants the board admin System Administration Access;
+      // the default pass shows the capability card.
+      ready: flags ? 'Redact a value' : 'Requires System Administrator access',
     },
     {
       url: '/admin/reports',

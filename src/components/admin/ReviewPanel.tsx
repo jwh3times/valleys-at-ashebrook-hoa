@@ -13,6 +13,7 @@ import type {
 import { useAdminResource } from './useAdminResource';
 import Alert from '../ui/Alert';
 import StatusBadge from '../ui/StatusBadge';
+import QueueSection from './QueueSection';
 // The Association Day's clock, so the server's first view (#747) and the
 // browser's hydration render the same text.
 import { associationMoment as moment } from '../../lib/format';
@@ -197,14 +198,17 @@ export default function ReviewPanel({
   return (
     <div className="admin-queue">
       <div className="admin-queue__head">
-        <p className="admin-page__eyebrow">Governance</p>
-        <h1 className="admin-page__title">Review</h1>
-        <p className="admin-queue__intro">
-          Transfers change who may act for a lot; they never rewrite what was
-          already recorded. Anything a transfer disturbed is surfaced here
-          instead. Resolving a flag records that a board member looked at it —
-          it does not alter, invalidate, or hide the action the flag references.
-        </p>
+        <div>
+          <p className="admin-page__eyebrow">Governance</p>
+          <h1 className="admin-page__title">Review</h1>
+          <p className="admin-queue__intro">
+            Transfers change who may act for a lot; they never rewrite what was
+            already recorded. Anything a transfer disturbed is surfaced here
+            instead. Resolving a flag records that a board member looked at it —
+            it does not alter, invalidate, or hide the action the flag
+            references.
+          </p>
+        </div>
       </div>
 
       {msg && (
@@ -219,34 +223,21 @@ export default function ReviewPanel({
         <p className="admin-queue__empty">No review flags.</p>
       ) : (
         <>
-          <section
-            aria-labelledby="review-open"
-            className="admin-queue__section"
+          <QueueSection
+            id="review-open"
+            title="Open flags"
+            count={`${openFlags.length} open · ${resolvedFlags.length} resolved`}
           >
-            <div className="admin-queue__section-head">
-              <h2 id="review-open" className="admin-queue__heading">
-                Open flags
-              </h2>
-              <span className="admin-queue__count">
-                {openFlags.length} open · {resolvedFlags.length} resolved
-              </span>
-            </div>
             {openFlags.length === 0 ? (
               <p className="admin-queue__empty">No open review flags.</p>
             ) : (
               <ul className="admin-queue__cards">{openFlags.map(card)}</ul>
             )}
-          </section>
+          </QueueSection>
           {resolvedFlags.length > 0 && (
-            <section
-              aria-labelledby="review-resolved"
-              className="admin-queue__section"
-            >
-              <h2 id="review-resolved" className="admin-queue__heading">
-                Resolved flags
-              </h2>
+            <QueueSection id="review-resolved" title="Resolved flags">
               <ul className="admin-queue__cards">{resolvedFlags.map(card)}</ul>
-            </section>
+            </QueueSection>
           )}
         </>
       )}

@@ -650,8 +650,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   (shared Escape/focus-trap handler for dialogs); admin `QueueDialog`/`RequestQueue` (the Tenants
   panel's approve/refuse queue, drawn as the card queue with its decision dialog since #749:
   `QueueDialog` sits on the shared native `Dialog` and hands focus back to its opener on close,
-  and `RequestQueue` emits the `admin-queue__*` cards Review and Compliance also wear); member `TenancyActions`, `TenancyRequestForm` and `useTenancyAction`
-  (the `/tenants` page's islands).
+  `RequestQueue` emits the `admin-queue__*` cards Review and Compliance also wear, and
+  `QueueSection` draws every section of the four card-queue panels); member `TenancyActions`,
+  `TenancyRequestForm` and `useTenancyAction` (the `/tenants` page's islands).
 - `roster/` and `verification/`: homeowner verification support. `roster/verification.ts` is the
   ADR 0022 phase 3c derived-mode Person matcher and confirm flow, `roster/identity.ts` is the
   shared Person Link creation/ending machinery behind `/api/verify/unlink` and
