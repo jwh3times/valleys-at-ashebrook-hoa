@@ -1,10 +1,11 @@
 // The `pages` checks (#716, decided on #700), one Playwright test per route
 // and caller in a settings pass. They hold pages to the redesign's quality
-// bar and test no behaviour but one, the no-JavaScript menus below:
+// bar and test no behaviour but the interactions named below:
 //
 // - axe on the WCAG 2.2 A/AA tags, in day and in dusk (the
 //   `__Host-color-scheme=dark` cookie), with `target-size` at 44 px and its
-//   spacing exception off;
+//   spacing exception off, and home once more with no cookie and a dark
+//   device preference ("Follow device");
 // - no animation still running after load under reduced motion;
 // - no horizontal scroll at 320 px wide;
 // - with JavaScript off, a 200 and the page's main content (plain
@@ -17,15 +18,24 @@
 // - with JavaScript off, on `/resolutions`, the List template's filters: a
 //   sheet a phone opens from its Filters button, and a column on a wide
 //   screen (#723);
+// - on a meeting, the Detail template's record: sections under an in-page
+//   nav without JavaScript, keyboard tabs with it (#724);
+// - on `/elections`, a candidate's statement opening without JavaScript and
+//   from the keyboard (#726);
+// - on `/`, the announcement category tabs as links without JavaScript, and
+//   swapping the list in place with it (#728);
 // - on `/documents`, the library's search, filters, sort and preview as
 //   URLs without JavaScript, and in place with it (#733);
 // - on `/`, the hero search as a GET form to `/search` and its Popular
 //   chips as links without JavaScript, and its suggestions with it (#735);
+// - on `/`, the month calendar as links without JavaScript, and paging in
+//   place with it (#737);
 // - on `/` in the flags pass, the seeded hero photo shown and loaded, so that
 //   pass's home scans are photo mode's (#742);
 // - states no route scan opens, scanned like a route: the Announcements
-//   panel's editor (#748), and the four card-queue panels with, in the flags
-//   pass, Tenants' decision dialogs open (#749);
+//   panel's editor (#748), the four card-queue panels with, in the flags
+//   pass, Tenants' decision dialogs open (#749), and the content panels'
+//   editors with what opens below their tables (#750);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -1409,6 +1419,119 @@ export function defineAdminQueueCheck(pass: Pass): void {
       recordAndAssert(
         `${pass}--${slug(url)}--board`,
         `${url} as board`,
+        findings,
+      );
+    });
+  }
+}
+
+/**
+ * The content panels' editors and records (#750): Documents, Meetings,
+ * Resolutions and Elections. Each editor opens only from `?new` or a row's
+ * Edit, and a meeting's attendance and motions or an election's details only
+ * from the row, so the route scans never see them. Axe in day and dusk at
+ * 1280 px and the 320 px reflow check, each with the editor open and, where
+ * the panel has one, the record below the table; findings join the
+ * known-violations list's like a route's.
+ */
+const CONTENT_EDITORS: {
+  url: string;
+  editor: string;
+  /** A row the table shows, by text its row header contains. */
+  row: string;
+  /** The row button that opens the record below the table, if any. */
+  record?: { button: string; region: string };
+}[] = [
+  {
+    url: '/admin/documents?new',
+    editor: 'Upload a document',
+    row: SEED.documentPublicTitle,
+  },
+  {
+    url: `/admin/meetings?edit=${SEED.meetingId}`,
+    editor: `Edit meeting: ${SEED.meetingTitle}`,
+    row: SEED.meetingTitle,
+    record: {
+      button: `Show attendance & motions for meeting: ${SEED.meetingTitle}`,
+      region: SEED.meetingTitle,
+    },
+  },
+  {
+    url: '/admin/resolutions?new',
+    editor: 'New resolution',
+    row: SEED.resolutionTitle,
+  },
+  {
+    url: '/admin/elections?view=history&new',
+    editor: 'New election',
+    row: SEED.electionRecordedTitle,
+    record: {
+      button: `Details for ${SEED.electionRecordedTitle}`,
+      region: SEED.electionRecordedTitle,
+    },
+  },
+];
+
+export function defineContentEditorsCheck(pass: Pass): void {
+  for (const panel of CONTENT_EDITORS) {
+    test(`${panel.url} editor`, async ({ browser, baseURL }) => {
+      const findings = new Findings(panel.url);
+      const open = async (page: Page) => {
+        await page.goto(panel.url);
+        const editor = page.getByRole('form', { name: panel.editor });
+        await expect(editor, 'the URL opens the editor').toBeVisible();
+        if (panel.record) {
+          await page.getByRole('button', { name: panel.record.button }).click();
+          await expect(
+            page.getByRole('region', { name: panel.record.region }),
+          ).toBeVisible();
+        }
+        await settle(page);
+        return editor;
+      };
+
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        await axeScan(page, findings, `editor in ${scheme}`);
+        await context.close();
+      }
+
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'board',
+        'day',
+        { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' },
+      );
+      const page = await context.newPage();
+      const editor = await open(page);
+      // The table stacks its rows on a phone, each titled by its row header.
+      await expect(
+        page.getByRole('rowheader', { name: panel.row }),
+      ).toBeVisible();
+      await expect(editor).toBeVisible();
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      if (overflow > 0) {
+        findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+      }
+      await context.close();
+
+      recordAndAssert(
+        `${pass}--${slug(panel.url)}--board`,
+        `${panel.url} as board`,
         findings,
       );
     });
