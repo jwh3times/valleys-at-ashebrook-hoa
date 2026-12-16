@@ -1,4 +1,18 @@
-import { useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
+import Alert from '../ui/Alert';
+import { ANSWER_PART_LABELS, splitAnswer } from '../../lib/assistant-answer';
+
+// The Document Assistant (#754), as the Admin artboard draws it
+// (`AdminAssistant`): a page title with New conversation, the AI notice, the
+// conversation as a log of bubbles (the question on the right, the answer on
+// the left in its labelled parts, From the documents and General knowledge,
+// with its cited sources under it), and the question field below.
 
 interface Source {
   id: string;
@@ -13,12 +27,47 @@ interface Message {
   noDocuments?: boolean;
 }
 
+/** The answer as the artboard draws it: each part under its label, "From the
+ * documents" in the primary colour and "General knowledge" in the accent. */
+function AnswerParts({
+  content,
+  noDocuments,
+}: {
+  content: string;
+  noDocuments: boolean;
+}) {
+  const parts = splitAnswer(content, noDocuments);
+  if (parts.length === 0) {
+    return <div className="assistant-panel__text">…</div>;
+  }
+  return (
+    <>
+      {/* Parts are only ever appended as the answer streams, so an index
+          keeps each one's identity. */}
+      {parts.map((part, i) => (
+        <div key={i}>
+          {part.kind && (
+            <span
+              className={`assistant-panel__label assistant-panel__label--${part.kind}`}
+            >
+              {ANSWER_PART_LABELS[part.kind]}
+            </span>
+          )}
+          <div className="assistant-panel__text">{part.text}</div>
+        </div>
+      ))}
+    </>
+  );
+}
+
 export default function AssistantChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const historyRef = useRef<Message[]>([]);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const form = useRef<HTMLFormElement>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -111,6 +160,21 @@ export default function AssistantChat() {
     }
   }
 
+  // The field is disabled while an answer comes in, which drops its focus;
+  // once the turn ends, focus goes back to it for the next question.
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy) field.current?.focus();
+    wasBusy.current = busy;
+  }, [busy]);
+
+  /** Enter sends, as the one-line field did; Shift+Enter starts a new line. */
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    form.current?.requestSubmit();
+  }
+
   function newConversation() {
     setMessages([]);
     historyRef.current = [];
@@ -119,70 +183,98 @@ export default function AssistantChat() {
   }
 
   return (
-    <section className="assistant">
-      <header>
-        <p className="eyebrow">Board tools</p>
-        <h1 className="page-title">Document Assistant</h1>
+    <div className="admin-manager assistant-panel">
+      <div className="admin-manager__head">
+        <div>
+          <p className="admin-page__eyebrow">Board tools</p>
+          <h1 className="admin-page__title">Document Assistant</h1>
+        </div>
         <button
           type="button"
-          className="btn assistant__new"
+          className="btn btn--secondary"
           onClick={newConversation}
           disabled={busy}
         >
           New conversation
         </button>
-        <p className="notice">
-          AI-generated from your documents and general knowledge — the answer
-          labels which parts come from the documents. Verify important details
-          before acting: general knowledge is not specific to this HOA, scanned
-          or spreadsheet content may be incomplete, and answers can be wrong.
-          Resident names and contact details are pseudonymized before the
-          question is sent to the AI provider.
-        </p>
-      </header>
+      </div>
+      <p className="assistant-panel__notice">
+        AI-generated from your documents and general knowledge — the answer
+        labels which parts come from the documents. Verify important details
+        before acting: general knowledge is not specific to this HOA, scanned or
+        spreadsheet content may be incomplete, and answers can be wrong.
+        Resident names and contact details are pseudonymized before the question
+        is sent to the AI provider.
+      </p>
 
-      <div className="assistant__log">
-        {messages.map((m, i) => (
-          <div key={i} className={`assistant__msg assistant__msg--${m.role}`}>
-            <div className="assistant__bubble">
-              {m.content || (m.role === 'assistant' ? '…' : '')}
+      <div
+        className="assistant-panel__log"
+        role="log"
+        aria-label="Conversation"
+        aria-live="polite"
+      >
+        {messages.map((m, i) =>
+          m.role === 'user' ? (
+            <div key={i} className="assistant-panel__question">
+              {m.content}
             </div>
-            {m.role === 'assistant' && m.noDocuments && (
-              <p className="assistant__notice notice">
-                No matching documents found — this answer is general knowledge
-                only.
-              </p>
-            )}
-            {m.sources && m.sources.length > 0 && (
-              <ul className="assistant__sources">
-                {m.sources.map((s) => (
-                  <li key={s.id}>
-                    <a href={s.href} target="_blank" rel="noopener noreferrer">
-                      {s.title}
-                    </a>
-                    <span className="assistant__cat"> · {s.category}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
+          ) : (
+            <div key={i} className="assistant-panel__answer">
+              {m.noDocuments && (
+                <span className="assistant-panel__no-docs">
+                  No matching documents found — this answer is general knowledge
+                  only.
+                </span>
+              )}
+              <AnswerParts content={m.content} noDocuments={!!m.noDocuments} />
+              {m.sources && m.sources.length > 0 && (
+                <div className="assistant-panel__sources">
+                  <span className="assistant-panel__label">Sources</span>
+                  <ol>
+                    {m.sources.map((s) => (
+                      <li key={s.id}>
+                        <a
+                          href={s.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {s.title}
+                        </a>
+                        <span className="assistant-panel__category">
+                          {' '}
+                          · {s.category}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </div>
+          ),
+        )}
       </div>
 
-      {error && <div className="form-message form-message--error">{error}</div>}
+      {error && <Alert tone="danger">{error}</Alert>}
 
-      <form className="assistant__form" onSubmit={onSubmit}>
-        <input
-          type="text"
+      <form ref={form} className="assistant-panel__form" onSubmit={onSubmit}>
+        <label htmlFor="assistant-question" className="sr-only">
+          Your question
+        </label>
+        <textarea
+          ref={field}
+          id="assistant-question"
+          className="assistant-panel__input"
+          rows={2}
           value={input}
           placeholder="Ask a question about the documents…"
           onChange={(e) => setInput(e.target.value)}
+          onKeyDown={onKeyDown}
           disabled={busy}
         />
         <button className="btn" type="submit" disabled={busy}>
           {busy ? 'Thinking…' : 'Send'}
         </button>
       </form>
-    </section>
+    </div>
   );
 }

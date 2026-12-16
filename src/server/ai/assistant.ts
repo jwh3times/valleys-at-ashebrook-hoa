@@ -14,6 +14,7 @@ import { buildExcerptContext } from './context';
 import { buildPseudonymizer, type PiiEntry } from './pii';
 import { getAnthropic } from './anthropic';
 import { INPUT_LIMITS } from '../../lib/types';
+import { DOCUMENTS_HEADING, GENERAL_HEADING } from '../../lib/assistant-answer';
 
 export interface Turn {
   role: 'user' | 'assistant';
@@ -35,11 +36,12 @@ const SYSTEM_PROMPT = [
   '',
   'Prefer the document excerpts. When they are relevant, ground your answer in them and cite each one you use by its [Source N] label. You may also use general knowledge to add context, explain concepts, or answer questions the documents do not cover.',
   '',
-  'Make it unambiguous which parts of your answer come from the documents and which are general knowledge not found in them:',
-  '- Present facts drawn from the excerpts plainly and cite them with [Source N].',
-  '- Clearly mark any statement that comes from general knowledge and is not supported by the excerpts — for example, prefix it with "General knowledge (not from the documents):" — and never present such information as if it came from the HOA’s documents.',
-  '- If the documents and general knowledge disagree, defer to the documents and note the difference.',
-  '- If you can answer from neither, say so.',
+  'Make it unambiguous which parts of your answer come from the documents and which are general knowledge not found in them. Write the answer in at most two parts, each starting with its heading on a line of its own, written exactly as shown, with nothing before the first heading:',
+  `- "${DOCUMENTS_HEADING}:" — what the excerpts say, each point cited with [Source N]. Leave this part out when the excerpts do not cover the question.`,
+  `- "${GENERAL_HEADING}:" — anything not from the documents: context, explanations, general practice. Never present it as if it came from the HOA’s documents. Leave this part out when the excerpts answer the question fully.`,
+  `- When you write both, put "${DOCUMENTS_HEADING}:" first. Use each heading once, and use neither heading anywhere else in the answer.`,
+  `- If the documents and general knowledge disagree, defer to the documents and note the difference under "${GENERAL_HEADING}:".`,
+  `- If you can answer from neither, say so under "${GENERAL_HEADING}:".`,
   '',
   governingInstruction('question'),
   '',

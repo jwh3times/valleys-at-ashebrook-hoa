@@ -38,9 +38,12 @@
 //   editors with what opens below their tables (#750), the Roster
 //   panel's three views with an ownership transfer reviewed (#751), in the
 //   default pass, the governance and access panels' create forms beside
-//   their seeded rows (#752), and, in the flags pass, the Lots and money
+//   their seeded rows (#752), in the flags pass, the Lots and money
 //   panels with Lot records' and Dues ledger's editors open beside their
-//   seeded rows (#753);
+//   seeded rows (#753), and, in the default pass, the Tools and Settings
+//   panels: the Assistant holding a canned two-turn conversation, Duplicates
+//   with the seed's identical pair, and Site Settings, which the flags pass
+//   scans again with the seeded hero photo stored (#754);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -1949,6 +1952,183 @@ export function defineLotsAndMoneyCheck(pass: Pass): void {
       recordAndAssert(
         `${pass}--${slug(url)}--board`,
         `${url} as board`,
+        findings,
+      );
+    });
+  }
+}
+
+/**
+ * The Tools and Settings panels (#754), which only the board caller sees and
+ * the route scan never opens (it scans `[section].astro` as Announcements):
+ * Assistant, Duplicates and Site Settings, each with JavaScript on, by axe in
+ * day and dusk at 1280 px and for reflow at 320 px, where their tables stack.
+ * The Assistant is scanned holding a conversation: its endpoint is answered
+ * here with a canned stream, so nothing reaches the AI provider. Drive's card
+ * shows only with a Drive connection configured, which the harness has none of.
+ */
+const TOOLS_PANELS: Array<{
+  url: string;
+  /** Brings the panel to the state scanned, once it has hydrated. */
+  ready: (page: Page, pass: Pass) => Promise<void>;
+}> = [
+  {
+    url: '/admin/assistant',
+    ready: async (page) => {
+      const answers = [
+        [
+          `event: sources\ndata: ${JSON.stringify([{ id: 'pages-doc-public', title: SEED.documentPublicTitle, category: 'Policies', href: '/api/files/pages-doc-public' }])}\n\n`,
+          `event: token\ndata: ${JSON.stringify({ text: 'From the documents:\nThe pool opens at 10 a.m. [Source 1]\n\nGeneral knowledge:\nBring a towel.' })}\n\n`,
+          'event: done\ndata: {}\n\n',
+        ],
+        [
+          'event: sources\ndata: []\n\n',
+          `event: token\ndata: ${JSON.stringify({ text: 'General knowledge:\nCommon areas are usually mowed by a contractor.' })}\n\n`,
+          'event: done\ndata: {}\n\n',
+        ],
+      ];
+      let turn = 0;
+      await page.route('**/api/admin/assistant', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'text/event-stream',
+          body: answers[Math.min(turn++, answers.length - 1)].join(''),
+        }),
+      );
+      const field = page.getByRole('textbox', { name: 'Your question' });
+      const log = page.getByRole('log', { name: 'Conversation' });
+      await field.fill('When does the pool open?');
+      await field.press('Enter');
+      await expect(
+        log.getByRole('link', { name: SEED.documentPublicTitle }),
+      ).toBeVisible();
+      // Both part labels are on screen, so axe checks each one's colour.
+      await expect(
+        log.getByText('From the documents', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        log.getByText('General knowledge', { exact: true }),
+      ).toBeVisible();
+      await field.fill('Who mows the common areas?');
+      await field.press('Enter');
+      await expect(log.getByText(/general knowledge only/)).toBeVisible();
+    },
+  },
+  {
+    url: '/admin/duplicates',
+    ready: async (page) => {
+      await expect(
+        page.getByRole('rowheader', { name: SEED.duplicateCopyTitle }),
+      ).toBeVisible();
+    },
+  },
+  {
+    url: '/admin/site-settings',
+    ready: async (page, pass) => {
+      await expect(
+        page.getByRole('switch', { name: 'Official mode' }),
+      ).toBeVisible();
+      // The flags pass stores the seeded hero photo, so its text fields and
+      // Remove show there.
+      if (pass === 'flags') {
+        await expect(
+          page.getByLabel('Alt text for the current photo'),
+        ).toBeVisible();
+      }
+    },
+  },
+];
+
+/** Scans the panels, or only those `urls` names. */
+export function defineToolsPanelsCheck(pass: Pass, urls?: string[]): void {
+  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
+  for (const panel of TOOLS_PANELS) {
+    if (urls && !urls.includes(panel.url)) continue;
+    test(`${panel.url} panel`, async ({ browser, baseURL }) => {
+      const findings = new Findings(panel.url);
+      const shot = (width: number, scheme: Scheme) =>
+        join(
+          SCREENSHOT_DIR,
+          pass,
+          `${slug(panel.url)}--board--${width}--${scheme}.png`,
+        );
+      // Astro drops `ssr` from the island once it has hydrated; only then
+      // does the panel answer a key or load its data.
+      const open = async (page: Page) => {
+        await page.goto(panel.url);
+        await expect(
+          page.locator('.admin-page__island astro-island[ssr]'),
+          'the panel hydrates',
+        ).toHaveCount(0);
+        await panel.ready(page, pass);
+        await settle(page);
+      };
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        if (screenshots) {
+          await page.screenshot({
+            path: shot(1280, scheme),
+            fullPage: true,
+          });
+        }
+        await axeScan(page, findings, `panel in ${scheme}`);
+        await context.close();
+      }
+
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'board',
+        'day',
+        {
+          viewport: { width: 320, height: 640 },
+          reducedMotion: 'reduce',
+        },
+      );
+      const page = await context.newPage();
+      await open(page);
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      if (overflow > 0) {
+        findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+      }
+      await context.close();
+
+      if (screenshots) {
+        for (const scheme of ['day', 'dusk'] as const) {
+          const phone = await openContext(
+            browser,
+            baseURL!,
+            pass,
+            'board',
+            scheme,
+            { viewport: { width: 390, height: 844 } },
+          );
+          const phonePage = await phone.newPage();
+          await open(phonePage);
+          await phonePage.screenshot({
+            path: shot(390, scheme),
+            fullPage: true,
+          });
+          await phone.close();
+        }
+      }
+
+      recordAndAssert(
+        `${pass}--${slug(panel.url)}--board`,
+        `${panel.url} as board`,
         findings,
       );
     });

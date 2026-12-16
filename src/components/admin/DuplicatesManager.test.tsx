@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 
 const fetchDuplicates = vi.fn();
 const resolveDuplicates = vi.fn().mockResolvedValue(undefined);
@@ -124,6 +130,78 @@ describe('DuplicatesManager', () => {
     fetchDuplicates.mockResolvedValue({ exact: [], near: [g], remaining: 0 });
     render(<DuplicatesManager />);
     expect(await screen.findByText(/kept/i)).toBeInTheDocument();
+  });
+
+  it('lists a group as table rows, each named by its title with its file, category and audience (#754)', async () => {
+    const g = exactGroup();
+    g.members[1] = { ...g.members[1], visibility: 'public' };
+    fetchDuplicates.mockResolvedValue({ exact: [g], near: [], remaining: 0 });
+    render(<DuplicatesManager />);
+    const group = await screen.findByRole('region', {
+      name: 'Identical files',
+    });
+    const row = within(group).getByRole('row', { name: /^a\(1\)/ });
+    expect(within(row).getByRole('rowheader')).toHaveTextContent('a(1)');
+    expect(within(row).getByText('a(1).pdf')).toBeInTheDocument();
+    expect(within(row).getByText('Other')).toBeInTheDocument();
+    expect(within(row).getByText('Everyone')).toBeInTheDocument();
+    expect(
+      within(group).getByRole('columnheader', { name: 'Visible to' }),
+    ).toBeInTheDocument();
+  });
+
+  it('names each Delete check by its file title and filename, and marks the suggested file of a same-tier group', async () => {
+    fetchDuplicates.mockResolvedValue({
+      exact: [exactGroup()],
+      near: [],
+      remaining: 0,
+    });
+    render(<DuplicatesManager />);
+    const drop = await screen.findByRole('checkbox', {
+      name: 'Delete document: a(1), a(1).pdf',
+    });
+    fireEvent.click(drop);
+    expect(drop).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: 'Delete document: a, a.pdf' }),
+    ).not.toBeChecked();
+    const keep = screen
+      .getByRole('checkbox', { name: 'Delete document: a, a.pdf' })
+      .closest('tr')!;
+    expect(within(keep).getByText('Suggested')).toBeInTheDocument();
+    expect(screen.getAllByText('Suggested')).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      'a near group',
+      { exact: [], near: [{ ...nearGroup(), autoResolvable: true }] },
+    ],
+    [
+      'a cross-tier exact group',
+      {
+        exact: [{ ...exactGroup(), sameTier: false, autoResolvable: false }],
+        near: [],
+      },
+    ],
+  ])('suggests no file to keep in %s', async (_, groups) => {
+    fetchDuplicates.mockResolvedValue({ ...groups, remaining: 0 });
+    render(<DuplicatesManager />);
+    await screen.findAllByRole('checkbox');
+    expect(screen.queryByText('Suggested')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /select all but suggested/i }),
+    ).toBeNull();
+  });
+
+  it('says how many files are still to be hashed, and scans on when asked', async () => {
+    fetchDuplicates.mockResolvedValue({ exact: [], near: [], remaining: 3 });
+    render(<DuplicatesManager />);
+    expect(
+      await screen.findByText(/3 file\(s\) not yet hashed/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue scanning' }));
+    await waitFor(() => expect(fetchDuplicates).toHaveBeenCalledTimes(2));
   });
 
   it('renders a near group as needing manual review', async () => {
