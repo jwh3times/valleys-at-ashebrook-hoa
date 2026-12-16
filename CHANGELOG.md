@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.4] - 2026-12-16
+
+### Changed
+
+- chore(deps): bump `semver` from `7.8.5` to `7.8.6` (#883)
+
 ## [2.37.3] - 2026-12-16
 
 ### Changed
@@ -7176,7 +7182,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.3...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.4...HEAD
+[2.37.4]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.3...v2.37.4
 [2.37.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.2...v2.37.3
 [2.37.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.1...v2.37.2
 [2.37.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.0...v2.37.1
