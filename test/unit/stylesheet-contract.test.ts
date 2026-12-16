@@ -76,9 +76,13 @@ describe('one styling system (#755)', () => {
 
   it('references no old token name anywhere in the source', () => {
     const name = OLD_TOKENS.join('|');
-    // A use (`var(--navy)`) or a declaration (`--navy: …`), never a longer
-    // name that starts the same way (`--color-text`, `--text-muted-x`).
-    const pattern = new RegExp(`(?<![\\w-])--(${name})(?![\\w-])\\s*[:)]`, 'g');
+    // A use (`var(--navy)`, `var(--navy, #123)`) or a declaration
+    // (`--navy: …`), never a longer name that starts the same way
+    // (`--color-text`, `--text-muted-x`).
+    const pattern = new RegExp(
+      `(?<![\\w-])--(${name})(?![\\w-])\\s*[:),]`,
+      'g',
+    );
     const found = sourceFiles('src').flatMap((file) =>
       [...readFileSync(file, 'utf8').matchAll(pattern)].map(
         ([match]) => `${file}: ${match}`,
