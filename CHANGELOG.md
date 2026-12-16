@@ -14,6 +14,28 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.35.0] - 2026-12-16
+
+### Added
+
+- **Find a Lot on the admin Roster by its address or plat number** (#751), and open one Lot's
+  record by itself.
+- The Roster keeps its place in the address: the view (`?view=`), the chosen Lot (`?lot=`), the
+  finder's words (`?q=`) and Add a lot (`?new`), so a copied or refreshed link opens the same
+  record.
+
+### Changed
+
+- The admin **Roster** panel takes the Roster design (#751). Its five sections become three tabs:
+  - **By lot:** a Lot's card with its Owners, each owner's Contact Methods and the Lot's earlier
+    ownerships, and the ownership transfer form with its review.
+  - **Parties** and **Representations:** the same lists as before, in the table and editor the
+    other admin panels use.
+- Each Contact Method form, and the button that closes it, names the owner and the method it acts
+  on, so two open forms can be told apart.
+- End is no longer offered on a Contact Method that has already ended, and Correct scope is not
+  offered once a representation's end day has come: the server refused both.
+
 ## [2.34.0] - 2026-12-16
 
 ### Added
@@ -7047,7 +7069,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.34.0...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.35.0...HEAD
+[2.35.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.34.0...v2.35.0
 [2.34.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.8...v2.34.0
 [2.33.8]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.7...v2.33.8
 [2.33.7]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.33.6...v2.33.7
