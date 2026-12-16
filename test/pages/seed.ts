@@ -160,6 +160,98 @@ export function seedSql(
     }),
   );
 
+  // The Roster panel's scan (#751): an organization-owned Lot with its
+  // representative, contact methods and an earlier owner, and an ownerless
+  // Lot. None of them holds an account, so no caller's access changes.
+  {
+    const r = SEED.rosterOrgLot;
+    s.push(
+      insert('lots', {
+        id: r.lotId,
+        address: r.address,
+        address_normalized: r.address.toLowerCase(),
+        plat_lot_number: r.platNumber,
+        status: 'active',
+        vote_weight: 1,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      insert('lots', {
+        id: SEED.rosterOwnerlessLot.lotId,
+        address: SEED.rosterOwnerlessLot.address,
+        address_normalized: SEED.rosterOwnerlessLot.address.toLowerCase(),
+        status: 'active',
+        vote_weight: 1,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      insert('parties', {
+        id: r.orgId,
+        kind: 'organization',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('organizations', {
+        party_id: r.orgId,
+        party_kind: 'organization',
+        legal_name: r.orgName,
+        name_normalized: r.orgName.toLowerCase(),
+        updated_at: AT,
+      }),
+      ...person(r.repPersonId, r.repName),
+      insert('ownerships', {
+        id: `${r.repPersonId}-own-earlier`,
+        owner_party_id: r.repPersonId,
+        lot_id: r.lotId,
+        start_day: '2015-08-03',
+        end_day: '2021-02-02',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('ownerships', {
+        id: `${r.orgId}-own`,
+        owner_party_id: r.orgId,
+        lot_id: r.lotId,
+        start_day: '2021-02-02',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('representations', {
+        id: `${r.orgId}-rep`,
+        representative_person_id: r.repPersonId,
+        organization_party_id: r.orgId,
+        scope_kind: 'organization',
+        start_day: '2021-02-02',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('contact_methods', {
+        id: `${r.orgId}-email`,
+        party_id: r.orgId,
+        party_kind: 'organization',
+        channel: 'email',
+        value: r.email,
+        value_normalized: r.email,
+        is_preferred: 1,
+        start_day: '2021-02-02',
+        created_at: AT,
+        updated_at: AT,
+      }),
+      insert('contact_methods', {
+        id: `${r.orgId}-sms`,
+        party_id: r.orgId,
+        party_kind: 'organization',
+        channel: 'sms',
+        value: r.phone,
+        value_normalized: r.phone,
+        is_preferred: 0,
+        start_day: '2024-01-04',
+        created_at: AT,
+        updated_at: AT,
+      }),
+    );
+  }
+
   // Content behind the list pages, one row per tier the scans compare.
   s.push(
     insert('announcements', {

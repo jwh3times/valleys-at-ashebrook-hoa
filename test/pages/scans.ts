@@ -1242,3 +1242,153 @@ export function defineAdminEditorCheck(pass: Pass): void {
     );
   });
 }
+
+/**
+ * The Roster panel (#751), a JavaScript island the route scans only ever see
+ * as its needs-JavaScript notice. As a board admin, three states: the By lot
+ * view on the organization-owned Lot with its ownership transfer reviewed
+ * (the real preview, which writes nothing), and the Parties and
+ * Representations views. Each is scanned with axe in day and dusk at
+ * 1280 px and for reflow at 320 px, where the lot list sits above the lot and
+ * the tables stack their rows; their findings join the known-violations
+ * list's like a route's. Screenshots at 1280 and 390 px join the route
+ * scans' when the admin page is shot.
+ */
+export function defineRosterCheck(pass: Pass): void {
+  const lot = SEED.rosterOrgLot;
+  const states: {
+    url: string;
+    ready: (page: Page) => Promise<void>;
+  }[] = [
+    {
+      url: `/admin/roster?lot=${lot.lotId}`,
+      ready: async (page) => {
+        const owner = page.getByRole('article', {
+          name: `Owner: ${lot.orgName}`,
+        });
+        await expect(owner).toContainText(`represented by ${lot.repName}`);
+        await expect(
+          owner.getByRole('list', { name: `Contact methods: ${lot.orgName}` }),
+        ).toContainText(lot.email);
+        await expect(
+          page.getByRole('rowheader', { name: lot.repName }),
+        ).toBeVisible();
+        await expect(page.getByRole('status')).toContainText(
+          SEED.rosterOwnerlessLot.address,
+        );
+        await page
+          .getByRole('button', { name: `Transfer ownership: ${lot.label}` })
+          .click();
+        const transfer = page.getByRole('region', {
+          name: `Transfer ownership: ${lot.label}`,
+        });
+        await transfer.getByRole('checkbox', { name: lot.orgName }).check();
+        await transfer
+          .getByRole('checkbox', { name: SEED.homeowner.name })
+          .check();
+        await transfer.getByRole('button', { name: 'Review transfer' }).click();
+        await expect(
+          transfer.getByRole('button', { name: 'Confirm ownership transfer' }),
+        ).toBeVisible();
+      },
+    },
+    {
+      url: '/admin/roster?view=parties',
+      ready: async (page) => {
+        await expect(
+          page.getByRole('rowheader', { name: lot.orgName }),
+        ).toBeVisible();
+      },
+    },
+    {
+      url: '/admin/roster?view=representations',
+      ready: async (page) => {
+        await expect(
+          page.getByRole('rowheader', {
+            name: `${lot.repName} for ${lot.orgName}`,
+          }),
+        ).toBeVisible();
+      },
+    },
+  ];
+  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
+
+  for (const state of states) {
+    test(`${state.url} roster`, async ({ browser, baseURL }) => {
+      const findings = new Findings(state.url);
+      const open = async (page: Page) => {
+        await page.goto(state.url);
+        await state.ready(page);
+        await settle(page);
+      };
+      const shot = (width: number, scheme: Scheme) =>
+        join(
+          SCREENSHOT_DIR,
+          pass,
+          `${slug(state.url)}--board--${width}--${scheme}.png`,
+        );
+
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        if (screenshots) {
+          await page.screenshot({ path: shot(1280, scheme), fullPage: true });
+        }
+        await axeScan(page, findings, `roster in ${scheme}`);
+        await context.close();
+      }
+
+      {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          'day',
+          { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' },
+        );
+        const page = await context.newPage();
+        await open(page);
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        if (overflow > 0) {
+          findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+        }
+        await context.close();
+      }
+
+      if (screenshots) {
+        for (const scheme of ['day', 'dusk'] as const) {
+          const context = await openContext(
+            browser,
+            baseURL!,
+            pass,
+            'board',
+            scheme,
+            { viewport: { width: 390, height: 844 } },
+          );
+          const page = await context.newPage();
+          await open(page);
+          await page.screenshot({ path: shot(390, scheme), fullPage: true });
+          await context.close();
+        }
+      }
+
+      recordAndAssert(
+        `${pass}--${slug(state.url)}--board`,
+        `${state.url} as board`,
+        findings,
+      );
+    });
+  }
+}

@@ -132,11 +132,17 @@ results, the down arrow selects the suggestion, and Enter opens it. Home's month
 as a visitor: on `/` at 390 px with JavaScript off, "Next month" is a link to `/?month=YYYY-MM#cal`
 and a day a link to `/?month=…&day=…#cal`, which the server renders with that month and that day
 chosen; at 1280 px with it, once the `client:visible` island has hydrated, the same links page and
-pick a day in place with no navigation, and the URL follows. Beyond the route scans it scans one
-state no route scan opens, a quality check rather than a ninth behaviour: the Announcements
-panel's editor (#748), as a board admin. `/admin/announcements?new` opens it, and with its
-Schedule… picker open it is scanned with axe in day and dusk at 1280 px and for reflow at 320 px,
-where the table stacks its rows; its findings join the known-violations list's like a route's.
+pick a day in place with no navigation, and the URL follows. Beyond the route scans it scans
+states no route scan opens, quality checks rather than more behaviours, as a board admin, each
+with axe in day and dusk at 1280 px and for reflow at 320 px, its findings joining the
+known-violations list's like a route's. The Announcements panel's editor (#748):
+`/admin/announcements?new` opens it, scanned with its Schedule… picker open and, at 320 px, the
+table stacking its rows. The Roster panel (#751), whose island the route scans only see as its
+needs-JavaScript notice: its By lot view on the seeded organization-owned Lot
+(`SEED.rosterOrgLot`, with a representative, two contact methods and an earlier owner, beside an
+ownerless Lot for the advisory) with an ownership transfer reviewed through the real preview,
+which writes nothing, and its Parties and Representations views (`?view=`); when the admin page
+is shot, each state is shot at 1280 and 390 px too.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -279,7 +285,13 @@ check, what it compares and what it ignores are in
   `admin-check`, a checkbox drawn as a whole-row 44 px target, and `admin-manager__*` (#748), a
   manager's title and primary action, toolbar, data table and the editor beside it, first worn by
   Announcements and followed by every later manager. Its red-worded buttons (Unpublish, Delete)
-  are `components.css`'s `btn--danger-text`.
+  are `components.css`'s `btn--danger-text`. The Roster panel (#751) wears `admin-manager__*` and
+  adds its own `roster*` blocks beside it: `roster__*` (the intro and its tabs, which are buttons
+  wearing `components.css`'s `tabs__list` and `tabs__tab`), `roster-lots`/`roster-lot` (the
+  finder and the lot list), `roster-card`, `roster-owner` and `roster-contact` (the chosen lot,
+  its owners and their Contact Methods), `roster-transfer` and `roster-review` (the ownership
+  transfer form and its review), `roster-editor` (its forms, in the manager's editor box), and
+  `roster-add`, `roster-buttons`, `roster-eyebrow`, `roster-fieldset` and `roster-empty`.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,

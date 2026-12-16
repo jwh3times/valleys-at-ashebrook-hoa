@@ -11,6 +11,7 @@ import {
   defineHomeTabsCheck,
   defineLibraryCheck,
   defineListFiltersCheck,
+  defineRosterCheck,
   defineScans,
 } from './scans.ts';
 
@@ -26,3 +27,4 @@ defineLibraryCheck('default');
 defineHomeSearchCheck('default');
 defineHomeCalendarCheck('default');
 defineAdminEditorCheck('default');
+defineRosterCheck('default');
