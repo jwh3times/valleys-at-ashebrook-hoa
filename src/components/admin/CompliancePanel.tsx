@@ -97,9 +97,14 @@ const BOARD_VIOLATION: Record<BoardEligibilityViolation, string> = {
 
 type RedactionTarget = 'person' | 'contact_method';
 
-const TARGET_LABEL: Record<RedactionTarget, string> = {
-  person: "this person's name",
-  contact_method: "this contact method's value",
+/** How the redaction dialog names a target: `noun` with its id after it in
+ * the title and confirm button, `value` in the warning's sentence. */
+const TARGET: Record<RedactionTarget, { noun: string; value: string }> = {
+  person: { noun: 'person name', value: "This person's name" },
+  contact_method: {
+    noun: 'contact method value',
+    value: "This contact method's value",
+  },
 };
 
 const emptyRedaction = {
@@ -108,12 +113,6 @@ const emptyRedaction = {
   authorityKind: 'legal_requirement' as RedactionAuthorityKind,
   authorityReference: '',
   reason: '',
-};
-
-/** What the redaction dialog names the target as, with its id after it. */
-const TARGET_NOUN: Record<RedactionTarget, string> = {
-  person: 'person name',
-  contact_method: 'contact method value',
 };
 
 /**
@@ -128,20 +127,16 @@ function RedactionWarning({ target }: { target: RedactionTarget }) {
   return (
     <>
       <p>
-        This is IRREVERSIBLE. {capitalize(TARGET_LABEL[target])} is permanently
-        removed for every viewer, including the board — nothing restores it, and
-        the record shows only a durable id from now on.
+        This is IRREVERSIBLE. {TARGET[target].value} is permanently removed for
+        every viewer, including the board — nothing restores it, and the record
+        shows only a durable id from now on.
       </p>
       <p>
         The redaction itself is permanently recorded, and downstream copies must
-        still be purged through the cleanup tasks below.
+        still be purged through this panel&rsquo;s cleanup tasks.
       </p>
     </>
   );
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function ComplianceRow({ row }: { row: RedactionComplianceRow }) {
@@ -296,24 +291,32 @@ export default function CompliancePanel({
   const { compliance, tasks } = data.redactions;
   const { auditViolations, boardEligibilityViolations } = data.integrity;
 
-  // Submitting the form (its required fields filled) opens the dialog;
-  // only its confirm button redacts.
-  function submitRedaction(e: React.FormEvent) {
+  const targetId = form.targetId.trim();
+
+  // Submitting the form (its required fields filled) opens the dialog; only
+  // its confirm button redacts. An id of spaces passes `required` but names
+  // nothing, so it is refused here rather than shown as a blank record.
+  function openRedactionDialog(e: React.FormEvent) {
     e.preventDefault();
+    if (targetId === '') {
+      setMsg(
+        `Error: Enter the ${form.target === 'person' ? 'person' : 'contact method'} id to redact.`,
+      );
+      return;
+    }
     setConfirming(true);
   }
 
   // The dialog closes as soon as it is confirmed, as Tenancy Requests'
   // do, and the panel stays busy until the server answers.
-  async function redact() {
+  function redact() {
     setConfirming(false);
     const authority = {
       authorityKind: form.authorityKind,
       authorityReference: form.authorityReference.trim(),
       reason: form.reason.trim(),
     };
-    const targetId = form.targetId.trim();
-    await run(async () => {
+    void run(async () => {
       if (form.target === 'person')
         await redactPersonName({ personId: targetId, ...authority });
       else
@@ -406,12 +409,12 @@ export default function CompliancePanel({
 
       {confirming && (
         <QueueDialog
-          title={`Redact ${TARGET_NOUN[form.target]}: ${form.targetId.trim()}`}
+          title={`Redact ${TARGET[form.target].noun}: ${targetId}`}
           confirmLabel="Redact permanently"
-          confirmName={`Redact permanently: ${TARGET_NOUN[form.target]} ${form.targetId.trim()}`}
+          confirmName={`Redact permanently: ${TARGET[form.target].noun} ${targetId}`}
           danger
           busy={busy}
-          onConfirm={() => void redact()}
+          onConfirm={redact}
           onCancel={() => setConfirming(false)}
         >
           <RedactionWarning target={form.target} />
@@ -420,7 +423,7 @@ export default function CompliancePanel({
 
       <form
         className="admin-queue__form"
-        onSubmit={submitRedaction}
+        onSubmit={openRedactionDialog}
         aria-labelledby="redaction-title"
       >
         <h2 id="redaction-title" className="admin-queue__heading">

@@ -4,10 +4,14 @@ import userEvent from '@testing-library/user-event';
 
 const fetchReviewFlags = vi.fn();
 const resolveReviewFlag = vi.fn().mockResolvedValue(undefined);
-vi.mock('../../lib/roster-admin', () => ({
+// The reads and writes are stubbed; the resolution codes are the module's
+// own, so "offers exactly the three manual codes" tests the real list.
+vi.mock('../../lib/roster-admin', async (importActual) => ({
+  REVIEW_RESOLUTION_CODES: (
+    await importActual<typeof import('../../lib/roster-admin')>()
+  ).REVIEW_RESOLUTION_CODES,
   fetchReviewFlags: (...a: unknown[]) => fetchReviewFlags(...a),
   resolveReviewFlag: (...a: unknown[]) => resolveReviewFlag(...a),
-  REVIEW_RESOLUTION_CODES: ['remediated', 'confirmed_valid', 'no_effect'],
 }));
 
 import ReviewPanel from './ReviewPanel';
@@ -75,7 +79,7 @@ describe('ReviewPanel', () => {
     const opener = await screen.findByRole('button', { name: RESOLVE });
     await user.click(opener);
     const dialog = screen.getByRole('dialog', {
-      name: 'Resolve flag: Intervening action (backdated change)',
+      name: RESOLVE,
     });
     return { opener, dialog };
   }
@@ -88,7 +92,9 @@ describe('ReviewPanel', () => {
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
     const { dialog } = await openResolve(user);
-    expect(within(dialog).getByText(/flag-1/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/^Review flag flag-1\./),
+    ).toBeInTheDocument();
   });
 
   it('offers exactly the three manual resolution codes and never superseded', async () => {

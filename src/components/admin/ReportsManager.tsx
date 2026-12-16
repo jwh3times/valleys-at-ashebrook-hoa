@@ -45,11 +45,11 @@ export default function ReportsManager({
   const [topicInput, setTopicInput] = useState('');
   // The report whose Delete dialog is open (#880), and whether a delete
   // is on its way to the server.
-  const [deleting, setDeleting] = useState<{
+  const [pendingDelete, setPendingDelete] = useState<{
     id: string;
     topic: string;
   } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [deleteInFlight, setDeleteInFlight] = useState(false);
 
   // `isStale` lets a caller discard a response it no longer wants; the mount
   // effect passes one, the generate/delete callers are driven by a live
@@ -179,10 +179,10 @@ export default function ReportsManager({
   // Confirmed in the dialog: it closes at once, as Tenancy Requests' do,
   // and the Delete buttons stay disabled until the server answers.
   async function confirmDelete() {
-    const report = deleting;
+    const report = pendingDelete;
     if (!report) return;
-    setDeleting(null);
-    setBusy(true);
+    setPendingDelete(null);
+    setDeleteInFlight(true);
     try {
       await deleteReport(report.id);
       setView({ kind: 'list' });
@@ -190,7 +190,7 @@ export default function ReportsManager({
     } catch {
       setError('Delete failed.');
     } finally {
-      setBusy(false);
+      setDeleteInFlight(false);
     }
   }
 
@@ -244,15 +244,15 @@ export default function ReportsManager({
 
       {error && <Alert tone="danger">{error}</Alert>}
 
-      {deleting && (
+      {pendingDelete && (
         <QueueDialog
-          title={`Delete report: ${deleting.topic}`}
+          title={`Delete report: ${pendingDelete.topic}`}
           confirmLabel="Delete"
-          confirmName={`Delete report: ${deleting.topic}`}
+          confirmName={`Delete report: ${pendingDelete.topic}`}
           danger
-          busy={busy}
+          busy={deleteInFlight}
           onConfirm={() => void confirmDelete()}
-          onCancel={() => setDeleting(null)}
+          onCancel={() => setPendingDelete(null)}
         >
           <p>
             The saved report is removed for every board member. This cannot be
@@ -292,9 +292,9 @@ export default function ReportsManager({
                         type="button"
                         className="btn btn--small btn--quiet btn--danger-text"
                         aria-label={`Delete report: ${r.topic}`}
-                        disabled={busy}
+                        disabled={deleteInFlight}
                         onClick={() =>
-                          setDeleting({ id: r.id, topic: r.topic })
+                          setPendingDelete({ id: r.id, topic: r.topic })
                         }
                       >
                         Delete
@@ -385,9 +385,9 @@ export default function ReportsManager({
               type="button"
               className="btn btn--small btn--quiet btn--danger-text"
               aria-label={`Delete report: ${view.report.topic}`}
-              disabled={busy}
+              disabled={deleteInFlight}
               onClick={() =>
-                setDeleting({
+                setPendingDelete({
                   id: view.report.id,
                   topic: view.report.topic,
                 })

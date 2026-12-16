@@ -1282,28 +1282,6 @@ export function defineAdminEditorCheck(pass: Pass): void {
 export function defineAdminQueueCheck(pass: Pass): void {
   const flags = pass === 'flags';
   const requestName = `${SEED.ownRequest.tenantName}, ${SEED.lotAddress}`;
-  const panels: { url: string; ready: string }[] = [
-    {
-      url: '/admin/tenants',
-      ready: flags
-        ? `${SEED.lotAddress} — ${SEED.ownRequest.tenantName}`
-        : 'No requests waiting.',
-    },
-    { url: '/admin/review', ready: flags ? 'Open flags' : 'No review flags.' },
-    {
-      url: '/admin/compliance',
-      // The flags pass grants the board admin System Administration Access;
-      // the default pass shows the capability card.
-      ready: flags ? 'Redact a value' : 'Requires System Administrator access',
-    },
-    {
-      url: '/admin/reports',
-      ready: flags ? SEED.reportTopic : 'No reports yet.',
-    },
-  ];
-  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
-  const shot = (url: string, width: number, scheme: Scheme) =>
-    join(SCREENSHOT_DIR, pass, `${slug(url)}--board--${width}--${scheme}.png`);
   /** A decision dialog: the button that opens it, its name, and what has
    * to be filled in first for that button to open it. */
   interface DecisionDialog {
@@ -1311,47 +1289,69 @@ export function defineAdminQueueCheck(pass: Pass): void {
     name: string;
     prepare?: (page: Page) => Promise<void>;
   }
-  const reviewFlag = 'Vote reset on transfer';
+  const reviewFlag = `Vote reset on transfer flag: ${SEED.reviewFlagId}`;
   const redactionTarget = 'pages-no-such-person';
-  const DIALOGS: Record<string, DecisionDialog[]> = {
-    '/admin/tenants': [
-      {
-        button: `Approve tenancy request: ${requestName}`,
-        name: 'Approve tenancy',
-      },
-      {
-        button: `Refuse tenancy request: ${requestName}`,
-        name: 'Refuse request',
-      },
-    ],
-    '/admin/review': [
-      {
-        button: `Resolve ${reviewFlag} flag: ${SEED.reviewFlagId}`,
-        name: `Resolve flag: ${reviewFlag}`,
-      },
-    ],
-    '/admin/compliance': [
-      {
-        button: 'Redact permanently',
-        name: `Redact person name: ${redactionTarget}`,
-        // The form's required fields, so its submit opens the dialog.
-        // Escape cancels it, so this id never reaches the server.
-        prepare: async (page) => {
-          await page.getByLabel('Person id').fill(redactionTarget);
-          await page
-            .getByLabel('Statute, policy, or order relied on')
-            .fill('Pages check');
-          await page.getByLabel('Reason code').fill('pages_check');
+  // Each panel names its own decision dialogs, opened in the flags pass only,
+  // where the seed gives them a record to decide on.
+  const panels: { url: string; ready: string; dialogs: DecisionDialog[] }[] = [
+    {
+      url: '/admin/tenants',
+      ready: flags
+        ? `${SEED.lotAddress} — ${SEED.ownRequest.tenantName}`
+        : 'No requests waiting.',
+      dialogs: [
+        {
+          button: `Approve tenancy request: ${requestName}`,
+          name: 'Approve tenancy',
         },
-      },
-    ],
-    '/admin/reports': [
-      {
-        button: `Delete report: ${SEED.reportTopic}`,
-        name: `Delete report: ${SEED.reportTopic}`,
-      },
-    ],
-  };
+        {
+          button: `Refuse tenancy request: ${requestName}`,
+          name: 'Refuse request',
+        },
+      ],
+    },
+    {
+      url: '/admin/review',
+      ready: flags ? 'Open flags' : 'No review flags.',
+      dialogs: [
+        { button: `Resolve ${reviewFlag}`, name: `Resolve ${reviewFlag}` },
+      ],
+    },
+    {
+      url: '/admin/compliance',
+      // The flags pass grants the board admin System Administration Access;
+      // the default pass shows the capability card.
+      ready: flags ? 'Redact a value' : 'Requires System Administrator access',
+      dialogs: [
+        {
+          button: 'Redact permanently',
+          name: `Redact person name: ${redactionTarget}`,
+          // The form's required fields, so its submit opens the dialog.
+          // Escape cancels it, so this id never reaches the server.
+          prepare: async (page) => {
+            await page.getByLabel('Person id').fill(redactionTarget);
+            await page
+              .getByLabel('Statute, policy, or order relied on')
+              .fill('Pages check');
+            await page.getByLabel('Reason code').fill('pages_check');
+          },
+        },
+      ],
+    },
+    {
+      url: '/admin/reports',
+      ready: flags ? SEED.reportTopic : 'No reports yet.',
+      dialogs: [
+        {
+          button: `Delete report: ${SEED.reportTopic}`,
+          name: `Delete report: ${SEED.reportTopic}`,
+        },
+      ],
+    },
+  ];
+  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
+  const shot = (url: string, width: number, scheme: Scheme) =>
+    join(SCREENSHOT_DIR, pass, `${slug(url)}--board--${width}--${scheme}.png`);
 
   /** Opens a decision dialog and waits for its entrance to finish. */
   async function openDialog(
@@ -1376,10 +1376,10 @@ export function defineAdminQueueCheck(pass: Pass): void {
         document.documentElement.clientWidth,
     );
 
-  for (const { url, ready } of panels) {
+  for (const { url, ready, dialogs: seeded } of panels) {
     test(`${url} card queue`, async ({ browser, baseURL }) => {
       const findings = new Findings(url);
-      const dialogs = flags ? (DIALOGS[url] ?? []) : [];
+      const dialogs = flags ? seeded : [];
       const open = async (page: Page) => {
         await page.goto(url);
         await expect(

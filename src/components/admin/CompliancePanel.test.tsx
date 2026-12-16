@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {
   AccessDenialRow,
@@ -165,22 +171,27 @@ describe('CompliancePanel', () => {
     ).not.toBeInTheDocument();
   });
 
-  /** Fills the redaction form for a person's name, as an administrator does. */
-  async function fillPersonRedaction(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(screen.getByLabelText(/person id/i), 'person-1');
-    await user.type(
-      screen.getByLabelText(/statute, policy, or order/i),
-      'NCGS 47F-3-118',
-    );
-    await user.type(screen.getByLabelText(/reason code/i), 'resident_request');
+  /** Fills the redaction form; typing itself is not what these tests are
+   * about, so each field is set in one change (verification.md). */
+  function fillRedaction(idLabel: RegExp, id: string) {
+    fireEvent.change(screen.getByLabelText(idLabel), {
+      target: { value: id },
+    });
+    fireEvent.change(screen.getByLabelText(/statute, policy, or order/i), {
+      target: { value: 'NCGS 47F-3-118' },
+    });
+    fireEvent.change(screen.getByLabelText(/reason code/i), {
+      target: { value: 'resident_request' },
+    });
   }
+  const fillPersonRedaction = () => fillRedaction(/person id/i, 'person-1');
 
   it('redacts only after a dialog that names the target and says the change is irreversible', async () => {
     authorized();
     render(<CompliancePanel />);
     await screen.findByText('Redactions');
     const user = userEvent.setup();
-    await fillPersonRedaction(user);
+    fillPersonRedaction();
     await user.click(
       screen.getByRole('button', { name: /redact permanently/i }),
     );
@@ -220,12 +231,7 @@ describe('CompliancePanel', () => {
       screen.getByLabelText(/what to redact/i),
       'contact_method',
     );
-    await user.type(screen.getByLabelText(/contact method id/i), 'cm-1');
-    await user.type(
-      screen.getByLabelText(/statute, policy, or order/i),
-      'NCGS 47F-3-118',
-    );
-    await user.type(screen.getByLabelText(/reason code/i), 'resident_request');
+    fillRedaction(/contact method id/i, 'cm-1');
     await user.click(
       screen.getByRole('button', { name: /redact permanently/i }),
     );
@@ -254,7 +260,7 @@ describe('CompliancePanel', () => {
     render(<CompliancePanel />);
     await screen.findByText('Redactions');
     const user = userEvent.setup();
-    await fillPersonRedaction(user);
+    fillPersonRedaction();
     const opener = screen.getByRole('button', { name: /redact permanently/i });
     await user.click(opener);
     const dialog = screen.getByRole('dialog', {
@@ -273,7 +279,7 @@ describe('CompliancePanel', () => {
     render(<CompliancePanel />);
     await screen.findByText('Redactions');
     const user = userEvent.setup();
-    await fillPersonRedaction(user);
+    fillPersonRedaction();
     const opener = screen.getByRole('button', { name: /redact permanently/i });
     await user.click(opener);
     const dialog = screen.getByRole('dialog', {
@@ -286,6 +292,22 @@ describe('CompliancePanel', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(opener).toHaveFocus();
+    expect(h.redactPersonName).not.toHaveBeenCalled();
+  });
+
+  it('refuses an id of only spaces instead of opening a dialog that names nothing', async () => {
+    authorized();
+    render(<CompliancePanel />);
+    await screen.findByText('Redactions');
+    fillRedaction(/person id/i, '   ');
+    await userEvent.click(
+      screen.getByRole('button', { name: /redact permanently/i }),
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByText('Error: Enter the person id to redact.'),
+    ).toBeInTheDocument();
     expect(h.redactPersonName).not.toHaveBeenCalled();
   });
 

@@ -72,8 +72,8 @@ function categoryLabel(flag: ReviewFlagRow): string {
   return CATEGORY[flag.category]?.label ?? flag.category;
 }
 
-/** Resolve's accessible name, on the card and in the dialog, naming the
- * flag the way its card does. */
+/** Resolve's accessible name on the card, and the dialog's title and confirm
+ * name, naming the flag the way its card does. */
 function resolveName(flag: ReviewFlagRow): string {
   return `Resolve ${categoryLabel(flag)} flag: ${flag.id}`;
 }
@@ -226,7 +226,7 @@ export default function ReviewPanel({
 
       {resolving && (
         <QueueDialog
-          title={`Resolve flag: ${categoryLabel(resolving)}`}
+          title={resolveName(resolving)}
           confirmLabel="Resolve"
           confirmName={resolveName(resolving)}
           canConfirm={code !== null}
