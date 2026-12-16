@@ -667,11 +667,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   so it is no open redirect); `src/lib/refusal-message.ts` (shows a
   JSON refusal's `message`, else the plain text); member `TenantClaimButton` (the `/tenant-invite` island);
   `maskContact` and `dayAfter` in `src/lib/format.ts`; `src/components/react/modalKeyDown.ts`
-  (shared Escape/focus-trap handler for dialogs); admin `QueueDialog`/`RequestQueue` (the Tenants
-  panel's approve/refuse queue, drawn as the card queue with its decision dialog since #749:
-  `QueueDialog` sits on the shared native `Dialog` and hands focus back to its opener on close,
-  `RequestQueue` emits the `admin-queue__*` cards Review and Compliance also wear, and
-  `QueueSection` draws every section of the four card-queue panels); member `TenancyActions`,
+  (shared Escape/focus-trap handler for dialogs); admin `QueueDialog`/`RequestQueue` (the
+  card-queue panels' decisions, drawn as the card queue with its decision dialog since #749:
+  `QueueDialog` sits on the shared native `Dialog` and hands focus back to its opener on close;
+  it carries Tenants' Approve and Refuse, and since #880 Review's Resolve, Compliance's redaction
+  and Reports' Delete, its `confirmName` naming the record on the confirm button. `RequestQueue`
+  emits the `admin-queue__*` cards Review and Compliance also wear, and `QueueSection` draws
+  every section of the four card-queue panels); member `TenancyActions`,
   `TenancyRequestForm` and `useTenancyAction` (the `/tenants` page's islands).
 - `roster/` and `verification/`: homeowner verification support. `roster/verification.ts` is the
   ADR 0022 phase 3c derived-mode Person matcher and confirm flow, `roster/identity.ts` is the

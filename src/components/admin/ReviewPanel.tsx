@@ -14,6 +14,7 @@ import { useAdminResource } from './useAdminResource';
 import Alert from '../ui/Alert';
 import StatusBadge from '../ui/StatusBadge';
 import QueueSection from './QueueSection';
+import QueueDialog from './QueueDialog';
 // The Association Day's clock, so the server's first view (#747) and the
 // browser's hydration render the same text.
 import { associationMoment as moment } from '../../lib/format';
@@ -66,6 +67,17 @@ const RESOLVED_LABEL: Record<ReviewResolutionCode | 'superseded', string> = {
   superseded: 'Superseded by a correction',
 };
 
+/** The flag's category as a person reads it, or its code when unknown. */
+function categoryLabel(flag: ReviewFlagRow): string {
+  return CATEGORY[flag.category]?.label ?? flag.category;
+}
+
+/** Resolve's accessible name on the card, and the dialog's title and confirm
+ * name, naming the flag the way its card does. */
+function resolveName(flag: ReviewFlagRow): string {
+  return `Resolve ${categoryLabel(flag)} flag: ${flag.id}`;
+}
+
 function SourceEvent({ flag }: { flag: ReviewFlagRow }) {
   const { family, eventKind, recordedAt, actorKind, actorAccountId } =
     flag.sourceEvent;
@@ -93,8 +105,9 @@ function Impacted({ flag }: { flag: ReviewFlagRow }) {
   );
 }
 
-/** One flag as a queue card: open, with its outcome to choose and record,
- * or resolved, with the outcome it carries. */
+/** One flag as a queue card: open, with Resolve to record how it was
+ * reviewed in the decision dialog (#880), or resolved, with the outcome it
+ * carries. */
 function FlagCard({
   flag,
   busy,
@@ -102,11 +115,9 @@ function FlagCard({
 }: {
   flag: ReviewFlagRow;
   busy: boolean;
-  onResolve: (id: string, code: ReviewResolutionCode) => void;
+  onResolve: (flag: ReviewFlagRow) => void;
 }) {
-  const [code, setCode] = useState<ReviewResolutionCode | ''>('');
   const category = CATEGORY[flag.category];
-  const selectId = `resolution-${flag.id}`;
   const open = flag.status === 'open';
 
   return (
@@ -117,7 +128,7 @@ function FlagCard({
     >
       <div className="admin-queue__main">
         <h3 className="admin-queue__title">
-          {category?.label ?? flag.category}
+          {categoryLabel(flag)}
           <StatusBadge tone={open ? 'accent' : 'ended'}>
             {open ? 'Open' : 'Resolved'}
           </StatusBadge>
@@ -139,30 +150,13 @@ function FlagCard({
 
       {open && (
         <div className="admin-queue__decision">
-          <div className="field">
-            <label htmlFor={selectId}>How was this reviewed?</label>
-            <select
-              id={selectId}
-              value={code}
-              onChange={(e) =>
-                setCode(e.target.value as ReviewResolutionCode | '')
-              }
-            >
-              <option value="">— choose an outcome —</option>
-              {REVIEW_RESOLUTION_CODES.map((c) => (
-                <option key={c} value={c}>
-                  {RESOLUTION_LABEL[c]}
-                </option>
-              ))}
-            </select>
-          </div>
           <div className="admin-queue__actions">
             <button
               type="button"
               className="btn"
-              disabled={busy || code === ''}
-              aria-label={`Resolve ${category?.label ?? flag.category} flag: ${flag.id}`}
-              onClick={() => code !== '' && onResolve(flag.id, code)}
+              disabled={busy}
+              aria-label={resolveName(flag)}
+              onClick={() => onResolve(flag)}
             >
               Resolve
             </button>
@@ -181,10 +175,23 @@ export default function ReviewPanel({
   const { data, loading, reload, busy, msg, run } = useAdminResource<
     ReviewFlagRow[]
   >(fetchReviewFlags, initial ?? [], { loaded: initial !== undefined });
+  // The flag whose Resolve dialog is open, and the outcome chosen in it.
+  const [resolving, setResolving] = useState<ReviewFlagRow | null>(null);
+  const [code, setCode] = useState<ReviewResolutionCode | null>(null);
 
-  async function handleResolve(id: string, code: ReviewResolutionCode) {
-    await run(async () => {
-      await resolveReviewFlag(id, code);
+  function openResolve(flag: ReviewFlagRow) {
+    setCode(null);
+    setResolving(flag);
+  }
+
+  // The dialog closes as soon as it is confirmed, as Tenancy Requests' do,
+  // and the panel stays busy until the server answers.
+  function resolve() {
+    const flag = resolving;
+    if (!flag || code === null) return;
+    setResolving(null);
+    void run(async () => {
+      await resolveReviewFlag(flag.id, code);
       await reload();
     }, 'Flag resolved.');
   }
@@ -192,7 +199,7 @@ export default function ReviewPanel({
   const openFlags = data.filter((f) => f.status === 'open');
   const resolvedFlags = data.filter((f) => f.status !== 'open');
   const card = (flag: ReviewFlagRow) => (
-    <FlagCard key={flag.id} flag={flag} busy={busy} onResolve={handleResolve} />
+    <FlagCard key={flag.id} flag={flag} busy={busy} onResolve={openResolve} />
   );
 
   return (
@@ -215,6 +222,41 @@ export default function ReviewPanel({
         <Alert tone={msg.startsWith('Error:') ? 'danger' : 'success'}>
           {msg}
         </Alert>
+      )}
+
+      {resolving && (
+        <QueueDialog
+          title={resolveName(resolving)}
+          confirmLabel="Resolve"
+          confirmName={resolveName(resolving)}
+          canConfirm={code !== null}
+          busy={busy}
+          onConfirm={resolve}
+          onCancel={() => setResolving(null)}
+        >
+          <p>
+            Review flag {resolving.id}. Resolving records that it was looked at;
+            the action it references is left as it is.
+          </p>
+          <fieldset className="admin-queue__choices">
+            <legend className="admin-queue__legend">
+              How was this reviewed?
+            </legend>
+            {REVIEW_RESOLUTION_CODES.map((c) => (
+              <label key={c} className="admin-queue__choice">
+                <input
+                  type="radio"
+                  name="review-resolution"
+                  value={c}
+                  checked={code === c}
+                  onChange={() => setCode(c)}
+                />
+                <span className="admin-queue__radio" aria-hidden="true" />
+                {RESOLUTION_LABEL[c]}
+              </label>
+            ))}
+          </fieldset>
+        </QueueDialog>
       )}
 
       {loading ? (

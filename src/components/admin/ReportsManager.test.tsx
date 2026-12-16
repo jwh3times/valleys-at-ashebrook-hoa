@@ -1,4 +1,11 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import {
+  render,
+  screen,
+  waitFor,
+  fireEvent,
+  within,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import ReportsManager from './ReportsManager';
 
@@ -135,11 +142,46 @@ describe('ReportsManager', () => {
     ).toBeInTheDocument();
   });
 
-  it('deletes a report from the history list without opening it', async () => {
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
+  const DELETE_NAME = 'Delete report: Rentals & leasing';
+  const DETAIL = {
+    id: 'r1',
+    topic: 'Rentals & leasing',
+    templateKey: 'rentals',
+    createdAt: '2026-07-30T12:00:00.000Z',
+    createdBy: 'u1',
+    contentMd: '## Summary\nDetail body.',
+    sources: [],
+  };
+  type User = ReturnType<typeof userEvent.setup>;
+
+  /** Opens the saved report, from the list, to its detail view. */
+  async function openDetail(user: User) {
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Open report: Rentals & leasing',
+      }),
     );
+    await screen.findByText('Detail body.');
+  }
+
+  /** Presses the report's Delete and returns it with the dialog it opens. */
+  async function openDelete(user: User) {
+    const opener = await screen.findByRole('button', { name: DELETE_NAME });
+    await user.click(opener);
+    const dialog = screen.getByRole('dialog', { name: DELETE_NAME });
+    return { opener, dialog };
+  }
+
+  async function confirmIn(user: User, dialog: HTMLElement) {
+    await user.click(within(dialog).getByRole('button', { name: DELETE_NAME }));
+  }
+
+  const deleteSent = (mock: ReturnType<typeof vi.fn>) =>
+    mock.mock.calls.some(
+      ([, init]) => (init as RequestInit | undefined)?.method === 'DELETE',
+    );
+
+  it('deletes a report from the history list through its dialog, without opening it', async () => {
     let listCalls = 0;
     const mock = vi.fn(async (_url: unknown, init?: RequestInit) => {
       if (init?.method === 'DELETE') {
@@ -151,16 +193,89 @@ describe('ReportsManager', () => {
     });
     vi.stubGlobal('fetch', mock);
     render(<ReportsManager />);
+    const user = userEvent.setup();
+    const { dialog } = await openDelete(user);
+    expect(within(dialog).getByText(/cannot be undone/i)).toBeInTheDocument();
+    expect(deleteSent(mock)).toBe(false);
+    await confirmIn(user, dialog);
+    await waitFor(() => expect(deleteSent(mock)).toBe(true));
     await waitFor(() =>
-      expect(screen.getByText('Rentals & leasing')).toBeInTheDocument(),
+      expect(screen.getByText(/no reports yet/i)).toBeInTheDocument(),
     );
-    const deleteBtn = screen.getByRole('button', {
-      name: 'Delete report: Rentals & leasing',
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Stayed on the list view rather than navigating into a report view.
+    expect(screen.queryByText(/^Generated /)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'Cancel',
+      (user: User, dialog: HTMLElement) =>
+        user.click(within(dialog).getByRole('button', { name: 'Cancel' })),
+    ],
+    ['Escape', (user: User) => user.keyboard('{Escape}')],
+  ])(
+    'keeps the report when its delete dialog is closed with %s, and hands focus back',
+    async (_how, close) => {
+      const mock = vi.fn(async () => Response.json(listPage()));
+      vi.stubGlobal('fetch', mock);
+      render(<ReportsManager />);
+      const user = userEvent.setup();
+      const { opener, dialog } = await openDelete(user);
+      expect(
+        within(dialog).getByRole('button', { name: 'Cancel' }),
+      ).toHaveFocus();
+      await close(user, dialog);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(opener).toHaveFocus();
+      expect(deleteSent(mock)).toBe(false);
+      // Still on the list view with the report still present.
+      expect(screen.getByText('Rentals & leasing')).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['in the list', false],
+    ['on the open report', true],
+  ])(
+    'holds Delete disabled %s while a delete is on its way',
+    async (_where, fromDetail) => {
+      // A delete the server never answers, so the panel stays mid-write.
+      const mock = vi.fn((url: unknown, init?: RequestInit) => {
+        if (init?.method === 'DELETE') return new Promise<Response>(() => {});
+        if (typeof url === 'string' && url.includes('id=r1'))
+          return Promise.resolve(Response.json(DETAIL));
+        return Promise.resolve(Response.json(listPage()));
+      });
+      vi.stubGlobal('fetch', mock);
+      render(<ReportsManager />);
+      const user = userEvent.setup();
+      if (fromDetail) await openDetail(user);
+      const { opener, dialog } = await openDelete(user);
+      await confirmIn(user, dialog);
+      await waitFor(() => expect(deleteSent(mock)).toBe(true));
+      expect(opener).toBeDisabled();
+    },
+  );
+
+  it('deletes a report from the detail view through its dialog', async () => {
+    let listCalls = 0;
+    const mock = vi.fn(async (url: unknown, init?: RequestInit) => {
+      if (init?.method === 'DELETE') {
+        expect(JSON.parse(init.body as string)).toEqual({ id: 'r1' });
+        return new Response(null, { status: 200 });
+      }
+      if (typeof url === 'string' && url.includes('id=r1'))
+        return Response.json(DETAIL);
+      listCalls += 1;
+      return Response.json(listPage(listCalls === 1 ? LIST : []));
     });
-    fireEvent.click(deleteBtn);
-    expect(confirm).toHaveBeenCalledWith(
-      'Delete "Rentals & leasing"? This cannot be undone.',
-    );
+    vi.stubGlobal('fetch', mock);
+    render(<ReportsManager />);
+    const user = userEvent.setup();
+    await openDetail(user);
+    const { dialog } = await openDelete(user);
+    await confirmIn(user, dialog);
     await waitFor(() =>
       expect(mock).toHaveBeenCalledWith(
         '/api/admin/reports',
@@ -169,82 +284,6 @@ describe('ReportsManager', () => {
     );
     await waitFor(() =>
       expect(screen.getByText(/no reports yet/i)).toBeInTheDocument(),
-    );
-    // Stayed on the list view rather than navigating into a report view.
-    expect(screen.queryByText(/^Generated /)).not.toBeInTheDocument();
-  });
-
-  it('does not delete from the history list when the confirmation is declined', async () => {
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => false),
-    );
-    const mock = vi.fn(async (_url: unknown, init?: RequestInit) => {
-      if (init?.method === 'DELETE') {
-        throw new Error('DELETE should not have been called');
-      }
-      return Response.json(listPage());
-    });
-    vi.stubGlobal('fetch', mock);
-    render(<ReportsManager />);
-    await waitFor(() =>
-      expect(screen.getByText('Rentals & leasing')).toBeInTheDocument(),
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Delete report: Rentals & leasing' }),
-    );
-    expect(confirm).toHaveBeenCalled();
-    expect(mock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(
-      false,
-    );
-    // Still on the list view with the report still present.
-    expect(screen.getByText('Rentals & leasing')).toBeInTheDocument();
-  });
-
-  it('deletes a report from the detail view after confirming', async () => {
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
-    let listCalls = 0;
-    const mock = vi.fn(async (url: unknown, init?: RequestInit) => {
-      if (init?.method === 'DELETE') {
-        expect(JSON.parse(init.body as string)).toEqual({ id: 'r1' });
-        return new Response(null, { status: 200 });
-      }
-      if (typeof url === 'string' && url.includes('id=r1')) {
-        return Response.json({
-          id: 'r1',
-          topic: 'Rentals & leasing',
-          templateKey: 'rentals',
-          createdAt: '2026-07-30T12:00:00.000Z',
-          createdBy: 'u1',
-          contentMd: '## Summary\nDetail body.',
-          sources: [],
-        });
-      }
-      listCalls += 1;
-      return Response.json(listPage(listCalls === 1 ? LIST : []));
-    });
-    vi.stubGlobal('fetch', mock);
-    render(<ReportsManager />);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Open report: Rentals & leasing',
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText('Detail body.')).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole('button', { name: /delete/i }));
-    expect(confirm).toHaveBeenCalledWith(
-      'Delete "Rentals & leasing"? This cannot be undone.',
-    );
-    await waitFor(() =>
-      expect(mock).toHaveBeenCalledWith(
-        '/api/admin/reports',
-        expect.objectContaining({ method: 'DELETE' }),
-      ),
     );
   });
 

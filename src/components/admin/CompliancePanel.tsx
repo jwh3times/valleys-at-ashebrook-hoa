@@ -23,6 +23,7 @@ import type {
 import { useAdminResource } from './useAdminResource';
 import Alert from '../ui/Alert';
 import QueueSection from './QueueSection';
+import QueueDialog from './QueueDialog';
 // The Association Day's clock, so the server's first view (#747) and the
 // browser's hydration render the same text.
 import { associationMoment as moment } from '../../lib/format';
@@ -96,9 +97,14 @@ const BOARD_VIOLATION: Record<BoardEligibilityViolation, string> = {
 
 type RedactionTarget = 'person' | 'contact_method';
 
-const TARGET_LABEL: Record<RedactionTarget, string> = {
-  person: "this person's name",
-  contact_method: "this contact method's value",
+/** How the redaction dialog names a target: `noun` with its id after it in
+ * the title and confirm button, `value` in the warning's sentence. */
+const TARGET: Record<RedactionTarget, { noun: string; value: string }> = {
+  person: { noun: 'person name', value: "This person's name" },
+  contact_method: {
+    noun: 'contact method value',
+    value: "This contact method's value",
+  },
 };
 
 const emptyRedaction = {
@@ -110,20 +116,26 @@ const emptyRedaction = {
 };
 
 /**
- * The wording a System Administrator has to agree to. Redaction is the one
- * action on this surface that destroys data: the value goes NULL in place and
- * every viewer, the board included, sees the durable-id fallback from then on.
- * There is no undo, so the confirm says so in those words rather than the
- * usual "this cannot be undone" boilerplate.
+ * The wording a System Administrator has to agree to, in the redaction
+ * dialog (#880). Redaction is the one action on this surface that destroys
+ * data: the value goes NULL in place and every viewer, the board included,
+ * sees the durable-id fallback from then on. There is no undo, so the dialog
+ * says so in those words rather than the usual "this cannot be undone"
+ * boilerplate.
  */
-function redactionConfirmText(target: RedactionTarget): string {
+function RedactionWarning({ target }: { target: RedactionTarget }) {
   return (
-    `Redact ${TARGET_LABEL[target]}?\n\n` +
-    'This is IRREVERSIBLE. The value is permanently removed for every viewer, ' +
-    'including the board — nothing restores it, and the record shows only a ' +
-    'durable id from now on.\n\n' +
-    'The redaction itself is permanently recorded, and downstream copies must ' +
-    'still be purged through the cleanup tasks below.'
+    <>
+      <p>
+        This is IRREVERSIBLE. {TARGET[target].value} is permanently removed for
+        every viewer, including the board — nothing restores it, and the record
+        shows only a durable id from now on.
+      </p>
+      <p>
+        The redaction itself is permanently recorded, and downstream copies must
+        still be purged through this panel&rsquo;s cleanup tasks.
+      </p>
+    </>
   );
 }
 
@@ -273,20 +285,38 @@ export default function CompliancePanel({
     });
 
   const [form, setForm] = useState(emptyRedaction);
+  // Whether the form's redaction waits in its dialog for the final word.
+  const [confirming, setConfirming] = useState(false);
 
   const { compliance, tasks } = data.redactions;
   const { auditViolations, boardEligibilityViolations } = data.integrity;
 
-  async function submitRedaction(e: React.FormEvent) {
+  const targetId = form.targetId.trim();
+
+  // Submitting the form (its required fields filled) opens the dialog; only
+  // its confirm button redacts. An id of spaces passes `required` but names
+  // nothing, so it is refused here rather than shown as a blank record.
+  function openRedactionDialog(e: React.FormEvent) {
     e.preventDefault();
-    if (!confirm(redactionConfirmText(form.target))) return;
+    if (targetId === '') {
+      setMsg(
+        `Error: Enter the ${form.target === 'person' ? 'person' : 'contact method'} id to redact.`,
+      );
+      return;
+    }
+    setConfirming(true);
+  }
+
+  // The dialog closes as soon as it is confirmed, as Tenancy Requests'
+  // do, and the panel stays busy until the server answers.
+  function redact() {
+    setConfirming(false);
     const authority = {
       authorityKind: form.authorityKind,
       authorityReference: form.authorityReference.trim(),
       reason: form.reason.trim(),
     };
-    const targetId = form.targetId.trim();
-    await run(async () => {
+    void run(async () => {
       if (form.target === 'person')
         await redactPersonName({ personId: targetId, ...authority });
       else
@@ -377,9 +407,23 @@ export default function CompliancePanel({
         </Alert>
       )}
 
+      {confirming && (
+        <QueueDialog
+          title={`Redact ${TARGET[form.target].noun}: ${targetId}`}
+          confirmLabel="Redact permanently"
+          confirmName={`Redact permanently: ${TARGET[form.target].noun} ${targetId}`}
+          danger
+          busy={busy}
+          onConfirm={redact}
+          onCancel={() => setConfirming(false)}
+        >
+          <RedactionWarning target={form.target} />
+        </QueueDialog>
+      )}
+
       <form
         className="admin-queue__form"
-        onSubmit={submitRedaction}
+        onSubmit={openRedactionDialog}
         aria-labelledby="redaction-title"
       >
         <h2 id="redaction-title" className="admin-queue__heading">
