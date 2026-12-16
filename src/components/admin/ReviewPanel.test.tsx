@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 const fetchReviewFlags = vi.fn();
 const resolveReviewFlag = vi.fn().mockResolvedValue(undefined);
@@ -67,37 +68,85 @@ describe('ReviewPanel', () => {
     ).toBeInTheDocument();
   });
 
+  const RESOLVE = 'Resolve Intervening action (backdated change) flag: flag-1';
+
+  /** Opens the flag's Resolve dialog the way a board member does. */
+  async function openResolve(user: ReturnType<typeof userEvent.setup>) {
+    const opener = await screen.findByRole('button', { name: RESOLVE });
+    await user.click(opener);
+    const dialog = screen.getByRole('dialog', {
+      name: 'Resolve flag: Intervening action (backdated change)',
+    });
+    return { opener, dialog };
+  }
+
+  it('keeps the outcome choice off the card, in the Resolve dialog', async () => {
+    fetchReviewFlags.mockResolvedValue([flag()]);
+    render(<ReviewPanel />);
+    const user = userEvent.setup();
+    await screen.findByText('Review flag: flag-1');
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    const { dialog } = await openResolve(user);
+    expect(within(dialog).getByText(/flag-1/)).toBeInTheDocument();
+  });
+
   it('offers exactly the three manual resolution codes and never superseded', async () => {
     fetchReviewFlags.mockResolvedValue([flag()]);
     render(<ReviewPanel />);
-    const select = await screen.findByLabelText(/how was this reviewed/i);
-    const values = Array.from(
-      select.querySelectorAll('option'),
-      (o) => o.value,
-    );
-    expect(values).toEqual(['', 'remediated', 'confirmed_valid', 'no_effect']);
+    const { dialog } = await openResolve(userEvent.setup());
+    const group = within(dialog).getByRole('group', {
+      name: /how was this reviewed/i,
+    });
+    const values = within(group)
+      .getAllByRole('radio')
+      .map((r) => (r as HTMLInputElement).value);
+    expect(values).toEqual(['remediated', 'confirmed_valid', 'no_effect']);
     expect(values).not.toContain('superseded');
-    expect(screen.getByText('Review flag: flag-1')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', {
-        name: 'Resolve Intervening action (backdated change) flag: flag-1',
-      }),
-    ).toBeInTheDocument();
   });
 
-  it('resolves an open flag with the chosen code and reloads', async () => {
+  it('resolves an open flag with the outcome chosen in its dialog, and reloads', async () => {
     fetchReviewFlags.mockResolvedValue([flag()]);
     render(<ReviewPanel />);
-    const select = await screen.findByLabelText(/how was this reviewed/i);
-    fireEvent.change(select, { target: { value: 'confirmed_valid' } });
-    fireEvent.click(screen.getByRole('button', { name: /resolve/i }));
+    const user = userEvent.setup();
+    const { dialog } = await openResolve(user);
+    const confirm = within(dialog).getByRole('button', { name: RESOLVE });
+    // Nothing is chosen yet, so there is nothing to record.
+    expect(confirm).toBeDisabled();
+    await user.click(within(dialog).getByLabelText(/^Confirmed valid/));
+    await user.click(confirm);
     await waitFor(() =>
       expect(resolveReviewFlag).toHaveBeenCalledWith(
         'flag-1',
         'confirmed_valid',
       ),
     );
-    expect(fetchReviewFlags).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(fetchReviewFlags).toHaveBeenCalledTimes(2));
+  });
+
+  it('records nothing when the Resolve dialog is cancelled, and hands focus back', async () => {
+    fetchReviewFlags.mockResolvedValue([flag()]);
+    render(<ReviewPanel />);
+    const user = userEvent.setup();
+    const { opener, dialog } = await openResolve(user);
+    await user.click(within(dialog).getByLabelText(/^No effect/));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+    expect(resolveReviewFlag).not.toHaveBeenCalled();
+  });
+
+  it('takes focus into the Resolve dialog, and Escape closes it recording nothing', async () => {
+    fetchReviewFlags.mockResolvedValue([flag()]);
+    render(<ReviewPanel />);
+    const user = userEvent.setup();
+    const { opener, dialog } = await openResolve(user);
+    expect(within(dialog).getByLabelText(/^Remediated/)).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+    expect(resolveReviewFlag).not.toHaveBeenCalled();
   });
 
   it('shows a resolved flag with its resolution code and no resolve control', async () => {
@@ -124,11 +173,32 @@ describe('ReviewPanel', () => {
       new Error('This flag has already been resolved'),
     );
     render(<ReviewPanel />);
-    const select = await screen.findByLabelText(/how was this reviewed/i);
-    fireEvent.change(select, { target: { value: 'no_effect' } });
-    fireEvent.click(screen.getByRole('button', { name: /resolve/i }));
+    const user = userEvent.setup();
+    const { dialog } = await openResolve(user);
+    await user.click(within(dialog).getByLabelText(/^No effect/));
+    await user.click(within(dialog).getByRole('button', { name: RESOLVE }));
     expect(
       await screen.findByText(/This flag has already been resolved/i),
     ).toBeInTheDocument();
+    expect(resolveReviewFlag).toHaveBeenCalledWith('flag-1', 'no_effect');
+  });
+
+  it('starts a reopened Resolve dialog with no outcome chosen', async () => {
+    fetchReviewFlags.mockResolvedValue([flag()]);
+    render(<ReviewPanel />);
+    const user = userEvent.setup();
+    const first = await openResolve(user);
+    await user.click(within(first.dialog).getByLabelText(/^Remediated/));
+    await user.click(
+      within(first.dialog).getByRole('button', { name: 'Cancel' }),
+    );
+
+    const { dialog } = await openResolve(user);
+    for (const radio of within(dialog).getAllByRole('radio')) {
+      expect(radio).not.toBeChecked();
+    }
+    expect(
+      within(dialog).getByRole('button', { name: RESOLVE }),
+    ).toBeDisabled();
   });
 });

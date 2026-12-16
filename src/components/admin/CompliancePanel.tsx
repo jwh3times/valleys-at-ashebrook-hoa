@@ -23,6 +23,7 @@ import type {
 import { useAdminResource } from './useAdminResource';
 import Alert from '../ui/Alert';
 import QueueSection from './QueueSection';
+import QueueDialog from './QueueDialog';
 // The Association Day's clock, so the server's first view (#747) and the
 // browser's hydration render the same text.
 import { associationMoment as moment } from '../../lib/format';
@@ -109,22 +110,38 @@ const emptyRedaction = {
   reason: '',
 };
 
+/** What the redaction dialog names the target as, with its id after it. */
+const TARGET_NOUN: Record<RedactionTarget, string> = {
+  person: 'person name',
+  contact_method: 'contact method value',
+};
+
 /**
- * The wording a System Administrator has to agree to. Redaction is the one
- * action on this surface that destroys data: the value goes NULL in place and
- * every viewer, the board included, sees the durable-id fallback from then on.
- * There is no undo, so the confirm says so in those words rather than the
- * usual "this cannot be undone" boilerplate.
+ * The wording a System Administrator has to agree to, in the redaction
+ * dialog (#880). Redaction is the one action on this surface that destroys
+ * data: the value goes NULL in place and every viewer, the board included,
+ * sees the durable-id fallback from then on. There is no undo, so the dialog
+ * says so in those words rather than the usual "this cannot be undone"
+ * boilerplate.
  */
-function redactionConfirmText(target: RedactionTarget): string {
+function RedactionWarning({ target }: { target: RedactionTarget }) {
   return (
-    `Redact ${TARGET_LABEL[target]}?\n\n` +
-    'This is IRREVERSIBLE. The value is permanently removed for every viewer, ' +
-    'including the board — nothing restores it, and the record shows only a ' +
-    'durable id from now on.\n\n' +
-    'The redaction itself is permanently recorded, and downstream copies must ' +
-    'still be purged through the cleanup tasks below.'
+    <>
+      <p>
+        This is IRREVERSIBLE. {capitalize(TARGET_LABEL[target])} is permanently
+        removed for every viewer, including the board — nothing restores it, and
+        the record shows only a durable id from now on.
+      </p>
+      <p>
+        The redaction itself is permanently recorded, and downstream copies must
+        still be purged through the cleanup tasks below.
+      </p>
+    </>
   );
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function ComplianceRow({ row }: { row: RedactionComplianceRow }) {
@@ -273,13 +290,23 @@ export default function CompliancePanel({
     });
 
   const [form, setForm] = useState(emptyRedaction);
+  // Whether the form's redaction waits in its dialog for the final word.
+  const [confirming, setConfirming] = useState(false);
 
   const { compliance, tasks } = data.redactions;
   const { auditViolations, boardEligibilityViolations } = data.integrity;
 
-  async function submitRedaction(e: React.FormEvent) {
+  // Submitting the form (its required fields filled) opens the dialog;
+  // only its confirm button redacts.
+  function submitRedaction(e: React.FormEvent) {
     e.preventDefault();
-    if (!confirm(redactionConfirmText(form.target))) return;
+    setConfirming(true);
+  }
+
+  // The dialog closes as soon as it is confirmed, as Tenancy Requests'
+  // do, and the panel stays busy until the server answers.
+  async function redact() {
+    setConfirming(false);
     const authority = {
       authorityKind: form.authorityKind,
       authorityReference: form.authorityReference.trim(),
@@ -375,6 +402,20 @@ export default function CompliancePanel({
         <Alert tone={msg.startsWith('Error:') ? 'danger' : 'success'}>
           {msg}
         </Alert>
+      )}
+
+      {confirming && (
+        <QueueDialog
+          title={`Redact ${TARGET_NOUN[form.target]}: ${form.targetId.trim()}`}
+          confirmLabel="Redact permanently"
+          confirmName={`Redact permanently: ${TARGET_NOUN[form.target]} ${form.targetId.trim()}`}
+          danger
+          busy={busy}
+          onConfirm={() => void redact()}
+          onCancel={() => setConfirming(false)}
+        >
+          <RedactionWarning target={form.target} />
+        </QueueDialog>
       )}
 
       <form

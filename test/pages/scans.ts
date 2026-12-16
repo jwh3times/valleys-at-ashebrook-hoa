@@ -34,7 +34,7 @@
 //   pass's home scans are photo mode's (#742);
 // - states no route scan opens, scanned like a route: the Announcements
 //   panel's editor (#748), the four card-queue panels with, in the flags
-//   pass, Tenants' decision dialogs open (#749), the content panels'
+//   pass, their decision dialogs open (#749, #880), the content panels'
 //   editors with what opens below their tables (#750), the Roster
 //   panel's three views with an ownership transfer reviewed (#751), in the
 //   default pass, the governance and access panels' create forms beside
@@ -1272,9 +1272,12 @@ export function defineAdminEditorCheck(pass: Pass): void {
  * open review flag and a saved report, and grants the board admin System
  * Administration Access so Compliance shows its form and sections; the
  * default pass has their empty states and Compliance's capability card. In
- * the flags pass Tenants' two decision dialogs are scanned open as
- * well, at 320 px too, and Escape closing one hands focus back to the button
- * that opened it. Findings join the known-violations list's like a route's.
+ * the flags pass each panel's decision dialogs are scanned open as well
+ * (Tenants' Approve and Refuse, Review's Resolve, Compliance's redaction
+ * and Reports' Delete, #880), at 320 px too, and Escape closing one hands
+ * focus back to the button that opened it, so nothing is written: the
+ * redaction dialog opens from a form filled with an id no record holds.
+ * Findings join the known-violations list's like a route's.
  */
 export function defineAdminQueueCheck(pass: Pass): void {
   const flags = pass === 'flags';
@@ -1301,19 +1304,61 @@ export function defineAdminQueueCheck(pass: Pass): void {
   const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
   const shot = (url: string, width: number, scheme: Scheme) =>
     join(SCREENSHOT_DIR, pass, `${slug(url)}--board--${width}--${scheme}.png`);
-  const DIALOGS = [
-    {
-      button: `Approve tenancy request: ${requestName}`,
-      name: 'Approve tenancy',
-    },
-    {
-      button: `Refuse tenancy request: ${requestName}`,
-      name: 'Refuse request',
-    },
-  ];
+  /** A decision dialog: the button that opens it, its name, and what has
+   * to be filled in first for that button to open it. */
+  interface DecisionDialog {
+    button: string;
+    name: string;
+    prepare?: (page: Page) => Promise<void>;
+  }
+  const reviewFlag = 'Vote reset on transfer';
+  const redactionTarget = 'pages-no-such-person';
+  const DIALOGS: Record<string, DecisionDialog[]> = {
+    '/admin/tenants': [
+      {
+        button: `Approve tenancy request: ${requestName}`,
+        name: 'Approve tenancy',
+      },
+      {
+        button: `Refuse tenancy request: ${requestName}`,
+        name: 'Refuse request',
+      },
+    ],
+    '/admin/review': [
+      {
+        button: `Resolve ${reviewFlag} flag: ${SEED.reviewFlagId}`,
+        name: `Resolve flag: ${reviewFlag}`,
+      },
+    ],
+    '/admin/compliance': [
+      {
+        button: 'Redact permanently',
+        name: `Redact person name: ${redactionTarget}`,
+        // The form's required fields, so its submit opens the dialog.
+        // Escape cancels it, so this id never reaches the server.
+        prepare: async (page) => {
+          await page.getByLabel('Person id').fill(redactionTarget);
+          await page
+            .getByLabel('Statute, policy, or order relied on')
+            .fill('Pages check');
+          await page.getByLabel('Reason code').fill('pages_check');
+        },
+      },
+    ],
+    '/admin/reports': [
+      {
+        button: `Delete report: ${SEED.reportTopic}`,
+        name: `Delete report: ${SEED.reportTopic}`,
+      },
+    ],
+  };
 
   /** Opens a decision dialog and waits for its entrance to finish. */
-  async function openDialog(page: Page, button: string, name: string) {
+  async function openDialog(
+    page: Page,
+    { button, name, prepare }: DecisionDialog,
+  ) {
+    await prepare?.(page);
     const opener = page.getByRole('button', { name: button });
     await opener.click();
     const dialog = page.getByRole('dialog', { name });
@@ -1334,6 +1379,7 @@ export function defineAdminQueueCheck(pass: Pass): void {
   for (const { url, ready } of panels) {
     test(`${url} card queue`, async ({ browser, baseURL }) => {
       const findings = new Findings(url);
+      const dialogs = flags ? (DIALOGS[url] ?? []) : [];
       const open = async (page: Page) => {
         await page.goto(url);
         await expect(
@@ -1360,14 +1406,12 @@ export function defineAdminQueueCheck(pass: Pass): void {
           });
         }
         await axeScan(page, findings, scheme);
-        if (flags && url === '/admin/tenants') {
-          for (const { button, name } of DIALOGS) {
-            const { opener, dialog } = await openDialog(page, button, name);
-            await axeScan(page, findings, `${name} dialog in ${scheme}`);
-            await page.keyboard.press('Escape');
-            await expect(dialog, 'Escape closes it').toBeHidden();
-            await expect(opener, 'and hands focus back').toBeFocused();
-          }
+        for (const d of dialogs) {
+          const { opener, dialog } = await openDialog(page, d);
+          await axeScan(page, findings, `${d.name} dialog in ${scheme}`);
+          await page.keyboard.press('Escape');
+          await expect(dialog, 'Escape closes it').toBeHidden();
+          await expect(opener, 'and hands focus back').toBeFocused();
         }
         await context.close();
       }
@@ -1389,18 +1433,17 @@ export function defineAdminQueueCheck(pass: Pass): void {
       if (overflow > 0) {
         findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
       }
-      if (flags && url === '/admin/tenants') {
-        for (const { button, name } of DIALOGS) {
-          await openDialog(page, button, name);
-          const inDialog = await overflowOf(page);
-          if (inDialog > 0) {
-            findings.add(
-              REFLOW_RULE,
-              `scrolls ${inDialog}px sideways at 320px with ${name} open`,
-            );
-          }
-          await page.keyboard.press('Escape');
+      for (const d of dialogs) {
+        const { dialog } = await openDialog(page, d);
+        const inDialog = await overflowOf(page);
+        if (inDialog > 0) {
+          findings.add(
+            REFLOW_RULE,
+            `scrolls ${inDialog}px sideways at 320px with ${d.name} open`,
+          );
         }
+        await page.keyboard.press('Escape');
+        await expect(dialog, 'Escape closes it').toBeHidden();
       }
       await context.close();
 
