@@ -591,7 +591,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   the New button's plus, the toolbar's search field and row count, the Close button of the editor
   and of the record below the table, and `useEditorFocus`, which moves focus into either as it
   opens and back to the control that opened it as it closes, or to the New button when that
-  control's row is gone.
+  control's row is gone. Lot records and Dues ledger (#753) call `useNewParam` from a child
+  mounted only once their first read shows they can take a record, so `?new` opens nothing while
+  the feature is off or the read failed.
 - `admin/review-flags.ts`, `admin/reports.ts` and `admin/compliance.ts` (#747): the reads behind
   the three `serverRead` panels. Each is the one function its `GET /api/admin/*` route calls after
   its guard and `src/pages/admin/[section].astro` calls after `adminPageRedirect`:
@@ -779,7 +781,7 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   (#546), behind the route's `export` action: board-recorded entries are left out, amounts are
   built from integer cents, and every text cell is neutralized against spreadsheet formulas before
   RFC 4180 quoting. The board panel is `src/components/admin/PaymentsManager.tsx`, the
-  **Payments** tab after **Dues ledger**, whose labels for exception reasons, resolutions, fact
+  **Payments** panel (`/admin/payments`) after **Dues ledger**, whose labels for exception reasons, resolutions, fact
   types, `via` and outcomes live in `src/lib/payments.ts`.
   `reconcile.ts`'s `reconcilePayments(env, now)` is the daily job's body (#543): silent with no
   provider configured and skipped during the write freeze, it applies the provider's events since

@@ -31,9 +31,14 @@ import {
   type LotRecordEventDetail,
   type LotSummary,
 } from '../../lib/types';
+import Alert from '../ui/Alert';
+import { useNewParam } from './useSearchParam';
 
 /**
- * The board's dues ledger (ADR 0025, #295 slice 3).
+ * The board's dues ledger (ADR 0025, #295 slice 3), in the manager layout of
+ * #748 (#753): a title with "Post an entry" (`?new`) and the bulk assessment,
+ * the Lot filter and the balance in the toolbar, the table (stacked rows on a
+ * phone, the description as each row's title), and the editor beside it.
  *
  * What shapes this panel is that the ledger cannot be edited. Every other
  * admin surface here has an Edit button; this one has "Reverse", which appends
@@ -103,7 +108,15 @@ export default function DuesLedgerManager() {
   const [filterLotId, setFilterLotId] = useState('');
   const [entry, setEntry] = useState<EntryForm>(emptyEntry);
   const [bulk, setBulk] = useState(emptyBulk);
-  const [showBulk, setShowBulk] = useState(false);
+  /** Which form the editor beside the table holds, if any. */
+  const [editor, setEditor] = useState<'entry' | 'bulk' | null>(null);
+  const showBulk = editor === 'bulk';
+
+  const entryButton = useRef<HTMLButtonElement>(null);
+  const kindField = useRef<HTMLSelectElement>(null);
+  const bulkCategoryField = useRef<HTMLSelectElement>(null);
+  /** The control that opened the editor, which gets focus when it closes. */
+  const opener = useRef<HTMLElement | null>(null);
 
   const [reversingId, setReversingId] = useState<string | null>(null);
   const [reverseReason, setReverseReason] = useState('');
@@ -288,10 +301,46 @@ export default function DuesLedgerManager() {
       });
       bulkKey.current = newOperationKey();
       setBulk(emptyBulk);
-      setShowBulk(false);
+      setEditor(null);
       setMsg(`Assessment posted to ${posted} lot${posted === 1 ? '' : 's'}.`);
     }, '');
   }
+
+  /**
+   * The entry form. Its operation key is the form's, not the opening's: it
+   * changes only after a post succeeds, so a retry after a failure, even
+   * after closing and reopening the editor, is still the same submission.
+   */
+  const openEntry = useCallback(() => setEditor('entry'), []);
+
+  /** The bulk form: a new intent each time it opens, so a fresh key. */
+  function toggleBulk() {
+    if (!showBulk) bulkKey.current = newOperationKey();
+    setEditor(showBulk ? null : 'bulk');
+  }
+
+  // Focus follows the editor: into its first field when it opens or changes
+  // form, and back to whatever opened it when it closes. The bulk post closes
+  // it while the write is still busy, and the bulk button is disabled until
+  // it is done, so focus goes back once nothing is busy.
+  const shownEditor = useRef<typeof editor>(null);
+  const focusBack = useRef(false);
+  useEffect(() => {
+    const was = shownEditor.current;
+    shownEditor.current = editor;
+    if (editor !== null && editor !== was) {
+      focusBack.current = false;
+      (editor === 'entry' ? kindField : bulkCategoryField).current?.focus();
+    }
+    if (editor === null && was !== null) focusBack.current = true;
+    if (focusBack.current && !busy) {
+      focusBack.current = false;
+      const back = opener.current?.isConnected
+        ? opener.current
+        : entryButton.current;
+      back?.focus();
+    }
+  }, [editor, busy]);
 
   function toggleHistory(row: AdminDuesEntryDetail) {
     if (historyId === row.id) {
@@ -312,73 +361,239 @@ export default function DuesLedgerManager() {
     })();
   }
 
+  const head = (actions?: React.ReactNode) => (
+    <div className="admin-manager__head">
+      <div>
+        <p className="admin-page__eyebrow">Lots and money</p>
+        <h1 className="admin-page__title">Dues ledger</h1>
+      </div>
+      {actions}
+    </div>
+  );
+
   if (loading)
     return (
-      <div className="admin-panel">
-        <p className="loading panel-pad">Loading…</p>
+      <div className="admin-manager">
+        {head()}
+        <p className="admin-manager__empty">Loading…</p>
       </div>
     );
 
   if (gateOff)
     return (
-      <div className="admin-panel">
-        <div className="admin-bar">
-          <h1>Dues Ledger</h1>
-        </div>
-        <p className="admin-panel__intro">
+      <div className="admin-manager">
+        {head()}
+        <Alert tone="info">
           The dues ledger is switched off. It records what each lot owes and has
           paid, and it needs both <strong>Official mode</strong> and{' '}
           <strong>Lot records</strong> turned on in Site Settings. Turn them on
           only once the balances are loaded and checked — a homeowner reading
           their own balance is the point, and a wrong one is worse than none.
-        </p>
+        </Alert>
       </div>
     );
 
   const banner = loadError ? `Error: ${loadError}` : msg;
 
   return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>Dues Ledger</h1>
-      </div>
-      <p className="admin-panel__intro">
+    <div className="admin-manager">
+      {head(
+        loadError ? null : (
+          <div className="admin-manager__actions">
+            <button
+              type="button"
+              className="btn btn--secondary"
+              disabled={busy}
+              aria-expanded={showBulk}
+              onClick={(e) => {
+                if (!showBulk) opener.current = e.currentTarget;
+                toggleBulk();
+              }}
+            >
+              Post an assessment to every lot
+            </button>
+            <button
+              ref={entryButton}
+              type="button"
+              className="btn"
+              // Locked during a write, as the bulk button is: a bulk post
+              // that lands closes the editor, and would take a form opened
+              // meanwhile with it.
+              disabled={busy}
+              onClick={(e) => {
+                // Already open: what was typed stays, and focus goes back to
+                // it. Otherwise this button opened the editor, and takes
+                // focus back when it closes.
+                if (editor === 'entry') {
+                  kindField.current?.focus();
+                  return;
+                }
+                opener.current = e.currentTarget;
+                openEntry();
+              }}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Post an entry
+            </button>
+          </div>
+        ),
+      )}
+      <p className="admin-money__lead">
         What each lot owes and has paid. Entries are never edited or deleted — a
         mistake is corrected by reversing it, which leaves both the original and
         the correction on the record.
       </p>
 
+      {/* `?new` opens the entry form, read once the ledger can take one:
+          after the first read, and never while it failed. */}
+      {!loadError && (
+        <NewParam creating={editor === 'entry'} openNew={openEntry} />
+      )}
       {banner && (
-        <div
-          className={
-            banner.startsWith('Error:')
-              ? 'form-message form-message--error'
-              : 'form-message form-message--success'
-          }
-        >
+        <Alert tone={banner.startsWith('Error:') ? 'danger' : 'success'}>
           {banner}
-        </div>
+        </Alert>
       )}
 
-      {loadError ? (
-        <div className="panel-card" style={{ marginBottom: '26px' }}>
-          <p className="muted" style={{ margin: 0 }}>
-            The ledger could not be read, so nothing is shown and nothing can be
-            posted. This is not the same as a lot owing nothing.
-          </p>
-        </div>
-      ) : (
-        <>
-          <form
-            className="panel-card"
-            onSubmit={submitEntry}
-            style={{ marginBottom: '26px' }}
+      <div className="admin-manager__toolbar">
+        <div className="field admin-money__filter">
+          <label htmlFor="ledger-filter">Show entries for</label>
+          <select
+            id="ledger-filter"
+            value={filterLotId}
+            disabled={busy}
+            onChange={(e) => setFilterLotId(e.target.value)}
           >
-            <div className="panel-editor__title">Post an entry</div>
-            <div className="field-grid" style={{ marginBottom: '16px' }}>
-              <div className="field" style={{ margin: 0 }}>
+            <option value="">Every lot</option>
+            {lots.map((lot) => (
+              <option key={lot.id} value={lot.id}>
+                {lot.address}
+              </option>
+            ))}
+          </select>
+        </div>
+        {!loadError && rows.length > 0 && (
+          <p className="admin-money__balance">
+            {filterLotId
+              ? `${addressOf(filterLotId)}: ${describeBalance(shownBalance)}`
+              : `All lots together: ${describeBalance(shownBalance)}`}
+          </p>
+        )}
+        {!loadError && (
+          <p className="admin-manager__count">
+            {rows.length === 1 ? '1 entry' : `${rows.length} entries`}
+          </p>
+        )}
+      </div>
+
+      <div className="admin-manager__body">
+        <div className="admin-manager__table">
+          {loadError ? (
+            <p className="admin-manager__empty">
+              The ledger could not be read, so nothing is shown and nothing can
+              be posted. This is not the same as a lot owing nothing.
+            </p>
+          ) : rows.length === 0 ? (
+            <p className="admin-manager__empty">No entries yet.</p>
+          ) : (
+            <table className="data-table data-table--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Description</th>
+                  <th scope="col">Lot</th>
+                  <th scope="col">Date</th>
+                  <th scope="col" className="data-table__number">
+                    Amount
+                  </th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <EntryRows
+                    key={row.id}
+                    row={row}
+                    address={addressOf(row.lotId)}
+                    identity={identityOf(row)}
+                    busy={busy}
+                    reversing={reversingId === row.id}
+                    reverseReason={reverseReason}
+                    onReverseReason={setReverseReason}
+                    historyOpen={historyId === row.id}
+                    history={history}
+                    onToggleReverse={() => {
+                      setReverseReason('');
+                      // A fresh key each time a reversal form OPENS, so a
+                      // key identifies one intended entry. Shared across
+                      // rows, a key left over from a failed reversal of one
+                      // row would be sent for a different row's — refused as
+                      // a reused key, which is safe but unexplainable. It
+                      // stays stable while the form is open, so a retry after
+                      // a failure is still a retry.
+                      if (reversingId !== row.id)
+                        reverseKey.current = newOperationKey();
+                      setReversingId(reversingId === row.id ? null : row.id);
+                    }}
+                    onConfirmReverse={() => {
+                      if (!reverseReason.trim()) {
+                        setMsg(
+                          'Error: say why, in a line the homeowner will read.',
+                        );
+                        return;
+                      }
+                      void run(async () => {
+                        await reverseDuesEntry({
+                          entryId: row.id,
+                          // The ASSOCIATION's day. `toISOString()` is UTC,
+                          // so a board member in New York clicking at 8pm
+                          // would date the correction tomorrow — and the
+                          // ledger is ordered by this column.
+                          effectiveDay: associationDateIso(),
+                          description: reverseReason.trim(),
+                          operationKey: reverseKey.current,
+                        });
+                        reverseKey.current = newOperationKey();
+                        setReversingId(null);
+                        setReverseReason('');
+                      }, 'Entry reversed.');
+                    }}
+                    onToggleHistory={() => toggleHistory(row)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {editor === 'entry' && !loadError && (
+          <form
+            className="admin-manager__editor"
+            aria-label="Post an entry"
+            onSubmit={submitEntry}
+          >
+            <EditorHead
+              title="Post an entry"
+              busy={busy}
+              onClose={() => setEditor(null)}
+            />
+            <div className="admin-manager__pair">
+              <div className="field">
                 <label htmlFor="entry-kind">Kind</label>
                 <select
+                  ref={kindField}
                   id="entry-kind"
                   value={entry.kind}
                   disabled={busy}
@@ -396,7 +611,7 @@ export default function DuesLedgerManager() {
                   </option>
                 </select>
               </div>
-              <div className="field" style={{ margin: 0 }}>
+              <div className="field">
                 <label htmlFor="entry-lot">Lot</label>
                 <select
                   id="entry-lot"
@@ -416,9 +631,9 @@ export default function DuesLedgerManager() {
               </div>
             </div>
 
-            <div className="field-grid" style={{ marginBottom: '16px' }}>
+            <div className="admin-manager__pair">
               {entry.kind === 'charge' && (
-                <div className="field" style={{ margin: 0 }}>
+                <div className="field">
                   <label htmlFor="entry-category">Category</label>
                   <select
                     id="entry-category"
@@ -440,7 +655,7 @@ export default function DuesLedgerManager() {
                 </div>
               )}
               {entry.kind === 'payment' && (
-                <div className="field" style={{ margin: 0 }}>
+                <div className="field">
                   <label htmlFor="entry-method">How it was paid</label>
                   <select
                     id="entry-method"
@@ -461,12 +676,15 @@ export default function DuesLedgerManager() {
                   </select>
                 </div>
               )}
-              <div className="field" style={{ margin: 0 }}>
+              <div className="field">
                 <label htmlFor="entry-amount">
                   Amount
-                  {entry.kind === 'adjustment'
-                    ? ' (a minus sign credits the lot)'
-                    : ''}
+                  {entry.kind === 'adjustment' && (
+                    <span className="admin-manager__label-hint">
+                      {' '}
+                      (a minus sign credits the lot)
+                    </span>
+                  )}
                 </label>
                 <input
                   id="entry-amount"
@@ -482,39 +700,41 @@ export default function DuesLedgerManager() {
               </div>
             </div>
 
-            <div className="field-grid" style={{ marginBottom: '16px' }}>
-              <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="entry-day">Date</label>
-                <input
-                  id="entry-day"
-                  type="date"
-                  value={entry.effectiveDay}
-                  disabled={busy}
-                  onChange={(e) =>
-                    setEntry({ ...entry, effectiveDay: e.target.value })
-                  }
-                />
-              </div>
-              <div className="field" style={{ margin: 0 }}>
-                <label htmlFor="entry-description">
-                  Description (the homeowner sees this)
-                </label>
-                <input
-                  id="entry-description"
-                  type="text"
-                  value={entry.description}
-                  disabled={busy}
-                  onChange={(e) =>
-                    setEntry({ ...entry, description: e.target.value })
-                  }
-                />
-              </div>
+            <div className="field">
+              <label htmlFor="entry-day">Date</label>
+              <input
+                id="entry-day"
+                type="date"
+                value={entry.effectiveDay}
+                disabled={busy}
+                onChange={(e) =>
+                  setEntry({ ...entry, effectiveDay: e.target.value })
+                }
+              />
             </div>
-
-            <div className="field" style={{ marginBottom: '16px' }}>
+            <div className="field">
+              <label htmlFor="entry-description">
+                Description{' '}
+                <span className="admin-manager__label-hint">
+                  (the homeowner sees this)
+                </span>
+              </label>
+              <input
+                id="entry-description"
+                type="text"
+                value={entry.description}
+                disabled={busy}
+                onChange={(e) =>
+                  setEntry({ ...entry, description: e.target.value })
+                }
+              />
+            </div>
+            <div className="field">
               <label htmlFor="entry-reference">
-                Board reference (never shown to the homeowner) — a check number,
-                say
+                Board reference{' '}
+                <span className="admin-manager__label-hint">
+                  (never shown to the homeowner) — a check number, say
+                </span>
               </label>
               <input
                 id="entry-reference"
@@ -527,296 +747,319 @@ export default function DuesLedgerManager() {
               />
             </div>
 
-            <div className="btn-row">
-              <button className="btn btn--small" type="submit" disabled={busy}>
-                {busy ? 'Posting…' : 'Post entry'}
-              </button>
+            <div className="admin-manager__actions">
               <button
                 type="button"
-                className="btn btn--outline btn--small"
+                className="btn btn--secondary"
                 disabled={busy}
-                onClick={() => {
-                  if (!showBulk) bulkKey.current = newOperationKey();
-                  setShowBulk(!showBulk);
-                }}
-                aria-expanded={showBulk}
+                onClick={() => setEditor(null)}
               >
-                Post an assessment to every lot
+                Cancel
+              </button>
+              <button className="btn" type="submit" disabled={busy}>
+                {busy ? 'Posting…' : 'Post entry'}
               </button>
             </div>
           </form>
+        )}
 
-          {showBulk && (
-            <form
-              className="panel-card"
-              onSubmit={submitBulk}
-              style={{ marginBottom: '26px' }}
-            >
-              <div className="panel-editor__title">
-                Assessment for every active lot
-              </div>
-              <p className="muted">
-                This posts one charge to every lot that has not been retired.
-                Re-running it is safe: a lot that already has this assessment is
-                left alone, and a lot added since will receive it.
-              </p>
-              <div className="field-grid" style={{ marginBottom: '16px' }}>
-                <div className="field" style={{ margin: 0 }}>
-                  <label htmlFor="bulk-category">Category</label>
-                  <select
-                    id="bulk-category"
-                    value={bulk.category}
-                    disabled={busy}
-                    onChange={(e) =>
-                      setBulk({
-                        ...bulk,
-                        category: e.target.value as DuesChargeCategory,
-                      })
-                    }
-                  >
-                    {DUES_CHARGE_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {CATEGORY_LABELS[c]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field" style={{ margin: 0 }}>
-                  <label htmlFor="bulk-amount">Amount per lot</label>
-                  <input
-                    id="bulk-amount"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="450.00"
-                    value={bulk.amount}
-                    disabled={busy}
-                    onChange={(e) =>
-                      setBulk({ ...bulk, amount: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="field-grid" style={{ marginBottom: '16px' }}>
-                <div className="field" style={{ margin: 0 }}>
-                  <label htmlFor="bulk-day">Date</label>
-                  <input
-                    id="bulk-day"
-                    type="date"
-                    value={bulk.effectiveDay}
-                    disabled={busy}
-                    onChange={(e) =>
-                      setBulk({ ...bulk, effectiveDay: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="field" style={{ margin: 0 }}>
-                  <label htmlFor="bulk-description">
-                    Description (every homeowner sees this)
-                  </label>
-                  <input
-                    id="bulk-description"
-                    type="text"
-                    value={bulk.description}
-                    disabled={busy}
-                    onChange={(e) =>
-                      setBulk({ ...bulk, description: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="btn-row">
-                <button
-                  className="btn btn--small"
-                  type="submit"
+        {showBulk && !loadError && (
+          <form
+            className="admin-manager__editor"
+            aria-label="Assessment for every active lot"
+            onSubmit={submitBulk}
+          >
+            <EditorHead
+              title="Assessment for every active lot"
+              busy={busy}
+              onClose={() => setEditor(null)}
+            />
+            <p className="admin-manager__note">
+              This posts one charge to every lot that has not been retired.
+              Re-running it is safe: a lot that already has this assessment is
+              left alone, and a lot added since will receive it.
+            </p>
+            <div className="admin-manager__pair">
+              <div className="field">
+                <label htmlFor="bulk-category">Category</label>
+                <select
+                  ref={bulkCategoryField}
+                  id="bulk-category"
+                  value={bulk.category}
                   disabled={busy}
+                  onChange={(e) =>
+                    setBulk({
+                      ...bulk,
+                      category: e.target.value as DuesChargeCategory,
+                    })
+                  }
                 >
-                  {busy ? 'Posting…' : 'Post to every active lot'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--outline btn--small"
-                  disabled={busy}
-                  onClick={() => setShowBulk(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-        </>
-      )}
-
-      <div className="field" style={{ marginBottom: '16px' }}>
-        <label htmlFor="ledger-filter">Show entries for</label>
-        <select
-          id="ledger-filter"
-          value={filterLotId}
-          disabled={busy}
-          onChange={(e) => setFilterLotId(e.target.value)}
-        >
-          <option value="">Every lot</option>
-          {lots.map((lot) => (
-            <option key={lot.id} value={lot.id}>
-              {lot.address}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {!loadError && rows.length > 0 && (
-        <p className="attendance-line">
-          {filterLotId
-            ? `${addressOf(filterLotId)}: ${describeBalance(shownBalance)}`
-            : `All lots together: ${describeBalance(shownBalance)}`}
-        </p>
-      )}
-
-      <div className="panel-list">
-        {loadError ? null : rows.length === 0 ? (
-          <p className="muted panel-pad">No entries yet.</p>
-        ) : (
-          rows.map((row) => (
-            <div
-              key={row.id}
-              className="panel-card"
-              style={{ marginBottom: '14px' }}
-            >
-              <div className="list-row">
-                <div className="admin-row-main">
-                  <div className="admin-row-title">
-                    {formatCents(row.amountCents)} — {KIND_LABELS[row.kind]}
-                    {row.category ? ` (${CATEGORY_LABELS[row.category]})` : ''}
-                    {row.method ? ` (${METHOD_LABELS[row.method]})` : ''}
-                  </div>
-                  <div className="admin-row-sub">
-                    {addressOf(row.lotId)} · {row.effectiveDay}
-                    {row.source === 'provider'
-                      ? ' · from the payment provider'
-                      : ''}
-                  </div>
-                  <div style={{ marginTop: '6px' }}>{row.description}</div>
-                  {row.reference && (
-                    <div
-                      className="admin-row-sub"
-                      style={{
-                        marginTop: '8px',
-                        paddingLeft: '10px',
-                        borderLeft: '3px solid var(--border-soft)',
-                      }}
-                    >
-                      <strong>Board only</strong> — never shown to the
-                      homeowner: {row.reference}
-                    </div>
-                  )}
-                </div>
-                <div className="row-actions">
-                  {row.kind !== 'reversal' && row.source === 'board' && (
-                    <button
-                      type="button"
-                      className="row-link"
-                      disabled={busy}
-                      aria-expanded={reversingId === row.id}
-                      aria-label={`Reverse entry: ${identityOf(row)}`}
-                      onClick={() => {
-                        setReverseReason('');
-                        // A fresh key each time a reversal form OPENS, so a
-                        // key identifies one intended entry. Shared across
-                        // rows, a key left over from a failed reversal of one
-                        // row would be sent for a different row's — refused as
-                        // a reused key, which is safe but unexplainable. It
-                        // stays stable while the form is open, so a retry after
-                        // a failure is still a retry.
-                        if (reversingId !== row.id)
-                          reverseKey.current = newOperationKey();
-                        setReversingId(reversingId === row.id ? null : row.id);
-                      }}
-                    >
-                      Reverse
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="row-link"
-                    disabled={busy}
-                    aria-expanded={historyId === row.id}
-                    aria-label={`History of entry: ${identityOf(row)}`}
-                    onClick={() => toggleHistory(row)}
-                  >
-                    History
-                  </button>
-                </div>
-              </div>
-
-              {reversingId === row.id && (
-                <div className="panel-pad">
-                  <p className="muted">
-                    Reversing posts the opposite entry —{' '}
-                    {formatCents(-row.amountCents)} — dated today. Both stay on
-                    the record and the homeowner sees both. It cannot be undone,
-                    and an entry can only be reversed once.
-                  </p>
-                  <div className="field" style={{ marginBottom: '12px' }}>
-                    <label htmlFor={`reverse-why-${row.id}`}>
-                      Description for the reversal (the homeowner sees this)
-                    </label>
-                    <input
-                      id={`reverse-why-${row.id}`}
-                      type="text"
-                      value={reverseReason}
-                      disabled={busy}
-                      onChange={(e) => setReverseReason(e.target.value)}
-                    />
-                  </div>
-                  <div className="btn-row">
-                    <button
-                      type="button"
-                      className="btn btn--small"
-                      disabled={busy}
-                      aria-label={`Confirm reversing entry: ${identityOf(row)}`}
-                      onClick={() => {
-                        if (!reverseReason.trim()) {
-                          setMsg(
-                            'Error: say why, in a line the homeowner will read.',
-                          );
-                          return;
-                        }
-                        void run(async () => {
-                          await reverseDuesEntry({
-                            entryId: row.id,
-                            // The ASSOCIATION's day. `toISOString()` is UTC,
-                            // so a board member in New York clicking at 8pm
-                            // would date the correction tomorrow — and the
-                            // ledger is ordered by this column.
-                            effectiveDay: associationDateIso(),
-                            description: reverseReason.trim(),
-                            operationKey: reverseKey.current,
-                          });
-                          reverseKey.current = newOperationKey();
-                          setReversingId(null);
-                          setReverseReason('');
-                        }, 'Entry reversed.');
-                      }}
-                    >
-                      Reverse this entry
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {historyId === row.id && (
-                <ol className="panel-pad">
-                  {history.map((event) => (
-                    <li key={event.id}>
-                      Recorded — {new Date(event.recordedAt).toLocaleString()} —
-                      by {event.actingAccountId}
-                    </li>
+                  {DUES_CHARGE_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {CATEGORY_LABELS[c]}
+                    </option>
                   ))}
-                </ol>
-              )}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="bulk-amount">Amount per lot</label>
+                <input
+                  id="bulk-amount"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="450.00"
+                  value={bulk.amount}
+                  disabled={busy}
+                  onChange={(e) => setBulk({ ...bulk, amount: e.target.value })}
+                />
+              </div>
             </div>
-          ))
+            <div className="field">
+              <label htmlFor="bulk-day">Date</label>
+              <input
+                id="bulk-day"
+                type="date"
+                value={bulk.effectiveDay}
+                disabled={busy}
+                onChange={(e) =>
+                  setBulk({ ...bulk, effectiveDay: e.target.value })
+                }
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="bulk-description">
+                Description{' '}
+                <span className="admin-manager__label-hint">
+                  (every homeowner sees this)
+                </span>
+              </label>
+              <input
+                id="bulk-description"
+                type="text"
+                value={bulk.description}
+                disabled={busy}
+                onChange={(e) =>
+                  setBulk({ ...bulk, description: e.target.value })
+                }
+              />
+            </div>
+            <div className="admin-manager__actions">
+              <button
+                type="button"
+                className="btn btn--secondary"
+                disabled={busy}
+                onClick={() => setEditor(null)}
+              >
+                Cancel
+              </button>
+              <button className="btn" type="submit" disabled={busy}>
+                {busy ? 'Posting…' : 'Post to every active lot'}
+              </button>
+            </div>
+          </form>
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * `?new` (#748's `useNewParam`), mounted only once the ledger can take an
+ * entry: the hook reads the URL when it mounts, and this panel's first read
+ * decides whether there is anything to open.
+ */
+function NewParam(props: { creating: boolean; openNew: () => void }) {
+  useNewParam(props);
+  return null;
+}
+
+/** The editor's title and its close button, locked like Cancel while a
+ * write is in flight. */
+function EditorHead({
+  title,
+  busy,
+  onClose,
+}: {
+  title: string;
+  busy: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <div className="admin-manager__editor-head">
+      <h2 className="admin-manager__editor-title">{title}</h2>
+      <button
+        type="button"
+        className="btn btn--secondary btn--icon"
+        aria-label="Close the editor"
+        disabled={busy}
+        onClick={onClose}
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+          <path
+            d="m3 3 8 8M11 3l-8 8"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+/** The columns a row's disclosure spans. */
+const COLUMNS = 5;
+
+/**
+ * One entry's row, and under it, when open, its reversal form or its
+ * history: a row of its own spanning the table, so on a phone it reads as the
+ * foot of the row's card. The description is the row's title, as on the
+ * homeowner's own Lot records page.
+ */
+function EntryRows({
+  row,
+  address,
+  identity,
+  busy,
+  reversing,
+  reverseReason,
+  onReverseReason,
+  historyOpen,
+  history,
+  onToggleReverse,
+  onConfirmReverse,
+  onToggleHistory,
+}: {
+  row: AdminDuesEntryDetail;
+  address: string;
+  identity: string;
+  busy: boolean;
+  reversing: boolean;
+  reverseReason: string;
+  onReverseReason: (reason: string) => void;
+  historyOpen: boolean;
+  history: LotRecordEventDetail[];
+  onToggleReverse: () => void;
+  onConfirmReverse: () => void;
+  onToggleHistory: () => void;
+}) {
+  const kind =
+    KIND_LABELS[row.kind] +
+    (row.category ? ` (${CATEGORY_LABELS[row.category]})` : '') +
+    (row.method ? ` (${METHOD_LABELS[row.method]})` : '');
+  return (
+    <>
+      <tr>
+        <th scope="row" className="data-table__title">
+          <span className="data-table__primary">{row.description}</span>
+          <span className="data-table__secondary">
+            {kind}
+            {row.source === 'provider' ? ' · from the payment provider' : ''}
+          </span>
+          {row.reference && (
+            <span className="admin-money__board-note">
+              <strong>Board only</strong> — never shown to the homeowner:{' '}
+              {row.reference}
+            </span>
+          )}
+        </th>
+        <td>
+          <span className="data-table__label">Lot</span> {address}
+        </td>
+        <td className="admin-manager__nowrap">
+          <span className="data-table__label">Date</span> {row.effectiveDay}
+        </td>
+        <td
+          className={
+            row.amountCents < 0
+              ? 'data-table__number data-table__credit'
+              : 'data-table__number'
+          }
+        >
+          <span className="data-table__label">Amount</span>{' '}
+          {formatCents(row.amountCents)}
+        </td>
+        <td className="data-table__actions admin-money__actions">
+          <div className="data-table__buttons admin-money__buttons">
+            {row.kind !== 'reversal' && row.source === 'board' && (
+              <button
+                type="button"
+                className="btn btn--small btn--secondary btn--danger-text"
+                disabled={busy}
+                aria-expanded={reversing}
+                aria-label={`Reverse entry: ${identity}`}
+                onClick={onToggleReverse}
+              >
+                Reverse
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn--small btn--quiet"
+              disabled={busy}
+              aria-expanded={historyOpen}
+              aria-label={`History of entry: ${identity}`}
+              onClick={onToggleHistory}
+            >
+              History
+            </button>
+          </div>
+        </td>
+      </tr>
+
+      {reversing && (
+        <tr className="admin-money__disclosure-row">
+          <td colSpan={COLUMNS} className="admin-money__disclosure">
+            <div className="admin-money__disclosure-body">
+              <p>
+                Reversing posts the opposite entry —{' '}
+                {formatCents(-row.amountCents)} — dated today. Both stay on the
+                record and the homeowner sees both. It cannot be undone, and an
+                entry can only be reversed once.
+              </p>
+              <div className="field">
+                <label htmlFor={`reverse-why-${row.id}`}>
+                  Description for the reversal{' '}
+                  <span className="admin-manager__label-hint">
+                    (the homeowner sees this)
+                  </span>
+                </label>
+                <input
+                  id={`reverse-why-${row.id}`}
+                  type="text"
+                  value={reverseReason}
+                  disabled={busy}
+                  onChange={(e) => onReverseReason(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="btn btn--small btn--secondary btn--danger-text"
+                disabled={busy}
+                aria-label={`Confirm reversing entry: ${identity}`}
+                onClick={onConfirmReverse}
+              >
+                Reverse this entry
+              </button>
+            </div>
+          </td>
+        </tr>
+      )}
+
+      {historyOpen && (
+        <tr className="admin-money__disclosure-row">
+          <td colSpan={COLUMNS} className="admin-money__disclosure">
+            <ol className="admin-money__events">
+              {history.map((event) => (
+                <li key={event.id}>
+                  Recorded — {new Date(event.recordedAt).toLocaleString()} — by{' '}
+                  {event.actingAccountId}
+                </li>
+              ))}
+            </ol>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

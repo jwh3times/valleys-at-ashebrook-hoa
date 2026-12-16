@@ -36,9 +36,11 @@
 //   panel's editor (#748), the four card-queue panels with, in the flags
 //   pass, Tenants' decision dialogs open (#749), the content panels'
 //   editors with what opens below their tables (#750), the Roster
-//   panel's three views with an ownership transfer reviewed (#751), and,
-//   in the default pass, the governance and access panels' create forms
-//   beside their seeded rows (#752);
+//   panel's three views with an ownership transfer reviewed (#751), in the
+//   default pass, the governance and access panels' create forms beside
+//   their seeded rows (#752), and, in the flags pass, the Lots and money
+//   panels with Lot records' and Dues ledger's editors open beside their
+//   seeded rows (#753);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -1803,6 +1805,150 @@ export function defineGovernancePanelsCheck(pass: Pass): void {
       recordAndAssert(
         `${pass}--${slug(panel.url)}--board`,
         `${panel.url} as board`,
+        findings,
+      );
+    });
+  }
+}
+
+/**
+ * The Lots and money panels (#753), which the route scans never open with
+ * JavaScript on: `[section].astro`'s route is `/admin/announcements`. Each is
+ * scanned as the board in the flags-on pass, where Lot records are on, a
+ * payment provider is configured, and the seed holds a violation, a ledger
+ * charge, and a payment with an open exception. Lot records and Dues ledger
+ * open with their editor beside the table (`?new`), and Dues with a way to
+ * pay added. Each takes axe in day and dusk at 1280 px and the 320 px reflow
+ * check, where the tables stack their rows (phone Lot records); its findings
+ * join the known-violations list's like a route's. They are shot at 1280 and
+ * 390 px whenever the admin pages are.
+ */
+const LOTS_AND_MONEY_PANELS: {
+  url: string;
+  /** Shows once the panel holds its read, and is in the state scanned. */
+  ready: (page: Page) => Promise<void>;
+}[] = [
+  {
+    url: '/admin/lot-records?new',
+    ready: async (page) => {
+      await expect(
+        page.getByRole('form', { name: 'Record a violation' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('rowheader', { name: SEED.lotAddress }),
+      ).toBeVisible();
+    },
+  },
+  {
+    url: '/admin/dues',
+    ready: async (page) => {
+      await page.getByRole('button', { name: 'Add option' }).click();
+      await expect(page.getByRole('group', { name: 'Option 1' })).toBeVisible();
+    },
+  },
+  {
+    url: '/admin/dues-ledger?new',
+    ready: async (page) => {
+      await expect(
+        page.getByRole('form', { name: 'Post an entry' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('rowheader', { name: SEED.ledgerChargeDescription }),
+      ).toBeVisible();
+    },
+  },
+  {
+    url: '/admin/payments',
+    ready: async (page) => {
+      // The payment's row is titled by its Lot; the exception's row names
+      // the Lot too, after its reason.
+      await expect(
+        page.getByRole('rowheader', {
+          name: new RegExp(`^${SEED.lotAddress}`),
+        }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('rowheader', { name: /^Looks like a check/ }),
+      ).toBeVisible();
+    },
+  },
+];
+
+export function defineLotsAndMoneyCheck(pass: Pass): void {
+  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
+  for (const { url, ready } of LOTS_AND_MONEY_PANELS) {
+    test(`${url} panel`, async ({ browser, baseURL }) => {
+      const findings = new Findings(url);
+      const open = async (page: Page) => {
+        await page.goto(url);
+        await ready(page);
+        await settle(page);
+      };
+      const shot = (width: number, scheme: Scheme) =>
+        join(
+          SCREENSHOT_DIR,
+          pass,
+          `${slug(url)}--board--${width}--${scheme}.png`,
+        );
+
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        if (screenshots)
+          await page.screenshot({ path: shot(1280, scheme), fullPage: true });
+        await axeScan(page, findings, `panel in ${scheme}`);
+        await context.close();
+      }
+
+      {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          'day',
+          { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' },
+        );
+        const page = await context.newPage();
+        await open(page);
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        if (overflow > 0) {
+          findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+        }
+        await context.close();
+      }
+
+      if (screenshots) {
+        for (const scheme of ['day', 'dusk'] as const) {
+          const context = await openContext(
+            browser,
+            baseURL!,
+            pass,
+            'board',
+            scheme,
+            { viewport: { width: 390, height: 844 } },
+          );
+          const page = await context.newPage();
+          await open(page);
+          await page.screenshot({ path: shot(390, scheme), fullPage: true });
+          await context.close();
+        }
+      }
+
+      recordAndAssert(
+        `${pass}--${slug(url)}--board`,
+        `${url} as board`,
         findings,
       );
     });

@@ -6747,3 +6747,216 @@ body.body--bare {
     flex: 1 1 100%;
   }
 }
+
+/* ---------- Lots and money: Lot records, Dues, Dues ledger, Payments (#753) */
+/* Lot records, Dues ledger and Payments take the manager layout above. What
+   they add is theirs alone: a lead under the title, a filter with a visible
+   label in the toolbar, rows with more actions than Edit and Delete, and a
+   row's disclosure (void, reverse, history, a payment's detail) opening in a
+   row of its own under it. Payments holds two tables, each a section. Dues is
+   the Form template's card (#722) inside the shell. */
+.admin-money__lead {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.admin-money__filter {
+  flex: 0 1 320px;
+  min-width: 0;
+  margin: 0;
+}
+
+.admin-money__balance {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.admin-money__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-money__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Up to five actions a row: they wrap in their cell rather than widening
+   the table, and share a stacked row's width on a phone. */
+td.admin-money__actions {
+  white-space: normal;
+}
+
+.admin-manager .admin-money__buttons {
+  flex-wrap: wrap;
+  max-width: 280px;
+  margin-left: auto;
+}
+
+/* A cell holding more than one line: the value, then what qualifies it. */
+.admin-money__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-money__muted {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* What the homeowner never sees, marked on the row it belongs to. */
+.admin-money__board-note {
+  padding-left: 10px;
+  border-left: 3px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.admin-money__board-note strong {
+  color: var(--color-text-strong);
+}
+
+/* A row's disclosure: the void or reverse form, a history, a payment's
+   detail, in a full-width row under the row it belongs to. */
+.data-table td.admin-money__disclosure {
+  padding: 16px 18px 20px;
+  border-top: 0;
+  background: var(--color-surface-raised);
+}
+
+.admin-money__disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.admin-money__disclosure-body .field {
+  margin: 0;
+}
+
+.admin-money__disclosure-body p {
+  margin: 0;
+}
+
+.admin-money__disclosure-body .btn {
+  align-self: flex-start;
+}
+
+.admin-money__events {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.admin-money__detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+
+.admin-money__detail-title {
+  margin: 0 0 6px;
+  color: var(--color-text-strong);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* The export: a card of its own under the payments. */
+.admin-money__card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.admin-money__card p {
+  margin: 0;
+}
+
+.admin-money__card .field {
+  margin: 0;
+}
+
+.admin-money__card .btn {
+  align-self: flex-start;
+}
+
+/* Dues: the Form template's card inside the shell, wide enough for two
+   fields a row, with each way to pay a fieldset of its own. */
+.admin-dues {
+  max-width: 760px;
+}
+
+.admin-dues .form-page__card {
+  max-width: none;
+}
+
+.admin-dues__option {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.admin-dues__option legend {
+  padding: 0 6px;
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+.admin-dues__option .field {
+  margin: 0;
+}
+
+.admin-dues__option .btn {
+  align-self: flex-start;
+}
+
+.admin-dues__options-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 639px) {
+  .admin-money__filter {
+    flex-basis: 100%;
+  }
+
+  .admin-manager .admin-money__buttons {
+    max-width: none;
+    margin-left: 0;
+  }
+
+  /* A stacked row's disclosure is a raised card under its row's card. */
+  .data-table--stack tr.admin-money__disclosure-row {
+    background: var(--color-surface-raised);
+  }
+
+  .data-table--stack td.admin-money__disclosure {
+    display: block;
+    padding: 0;
+    background: none;
+  }
+}

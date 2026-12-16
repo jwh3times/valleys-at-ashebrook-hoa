@@ -161,6 +161,11 @@ The governance and access panels (#752), Proxies, Board service, Access and Boar
 scanned like the Announcements editor, in the default pass only: each at `?new`, its create form
 open beside its seeded rows (the default pass seeds a proxy and an office assignment for them),
 and shot at 1280 and 390 px when the admin page is shot.
+The `flags` pass scans the four Lots and money panels the same way (#753), since the route scan of
+`[section].astro` is Announcements': `/admin/lot-records?new` and `/admin/dues-ledger?new` with
+their editor beside the seeded violation and charge, `/admin/dues` with a way to pay added, and
+`/admin/payments` with the seeded payment and its open exception, each shot at 1280 and 390 px
+when the admin page is shot.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -322,7 +327,9 @@ check, what it compares and what it ignores are in
   `roster-add`, `roster-buttons`, `roster-eyebrow`, `roster-fieldset`, `roster-line` and
   `roster-empty`. A manager with more than one table (Proxies, Board service and Access, #752)
   stands them in `admin-registers__*`, a column of titled tables in the table's place beside the
-  editor.
+  editor. The Lots and money panels (#753) add `admin-money__*` (a lead, a labelled filter, rows
+  whose actions wrap, a row's disclosure in a row of its own, and Payments' sections and export
+  card) and `admin-dues__*`, Dues' ways to pay inside the Form template's `form-page__card`.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,
