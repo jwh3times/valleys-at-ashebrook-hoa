@@ -1,6 +1,7 @@
 // The default settings pass: resident mode, every flag off.
 import {
   defineAdminEditorCheck,
+  defineAdminQueueCheck,
   defineBandColourCheck,
   defineContentEditorsCheck,
   defineDetailTabsCheck,
@@ -27,4 +28,5 @@ defineLibraryCheck('default');
 defineHomeSearchCheck('default');
 defineHomeCalendarCheck('default');
 defineAdminEditorCheck('default');
+defineAdminQueueCheck('default');
 defineContentEditorsCheck('default');
