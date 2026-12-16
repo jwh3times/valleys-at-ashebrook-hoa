@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { replaceSearchParam } from '../../lib/url-params';
+import Alert from '../ui/Alert';
 
 // `?edit=<id>` (#746, spec #715): a link that opens one record in its panel,
 // as jump search's results do. Announcements, Documents, Meetings,
@@ -94,12 +95,11 @@ export function useEditParam<T extends { id: string }>({
   return notice;
 }
 
-/** The notice for a `?edit=` that could not be opened, or nothing. */
+/**
+ * The notice for a `?edit=` that could not be opened, or nothing. A warning,
+ * so it is announced politely: nothing the board did failed.
+ */
 export function EditParamNotice({ notice }: { notice: string }) {
   if (!notice) return null;
-  return (
-    <div className="form-message form-message--error" role="status">
-      {notice}
-    </div>
-  );
+  return <Alert tone="warning">{notice}</Alert>;
 }

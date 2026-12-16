@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   deleteFaqEntry,
   fetchFaqEntries,
@@ -20,11 +20,14 @@ import {
   type FaqShownWhen,
 } from '../../lib/faq';
 import type { InputResult } from '../../lib/types';
+import Alert from '../ui/Alert';
 import { useAdminResource } from './useAdminResource';
 
 // #744 (spec #715): the board's FAQ Entries, live on save. Every entry is
 // public, so there is no tier to choose; each has one Shown-when condition
-// instead. The route checks every limit again.
+// instead. The route checks every limit again. Drawn as the other managers
+// are (#755): the entries in their order beside an editor that stays open,
+// a new entry's until an Edit fills it.
 
 interface Form {
   question: string;
@@ -41,12 +44,6 @@ const empty = (): Form => ({
   shownWhen: 'always',
   links: [blankLink(), blankLink()],
 });
-
-const hintStyle = {
-  fontSize: '13px',
-  color: 'var(--color-text-muted)',
-  marginTop: '6px',
-};
 
 /**
  * The row's identity in its actions' names: the question, with the condition
@@ -85,6 +82,7 @@ export default function FaqManager() {
   } = useAdminResource<FaqEntry[]>(fetchFaqEntries, []);
   const [form, setForm] = useState<Form>(empty);
   const [editing, setEditing] = useState<FaqEntry | null>(null);
+  const questionField = useRef<HTMLInputElement>(null);
 
   function setLink(i: 0 | 1, patch: Partial<FaqLink>) {
     const links: Form['links'] = [...form.links];
@@ -101,7 +99,9 @@ export default function FaqManager() {
       links: [entry.links[0] ?? blankLink(), entry.links[1] ?? blankLink()],
     });
     setMsg('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // The editor sits beside the list, or below it on a phone: focus takes
+    // the board there.
+    questionField.current?.focus();
   }
 
   function reset() {
@@ -151,236 +151,222 @@ export default function FaqManager() {
   }
 
   const isError = msg.startsWith('Error:');
+  const editorTitle = editing ? 'Edit FAQ entry' : 'New FAQ entry';
 
   return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>FAQ</h1>
+    <div className="admin-manager">
+      <div className="admin-manager__head">
+        <div>
+          <p className="admin-page__eyebrow">Content</p>
+          <h1 className="admin-page__title">FAQ</h1>
+          <p className="admin-manager__intro">
+            The questions and answers at the foot of the home page, in this
+            order. An entry shows only while its Shown when condition is true,
+            so you can prepare an answer before a switch changes. Changes go
+            live as soon as you save.
+          </p>
+        </div>
       </div>
-      <p className="admin-panel__intro">
-        The questions and answers at the foot of the home page, in this order.
-        An entry shows only while its Shown when condition is true, so you can
-        prepare an answer before a switch changes. Changes go live as soon as
-        you save.
-      </p>
-      <p className="notice" style={{ marginBottom: '18px' }}>
+
+      <Alert tone="info">
         Everything in the FAQ is public: anyone can read it on the home page,
         signed in or not. Keep homeowner-only details out of it.
-      </p>
+      </Alert>
       {items.length > FAQ_GENTLE_LIMIT && (
-        <p className="notice" style={{ marginBottom: '18px' }}>
+        <Alert tone="warning">
           The FAQ has {items.length} entries. It reads best with no more than{' '}
           {FAQ_GENTLE_LIMIT}, so consider combining or removing a few.
-        </p>
+        </Alert>
       )}
+      {msg && <Alert tone={isError ? 'danger' : 'success'}>{msg}</Alert>}
 
-      {msg && (
-        <div
-          className={
-            isError
-              ? 'form-message form-message--error'
-              : 'form-message form-message--success'
-          }
-          role={isError ? 'alert' : undefined}
-        >
-          {msg}
-        </div>
-      )}
-
-      <form
-        className="panel-card"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save();
-        }}
-        style={{ marginBottom: '26px' }}
-      >
-        <div className="panel-editor__title">
-          {editing ? 'Edit FAQ entry' : 'New FAQ entry'}
-        </div>
-        <div className="field">
-          <label htmlFor="faq-question">Question</label>
-          <input
-            id="faq-question"
-            type="text"
-            value={form.question}
-            maxLength={FAQ_QUESTION_MAX}
-            onChange={(e) => setForm({ ...form, question: e.target.value })}
-            required
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="faq-answer">Answer</label>
-          <textarea
-            id="faq-answer"
-            value={form.answer}
-            maxLength={FAQ_ANSWER_MAX}
-            rows={5}
-            aria-describedby="faq-answer-hint"
-            onChange={(e) => setForm({ ...form, answer: e.target.value })}
-            required
-          />
-          <p id="faq-answer-hint" style={hintStyle}>
-            Plain text, up to {FAQ_ANSWER_MAX.toLocaleString('en-US')}{' '}
-            characters. Leave a blank line between paragraphs.
-          </p>
-        </div>
-        <div className="field">
-          <label htmlFor="faq-shown-when">Shown when</label>
-          <select
-            id="faq-shown-when"
-            value={form.shownWhen}
-            aria-describedby="faq-shown-when-hint"
-            onChange={(e) =>
-              setForm({ ...form, shownWhen: e.target.value as FaqShownWhen })
-            }
-          >
-            {FAQ_SHOWN_WHEN.map((c) => (
-              <option key={c} value={c}>
-                {FAQ_SHOWN_WHEN_LABELS[c]}
-              </option>
-            ))}
-          </select>
-          <p id="faq-shown-when-hint" style={hintStyle}>
-            Resident mode is official mode off. Live voting on needs official
-            mode and live voting both on; Live voting off is every other case.
-          </p>
-        </div>
-        {([0, 1] as const).map((i) => (
-          <div
-            key={i}
-            // Two even columns that stack on a phone: `field-grid`'s fixed
-            // 180px second column is too narrow for an address.
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '16px',
-              marginBottom: '18px',
-            }}
-          >
-            <div className="field" style={{ margin: 0 }}>
-              <label htmlFor={`faq-link-${i}-label`}>Link {i + 1} label</label>
-              <input
-                id={`faq-link-${i}-label`}
-                type="text"
-                value={form.links[i].label}
-                maxLength={FAQ_LINK_LABEL_MAX}
-                onChange={(e) => setLink(i, { label: e.target.value })}
-              />
-            </div>
-            <div className="field" style={{ margin: 0 }}>
-              <label htmlFor={`faq-link-${i}-target`}>
-                Link {i + 1} address
-              </label>
-              <input
-                id={`faq-link-${i}-target`}
-                type="text"
-                inputMode="url"
-                autoComplete="off"
-                value={form.links[i].target}
-                maxLength={FAQ_LINK_TARGET_MAX}
-                aria-describedby="faq-link-hint"
-                onChange={(e) => setLink(i, { target: e.target.value })}
-              />
-            </div>
-          </div>
-        ))}
-        <p id="faq-link-hint" style={{ ...hintStyle, marginTop: '-8px' }}>
-          Optional. A page on this site, starting with / (such as
-          /documents?category=Forms), or an https:// address.
-        </p>
-        <div className="btn-row">
-          <button type="submit" className="btn btn--small" disabled={busy}>
-            {editing ? 'Save entry' : 'Add entry'}
-          </button>
-          {editing && (
-            <button
-              type="button"
-              className="btn btn--outline btn--small"
-              onClick={reset}
-            >
-              Cancel
-            </button>
+      <div className="admin-manager__body">
+        <div className="admin-manager__table">
+          {loading ? (
+            <p className="admin-manager__empty">Loading…</p>
+          ) : items.length === 0 ? (
+            <p className="admin-manager__empty">
+              No entries yet, so the home page leaves the FAQ out.
+            </p>
+          ) : (
+            <ol className="faq-manager__list" aria-label="FAQ entries">
+              {items.map((entry, index) => {
+                const name = rowName(entry, items);
+                return (
+                  <li
+                    key={entry.id}
+                    className="faq-manager__row"
+                    aria-current={editing?.id === entry.id ? 'true' : undefined}
+                  >
+                    <div className="faq-manager__main">
+                      <span className="faq-manager__question">
+                        {entry.question}
+                      </span>
+                      <span className="faq-manager__meta">
+                        <span className="badge">
+                          Shown when: {FAQ_SHOWN_WHEN_LABELS[entry.shownWhen]}
+                        </span>
+                        {entry.links.length > 0 &&
+                          ` Links: ${entry.links.map((l) => l.label).join(', ')}`}
+                      </span>
+                    </div>
+                    <div className="faq-manager__actions">
+                      <button
+                        type="button"
+                        className="btn btn--small btn--secondary"
+                        aria-label={`Move up: ${name}`}
+                        disabled={busy || index === 0}
+                        onClick={() => void move(index, -1)}
+                      >
+                        Up
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--small btn--secondary"
+                        aria-label={`Move down: ${name}`}
+                        disabled={busy || index === items.length - 1}
+                        onClick={() => void move(index, 1)}
+                      >
+                        Down
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--small btn--secondary"
+                        aria-label={`Edit FAQ entry: ${name}`}
+                        onClick={() => startEdit(entry)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--small btn--quiet btn--danger-text"
+                        aria-label={`Delete FAQ entry: ${name}`}
+                        disabled={busy}
+                        onClick={() => void remove(entry)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           )}
         </div>
-      </form>
 
-      {loading ? (
-        <p className="loading panel-pad">Loading…</p>
-      ) : items.length === 0 ? (
-        <p className="muted panel-pad">
-          No entries yet, so the home page leaves the FAQ out.
-        </p>
-      ) : (
-        <ul
-          className="panel-list"
-          style={{ listStyle: 'none', margin: 0, padding: 0 }}
+        <form
+          className="admin-manager__editor"
+          aria-label={
+            editing ? `${editorTitle}: ${editing.question}` : editorTitle
+          }
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
         >
-          {items.map((entry, index) => {
-            const name = rowName(entry, items);
-            return (
-              // Four actions don't fit beside a question on a phone, so
-              // the row wraps them below it.
-              <li
-                key={entry.id}
-                className="list-row"
-                style={{ flexWrap: 'wrap' }}
+          <div className="admin-manager__editor-head">
+            <h2 className="admin-manager__editor-title">{editorTitle}</h2>
+          </div>
+          <div className="field">
+            <label htmlFor="faq-question">Question</label>
+            <input
+              ref={questionField}
+              id="faq-question"
+              type="text"
+              value={form.question}
+              maxLength={FAQ_QUESTION_MAX}
+              onChange={(e) => setForm({ ...form, question: e.target.value })}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="faq-answer">Answer</label>
+            <textarea
+              id="faq-answer"
+              value={form.answer}
+              maxLength={FAQ_ANSWER_MAX}
+              rows={5}
+              aria-describedby="faq-answer-hint"
+              onChange={(e) => setForm({ ...form, answer: e.target.value })}
+              required
+            />
+            <span id="faq-answer-hint" className="field__hint">
+              Plain text, up to {FAQ_ANSWER_MAX.toLocaleString('en-US')}{' '}
+              characters. Leave a blank line between paragraphs.
+            </span>
+          </div>
+          <div className="field">
+            <label htmlFor="faq-shown-when">Shown when</label>
+            <select
+              id="faq-shown-when"
+              value={form.shownWhen}
+              aria-describedby="faq-shown-when-hint"
+              onChange={(e) =>
+                setForm({ ...form, shownWhen: e.target.value as FaqShownWhen })
+              }
+            >
+              {FAQ_SHOWN_WHEN.map((c) => (
+                <option key={c} value={c}>
+                  {FAQ_SHOWN_WHEN_LABELS[c]}
+                </option>
+              ))}
+            </select>
+            <span id="faq-shown-when-hint" className="field__hint">
+              Resident mode is official mode off. Live voting on needs official
+              mode and live voting both on; Live voting off is every other case.
+            </span>
+          </div>
+          {([0, 1] as const).map((i) => (
+            <div key={i} className="admin-manager__pair">
+              <div className="field">
+                <label htmlFor={`faq-link-${i}-label`}>
+                  Link {i + 1} label
+                </label>
+                <input
+                  id={`faq-link-${i}-label`}
+                  type="text"
+                  value={form.links[i].label}
+                  maxLength={FAQ_LINK_LABEL_MAX}
+                  onChange={(e) => setLink(i, { label: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`faq-link-${i}-target`}>
+                  Link {i + 1} address
+                </label>
+                <input
+                  id={`faq-link-${i}-target`}
+                  type="text"
+                  inputMode="url"
+                  autoComplete="off"
+                  value={form.links[i].target}
+                  maxLength={FAQ_LINK_TARGET_MAX}
+                  aria-describedby="faq-link-hint"
+                  onChange={(e) => setLink(i, { target: e.target.value })}
+                />
+              </div>
+            </div>
+          ))}
+          <p id="faq-link-hint" className="admin-manager__note">
+            Optional. A page on this site, starting with / (such as
+            /documents?category=Forms), or an https:// address.
+          </p>
+          <div className="admin-manager__actions">
+            {editing && (
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={reset}
               >
-                <div
-                  className="admin-row-main"
-                  style={{ flex: '1 1 260px', minWidth: 0 }}
-                >
-                  <div className="admin-row-title">{entry.question}</div>
-                  <div className="admin-row-sub">
-                    <span className="badge">
-                      Shown when: {FAQ_SHOWN_WHEN_LABELS[entry.shownWhen]}
-                    </span>
-                    {entry.links.length > 0 &&
-                      ` Links: ${entry.links.map((l) => l.label).join(', ')}`}
-                  </div>
-                </div>
-                <div className="row-actions" style={{ alignItems: 'center' }}>
-                  <button
-                    type="button"
-                    className="btn btn--outline btn--small"
-                    aria-label={`Move up: ${name}`}
-                    disabled={busy || index === 0}
-                    onClick={() => void move(index, -1)}
-                  >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn--outline btn--small"
-                    aria-label={`Move down: ${name}`}
-                    disabled={busy || index === items.length - 1}
-                    onClick={() => void move(index, 1)}
-                  >
-                    Down
-                  </button>
-                  <button
-                    type="button"
-                    className="row-link"
-                    aria-label={`Edit FAQ entry: ${name}`}
-                    onClick={() => startEdit(entry)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="row-link row-link--danger"
-                    aria-label={`Delete FAQ entry: ${name}`}
-                    disabled={busy}
-                    onClick={() => void remove(entry)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                Cancel
+              </button>
+            )}
+            <button type="submit" className="btn" disabled={busy}>
+              {editing ? 'Save entry' : 'Add entry'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

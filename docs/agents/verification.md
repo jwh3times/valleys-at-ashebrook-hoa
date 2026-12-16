@@ -356,10 +356,13 @@ check, what it compares and what it ignores are in
   A page gets its template's classes by importing that template's layout from `src/layouts/` and
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
-  holds them on `BaseLayout`). The rest is still
-  `legacy.css`: the admin panels not yet on `admin-manager__*` or `admin-queue__*` use
-  `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use
-  `page-section`, `page-lead` and their own `*-list` block.
+  holds them on `BaseLayout`). The FAQ panel (#755) wears `admin-manager__*` with its intro,
+  `admin-manager__intro`, and lists its entries in their order as `faq-manager__*` rows in the
+  table's box. Below them all, `base.css` (the `base` layer) holds the elements' own defaults
+  and two helpers, `muted` and `sr-only`; components.css holds `report-md`, what
+  `ReportMarkdown` renders. The `legacy` layer and its old token names are gone (#755), and
+  `test/unit/stylesheet-contract.test.ts` keeps them out: a class that lived only there now
+  resolves nowhere.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty
   state from the lines that will render.
