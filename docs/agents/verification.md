@@ -141,7 +141,8 @@ The Tools and Settings panels (#754) are scanned the same way, since the route s
 `[section].astro` opens only Announcements: `/admin/assistant` holding a two-turn conversation
 (its `/api/admin/assistant` answered in the browser with a canned stream, so nothing reaches the
 AI provider), `/admin/duplicates` with the seed's identical pair of board-tier documents, and
-`/admin/site-settings`. Drive's card is not scanned: it shows only with a Drive connection
+`/admin/site-settings`, which the `flags` pass scans again with its seeded hero photo stored. Drive's
+card and Drive Import's preview are not scanned: they show only with a Drive connection
 configured, and the harness has none. Google Picker is accepted as day-only (spec #715).
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the

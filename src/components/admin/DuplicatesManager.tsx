@@ -118,7 +118,7 @@ function GroupCard({
                     </span>
                   )}
                 </th>
-                <td className="duplicates__file">
+                <td>
                   <span className="data-table__label">File</span> {m.filename}
                 </td>
                 <td>
@@ -134,7 +134,7 @@ function GroupCard({
                     <label className="admin-check">
                       <input
                         type="checkbox"
-                        aria-label={`Delete: ${m.title}`}
+                        aria-label={`Delete document: ${m.title}, ${m.filename}`}
                         checked={deleteIds.has(m.id)}
                         onChange={() => toggle(m.id)}
                       />
@@ -227,7 +227,7 @@ export default function DuplicatesManager() {
           <h1 className="admin-page__title">Duplicates</h1>
         </div>
       </div>
-      <p className="admin-manager__note duplicates__intro">
+      <p className="admin-manager__note">
         Identical files share a SHA-256 hash. Check the files you want to delete
         and keep the rest; kept files are marked reviewed and drop off this list
         until a matching document is uploaded again.

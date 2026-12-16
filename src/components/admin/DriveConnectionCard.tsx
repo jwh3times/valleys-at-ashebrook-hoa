@@ -6,7 +6,7 @@ import {
   fetchDriveStatus,
   type DriveStatus,
 } from '../../lib/drive';
-import Alert from '../ui/Alert';
+import Alert, { type AlertTone } from '../ui/Alert';
 
 // #290 slice 2 (spec decision 8, ADR 0027): the association's Google Drive
 // connection. Board admins see its status; only a System Administrator may
@@ -21,6 +21,20 @@ const DISCONNECT_WARNING =
 
 const MANUAL_REVOKE =
   "Disconnected. Google didn't confirm removing the site's access, so remove it yourself: in the association Google account, open Security → Your connections to third-party apps & services, and remove the site.";
+
+const DISCONNECTED = 'Google Drive is disconnected.';
+
+/**
+ * The tone a card message takes (#754): done is success, the manual step is a
+ * warning, and every other outcome Google's redirect brings back (cancelled,
+ * not granted, wrong account, …) is a failure, as an `Error:` message is.
+ */
+function messageTone(message: string): AlertTone {
+  if (message === DRIVE_OUTCOME_MESSAGES.connected || message === DISCONNECTED)
+    return 'success';
+  if (message === MANUAL_REVOKE) return 'warning';
+  return 'danger';
+}
 
 /** The `?drive=` outcome Google's redirect brought back, read once. The
  * server renders this island too (#743) and has no `window`; the card shows
@@ -80,9 +94,7 @@ export default function DriveConnectionCard() {
     setBusy(true);
     try {
       const { revokeFailed } = await disconnectDrive();
-      setMessage(
-        revokeFailed ? MANUAL_REVOKE : 'Google Drive is disconnected.',
-      );
+      setMessage(revokeFailed ? MANUAL_REVOKE : DISCONNECTED);
     } catch (err) {
       setMessage(
         'Error: ' +
@@ -103,11 +115,7 @@ export default function DriveConnectionCard() {
       <h2 id="drive-connection-heading" className="site-settings__heading">
         Google Drive connection
       </h2>
-      {message && (
-        <Alert tone={message.startsWith('Error:') ? 'danger' : 'info'}>
-          {message}
-        </Alert>
-      )}
+      {message && <Alert tone={messageTone(message)}>{message}</Alert>}
       {status.status === 'none' && (
         <p className="site-settings__lead">
           Not connected. Board admins can't import from Google Drive until a

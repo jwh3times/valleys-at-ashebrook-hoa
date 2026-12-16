@@ -150,21 +150,23 @@ describe('DuplicatesManager', () => {
     ).toBeInTheDocument();
   });
 
-  it('names each Delete check by its file, and marks the suggested file of a same-tier group', async () => {
+  it('names each Delete check by its file title and filename, and marks the suggested file of a same-tier group', async () => {
     fetchDuplicates.mockResolvedValue({
       exact: [exactGroup()],
       near: [],
       remaining: 0,
     });
     render(<DuplicatesManager />);
-    const drop = await screen.findByRole('checkbox', { name: 'Delete: a(1)' });
+    const drop = await screen.findByRole('checkbox', {
+      name: 'Delete document: a(1), a(1).pdf',
+    });
     fireEvent.click(drop);
     expect(drop).toBeChecked();
     expect(
-      screen.getByRole('checkbox', { name: 'Delete: a' }),
+      screen.getByRole('checkbox', { name: 'Delete document: a, a.pdf' }),
     ).not.toBeChecked();
     const keep = screen
-      .getByRole('checkbox', { name: 'Delete: a' })
+      .getByRole('checkbox', { name: 'Delete document: a, a.pdf' })
       .closest('tr')!;
     expect(within(keep).getByText('Suggested')).toBeInTheDocument();
     expect(screen.getAllByText('Suggested')).toHaveLength(1);

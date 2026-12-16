@@ -142,6 +142,30 @@ describe('DriveConnectionCard', () => {
     );
   });
 
+  it.each([
+    ['connected', 'status', 'alert--success'],
+    ['wrong-account', 'alert', 'alert--danger'],
+    ['cancelled', 'alert', 'alert--danger'],
+  ] as const)(
+    'gives the %s outcome its tone (#754)',
+    async (outcome, role, tone) => {
+      window.history.replaceState(null, '', `/admin?drive=${outcome}`);
+      fetchDriveStatus.mockResolvedValue(connected(true));
+      render(<DriveConnectionCard />);
+      expect(await screen.findByRole(role)).toHaveClass(tone);
+    },
+  );
+
+  it('gives the manual revoke step a warning', async () => {
+    fetchDriveStatus.mockResolvedValue(connected(true));
+    disconnectDrive.mockResolvedValue({ revokeFailed: true });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<DriveConnectionCard />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    const note = await screen.findByText(/Your connections to third-party/);
+    expect(note.closest('.alert')).toHaveClass('alert--warning');
+  });
+
   it('explains what happened when Google sends the browser back', async () => {
     window.history.replaceState(null, '', '/admin?drive=drive-not-granted');
     fetchDriveStatus.mockResolvedValue({

@@ -1255,7 +1255,7 @@ export function defineAdminEditorCheck(pass: Pass): void {
 const TOOLS_PANELS: Array<{
   url: string;
   /** Brings the panel to the state scanned, once it has hydrated. */
-  ready: (page: Page) => Promise<void>;
+  ready: (page: Page, pass: Pass) => Promise<void>;
 }> = [
   {
     url: '/admin/assistant',
@@ -1302,17 +1302,26 @@ const TOOLS_PANELS: Array<{
   },
   {
     url: '/admin/site-settings',
-    ready: async (page) => {
+    ready: async (page, pass) => {
       await expect(
         page.getByRole('switch', { name: 'Official mode' }),
       ).toBeVisible();
+      // The flags pass stores the seeded hero photo, so its text fields and
+      // Remove show there.
+      if (pass === 'flags') {
+        await expect(
+          page.getByLabel('Alt text for the current photo'),
+        ).toBeVisible();
+      }
     },
   },
 ];
 
-export function defineToolsPanelsCheck(pass: Pass): void {
+/** Scans the panels, or only those `urls` names. */
+export function defineToolsPanelsCheck(pass: Pass, urls?: string[]): void {
   const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
   for (const panel of TOOLS_PANELS) {
+    if (urls && !urls.includes(panel.url)) continue;
     test(`${panel.url} panel`, async ({ browser, baseURL }) => {
       const findings = new Findings(panel.url);
       const shot = (width: number, scheme: Scheme) =>
@@ -1329,7 +1338,7 @@ export function defineToolsPanelsCheck(pass: Pass): void {
           page.locator('.admin-page__island astro-island[ssr]'),
           'the panel hydrates',
         ).toHaveCount(0);
-        await panel.ready(page);
+        await panel.ready(page, pass);
         await settle(page);
       };
       for (const scheme of ['day', 'dusk'] as const) {
