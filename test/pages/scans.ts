@@ -1263,12 +1263,12 @@ const TOOLS_PANELS: Array<{
       const answers = [
         [
           `event: sources\ndata: ${JSON.stringify([{ id: 'pages-doc-public', title: SEED.documentPublicTitle, category: 'Policies', href: '/api/files/pages-doc-public' }])}\n\n`,
-          `event: token\ndata: ${JSON.stringify({ text: 'From the documents: the pool opens at 10 a.m. [Source 1]\n\nGeneral knowledge (not from the documents): bring a towel.' })}\n\n`,
+          `event: token\ndata: ${JSON.stringify({ text: 'From the documents:\nThe pool opens at 10 a.m. [Source 1]\n\nGeneral knowledge:\nBring a towel.' })}\n\n`,
           'event: done\ndata: {}\n\n',
         ],
         [
           'event: sources\ndata: []\n\n',
-          `event: token\ndata: ${JSON.stringify({ text: 'General knowledge (not from the documents): common areas are usually mowed by a contractor.' })}\n\n`,
+          `event: token\ndata: ${JSON.stringify({ text: 'General knowledge:\nCommon areas are usually mowed by a contractor.' })}\n\n`,
           'event: done\ndata: {}\n\n',
         ],
       ];
@@ -1286,6 +1286,13 @@ const TOOLS_PANELS: Array<{
       await field.press('Enter');
       await expect(
         log.getByRole('link', { name: SEED.documentPublicTitle }),
+      ).toBeVisible();
+      // Both part labels are on screen, so axe checks each one's colour.
+      await expect(
+        log.getByText('From the documents', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        log.getByText('General knowledge', { exact: true }),
       ).toBeVisible();
       await field.fill('Who mows the common areas?');
       await field.press('Enter');

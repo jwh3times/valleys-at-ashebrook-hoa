@@ -159,6 +159,60 @@ describe('AssistantChat', () => {
     expect(within(log).getByText('Sources')).toBeVisible();
   });
 
+  it('shows the answer in its labelled parts, From the documents and General knowledge, as drawn', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      sseResponse([
+        `event: sources\ndata: ${JSON.stringify([{ id: 'd1', title: 'Bylaws', category: 'Governing Documents', href: '/api/files/d1' }])}\n\n`,
+        `event: token\ndata: ${JSON.stringify({ text: 'From the documents:\nThe late fee is $25. [Source 1]\n\n' })}\n\n`,
+        `event: token\ndata: ${JSON.stringify({ text: 'General knowledge:\nLate fees are common.' })}\n\n`,
+        `event: done\ndata: {}\n\n`,
+      ]),
+    );
+    render(<AssistantChat />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your question' }), {
+      target: { value: 'late fee?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const log = screen.getByRole('log', { name: 'Conversation' });
+    await waitFor(() =>
+      expect(within(log).getByText('Late fees are common.')).toBeVisible(),
+    );
+    const documents = within(log).getByText('From the documents');
+    const general = within(log).getByText('General knowledge');
+    expect(documents.parentElement).toHaveTextContent(
+      'From the documentsThe late fee is $25. [Source 1]',
+    );
+    expect(general.parentElement).toHaveTextContent(
+      'General knowledgeLate fees are common.',
+    );
+    // Each label in its own colour, as drawn: documents primary, general accent.
+    expect(documents).toHaveClass('assistant-panel__part-label--documents');
+    expect(general).toHaveClass('assistant-panel__part-label--general');
+    // The heading lines themselves are not repeated in the text.
+    expect(within(log).queryByText(/^From the documents:/)).toBeNull();
+  });
+
+  it('labels an answer with no matching documents General knowledge, even when the model claims the documents', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      sseResponse([
+        `event: sources\ndata: ${JSON.stringify([])}\n\n`,
+        `event: token\ndata: ${JSON.stringify({ text: 'From the documents:\nUsually a contractor mows.' })}\n\n`,
+        `event: done\ndata: {}\n\n`,
+      ]),
+    );
+    render(<AssistantChat />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your question' }), {
+      target: { value: 'who mows?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const log = screen.getByRole('log', { name: 'Conversation' });
+    await waitFor(() =>
+      expect(within(log).getByText('Usually a contractor mows.')).toBeVisible(),
+    );
+    expect(within(log).getByText('General knowledge')).toBeVisible();
+    expect(within(log).queryByText('From the documents')).toBeNull();
+  });
+
   it('sends on Enter but starts a new line on Shift+Enter', async () => {
     const fetch = vi
       .spyOn(globalThis, 'fetch')

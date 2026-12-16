@@ -6,11 +6,13 @@ import {
   type KeyboardEvent,
 } from 'react';
 import Alert from '../ui/Alert';
+import { DOCUMENTS_HEADING, splitAnswer } from '../../lib/assistant-answer';
 
 // The Document Assistant (#754), as the Admin artboard draws it
 // (`AdminAssistant`): a page title with New conversation, the AI notice, the
 // conversation as a log of bubbles (the question on the right, the answer on
-// the left with its cited sources under it), and the question field below.
+// the left in its labelled parts, From the documents and General knowledge,
+// with its cited sources under it), and the question field below.
 
 interface Source {
   id: string;
@@ -23,6 +25,41 @@ interface Message {
   content: string;
   sources?: Source[];
   noDocuments?: boolean;
+}
+
+/** The answer as the artboard draws it: each part under its label, "From the
+ * documents" in the primary colour and "General knowledge" in the accent. */
+function AnswerParts({
+  content,
+  noDocuments,
+}: {
+  content: string;
+  noDocuments: boolean;
+}) {
+  const parts = splitAnswer(content, noDocuments);
+  if (parts.length === 0) {
+    return <div className="assistant-panel__text">…</div>;
+  }
+  return (
+    <>
+      {parts.map((p, i) => (
+        <div key={i} className="assistant-panel__part">
+          {p.label && (
+            <span
+              className={`assistant-panel__part-label ${
+                p.label === DOCUMENTS_HEADING
+                  ? 'assistant-panel__part-label--documents'
+                  : 'assistant-panel__part-label--general'
+              }`}
+            >
+              {p.label}
+            </span>
+          )}
+          <div className="assistant-panel__text">{p.text}</div>
+        </div>
+      ))}
+    </>
+  );
 }
 
 export default function AssistantChat() {
@@ -191,7 +228,7 @@ export default function AssistantChat() {
                   only.
                 </span>
               )}
-              <div className="assistant-panel__text">{m.content || '…'}</div>
+              <AnswerParts content={m.content} noDocuments={!!m.noDocuments} />
               {m.sources && m.sources.length > 0 && (
                 <div className="assistant-panel__sources">
                   <span className="assistant-panel__label">Sources</span>

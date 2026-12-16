@@ -3,6 +3,10 @@ import { env, applyD1Migrations } from 'cloudflare:test';
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import type { AiSearchChunk } from '../../src/server/ai/search';
 import { INPUT_LIMITS } from '../../src/lib/types';
+import {
+  DOCUMENTS_HEADING,
+  GENERAL_HEADING,
+} from '../../src/lib/assistant-answer';
 
 vi.mock('../../src/server/authz/context', async (importActual) => ({
   ...(await importActual<typeof import('../../src/server/authz/context')>()),
@@ -224,6 +228,9 @@ describe('assistant.answer', () => {
     expect(lower).toContain('not from the documents');
     // Document-sourced facts are still cited by [Source N].
     expect(system).toContain('[Source N]');
+    // The answer's parts start with the headings the panel splits on (#754).
+    expect(system).toContain(`"${DOCUMENTS_HEADING}:"`);
+    expect(system).toContain(`"${GENERAL_HEADING}:"`);
     // The PII placeholder rule is preserved (de-anonymization depends on it).
     expect(lower).toContain('placeholder');
   });

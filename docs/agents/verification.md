@@ -140,7 +140,7 @@ where the table stacks its rows; its findings join the known-violations list's l
 The Tools and Settings panels (#754) are scanned the same way, since the route scan of
 `[section].astro` opens only Announcements: `/admin/assistant` holding a two-turn conversation
 (its `/api/admin/assistant` answered in the browser with a canned stream, so nothing reaches the
-AI provider), `/admin/duplicates` with the seed's identical pair of board-tier documents, and
+AI provider, and showing both answer-part labels, so each one's colour is checked), `/admin/duplicates` with the seed's identical pair of board-tier documents, and
 `/admin/site-settings`, which the `flags` pass scans again with its seeded hero photo stored. Drive's
 card and Drive Import's preview are not scanned: they show only with a Drive connection
 configured, and the harness has none. Google Picker is accepted as day-only (spec #715).
@@ -288,7 +288,7 @@ check, what it compares and what it ignores are in
   Announcements and followed by every later manager. Its red-worded buttons (Unpublish, Delete)
   are `components.css`'s `btn--danger-text`.
   The Tools and Settings panels (#754) add `assistant-panel__*` (the Assistant's notice,
-  conversation log, bubbles, cited sources and question box), `duplicates__*` (a group of
+  conversation log, bubbles, an answer's labelled parts, cited sources and question box), `duplicates__*` (a group of
   matching files around its table), `site-settings__*` (Site Settings' cards in the Form card's
   look, and its gate switches drawn as whole-row 44 px targets, as `admin-check` draws a
   checkbox) and `drive-import__*` (Drive Import's start line and preview table).

@@ -5407,6 +5407,24 @@ body.body--bare {
   white-space: pre-line;
 }
 
+/* Each answer part under its label, as the artboard draws it: From the
+   documents in the primary colour, General knowledge in the accent. */
+.assistant-panel__part-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.assistant-panel__part-label--documents {
+  color: var(--color-primary);
+}
+
+.assistant-panel__part-label--general {
+  color: var(--color-accent-text);
+}
+
 .assistant-panel__no-docs {
   align-self: flex-start;
   padding: 3px 10px;
