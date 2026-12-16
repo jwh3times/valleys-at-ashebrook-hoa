@@ -81,7 +81,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   panels (`RosterAdminPanel`, `BoardServicePanel`, `AccessPanel`, `ReviewPanel`, `CompliancePanel`)
   call these helpers rather than the routes directly. `RosterAdminPanel` also uses
   `src/lib/ownership-transfer.ts` through `OwnershipTransferForm` for the preview/commit contract;
-  `RosterEvidenceFields` shares evidence inputs with the other roster forms.
+  `RosterEvidenceFields` shares evidence inputs with the other roster forms. Since #751 the panel
+  is a shell (`?view=`, `?lot=`, `?q=` and `?new` through `useSearchParam`/`useNewParam`) over
+  three views, `RosterLotsView` (lots, their ownerships and the transfer), `RosterPartiesView` and
+  `RosterRepresentationsView`; `RosterContactMethods` is one Party's Contact Methods, used under
+  each owner and beside the Parties table; `RosterEditor` holds the forms' box (focus in, and
+  back to the opener on close) and the board-term `SubstitutionEditor`; and `roster-view.ts` the
+  `RosterTools` the views share and the lot and party labels.
 - `src/lib/voting.ts` handles the exact-204 browser writes to `POST /api/vote` for one-time
   homeowner election-ballot and member-motion submissions; failed responses surface their server
   message and never create a receipt.

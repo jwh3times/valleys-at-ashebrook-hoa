@@ -82,6 +82,8 @@ export function buildBasicEvidence(
     : undefined;
 }
 
+/** The kind of evidence and, for a kind that needs one, its reference: side
+ * by side where the form is wide enough (#751), as the artboard draws them. */
 export function EvidenceFields({
   idPrefix,
   kinds,
@@ -97,8 +99,8 @@ export function EvidenceFields({
 }) {
   const referenceLabel = REFERENCE_LABELS[value.kind];
   return (
-    <div className="field-grid" style={{ marginBottom: '16px' }}>
-      <div className="field" style={{ margin: 0 }}>
+    <div className="admin-manager__pair">
+      <div className="field">
         <label htmlFor={`${idPrefix}-evidence-kind`}>Evidence (optional)</label>
         <select
           id={`${idPrefix}-evidence-kind`}
@@ -116,7 +118,7 @@ export function EvidenceFields({
         </select>
       </div>
       {referenceLabel && (
-        <div className="field" style={{ margin: 0 }}>
+        <div className="field">
           <label htmlFor={`${idPrefix}-evidence-ref`}>{referenceLabel}</label>
           <input
             id={`${idPrefix}-evidence-ref`}

@@ -68,6 +68,7 @@ const review: OwnershipTransferPreview = {
 };
 beforeEach(() => {
   vi.resetAllMocks();
+  window.history.replaceState(null, '', '/admin/roster');
   vi.mocked(rosterApi.fetchRoster).mockResolvedValue(data);
   vi.mocked(transferApi.previewOwnershipTransfer).mockResolvedValue(review);
   vi.mocked(transferApi.commitOwnershipTransfer).mockResolvedValue({
@@ -92,9 +93,9 @@ it('requires a preview, invalidates it after an edit, and refreshes the roster a
     screen.queryByRole('button', { name: 'Confirm ownership transfer' }),
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Review transfer' }));
-  expect(
-    await screen.findByText('Unchanged co-owners: Co-owner Example.'),
-  ).toBeInTheDocument();
+  const term = await screen.findByText('Unchanged co-owners');
+  expect(term.tagName).toBe('DT');
+  expect(term.nextElementSibling).toHaveTextContent('Co-owner Example');
   expect(screen.getByText(/Member Access retained/)).toBeInTheDocument();
   expect(transferApi.commitOwnershipTransfer).not.toHaveBeenCalled();
   await user.click(screen.getByRole('checkbox', { name: 'Buyer Example' }));
@@ -201,6 +202,30 @@ it('cancels without committing a transfer', async () => {
   expect(transferApi.commitOwnershipTransfer).not.toHaveBeenCalled();
 });
 
+it('takes focus when it opens and hands it back to Transfer ownership when cancelled', async () => {
+  const user = userEvent.setup();
+  render(<RosterAdminPanel />);
+  const open = await screen.findByRole('button', {
+    name: 'Transfer ownership: 100 Example Lane',
+  });
+  await user.click(open);
+  expect(
+    screen.getByRole('heading', {
+      name: 'Transfer ownership: 100 Example Lane',
+    }),
+  ).toHaveFocus();
+  // Only one transfer at a time.
+  expect(open).toBeDisabled();
+
+  await user.click(screen.getByRole('button', { name: 'Cancel transfer' }));
+  expect(
+    screen.queryByRole('region', {
+      name: 'Transfer ownership: 100 Example Lane',
+    }),
+  ).not.toBeInTheDocument();
+  expect(open).toHaveFocus();
+});
+
 it('names each Tenancy the transfer will end', async () => {
   vi.mocked(transferApi.previewOwnershipTransfer).mockResolvedValue({
     ...review,
@@ -218,7 +243,7 @@ it('names each Tenancy the transfer will end', async () => {
   await user.click(screen.getByRole('button', { name: 'Review transfer' }));
   expect(
     await screen.findByText(
-      'Tess Tenant: Tenancy ends on 2098-02-01 (was scheduled to end 2099-01-01).',
+      'Tess Tenant: Tenancy ends on February 1, 2098 (was scheduled to end January 1, 2099).',
     ),
   ).toBeInTheDocument();
 });

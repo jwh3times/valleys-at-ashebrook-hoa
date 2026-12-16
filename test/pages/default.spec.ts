@@ -13,6 +13,7 @@ import {
   defineHomeTabsCheck,
   defineLibraryCheck,
   defineListFiltersCheck,
+  defineRosterCheck,
   defineScans,
 } from './scans.ts';
 
@@ -30,3 +31,4 @@ defineHomeCalendarCheck('default');
 defineAdminEditorCheck('default');
 defineAdminQueueCheck('default');
 defineContentEditorsCheck('default');
+defineRosterCheck('default');
