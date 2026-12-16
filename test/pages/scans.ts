@@ -1,10 +1,11 @@
 // The `pages` checks (#716, decided on #700), one Playwright test per route
 // and caller in a settings pass. They hold pages to the redesign's quality
-// bar and test no behaviour but one, the no-JavaScript menus below:
+// bar and test no behaviour but the interactions named below:
 //
 // - axe on the WCAG 2.2 A/AA tags, in day and in dusk (the
 //   `__Host-color-scheme=dark` cookie), with `target-size` at 44 px and its
-//   spacing exception off;
+//   spacing exception off, and home once more with no cookie and a dark
+//   device preference ("Follow device");
 // - no animation still running after load under reduced motion;
 // - no horizontal scroll at 320 px wide;
 // - with JavaScript off, a 200 and the page's main content (plain
@@ -17,12 +18,25 @@
 // - with JavaScript off, on `/resolutions`, the List template's filters: a
 //   sheet a phone opens from its Filters button, and a column on a wide
 //   screen (#723);
+// - on a meeting, the Detail template's record: sections under an in-page
+//   nav without JavaScript, keyboard tabs with it (#724);
+// - on `/elections`, a candidate's statement opening without JavaScript and
+//   from the keyboard (#726);
+// - on `/`, the announcement category tabs as links without JavaScript, and
+//   swapping the list in place with it (#728);
 // - on `/documents`, the library's search, filters, sort and preview as
 //   URLs without JavaScript, and in place with it (#733);
 // - on `/`, the hero search as a GET form to `/search` and its Popular
 //   chips as links without JavaScript, and its suggestions with it (#735);
+// - on `/`, the month calendar as links without JavaScript, and paging in
+//   place with it (#737);
 // - on `/` in the flags pass, the seeded hero photo shown and loaded, so that
 //   pass's home scans are photo mode's (#742);
+// - states no route scan opens, scanned like a route: the Announcements
+//   panel's editor (#748), the four card-queue panels with, in the flags
+//   pass, Tenants' decision dialogs open (#749), the content panels'
+//   editors with what opens below their tables (#750), and the Roster
+//   panel's three views with an ownership transfer reviewed (#751);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -1241,6 +1255,438 @@ export function defineAdminEditorCheck(pass: Pass): void {
       findings,
     );
   });
+}
+
+/**
+ * The card-queue panels (#749): Tenants, Review, Compliance and Reports, which
+ * the route scan of `/admin/[section]` (Announcements) never opens. Each is
+ * scanned with axe in day and dusk at 1280 px and for reflow at 320 px, once
+ * its island shows `ready`: the flags pass seeds an open tenancy request, an
+ * open review flag and a saved report, and grants the board admin System
+ * Administration Access so Compliance shows its form and sections; the
+ * default pass has their empty states and Compliance's capability card. In
+ * the flags pass Tenants' two decision dialogs are scanned open as
+ * well, at 320 px too, and Escape closing one hands focus back to the button
+ * that opened it. Findings join the known-violations list's like a route's.
+ */
+export function defineAdminQueueCheck(pass: Pass): void {
+  const flags = pass === 'flags';
+  const requestName = `${SEED.ownRequest.tenantName}, ${SEED.lotAddress}`;
+  const panels: { url: string; ready: string }[] = [
+    {
+      url: '/admin/tenants',
+      ready: flags
+        ? `${SEED.lotAddress} — ${SEED.ownRequest.tenantName}`
+        : 'No requests waiting.',
+    },
+    { url: '/admin/review', ready: flags ? 'Open flags' : 'No review flags.' },
+    {
+      url: '/admin/compliance',
+      // The flags pass grants the board admin System Administration Access;
+      // the default pass shows the capability card.
+      ready: flags ? 'Redact a value' : 'Requires System Administrator access',
+    },
+    {
+      url: '/admin/reports',
+      ready: flags ? SEED.reportTopic : 'No reports yet.',
+    },
+  ];
+  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
+  const shot = (url: string, width: number, scheme: Scheme) =>
+    join(SCREENSHOT_DIR, pass, `${slug(url)}--board--${width}--${scheme}.png`);
+  const DIALOGS = [
+    {
+      button: `Approve tenancy request: ${requestName}`,
+      name: 'Approve tenancy',
+    },
+    {
+      button: `Refuse tenancy request: ${requestName}`,
+      name: 'Refuse request',
+    },
+  ];
+
+  /** Opens a decision dialog and waits for its entrance to finish. */
+  async function openDialog(page: Page, button: string, name: string) {
+    const opener = page.getByRole('button', { name: button });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name });
+    await expect(dialog, `${button} opens its dialog`).toBeVisible();
+    await dialog.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    );
+    return { opener, dialog };
+  }
+
+  const overflowOf = (page: Page) =>
+    page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+
+  for (const { url, ready } of panels) {
+    test(`${url} card queue`, async ({ browser, baseURL }) => {
+      const findings = new Findings(url);
+      const open = async (page: Page) => {
+        await page.goto(url);
+        await expect(
+          page.locator('main').getByText(ready).first(),
+          `${url} shows its read`,
+        ).toBeVisible();
+        await settle(page);
+      };
+
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        if (screenshots) {
+          await page.screenshot({
+            path: shot(url, 1280, scheme),
+            fullPage: true,
+          });
+        }
+        await axeScan(page, findings, scheme);
+        if (flags && url === '/admin/tenants') {
+          for (const { button, name } of DIALOGS) {
+            const { opener, dialog } = await openDialog(page, button, name);
+            await axeScan(page, findings, `${name} dialog in ${scheme}`);
+            await page.keyboard.press('Escape');
+            await expect(dialog, 'Escape closes it').toBeHidden();
+            await expect(opener, 'and hands focus back').toBeFocused();
+          }
+        }
+        await context.close();
+      }
+
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'board',
+        'day',
+        {
+          viewport: { width: 320, height: 640 },
+          reducedMotion: 'reduce',
+        },
+      );
+      const page = await context.newPage();
+      await open(page);
+      const overflow = await overflowOf(page);
+      if (overflow > 0) {
+        findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+      }
+      if (flags && url === '/admin/tenants') {
+        for (const { button, name } of DIALOGS) {
+          await openDialog(page, button, name);
+          const inDialog = await overflowOf(page);
+          if (inDialog > 0) {
+            findings.add(
+              REFLOW_RULE,
+              `scrolls ${inDialog}px sideways at 320px with ${name} open`,
+            );
+          }
+          await page.keyboard.press('Escape');
+        }
+      }
+      await context.close();
+
+      if (screenshots) {
+        for (const scheme of ['day', 'dusk'] as const) {
+          const phone = await openContext(
+            browser,
+            baseURL!,
+            pass,
+            'board',
+            scheme,
+            { viewport: { width: 390, height: 844 } },
+          );
+          const phonePage = await phone.newPage();
+          await open(phonePage);
+          await phonePage.screenshot({
+            path: shot(url, 390, scheme),
+            fullPage: true,
+          });
+          await phone.close();
+        }
+      }
+
+      recordAndAssert(
+        `${pass}--${slug(url)}--board`,
+        `${url} as board`,
+        findings,
+      );
+    });
+  }
+}
+
+/**
+ * The content panels' editors and records (#750): Documents, Meetings,
+ * Resolutions and Elections. Each editor opens only from `?new` or a row's
+ * Edit, and a meeting's attendance and motions or an election's details only
+ * from the row, so the route scans never see them. Axe in day and dusk at
+ * 1280 px and the 320 px reflow check, each with the editor open and, where
+ * the panel has one, the record below the table; findings join the
+ * known-violations list's like a route's.
+ */
+const CONTENT_EDITORS: {
+  url: string;
+  editor: string;
+  /** A row the table shows, by text its row header contains. */
+  row: string;
+  /** The row button that opens the record below the table, if any. */
+  record?: { button: string; region: string };
+}[] = [
+  {
+    url: '/admin/documents?new',
+    editor: 'Upload a document',
+    row: SEED.documentPublicTitle,
+  },
+  {
+    url: `/admin/meetings?edit=${SEED.meetingId}`,
+    editor: `Edit meeting: ${SEED.meetingTitle}`,
+    row: SEED.meetingTitle,
+    record: {
+      button: `Show attendance & motions for meeting: ${SEED.meetingTitle}`,
+      region: SEED.meetingTitle,
+    },
+  },
+  {
+    url: '/admin/resolutions?new',
+    editor: 'New resolution',
+    row: SEED.resolutionTitle,
+  },
+  {
+    url: '/admin/elections?view=history&new',
+    editor: 'New election',
+    row: SEED.electionRecordedTitle,
+    record: {
+      button: `Details for ${SEED.electionRecordedTitle}`,
+      region: SEED.electionRecordedTitle,
+    },
+  },
+];
+
+export function defineContentEditorsCheck(pass: Pass): void {
+  for (const panel of CONTENT_EDITORS) {
+    test(`${panel.url} editor`, async ({ browser, baseURL }) => {
+      const findings = new Findings(panel.url);
+      const open = async (page: Page) => {
+        await page.goto(panel.url);
+        const editor = page.getByRole('form', { name: panel.editor });
+        await expect(editor, 'the URL opens the editor').toBeVisible();
+        if (panel.record) {
+          await page.getByRole('button', { name: panel.record.button }).click();
+          await expect(
+            page.getByRole('region', { name: panel.record.region }),
+          ).toBeVisible();
+        }
+        await settle(page);
+        return editor;
+      };
+
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        await axeScan(page, findings, `editor in ${scheme}`);
+        await context.close();
+      }
+
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'board',
+        'day',
+        { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' },
+      );
+      const page = await context.newPage();
+      const editor = await open(page);
+      // The table stacks its rows on a phone, each titled by its row header.
+      await expect(
+        page.getByRole('rowheader', { name: panel.row }),
+      ).toBeVisible();
+      await expect(editor).toBeVisible();
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      if (overflow > 0) {
+        findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+      }
+      await context.close();
+
+      recordAndAssert(
+        `${pass}--${slug(panel.url)}--board`,
+        `${panel.url} as board`,
+        findings,
+      );
+    });
+  }
+}
+
+/**
+ * The Roster panel (#751), a JavaScript island the route scans only ever see
+ * as its needs-JavaScript notice. As a board admin, three states: the By lot
+ * view on the organization-owned Lot with its ownership transfer reviewed
+ * (the real preview, which writes nothing), and the Parties and
+ * Representations views. Each is scanned with axe in day and dusk at
+ * 1280 px and for reflow at 320 px, where the lot list sits above the lot and
+ * the tables stack their rows; their findings join the known-violations
+ * list's like a route's. Screenshots at 1280 and 390 px join the route
+ * scans' when the admin page is shot.
+ */
+export function defineRosterCheck(pass: Pass): void {
+  const lot = SEED.rosterOrgLot;
+  const states: {
+    url: string;
+    ready: (page: Page) => Promise<void>;
+  }[] = [
+    {
+      url: `/admin/roster?lot=${lot.lotId}`,
+      ready: async (page) => {
+        const owner = page.getByRole('article', {
+          name: `Owner: ${lot.orgName}`,
+        });
+        await expect(owner).toContainText(`represented by ${lot.repName}`);
+        await expect(
+          owner.getByRole('list', { name: `Contact methods: ${lot.orgName}` }),
+        ).toContainText(lot.email);
+        await expect(
+          page.getByRole('rowheader', { name: lot.repName }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('status').filter({ hasText: 'Ownerless lots' }),
+        ).toContainText(SEED.rosterOwnerlessLot.address);
+        await page
+          .getByRole('button', { name: `Transfer ownership: ${lot.label}` })
+          .click();
+        const transfer = page.getByRole('region', {
+          name: `Transfer ownership: ${lot.label}`,
+        });
+        await transfer.getByRole('checkbox', { name: lot.orgName }).check();
+        await transfer
+          .getByRole('checkbox', { name: SEED.homeowner.name })
+          .check();
+        await transfer.getByRole('button', { name: 'Review transfer' }).click();
+        await expect(
+          transfer.getByRole('button', { name: 'Confirm ownership transfer' }),
+        ).toBeVisible();
+      },
+    },
+    {
+      url: '/admin/roster?view=parties',
+      ready: async (page) => {
+        await expect(
+          page.getByRole('rowheader', { name: lot.orgName }),
+        ).toBeVisible();
+      },
+    },
+    {
+      url: '/admin/roster?view=representations',
+      ready: async (page) => {
+        await expect(
+          page.getByRole('rowheader', {
+            name: `${lot.repName} for ${lot.orgName}`,
+          }),
+        ).toBeVisible();
+      },
+    },
+  ];
+  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
+
+  for (const state of states) {
+    test(`${state.url} roster`, async ({ browser, baseURL }) => {
+      const findings = new Findings(state.url);
+      const open = async (page: Page) => {
+        await page.goto(state.url);
+        await state.ready(page);
+        await settle(page);
+      };
+      const shot = (width: number, scheme: Scheme) =>
+        join(
+          SCREENSHOT_DIR,
+          pass,
+          `${slug(state.url)}--board--${width}--${scheme}.png`,
+        );
+
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        if (screenshots) {
+          await page.screenshot({ path: shot(1280, scheme), fullPage: true });
+        }
+        await axeScan(page, findings, `roster in ${scheme}`);
+        await context.close();
+      }
+
+      {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          'day',
+          { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' },
+        );
+        const page = await context.newPage();
+        await open(page);
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        if (overflow > 0) {
+          findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+        }
+        await context.close();
+      }
+
+      if (screenshots) {
+        for (const scheme of ['day', 'dusk'] as const) {
+          const context = await openContext(
+            browser,
+            baseURL!,
+            pass,
+            'board',
+            scheme,
+            { viewport: { width: 390, height: 844 } },
+          );
+          const page = await context.newPage();
+          await open(page);
+          await page.screenshot({ path: shot(390, scheme), fullPage: true });
+          await context.close();
+        }
+      }
+
+      recordAndAssert(
+        `${pass}--${slug(state.url)}--board`,
+        `${state.url} as board`,
+        findings,
+      );
+    });
+  }
 }
 
 /**

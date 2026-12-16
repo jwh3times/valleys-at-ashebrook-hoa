@@ -153,10 +153,11 @@ describe('MeetingsManager', () => {
     mocked.fetchMeetings.mockResolvedValue([meeting]);
     render(<MeetingsManager />);
     const title = await screen.findByText('September meeting');
-    const card = title.closest('.panel-card') as HTMLElement;
-    expect(within(card).getByText(/2026-09-14/)).toBeInTheDocument();
+    const card = title.closest('tr') as HTMLElement;
+    expect(within(card).getByText('September 14, 2026')).toBeInTheDocument();
     expect(within(card).getByText(/special/i)).toBeInTheDocument();
-    expect(within(card).getByText(/3 motions/i)).toBeInTheDocument();
+    const motions = within(card).getByText('Motions').closest('td');
+    expect(motions).toHaveTextContent(/^Motions 3$/);
     expect(
       within(card).getByRole('button', {
         name: 'Edit meeting: September meeting',
@@ -176,11 +177,11 @@ describe('MeetingsManager', () => {
     ]);
     render(<MeetingsManager />);
     const draftTitle = await screen.findByText('September meeting');
-    const draftCard = draftTitle.closest('.panel-card') as HTMLElement;
+    const draftCard = draftTitle.closest('tr') as HTMLElement;
     expect(within(draftCard).getByText('Draft')).toBeInTheDocument();
 
     const approvedTitle = screen.getByText('October meeting');
-    const approvedCard = approvedTitle.closest('.panel-card') as HTMLElement;
+    const approvedCard = approvedTitle.closest('tr') as HTMLElement;
     expect(within(approvedCard).getByText('Approved')).toBeInTheDocument();
   });
 
@@ -189,6 +190,7 @@ describe('MeetingsManager', () => {
     mocked.saveMeeting.mockResolvedValue(undefined);
     render(<MeetingsManager />);
     await screen.findByText(/no meetings.*yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New meeting' }));
 
     await userEvent.type(
       screen.getByLabelText(/^title$/i),
@@ -290,6 +292,7 @@ describe('MeetingsManager', () => {
     mocked.saveMeeting.mockResolvedValue(undefined);
     render(<MeetingsManager />);
     await screen.findByText(/no meetings.*yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New meeting' }));
     await userEvent.type(screen.getByLabelText(/^title$/i), 'November');
     const dateInput = screen.getByLabelText(/^date$/i);
     await userEvent.clear(dateInput);
@@ -422,6 +425,7 @@ describe('MeetingsManager', () => {
     mocked.saveMeeting.mockResolvedValue(undefined);
     render(<MeetingsManager />);
     await screen.findByText(/no meetings.*yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New meeting' }));
 
     await userEvent.type(
       screen.getByLabelText(/^title$/i),
@@ -1118,10 +1122,10 @@ describe('MeetingsManager', () => {
       'Approve the budget',
     );
 
-    // Scope to 12 Oak Lane's own field container.
+    // Scope to 12 Oak Lane's own group of fields.
     const voteField = screen
       .getByLabelText('Vote — 12 Oak Lane')
-      .closest('.field') as HTMLElement;
+      .closest('.admin-record__lot') as HTMLElement;
     await userEvent.selectOptions(
       within(voteField).getByLabelText('Cast by — 12 Oak Lane'),
       'o1',
@@ -1749,7 +1753,7 @@ describe('MeetingsManager', () => {
     );
 
     const motionTitle = await screen.findByText('Approve the annual budget');
-    const motionRow = motionTitle.closest('.list-row') as HTMLElement;
+    const motionRow = motionTitle.closest('tr') as HTMLElement;
     expect(within(motionRow).getByText('Paused globally')).toBeInTheDocument();
   });
 
@@ -1785,7 +1789,7 @@ describe('MeetingsManager', () => {
     );
 
     const motionTitle = await screen.findByText('Approve the annual budget');
-    const motionRow = motionTitle.closest('.list-row') as HTMLElement;
+    const motionRow = motionTitle.closest('tr') as HTMLElement;
     expect(within(motionRow).getByText('Paused globally')).toBeInTheDocument();
   });
 
@@ -2013,7 +2017,7 @@ describe('MeetingsManager', () => {
     );
 
     const motionTitle = await screen.findByText('Approve the annual budget');
-    const motionRow = motionTitle.closest('.list-row') as HTMLElement;
+    const motionRow = motionTitle.closest('tr') as HTMLElement;
     expect(within(motionRow).getByText(/weighted 6 yes/i)).toBeInTheDocument();
     expect(
       within(motionRow).getByText(/10 eligible weight \(frozen\)/i),
@@ -2050,6 +2054,7 @@ describe('MeetingsManager Association Calendar entry picker', () => {
     });
     render(<MeetingsManager />);
     await screen.findByText(/no meetings.*yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New meeting' }));
 
     await addMeetingOn('2026-09-14');
 
@@ -2082,6 +2087,7 @@ describe('MeetingsManager Association Calendar entry picker', () => {
     });
     render(<MeetingsManager />);
     await screen.findByText(/no meetings.*yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New meeting' }));
 
     await addMeetingOn('2026-09-14');
     const picker = await screen.findByLabelText(/^association calendar entry/i);
@@ -2102,6 +2108,7 @@ describe('MeetingsManager Association Calendar entry picker', () => {
     mocked.fetchMeetings.mockResolvedValue([]);
     render(<MeetingsManager />);
     await screen.findByText(/no meetings.*yet/i);
+    await userEvent.click(screen.getByRole('button', { name: 'New meeting' }));
 
     await addMeetingOn('2026-09-14');
 
@@ -2195,5 +2202,181 @@ describe('?edit= (#746)', () => {
       'Old minutes.',
     );
     expect(window.location.search).toBe('?edit=m1');
+  });
+
+  it('opens the meeting ?edit= names, not the new form, when the URL has both', async () => {
+    mocked.fetchMeetings.mockResolvedValue([meeting]);
+    window.history.replaceState(null, '', '/admin/meetings?new&edit=m1');
+    render(<MeetingsManager />);
+    expect(await screen.findByRole('form')).toHaveAccessibleName(
+      'Edit meeting: September meeting',
+    );
+    expect(window.location.search).toBe('?edit=m1');
+  });
+
+  it('shows the table and says so for an unknown ?edit=, dropping it', async () => {
+    mocked.fetchMeetings.mockResolvedValue([meeting]);
+    window.history.replaceState(null, '', '/admin/meetings?edit=gone');
+    render(<MeetingsManager />);
+    expect(
+      await screen.findByText('That record wasn’t found.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(window.location.search).toBe('');
+  });
+});
+
+// The Announcements layout (#750, after #748): New meeting (`?new`) and a
+// row's Edit open the editor beside the table, the search lives in `?q=`,
+// and a meeting's attendance and motions open below the table.
+describe('MeetingsManager layout (#750)', () => {
+  const october = {
+    ...meeting,
+    id: 'm3',
+    title: 'October meeting',
+    date: '2026-10-12',
+  };
+
+  async function renderPanel() {
+    mocked.fetchMeetings.mockResolvedValue([meeting, october]);
+    render(<MeetingsManager />);
+    await screen.findByRole('rowheader', { name: 'September meeting' });
+  }
+
+  it('keeps the editor closed until New meeting opens it, focus in Title', async () => {
+    await renderPanel();
+    expect(screen.queryByRole('form')).toBeNull();
+    const newButton = screen.getByRole('button', { name: 'New meeting' });
+    await userEvent.click(newButton);
+    expect(screen.getByRole('form')).toHaveAccessibleName('New meeting');
+    expect(screen.getByLabelText(/^title$/i)).toHaveFocus();
+    expect(window.location.search).toBe('?new');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(newButton).toHaveFocus();
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens the new meeting form from ?new', async () => {
+    window.history.replaceState(null, '', '/admin/meetings?new');
+    await renderPanel();
+    expect(screen.getByRole('form')).toHaveAccessibleName('New meeting');
+    expect(window.location.search).toBe('?new');
+  });
+
+  it('closes the editor and drops ?new once the new meeting is saved', async () => {
+    mocked.saveMeeting.mockResolvedValue(undefined);
+    window.history.replaceState(null, '', '/admin/meetings?new');
+    await renderPanel();
+    await userEvent.type(screen.getByLabelText(/^title$/i), 'Budget night');
+    await userEvent.type(screen.getByLabelText(/^date$/i), '2026-11-11');
+    await userEvent.click(screen.getByRole('button', { name: 'Add meeting' }));
+    expect(await screen.findByText('Meeting added.')).toBeVisible();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens a row’s Edit beside the table, marks the row, and hands focus back on close', async () => {
+    await renderPanel();
+    const edit = screen.getByRole('button', {
+      name: 'Edit meeting: October meeting',
+    });
+    await userEvent.click(edit);
+    expect(await screen.findByRole('form')).toHaveAccessibleName(
+      'Edit meeting: October meeting',
+    );
+    expect(screen.getByLabelText(/^title$/i)).toHaveFocus();
+    expect(edit.closest('tr')).toHaveAttribute('aria-current', 'true');
+    expect(window.location.search).toBe('?edit=m3');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Close the editor' }),
+    );
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(edit).toHaveFocus();
+    expect(window.location.search).toBe('');
+  });
+
+  it('closes the editor when the meeting it holds is deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocked.deleteMeeting.mockResolvedValue(undefined);
+    await renderPanel();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Edit meeting: September meeting' }),
+    );
+    await screen.findByRole('form');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete September meeting' }),
+    );
+    expect(await screen.findByText('Meeting removed.')).toBeVisible();
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('narrows the table to titles matching the search, and keeps it in ?q=', async () => {
+    await renderPanel();
+    expect(screen.getByText('2 meetings')).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Search meetings' }),
+      'oct',
+    );
+    expect(
+      screen.getAllByRole('rowheader').map((cell) => cell.textContent),
+    ).toEqual(['October meeting']);
+    expect(screen.getByText('1 meeting')).toBeInTheDocument();
+    expect(window.location.search).toBe('?q=oct');
+  });
+
+  it('opens on the search the URL names, and says so when nothing matches', async () => {
+    window.history.replaceState(null, '', '/admin/meetings?q=zzz');
+    mocked.fetchMeetings.mockResolvedValue([meeting]);
+    render(<MeetingsManager />);
+    expect(await screen.findByText('No meetings match.')).toBeVisible();
+    expect(
+      screen.getByRole('searchbox', { name: 'Search meetings' }),
+    ).toHaveValue('zzz');
+  });
+
+  it('opens attendance and motions below the table, focused, and closes back to the toggle', async () => {
+    await renderPanel();
+    const toggle = screen.getByRole('button', {
+      name: 'Show attendance & motions for meeting: September meeting',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    const record = screen.getByRole('region', { name: 'September meeting' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('aria-controls', record.id);
+    expect(
+      within(record).getByRole('heading', { name: 'September meeting' }),
+    ).toHaveFocus();
+    await userEvent.click(
+      within(record).getByRole('button', {
+        name: 'Close the meeting record: September meeting',
+      }),
+    );
+    expect(
+      screen.queryByRole('region', { name: 'September meeting' }),
+    ).toBeNull();
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('hands focus to New meeting when the meeting whose record is open is deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocked.deleteMeeting.mockResolvedValue(undefined);
+    await renderPanel();
+    mocked.fetchMeetings.mockResolvedValue([october]);
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Show attendance & motions for meeting: September meeting',
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete September meeting' }),
+    );
+    expect(await screen.findByText('Meeting removed.')).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: 'September meeting' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'New meeting' })).toHaveFocus();
   });
 });

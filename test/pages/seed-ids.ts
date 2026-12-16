@@ -35,6 +35,30 @@ export const SEED = {
   /** The homeowner's Lot on the plat, so the voting pages name "Lot 12". */
   lotPlatNumber: '12',
 
+  /**
+   * The Roster panel's scan (#751): a Lot owned by an organization, with a
+   * representative, two contact methods (one preferred) and an earlier owner,
+   * so the By lot view shows every part of an owner's card and the earlier
+   * ownerships table; and a Lot with no owner, so the ownerless advisory
+   * shows. Nobody here has an account.
+   */
+  rosterOrgLot: {
+    lotId: 'pages-lot-3',
+    address: '103 Synthetic Oak Lane',
+    platNumber: '14',
+    label: '103 Synthetic Oak Lane - Lot 14',
+    orgId: 'pages-org-1',
+    orgName: 'Synthetic Holdings LLC (sample)',
+    repPersonId: 'pages-person-rep',
+    repName: 'Morgan Exampleton',
+    email: 'office@holdings.example.test',
+    phone: '+15555550142',
+  },
+  rosterOwnerlessLot: {
+    lotId: 'pages-lot-4',
+    address: '104 Synthetic Oak Lane',
+  },
+
   announcementPublicTitle: 'Pool opens for the season on Saturday',
   announcementHomeownerTitle: 'Draft budget ready for homeowner comment',
   /** A second public category, so home's tabs have something to swap (#728). */
@@ -113,4 +137,12 @@ export const SEED = {
     tenantName: 'Sasha Sampleton',
     email: 'applicant@pages.example.test',
   },
+
+  /**
+   * Seeded in the flags-on pass only (#749): an open review flag and a saved
+   * report, so the Review and Reports panels are scanned with a card and a
+   * row. The default pass scans their empty states.
+   */
+  reviewFlagId: 'pages-review-flag-1',
+  reportTopic: 'Rentals and leasing (sample)',
 } as const;
