@@ -35,8 +35,10 @@
 // - states no route scan opens, scanned like a route: the Announcements
 //   panel's editor (#748), the four card-queue panels with, in the flags
 //   pass, Tenants' decision dialogs open (#749), the content panels'
-//   editors with what opens below their tables (#750), and the Roster
-//   panel's three views with an ownership transfer reviewed (#751);
+//   editors with what opens below their tables (#750), the Roster
+//   panel's three views with an ownership transfer reviewed (#751), and,
+//   in the default pass, the governance and access panels' create forms
+//   beside their seeded rows (#752);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -1683,6 +1685,124 @@ export function defineRosterCheck(pass: Pass): void {
       recordAndAssert(
         `${pass}--${slug(state.url)}--board`,
         `${state.url} as board`,
+        findings,
+      );
+    });
+  }
+}
+
+/**
+ * The governance and access panels (#752): Proxies, Board service, Access and
+ * Board access. The route list names `/admin/[section].astro` once, by
+ * Announcements, so these panels are scanned here, each at `?new` with its
+ * create form open beside its seeded rows: axe in day and dusk at 1280 px,
+ * and the 320 px reflow check, where the tables stack their rows. Their
+ * findings join the known-violations list's like a route's. When the change
+ * touches the admin page, each is shot at 1280 and 390 px in day and dusk.
+ */
+const GOVERNANCE_PANELS: {
+  url: string;
+  /** The create form `?new` opens. */
+  editor: string;
+  /** A seeded row's header, which must show beside it. */
+  row: string;
+}[] = [
+  { url: '/admin/proxies?new', editor: 'New proxy', row: SEED.lotAddress },
+  {
+    url: '/admin/board-service?new',
+    editor: 'Record a term',
+    row: SEED.board.name,
+  },
+  { url: '/admin/access?new', editor: 'Grant access', row: SEED.board.email },
+  {
+    url: '/admin/board-access?new',
+    editor: 'Promote an account',
+    row: SEED.board.name,
+  },
+];
+
+export function defineGovernancePanelsCheck(pass: Pass): void {
+  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
+  for (const panel of GOVERNANCE_PANELS) {
+    test(`${panel.url} panel`, async ({ browser, baseURL }) => {
+      const findings = new Findings(panel.url);
+      const open = async (page: Page) => {
+        await page.goto(panel.url);
+        await expect(
+          page.getByRole('form', { name: panel.editor }),
+          '?new opens the create form',
+        ).toBeVisible();
+        await expect(
+          page.getByRole('rowheader', { name: panel.row }).first(),
+        ).toBeVisible();
+        await settle(page);
+      };
+      const shot = (width: number, scheme: Scheme) =>
+        join(
+          SCREENSHOT_DIR,
+          pass,
+          `${slug(panel.url)}--board--${width}--${scheme}.png`,
+        );
+
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        if (screenshots) {
+          await page.screenshot({ path: shot(1280, scheme), fullPage: true });
+        }
+        await axeScan(page, findings, `panel in ${scheme}`);
+        await context.close();
+      }
+
+      {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          'day',
+          { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' },
+        );
+        const page = await context.newPage();
+        await open(page);
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        if (overflow > 0) {
+          findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+        }
+        await context.close();
+      }
+
+      if (screenshots) {
+        for (const scheme of ['day', 'dusk'] as const) {
+          const context = await openContext(
+            browser,
+            baseURL!,
+            pass,
+            'board',
+            scheme,
+            { viewport: { width: 390, height: 844 } },
+          );
+          const page = await context.newPage();
+          await open(page);
+          await page.screenshot({ path: shot(390, scheme), fullPage: true });
+          await context.close();
+        }
+      }
+
+      recordAndAssert(
+        `${pass}--${slug(panel.url)}--board`,
+        `${panel.url} as board`,
         findings,
       );
     });

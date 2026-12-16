@@ -157,6 +157,10 @@ organization-owned Lot (`SEED.rosterOrgLot`, with a representative, two contact 
 earlier owner, beside an ownerless Lot for the advisory) with an ownership transfer reviewed
 through the real preview, which writes nothing, and its Parties and Representations views
 (`?view=`). When the admin page is shot, each state is shot at 1280 and 390 px too.
+The governance and access panels (#752), Proxies, Board service, Access and Board access, are
+scanned like the Announcements editor, in the default pass only: each at `?new`, its create form
+open beside its seeded rows (the default pass seeds a proxy and an office assignment for them),
+and shot at 1280 and 390 px when the admin page is shot.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -316,7 +320,9 @@ check, what it compares and what it ignores are in
   and `roster-review` (the ownership transfer form and its review), `roster-editor` (its forms, in
   the manager's editor box), `roster-confirm` (the consolidation summary before Confirm), and
   `roster-add`, `roster-buttons`, `roster-eyebrow`, `roster-fieldset`, `roster-line` and
-  `roster-empty`.
+  `roster-empty`. A manager with more than one table (Proxies, Board service and Access, #752)
+  stands them in `admin-registers__*`, a column of titled tables in the table's place beside the
+  editor.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,

@@ -70,6 +70,13 @@ export const SEED = {
    */
   announcementDraftTitle: 'Spring yard sale sign-up',
   announcementScheduledTitle: 'Holiday lights contest',
+  /**
+   * Seeded in the default pass only, so the governance and access panels
+   * (#752) are scanned with rows: a paper proxy for the homeowner's Lot at
+   * the seeded meeting, and the board admin's Board Term holding the
+   * President's office.
+   */
+  proxyHolderName: 'Morgan Standin',
   documentPublicTitle: 'Community Guidelines (sample)',
   documentHomeownerTitle: 'Homeowner Directory Notes (sample)',
 

@@ -421,6 +421,34 @@ export function seedSql(
     }),
   );
 
+  // The governance and access panels' rows (#752), in the default pass only,
+  // where nothing else reads them: a paper proxy for the homeowner's Lot at
+  // the seeded member meeting, and the President's office on the board
+  // admin's Board Term.
+  if (pass === 'default') {
+    s.push(
+      insert('proxies', {
+        id: 'pages-proxy-1',
+        property_id: SEED.lotId,
+        grantor_person_id: homeowner.personId,
+        holder_name: SEED.proxyHolderName,
+        meeting_id: SEED.meetingId,
+        created_by: board.accountId,
+        created_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+      insert('board_office_assignments', {
+        id: 'pages-office-1',
+        board_term_id: `${board.accountId}-term`,
+        person_id: board.personId,
+        office: 'president',
+        start_day: '2026-01-01',
+        created_at: AT,
+        updated_at: AT,
+      }),
+    );
+  }
+
   if (pass === 'flags') {
     s.push(
       insert('settings', {
