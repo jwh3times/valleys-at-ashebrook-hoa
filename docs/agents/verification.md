@@ -145,10 +145,10 @@ flags pass with a seeded open tenancy request, open review flag and saved report
 board admin granted System Administration Access so that Compliance shows its form and sections
 rather than its capability card (no flags-pass route is scanned as the board admin). In the flags
 pass each panel's decision dialogs are scanned open too (#880): Tenants' Approve and Refuse,
-Review's Resolve, Compliance's redaction and Reports' Delete, in day and dusk and at 320 px, and
-Escape closing one must hand focus back to the button that opened it. Each panel's entry in the
-scan lists its own dialogs. The redaction dialog opens from a form filled with an id no record
-holds, and Escape closes it, so nothing is written.
+Review's Resolve, Compliance's redaction and Reports' Delete, in day and dusk and at 320 px; in
+day and dusk Escape closing one must hand focus back to the button that opened it, and at 320 px
+it must close it. Each panel's entry in the scan lists its own dialogs. The redaction dialog
+opens from a form filled with an id no record holds, and Escape closes it, so nothing is written.
 The content panels' editors (#750) are scanned like the Announcements editor, in the default pass
 only, each with what opens below its table: `/admin/documents?new`,
 `/admin/meetings?edit=<the seeded meeting>` with its attendance and motions open,
