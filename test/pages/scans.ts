@@ -1255,15 +1255,15 @@ export function defineAdminEditorCheck(pass: Pass): void {
 const CONTENT_EDITORS: {
   url: string;
   editor: string;
-  /** A row the table shows, by its row header. */
-  row: string | RegExp;
+  /** A row the table shows, by text its row header contains. */
+  row: string;
   /** The row button that opens the record below the table, if any. */
   record?: { button: string; region: string };
 }[] = [
   {
     url: '/admin/documents?new',
     editor: 'Upload a document',
-    row: new RegExp(`^${escapeRegExp(SEED.documentPublicTitle)}`),
+    row: SEED.documentPublicTitle,
   },
   {
     url: `/admin/meetings?edit=${SEED.meetingId}`,
@@ -1277,22 +1277,18 @@ const CONTENT_EDITORS: {
   {
     url: '/admin/resolutions?new',
     editor: 'New resolution',
-    row: new RegExp(escapeRegExp(SEED.resolutionTitle)),
+    row: SEED.resolutionTitle,
   },
   {
     url: '/admin/elections?view=history&new',
     editor: 'New election',
-    row: new RegExp(`^${escapeRegExp(SEED.electionRecordedTitle)}`),
+    row: SEED.electionRecordedTitle,
     record: {
       button: `Details for ${SEED.electionRecordedTitle}`,
       region: SEED.electionRecordedTitle,
     },
   },
 ];
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 export function defineContentEditorsCheck(pass: Pass): void {
   for (const panel of CONTENT_EDITORS) {

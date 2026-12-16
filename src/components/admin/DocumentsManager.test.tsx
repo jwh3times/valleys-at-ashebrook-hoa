@@ -659,10 +659,13 @@ describe('DocumentsManager Document Date and Description', () => {
     await screen.findByText('Year doc');
     // The Document Date column (#750): the date as written, or a dash.
     const dated = (title: string) =>
-      screen
-        .getByRole('rowheader', { name: (name) => name.startsWith(title) })
-        .closest('tr')!
-        .querySelectorAll('td')[2].textContent;
+      within(
+        screen
+          .getByRole('rowheader', { name: (name) => name.startsWith(title) })
+          .closest('tr')!,
+      )
+        .getByText('Document Date')
+        .closest('td')?.textContent;
     expect(dated('Year doc')).toBe('Document Date 2023');
     expect(dated('Month doc')).toBe('Document Date March 2023');
     expect(dated('Day doc')).toBe('Document Date 14 March 2023');

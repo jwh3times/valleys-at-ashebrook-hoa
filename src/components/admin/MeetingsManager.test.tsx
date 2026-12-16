@@ -2359,4 +2359,24 @@ describe('MeetingsManager layout (#750)', () => {
     expect(toggle).toHaveFocus();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('hands focus to New meeting when the meeting whose record is open is deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocked.deleteMeeting.mockResolvedValue(undefined);
+    await renderPanel();
+    mocked.fetchMeetings.mockResolvedValue([october]);
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Show attendance & motions for meeting: September meeting',
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete September meeting' }),
+    );
+    expect(await screen.findByText('Meeting removed.')).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: 'September meeting' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'New meeting' })).toHaveFocus();
+  });
 });

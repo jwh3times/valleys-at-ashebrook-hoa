@@ -34,7 +34,7 @@ import {
 } from '../../lib/document-dates';
 
 // The Documents panel (#750) in the Announcements layout (#748): a title with
-// Upload a document (`?new`) and Drive import, a toolbar of search and a
+// Upload a document (`?new`), Drive import below it, a toolbar of search and a
 // Visible to filter kept in the URL, the data table with its sortable
 // Document Date column, and an editor beside it that uploads a new document
 // or edits one (`?edit=<id>`).

@@ -511,8 +511,8 @@ export default function ResolutionsManager() {
               </div>
               <p className="admin-manager__note">
                 {editing
-                  ? 'Saving changes its words, never its status.'
-                  : 'A resolution starts as a draft. Adopting it puts it in force, optionally superseding an earlier one, and it can later be repealed.'}
+                  ? 'Saving changes its words, never its status: adopt, supersede or repeal it from the table.'
+                  : 'A resolution starts as a draft. Adopting it puts it in force, optionally superseding an earlier one, and it can later be repealed: each step is its own action, not an edit, so the chain stays a record of what came before.'}
               </p>
               <div className="admin-manager__pair">
                 <div className="field">

@@ -582,9 +582,10 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   Announcements' search `?q=` and its Visible to filter `?visible=`. Both read the URL in an
   effect after mount, since the island is first rendered on the server. The content managers
   (Documents, Meetings, Resolutions, Elections, #750) share `src/components/admin/ContentManagerParts.tsx`:
-  the toolbar's search field, the editor's Close button, the row count, and `useEditorFocus`,
-  which moves focus into the editor as it opens and back to the control that opened it as it
-  closes.
+  the New button's plus, the toolbar's search field and row count, the Close button of the editor
+  and of the record below the table, and `useEditorFocus`, which moves focus into either as it
+  opens and back to the control that opened it as it closes, or to the New button when that
+  control's row is gone.
 - `admin/review-flags.ts`, `admin/reports.ts` and `admin/compliance.ts` (#747): the reads behind
   the three `serverRead` panels. Each is the one function its `GET /api/admin/*` route calls after
   its guard and `src/pages/admin/[section].astro` calls after `adminPageRedirect`:

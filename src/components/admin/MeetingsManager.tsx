@@ -503,19 +503,10 @@ export default function MeetingsManager() {
 
   // The open meeting's attendance and motions sit below the table: its
   // heading takes focus when it opens, and closing it from its own button
-  // hands focus back to the row's toggle that opened it.
+  // hands focus back to the row's toggle that opened it, or to New when that
+  // row is gone.
   const recordHeading = useRef<HTMLHeadingElement>(null);
-  const recordOpener = useRef<HTMLElement | null>(null);
-  const shownRecord = useRef<string | null>(null);
-  useEffect(() => {
-    const was = shownRecord.current;
-    shownRecord.current = expandedId;
-    if (expandedId !== null && expandedId !== was) {
-      recordHeading.current?.focus();
-    } else if (expandedId === null && was !== null) {
-      if (recordOpener.current?.isConnected) recordOpener.current.focus();
-    }
-  }, [expandedId]);
+  const recordOpenerRef = useEditorFocus(expandedId, recordHeading, newButton);
 
   function toggleExpand(meetingId: string) {
     setExpandedId((prev) => (prev === meetingId ? null : meetingId));
@@ -912,7 +903,7 @@ export default function MeetingsManager() {
                             expandedId === m.id ? 'meeting-record' : undefined
                           }
                           onClick={(e) => {
-                            recordOpener.current = e.currentTarget;
+                            recordOpenerRef.current = e.currentTarget;
                             toggleExpand(m.id);
                           }}
                         >
@@ -1344,26 +1335,10 @@ export default function MeetingsManager() {
                 {expanded.title}
               </h2>
             </div>
-            <button
-              type="button"
-              className="btn btn--secondary btn--icon"
-              aria-label={`Close the meeting record: ${expanded.title}`}
+            <CloseEditorButton
+              label={`Close the meeting record: ${expanded.title}`}
               onClick={() => toggleExpand(expanded.id)}
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 14 14"
-                aria-hidden="true"
-              >
-                <path
-                  d="m3 3 8 8M11 3l-8 8"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
+            />
           </div>
           <p className="admin-manager__note">
             {expanded.body === 'board'

@@ -1689,4 +1689,24 @@ describe('ElectionsManager layout (#750)', () => {
     ).toBeNull();
     expect(toggle).toHaveFocus();
   });
+
+  it('hands focus to New election when the election whose details are open is deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocked.deleteElection.mockResolvedValue(undefined);
+    await renderPanel();
+    mocked.fetchElections.mockResolvedValue([
+      election({ id: 'e2', title: 'Special Election', status: 'open' }),
+    ]);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Details for Board Election 2026' }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete Board Election 2026' }),
+    );
+    expect(await screen.findByText('Election deleted.')).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: 'Board Election 2026' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'New election' })).toHaveFocus();
+  });
 });
