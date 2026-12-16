@@ -185,7 +185,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   hero photo (`SEED.heroPhoto`, a drawn scene, not a photograph), whose six copies
   `scripts/test-pages.ts` writes to that pass's local R2 from `test/pages/fixtures/hero-photo.*`, so
   home is scanned and shot in photo mode there and with the seasonal hero in the default pass
-  (#742).
+  (#742). For the card-queue panels it seeds an open review flag and a saved report, and grants
+  the board admin System Administration Access (#749); no flags-pass route is scanned as the board admin, so no route scan sees the grant.
   `scripts/test-pages.ts` stores that invitation's token as the app does, HMAC-SHA256 under the
   run's own `BETTER_AUTH_SECRET` in hex (`hashInvitationToken`); should the two drift,
   `/tenant-invite` renders its broken-link notice and fails its main-content check.

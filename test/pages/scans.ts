@@ -23,6 +23,9 @@
 //   chips as links without JavaScript, and its suggestions with it (#735);
 // - on `/` in the flags pass, the seeded hero photo shown and loaded, so that
 //   pass's home scans are photo mode's (#742);
+// - states no route scan opens, scanned like a route: the Announcements
+//   panel's editor (#748), and the four card-queue panels with, in the flags
+//   pass, Tenants' decision dialogs open (#749);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
