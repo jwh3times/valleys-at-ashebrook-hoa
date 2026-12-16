@@ -62,7 +62,7 @@ describe('the FAQ panel', () => {
     await renderLoaded();
     const rows = screen.getAllByRole('listitem');
     expect(
-      rows.map((r) => r.querySelector('.admin-row-title')?.textContent),
+      rows.map((r) => r.querySelector('.faq-manager__question')?.textContent),
     ).toEqual(['Is there a pool?', 'Where do I park?', 'Can I vote online?']);
     expect(rows[2]).toHaveTextContent('Shown when: Live voting on');
   });

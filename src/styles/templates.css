@@ -4,8 +4,10 @@
 
 /* =========================================================================
    The page frame (#719): the header and footer span the window, as the
-   canvas draws them. The page body between them keeps legacy's centred
-   sheet (.site-canvas) until the page templates replace it.
+   canvas draws them, and so does the page between them, whose main grows
+   to keep the footer at the bottom. Each template draws its own bands and
+   widths; the centred sheet that once held every page was retired with the
+   `legacy` layer (#755).
    ========================================================================= */
 .site-page {
   display: flex;
@@ -13,10 +15,9 @@
   min-height: 100vh;
 }
 
-.site-page > .site-canvas {
+.site-page > .site-main {
   flex: 1;
   width: 100%;
-  min-height: 0;
 }
 
 /* =========================================================================
@@ -670,15 +671,6 @@
     gap: 4px;
     padding: 8px 20px 40px;
   }
-}
-
-/* =========================================================================
-   The template frame: a page on a template layout has no legacy sheet, and
-   its main grows to keep the footer at the bottom.
-   ========================================================================= */
-.site-page > .site-main--template {
-  flex: 1;
-  width: 100%;
 }
 
 /* =========================================================================
@@ -4267,6 +4259,14 @@ a.calendar-month__nav:hover {
   margin: 0 0 10px;
 }
 
+/* Change choices and Cast, side by side until the dialog is too narrow. */
+.vote-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 11px;
+}
+
 /* On a phone the page is one column in source order: the three motion
    choices stack, and the review dialog rises from the bottom. */
 @media (max-width: 639px) {
@@ -4652,21 +4652,6 @@ body.body--bare {
   font-weight: 750;
   letter-spacing: -0.04em;
   line-height: 1;
-}
-
-/* A manager brings its own padding from legacy until its restyle. */
-.admin-page__main .admin-panel {
-  padding: 0;
-}
-
-/* Until each panel's restyle (#748–#754), a legacy row action meets the
-   44 px target inside the shell. */
-.admin-page__main .row-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
 }
 
 /* A checkbox as a whole-row 44 px target (#743), the way the Form template's
@@ -5350,6 +5335,78 @@ body.body--bare {
   }
 }
 
+/* ---------- The FAQ manager (#755) ---------- */
+/* The FAQ's entries in the order the home page shows them, inside the
+   manager's table box: one row per entry, its question and condition, then
+   Up, Down, Edit and Delete. On a phone the actions drop below the words and
+   share the width. */
+.faq-manager__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.faq-manager__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.faq-manager__row + .faq-manager__row {
+  border-top: 1px solid var(--color-border);
+}
+
+/* The entry the editor holds. */
+.faq-manager__row[aria-current='true'] {
+  background: var(--color-surface-raised);
+}
+
+.faq-manager__main {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.faq-manager__question {
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+.faq-manager__meta {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.faq-manager__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 639px) {
+  /* The list keeps its box: unlike a stacked table, its rows are not
+     cards of their own. */
+  .admin-manager__table--list {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .faq-manager__actions {
+    flex: 1 1 100%;
+  }
+
+  .faq-manager__actions > .btn {
+    flex: 1;
+  }
+}
+
 /* ---------- A card queue and its decision dialog (#749) ---------- */
 /* The Tenancy Requests panel as drawn (the Admin artboard's Tenants
    section), which Review, Compliance and Reports follow (spec #715): a title
@@ -5379,7 +5436,9 @@ body.body--bare {
   min-width: 0;
 }
 
-.admin-queue__intro {
+/* Standing words under a panel's title; a manager's (FAQ) reads the same. */
+.admin-queue__intro,
+.admin-manager__intro {
   max-width: 760px;
   margin: 10px 0 0;
   color: var(--color-text);

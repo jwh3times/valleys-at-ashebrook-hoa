@@ -168,9 +168,10 @@ src/
     db/               Drizzle schema, client (getDb), migrations/
     roster/           Owner roster helpers
     verification/     One-time code flow
-  styles/             Stylesheets: index.css layers legacy.css under the tokens.css design tokens,
-                      the components.css shared component classes, the templates.css site
-                      header, footer and page templates, and per-surface files such as home.css
+  styles/             Stylesheets: index.css layers the tokens.css design tokens, the base.css
+                      element defaults, the components.css shared component classes, the
+                      templates.css site header, footer and page templates, and per-surface
+                      files such as home.css
 wrangler.toml         Cloudflare bindings (D1, KV, R2, AI, Images, rate limiting)
 drizzle.config.ts     Drizzle ORM config
 src/server/db/migrations/   D1 migration files

@@ -1,5 +1,5 @@
 /* The canvas component sheet's parts as global BEM classes (#718, decided on
-   #663), in the `components` layer, so they win over `legacy` without a
+   #663), in the `components` layer, so they win over `base` without a
    specificity fight. Plain elements take these classes directly; the parts
    whose markup carries structure come from the React wrappers in
    src/components/ui/, which emit them. No part carries a dark rule of its
@@ -1025,4 +1025,45 @@ td.data-table__actions {
   .vote-callout__link {
     padding-left: 19px;
   }
+}
+
+/* ---------- Markdown text ---------- */
+/* What `ReportMarkdown` renders: an AI report, a ballot's motion text and a
+   meeting record's summary. */
+.report-md h2 {
+  margin: 26px 0 10px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.report-md h2:first-child {
+  margin-top: 0;
+}
+
+.report-md h3 {
+  margin: 18px 0 8px;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.report-md p {
+  margin: 0 0 12px;
+  color: var(--color-text-strong);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.report-md ul,
+.report-md ol {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  color: var(--color-text-strong);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.report-md li {
+  margin-bottom: 4px;
 }

@@ -34,7 +34,7 @@ interface Props {
 const { title, description, crumbs, lead, detailsLabel, facts } = Astro.props;
 ---
 
-<BaseLayout title={title} description={description} sheet={false}>
+<BaseLayout title={title} description={description}>
   {/* PageBand draws each part only when its slot renders something, so
       both are forwarded whether or not the page fills them. */}
   <PageBand template="detail" title={title} crumbs={crumbs} lead={lead}>
