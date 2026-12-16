@@ -415,6 +415,53 @@ describe('TenantsPanel request queue', () => {
     expect(mocked.refuseTenancyRequest).not.toHaveBeenCalled();
   });
 
+  it('takes focus into the decision dialog and hands it back to Approve on Escape', async () => {
+    mocked.fetchTenantsPanel.mockResolvedValue(panel([], [request()]));
+    render(<TenantsPanel />);
+    const user = userEvent.setup();
+    const approve = await screen.findByRole('button', {
+      name: 'Approve tenancy request: Ned Next, 100 Example Lane',
+    });
+    await user.click(approve);
+    const dialog = screen.getByRole('dialog', { name: 'Approve tenancy' });
+    expect(
+      within(dialog).getByLabelText('Record Ned Next as a new person'),
+    ).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(approve).toHaveFocus();
+    expect(mocked.approveTenancyRequest).not.toHaveBeenCalled();
+  });
+
+  it('keeps Tab inside the decision dialog, and hands focus back to Refuse on Cancel', async () => {
+    mocked.fetchTenantsPanel.mockResolvedValue(panel([], [request()]));
+    render(<TenantsPanel />);
+    const user = userEvent.setup();
+    const refuse = await screen.findByRole('button', {
+      name: 'Refuse tenancy request: Ned Next, 100 Example Lane',
+    });
+    refuse.focus();
+    await user.keyboard('{Enter}');
+    const dialog = screen.getByRole('dialog', { name: 'Refuse request' });
+    const reason = within(dialog).getByLabelText(
+      'Reason (the owner sees this)',
+    );
+    expect(reason).toHaveFocus();
+    // Refuse stays disabled until a reason is typed, so Cancel is the last
+    // control: Tab from it wraps to the reason, and Shift+Tab wraps back.
+    await user.tab();
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    expect(cancel).toHaveFocus();
+    await user.tab();
+    expect(reason).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(cancel).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(refuse).toHaveFocus();
+    expect(mocked.refuseTenancyRequest).not.toHaveBeenCalled();
+  });
+
   it('searches the roster by name, and approves naming the Person found', async () => {
     mocked.fetchTenantsPanel.mockResolvedValue(panel([], [request()]));
     mocked.fetchRoster.mockResolvedValue(roster());

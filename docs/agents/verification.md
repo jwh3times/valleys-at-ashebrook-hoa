@@ -137,6 +137,14 @@ state no route scan opens, a quality check rather than a ninth behaviour: the An
 panel's editor (#748), as a board admin. `/admin/announcements?new` opens it, and with its
 Schedule… picker open it is scanned with axe in day and dusk at 1280 px and for reflow at 320 px,
 where the table stacks its rows; its findings join the known-violations list's like a route's.
+It does the same for the four card-queue panels (#749), `/admin/tenants`, `/admin/review`,
+`/admin/compliance` and `/admin/reports`, which no route scan opens: axe in day and dusk at
+1280 px and reflow at 320 px, in both passes, the default pass with their empty states and the
+flags pass with a seeded open tenancy request, open review flag and saved report, and with the
+board admin granted System Administration Access so that Compliance shows its form and sections
+rather than its capability card (no flags-pass route is scanned as the board admin). In the flags
+pass Tenants' Approve and Refuse dialogs are scanned open too, and Escape closing one must hand
+focus back to the button that opened it.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -177,7 +185,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   hero photo (`SEED.heroPhoto`, a drawn scene, not a photograph), whose six copies
   `scripts/test-pages.ts` writes to that pass's local R2 from `test/pages/fixtures/hero-photo.*`, so
   home is scanned and shot in photo mode there and with the seasonal hero in the default pass
-  (#742).
+  (#742). For the card-queue panels it seeds an open review flag and a saved report, and grants
+  the board admin System Administration Access (#749); no flags-pass route is scanned as the board admin, so no route scan sees the grant.
   `scripts/test-pages.ts` stores that invitation's token as the app does, HMAC-SHA256 under the
   run's own `BETTER_AUTH_SECRET` in hex (`hashInvitationToken`); should the two drift,
   `/tenant-invite` renders its broken-link notice and fails its main-content check.
@@ -279,7 +288,10 @@ check, what it compares and what it ignores are in
   `admin-check`, a checkbox drawn as a whole-row 44 px target, and `admin-manager__*` (#748), a
   manager's title and primary action, toolbar, data table and the editor beside it, first worn by
   Announcements and followed by every later manager. Its red-worded buttons (Unpublish, Delete)
-  are `components.css`'s `btn--danger-text`.
+  are `components.css`'s `btn--danger-text`. The card-queue panels (#749: Tenants, Review,
+  Compliance and Reports) wear `admin-queue__*` instead: a title and intro, then sections of queue
+  cards with an edge and their actions, or a bordered list of rows, and the decision dialog's body
+  and whole-row radio choices inside the shared `.dialog`.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,
@@ -293,8 +305,8 @@ check, what it compares and what it ignores are in
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
   holds them on `BaseLayout`). The rest is still
-  `legacy.css`: the admin panels not yet on `admin-manager__*` use `panel-card`, `field-grid`,
-  `row-link` and `list-row`; public pages use
+  `legacy.css`: the admin panels not yet on `admin-manager__*` or `admin-queue__*` use
+  `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use
   `page-section`, `page-lead` and their own `*-list` block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty
