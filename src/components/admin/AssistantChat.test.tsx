@@ -186,8 +186,8 @@ describe('AssistantChat', () => {
       'General knowledgeLate fees are common.',
     );
     // Each label in its own colour, as drawn: documents primary, general accent.
-    expect(documents).toHaveClass('assistant-panel__part-label--documents');
-    expect(general).toHaveClass('assistant-panel__part-label--general');
+    expect(documents).toHaveClass('assistant-panel__label--documents');
+    expect(general).toHaveClass('assistant-panel__label--general');
     // The heading lines themselves are not repeated in the text.
     expect(within(log).queryByText(/^From the documents:/)).toBeNull();
   });

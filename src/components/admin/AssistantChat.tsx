@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import Alert from '../ui/Alert';
-import { DOCUMENTS_HEADING, splitAnswer } from '../../lib/assistant-answer';
+import { ANSWER_PART_LABELS, splitAnswer } from '../../lib/assistant-answer';
 
 // The Document Assistant (#754), as the Admin artboard draws it
 // (`AdminAssistant`): a page title with New conversation, the AI notice, the
@@ -42,20 +42,18 @@ function AnswerParts({
   }
   return (
     <>
-      {parts.map((p, i) => (
-        <div key={i} className="assistant-panel__part">
-          {p.label && (
+      {/* Parts are only ever appended as the answer streams, so an index
+          keeps each one's identity. */}
+      {parts.map((part, i) => (
+        <div key={i}>
+          {part.kind && (
             <span
-              className={`assistant-panel__part-label ${
-                p.label === DOCUMENTS_HEADING
-                  ? 'assistant-panel__part-label--documents'
-                  : 'assistant-panel__part-label--general'
-              }`}
+              className={`assistant-panel__label assistant-panel__label--${part.kind}`}
             >
-              {p.label}
+              {ANSWER_PART_LABELS[part.kind]}
             </span>
           )}
-          <div className="assistant-panel__text">{p.text}</div>
+          <div className="assistant-panel__text">{part.text}</div>
         </div>
       ))}
     </>

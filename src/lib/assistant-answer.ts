@@ -7,70 +7,87 @@
 export const DOCUMENTS_HEADING = 'From the documents';
 export const GENERAL_HEADING = 'General knowledge';
 
-export type AnswerPartLabel = typeof DOCUMENTS_HEADING | typeof GENERAL_HEADING;
+/** Where a part's text comes from; `null` for text under no heading. */
+export type AnswerPartKind = 'documents' | 'general';
+
+export const ANSWER_PART_LABELS: Record<AnswerPartKind, string> = {
+  documents: DOCUMENTS_HEADING,
+  general: GENERAL_HEADING,
+};
 
 export interface AnswerPart {
-  /** `null` for text the model wrote before its first heading. */
-  label: AnswerPartLabel | null;
+  kind: AnswerPartKind | null;
   text: string;
 }
 
-// A heading line: optional Markdown heading marks or bold, the label, an
-// optional parenthetical ("(not from the documents)"), then either the end of
-// the line (the colon optional) or a colon and the part's first words. The
-// words inside a sentence never match: a heading needs its colon or a line to
-// itself.
-const MARKS = String.raw`(?:\*\*|__)?`;
-const LABEL = String.raw`(from the documents|general knowledge)(?:\s*\([^)]*\))?`;
-const ALONE = new RegExp(
-  String.raw`^\s*(?:#{1,6}\s*)?${MARKS}\s*${LABEL}\s*${MARKS}\s*:?\s*${MARKS}\s*$`,
-  'i',
-);
-const LEADING = new RegExp(
-  String.raw`^\s*(?:#{1,6}\s*)?${MARKS}\s*${LABEL}\s*${MARKS}\s*:\s*${MARKS}\s*(.+)$`,
-  'i',
-);
+// One Markdown prefix a model may put before a heading: heading marks, a
+// quote, or a list bullet or number.
+const PREFIX = /^(?:#{1,6}|>|[-*+]|\d{1,3}[.)])\s*/;
+// The heading itself, on a line already trimmed and stripped of its prefix:
+// optional bold or italic marks, the label, an optional parenthetical ("(not
+// from the documents)"), the colon, then either nothing or the part's first
+// words. Every quantifier but the parenthetical's and the tail's is bounded, so
+// no line, however long, makes it backtrack.
+const HEADING =
+  /^[*_]{0,2}(from the documents|general knowledge)(?: ?\([^)]*\))?[*_]{0,2} ?(:?)[*_]{0,2}(.*)$/i;
+// A citation, as the prompt asks the documents part to carry for every point.
+const CITATION = /\[Source \d+\]/;
 
-function labelOf(word: string): AnswerPartLabel {
-  return word.toLowerCase() === DOCUMENTS_HEADING.toLowerCase()
-    ? DOCUMENTS_HEADING
-    : GENERAL_HEADING;
+/** The heading a line opens with, and any words after it on that line; null
+ * for an ordinary line. The words inside a sentence are never a heading: a
+ * heading has its line to itself, or a colon after it. */
+function headingOf(
+  line: string,
+): { kind: AnswerPartKind; rest: string } | null {
+  const match = HEADING.exec(line.trim().replace(PREFIX, ''));
+  if (!match) return null;
+  const [, label, colon, tail] = match;
+  const rest = tail.trim();
+  if (rest !== '' && colon === '') return null;
+  return {
+    kind:
+      label.toLowerCase() === DOCUMENTS_HEADING.toLowerCase()
+        ? 'documents'
+        : 'general',
+    rest,
+  };
 }
 
 /**
- * The answer's parts in order, each with its heading's label, the heading
- * lines themselves removed. With no matching documents every part is general
- * knowledge, whatever the model wrote, so no answer ever claims the documents
- * when none were found. Parts with nothing in them yet (a heading that has only
- * just streamed in) are left out, and two parts in a row with the same label
- * are one.
+ * The answer's parts in order, each with the kind its heading names, the
+ * heading lines themselves removed. Two guards keep a label from claiming the
+ * documents for text that may not come from them: with no matching documents
+ * every part is general knowledge, whatever the model wrote, and a documents
+ * part that cites no `[Source N]` goes unlabelled. Parts with nothing in them
+ * yet (a heading that has only just streamed in) are left out, and two parts in
+ * a row of the same kind are one.
  */
 export function splitAnswer(text: string, noDocuments: boolean): AnswerPart[] {
-  const raw: Array<{ label: AnswerPartLabel | null; lines: string[] }> = [
-    { label: null, lines: [] },
+  const pending: Array<{ kind: AnswerPartKind | null; lines: string[] }> = [
+    { kind: null, lines: [] },
   ];
   for (const line of text.split('\n')) {
-    const alone = ALONE.exec(line);
-    const leading = alone ? null : LEADING.exec(line);
-    const heading = alone ?? leading;
+    const heading = headingOf(line);
     if (heading) {
-      raw.push({
-        label: labelOf(heading[1]),
-        lines: leading ? [leading[2]] : [],
+      pending.push({
+        kind: heading.kind,
+        lines: heading.rest ? [heading.rest] : [],
       });
     } else {
-      raw[raw.length - 1].lines.push(line);
+      pending[pending.length - 1].lines.push(line);
     }
   }
 
   const parts: AnswerPart[] = [];
-  for (const r of raw) {
-    const body = r.lines.join('\n').trim();
+  for (const part of pending) {
+    const body = part.lines.join('\n').trim();
     if (!body) continue;
-    const label = noDocuments ? GENERAL_HEADING : r.label;
+    let kind = part.kind;
+    if (noDocuments) kind = 'general';
+    else if (kind === 'documents' && !CITATION.test(body)) kind = null;
     const last = parts[parts.length - 1];
-    if (last && last.label === label) last.text = `${last.text}\n\n${body}`;
-    else parts.push({ label, text: body });
+    if (last && last.kind === kind) last.text = `${last.text}\n\n${body}`;
+    else parts.push({ kind, text: body });
   }
   return parts;
 }

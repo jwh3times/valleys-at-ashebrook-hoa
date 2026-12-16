@@ -94,7 +94,8 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   the system prompt in `src/server/ai/assistant.ts`, which tells the model to start each part with
   one, and `splitAnswer(text, noDocuments)`, which `AssistantChat` uses to show each part under its
   label. With no matching documents every part is labelled general knowledge, whatever the model
-  wrote.
+  wrote, and a "From the documents" part that cites no `[Source N]` goes unlabelled, so no label
+  claims the documents for text that may not come from them.
 - `src/lib/document-types.ts` is the single document upload allowlist (extension to content type),
   shared by the store, the search-twin builder (`ai/twin.ts`), and the upload form's file picker.
   It also holds the one file-type mapping every surface that lists a document uses (#733):
