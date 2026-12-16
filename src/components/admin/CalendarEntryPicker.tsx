@@ -97,7 +97,7 @@ export default function CalendarEntryPicker({
         : 'Linking shows the pair once on the Community Calendar, at Google’s time and place. While Google’s Calendar API is unavailable, a link to an event imported from another calendar may need choosing again later.';
 
   return (
-    <div className="field" style={{ marginBottom: '16px' }}>
+    <div className="field">
       <label htmlFor={id}>Association Calendar entry (optional)</label>
       <select
         id={id}
@@ -118,9 +118,9 @@ export default function CalendarEntryPicker({
           <option value={value}>The linked entry (not on this day)</option>
         )}
       </select>
-      <p id={`${id}-hint`} className="muted" style={{ marginTop: '6px' }}>
+      <span id={`${id}-hint`} className="field__hint">
         {hint}
-      </p>
+      </span>
     </div>
   );
 }

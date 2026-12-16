@@ -11,6 +11,9 @@ import type {
   ReviewResolutionCode,
 } from '../../lib/roster-admin';
 import { useAdminResource } from './useAdminResource';
+import Alert from '../ui/Alert';
+import StatusBadge from '../ui/StatusBadge';
+import QueueSection from './QueueSection';
 // The Association Day's clock, so the server's first view (#747) and the
 // browser's hydration render the same text.
 import { associationMoment as moment } from '../../lib/format';
@@ -71,25 +74,27 @@ function SourceEvent({ flag }: { flag: ReviewFlagRow }) {
       ? `account ${actorAccountId}`
       : actorKind;
   return (
-    <div className="admin-row-sub">
+    <p className="admin-queue__detail">
       Source event: {family} / {eventKind} · {moment(recordedAt)} · by {actor}
       {flag.sourceEvent.automaticCause
         ? ` · automatic (${flag.sourceEvent.automaticCause})`
         : ''}
-    </div>
+    </p>
   );
 }
 
 function Impacted({ flag }: { flag: ReviewFlagRow }) {
   return (
-    <div className="admin-row-sub">
+    <p className="admin-queue__detail">
       {flag.impacted
         ? `Impacted ${IMPACTED_KIND[flag.impacted.kind]}: ${flag.impacted.id}`
         : 'Impacted record: referenced record has since been deleted or replaced'}
-    </div>
+    </p>
   );
 }
 
+/** One flag as a queue card: open, with its outcome to choose and record,
+ * or resolved, with the outcome it carries. */
 function FlagCard({
   flag,
   busy,
@@ -102,35 +107,39 @@ function FlagCard({
   const [code, setCode] = useState<ReviewResolutionCode | ''>('');
   const category = CATEGORY[flag.category];
   const selectId = `resolution-${flag.id}`;
+  const open = flag.status === 'open';
 
   return (
-    <div className="panel-card" style={{ marginBottom: '14px' }}>
-      <div className="admin-row-main">
-        <div className="admin-row-title">
+    <li
+      className={
+        open ? 'admin-queue__card' : 'admin-queue__card admin-queue__card--done'
+      }
+    >
+      <div className="admin-queue__main">
+        <h3 className="admin-queue__title">
           {category?.label ?? flag.category}
-          <span className="admin-row-sub">
-            {' '}
-            · {flag.status === 'open' ? 'Open' : 'Resolved'}
-          </span>
-        </div>
-        <div className="admin-row-sub">{category?.note}</div>
-        <div className="admin-row-sub">
+          <StatusBadge tone={open ? 'accent' : 'ended'}>
+            {open ? 'Open' : 'Resolved'}
+          </StatusBadge>
+        </h3>
+        <p className="admin-queue__detail">{category?.note}</p>
+        <p className="admin-queue__detail">
           Opened {moment(flag.openedAt)}
           {flag.resolvedAt !== null && ` · resolved ${moment(flag.resolvedAt)}`}
-        </div>
-        <div className="admin-row-sub">Review flag: {flag.id}</div>
+        </p>
+        <p className="admin-queue__detail">Review flag: {flag.id}</p>
         <SourceEvent flag={flag} />
         <Impacted flag={flag} />
         {flag.status === 'resolved' && flag.resolutionCode && (
-          <div className="admin-row-sub">
+          <p className="admin-queue__detail">
             Resolution: {RESOLVED_LABEL[flag.resolutionCode]}
-          </div>
+          </p>
         )}
       </div>
 
-      {flag.status === 'open' && (
-        <div className="btn-row" style={{ marginTop: '10px' }}>
-          <div className="field" style={{ margin: 0 }}>
+      {open && (
+        <div className="admin-queue__decision">
+          <div className="field">
             <label htmlFor={selectId}>How was this reviewed?</label>
             <select
               id={selectId}
@@ -147,17 +156,20 @@ function FlagCard({
               ))}
             </select>
           </div>
-          <button
-            className="btn btn--small"
-            disabled={busy || code === ''}
-            aria-label={`Resolve ${category?.label ?? flag.category} flag: ${flag.id}`}
-            onClick={() => code !== '' && onResolve(flag.id, code)}
-          >
-            Resolve
-          </button>
+          <div className="admin-queue__actions">
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || code === ''}
+              aria-label={`Resolve ${category?.label ?? flag.category} flag: ${flag.id}`}
+              onClick={() => code !== '' && onResolve(flag.id, code)}
+            >
+              Resolve
+            </button>
+          </div>
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -177,53 +189,58 @@ export default function ReviewPanel({
     }, 'Flag resolved.');
   }
 
-  const openCount = data.filter((f) => f.status === 'open').length;
+  const openFlags = data.filter((f) => f.status === 'open');
+  const resolvedFlags = data.filter((f) => f.status !== 'open');
+  const card = (flag: ReviewFlagRow) => (
+    <FlagCard key={flag.id} flag={flag} busy={busy} onResolve={handleResolve} />
+  );
 
   return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>Review</h1>
+    <div className="admin-queue">
+      <div className="admin-queue__head">
+        <div>
+          <p className="admin-page__eyebrow">Governance</p>
+          <h1 className="admin-page__title">Review</h1>
+          <p className="admin-queue__intro">
+            Transfers change who may act for a lot; they never rewrite what was
+            already recorded. Anything a transfer disturbed is surfaced here
+            instead. Resolving a flag records that a board member looked at it —
+            it does not alter, invalidate, or hide the action the flag
+            references.
+          </p>
+        </div>
       </div>
-      <p className="admin-panel__intro">
-        Transfers change who may act for a lot; they never rewrite what was
-        already recorded. Anything a transfer disturbed is surfaced here
-        instead. Resolving a flag records that a board member looked at it — it
-        does not alter, invalidate, or hide the action the flag references.
-      </p>
 
       {msg && (
-        <div
-          className={
-            msg.startsWith('Error:')
-              ? 'form-message form-message--error'
-              : 'form-message form-message--success'
-          }
-        >
+        <Alert tone={msg.startsWith('Error:') ? 'danger' : 'success'}>
           {msg}
-        </div>
+        </Alert>
       )}
 
-      <div className="panel-list">
-        {loading ? (
-          <p className="loading panel-pad">Loading…</p>
-        ) : data.length === 0 ? (
-          <p className="muted panel-pad">No review flags.</p>
-        ) : (
-          <>
-            <p className="admin-row-sub panel-pad">
-              {openCount} open · {data.length - openCount} resolved
-            </p>
-            {data.map((flag) => (
-              <FlagCard
-                key={flag.id}
-                flag={flag}
-                busy={busy}
-                onResolve={handleResolve}
-              />
-            ))}
-          </>
-        )}
-      </div>
+      {loading ? (
+        <p className="admin-queue__empty">Loading…</p>
+      ) : data.length === 0 ? (
+        <p className="admin-queue__empty">No review flags.</p>
+      ) : (
+        <>
+          <QueueSection
+            id="review-open"
+            title="Open flags"
+            count={`${openFlags.length} open · ${resolvedFlags.length} resolved`}
+          >
+            {openFlags.length === 0 ? (
+              <p className="admin-queue__empty">No open review flags.</p>
+            ) : (
+              <ul className="admin-queue__cards">{openFlags.map(card)}</ul>
+            )}
+          </QueueSection>
+          {resolvedFlags.length > 0 && (
+            <QueueSection id="review-resolved" title="Resolved flags">
+              <ul className="admin-queue__cards">{resolvedFlags.map(card)}</ul>
+            </QueueSection>
+          )}
+        </>
+      )}
     </div>
   );
 }

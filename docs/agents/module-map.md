@@ -586,7 +586,12 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `useNewParam` opens the create form from `?new` (unless `?edit=` names a record) and keeps
   `?new` there exactly while it is open, and `useSearchParam` mirrors one parameter, such as
   Announcements' search `?q=` and its Visible to filter `?visible=`. Both read the URL in an
-  effect after mount, since the island is first rendered on the server.
+  effect after mount, since the island is first rendered on the server. The content managers
+  (Documents, Meetings, Resolutions, Elections, #750) share `src/components/admin/ContentManagerParts.tsx`:
+  the New button's plus, the toolbar's search field and row count, the Close button of the editor
+  and of the record below the table, and `useEditorFocus`, which moves focus into either as it
+  opens and back to the control that opened it as it closes, or to the New button when that
+  control's row is gone.
 - `admin/review-flags.ts`, `admin/reports.ts` and `admin/compliance.ts` (#747): the reads behind
   the three `serverRead` panels. Each is the one function its `GET /api/admin/*` route calls after
   its guard and `src/pages/admin/[section].astro` calls after `adminPageRedirect`:
@@ -654,8 +659,11 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   JSON refusal's `message`, else the plain text); member `TenantClaimButton` (the `/tenant-invite` island);
   `maskContact` and `dayAfter` in `src/lib/format.ts`; `src/components/react/modalKeyDown.ts`
   (shared Escape/focus-trap handler for dialogs); admin `QueueDialog`/`RequestQueue` (the Tenants
-  panel's approve/refuse queue); member `TenancyActions`, `TenancyRequestForm` and `useTenancyAction`
-  (the `/tenants` page's islands).
+  panel's approve/refuse queue, drawn as the card queue with its decision dialog since #749:
+  `QueueDialog` sits on the shared native `Dialog` and hands focus back to its opener on close,
+  `RequestQueue` emits the `admin-queue__*` cards Review and Compliance also wear, and
+  `QueueSection` draws every section of the four card-queue panels); member `TenancyActions`,
+  `TenancyRequestForm` and `useTenancyAction` (the `/tenants` page's islands).
 - `roster/` and `verification/`: homeowner verification support. `roster/verification.ts` is the
   ADR 0022 phase 3c derived-mode Person matcher and confirm flow, `roster/identity.ts` is the
   shared Person Link creation/ending machinery behind `/api/verify/unlink` and
@@ -869,8 +877,9 @@ personId, associationDay)` returns each Lot's itemized entries from the caller's
   `fetchDriveContent` (streaming, enforces the 10 MiB export / 25 MiB download caps),
   `DRIVE_FILE_ID` (shape check applied before any ID reaches a URL) and `MAX_FILES_PER_BATCH`.
   `src/lib/drive-picker.ts` is the browser adapter that loads Google's Picker script and opens it
-  with the minted token; `src/components/admin/DriveImport.tsx` (beside Upload in
-  `DocumentsManager`) drives pick, preview table, per-file import results, and "Import anyway".
+  with the minted token; `src/components/admin/DriveImport.tsx` (below the panel's title and its
+  Upload a document button in `DocumentsManager`, #750) drives pick, preview table, per-file
+  import results, and "Import anyway".
 - `http.ts`: `readJson` and `stringField` request-body helpers for admin writes.
 - `ai/`: the board-only document assistant and report generator — `search.ts` (`retrieve`, library-wide
   Cloudflare AI Search/autorag retrieval, and `retrieveFrom`, the same query restricted to named

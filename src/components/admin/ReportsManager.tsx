@@ -9,6 +9,8 @@ import {
 } from '../../lib/reports';
 import { INPUT_LIMITS } from '../../lib/types';
 import ReportMarkdown from '../react/ReportMarkdown';
+import Alert from '../ui/Alert';
+import QueueSection from './QueueSection';
 import { associationMoment, associationShortDate } from '../../lib/format';
 
 type View =
@@ -193,19 +195,13 @@ export default function ReportsManager({
     void generate({ topic });
   }
 
-  const disclaimer = (
-    <p className="notice">
-      AI-generated from your documents — verify important details against the
-      cited sources before acting. Reports are point-in-time snapshots;
-      regenerate after new document uploads for current results.
-    </p>
-  );
-
   return (
-    <section className="reports">
-      <header>
-        <p className="eyebrow">Board tools</p>
-        <h1 className="page-title">Reports</h1>
+    <div className="admin-queue">
+      <div className="admin-queue__head">
+        <div>
+          <p className="admin-page__eyebrow">Tools</p>
+          <h1 className="admin-page__title">Reports</h1>
+        </div>
         {view.kind === 'list' && (
           <button
             className="btn"
@@ -217,44 +213,52 @@ export default function ReportsManager({
         )}
         {view.kind !== 'list' && view.kind !== 'generating' && (
           <button
-            className="btn btn--outline"
+            className="btn btn--secondary"
             type="button"
             onClick={() => setView({ kind: 'list' })}
           >
             Back to reports
           </button>
         )}
-        {disclaimer}
-      </header>
+      </div>
+      <p className="admin-queue__notice">
+        AI-generated from your documents — verify important details against the
+        cited sources before acting. Reports are point-in-time snapshots;
+        regenerate after new document uploads for current results.
+      </p>
 
-      {error && <div className="form-message form-message--error">{error}</div>}
+      {error && <Alert tone="danger">{error}</Alert>}
 
       {view.kind === 'list' && (
-        <div className="reports__list">
+        <QueueSection id="reports-saved" title="Saved reports">
           {loading ? (
-            <p className="loading">Loading…</p>
+            <p className="admin-queue__empty">Loading…</p>
           ) : items.length === 0 ? (
-            <p>No reports yet. Generate one with “New report”.</p>
+            <p className="admin-queue__empty">
+              No reports yet. Generate one with “New report”.
+            </p>
           ) : (
             <>
-              <ul className="reports__history">
+              <ul className="admin-queue__list">
                 {items.map((r) => (
-                  <li key={r.id} className="reports__row">
-                    <button
-                      type="button"
-                      className="reports__topic-btn"
-                      aria-label={`Open report: ${r.topic}`}
-                      onClick={() => void openReport(r.id)}
-                    >
-                      {r.topic}
-                    </button>
-                    <div className="reports__row-actions">
-                      <span className="reports__row-date">
-                        {associationShortDate(r.createdAt)}
-                      </span>
+                  <li key={r.id} className="admin-queue__row">
+                    <div className="admin-queue__row-main">
                       <button
                         type="button"
-                        className="btn btn--outline btn--small"
+                        className="admin-queue__open"
+                        aria-label={`Open report: ${r.topic}`}
+                        onClick={() => void openReport(r.id)}
+                      >
+                        {r.topic}
+                      </button>
+                    </div>
+                    <span className="admin-queue__row-date">
+                      {associationShortDate(r.createdAt)}
+                    </span>
+                    <div className="admin-queue__actions">
+                      <button
+                        type="button"
+                        className="btn btn--small btn--quiet btn--danger-text"
                         aria-label={`Delete report: ${r.topic}`}
                         onClick={() => void onDelete(r.id, r.topic)}
                       >
@@ -265,75 +269,95 @@ export default function ReportsManager({
                 ))}
               </ul>
               {nextCursor && (
-                <button
-                  type="button"
-                  className="btn btn--outline"
-                  disabled={loadingMore}
-                  onClick={() => void loadMore()}
-                >
-                  {loadingMore ? 'Loading…' : 'Load more'}
-                </button>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    disabled={loadingMore}
+                    onClick={() => void loadMore()}
+                  >
+                    {loadingMore ? 'Loading…' : 'Load more'}
+                  </button>
+                </div>
               )}
             </>
           )}
-        </div>
+        </QueueSection>
       )}
 
       {view.kind === 'new' && (
-        <div className="reports__new">
-          <h2>Pick a topic</h2>
-          <div className="reports__templates">
+        <QueueSection id="reports-topic" title="Pick a topic">
+          <ul className="admin-queue__templates">
             {REPORT_TEMPLATES.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                className="reports__template-card"
-                onClick={() => void generate({ template: t.key })}
-              >
-                <span className="reports__template-label">{t.label}</span>
-                <span className="reports__template-desc">{t.description}</span>
-              </button>
+              <li key={t.key}>
+                <button
+                  type="button"
+                  className="admin-queue__template"
+                  onClick={() => void generate({ template: t.key })}
+                >
+                  <span className="admin-queue__template-label">{t.label}</span>
+                  <span className="admin-queue__template-desc">
+                    {t.description}
+                  </span>
+                </button>
+              </li>
             ))}
-          </div>
-          <form className="reports__form" onSubmit={onFreeform}>
-            <input
-              type="text"
-              value={topicInput}
-              maxLength={INPUT_LIMITS.reportTopic}
-              placeholder="Or enter your own topic…"
-              onChange={(e) => setTopicInput(e.target.value)}
-            />
-            <button className="btn" type="submit">
-              Generate
-            </button>
+          </ul>
+          <form className="admin-queue__form" onSubmit={onFreeform}>
+            <div className="admin-queue__inline">
+              <div className="field">
+                <label htmlFor="report-topic">Your own topic</label>
+                <input
+                  id="report-topic"
+                  type="text"
+                  value={topicInput}
+                  maxLength={INPUT_LIMITS.reportTopic}
+                  placeholder="Or enter your own topic…"
+                  onChange={(e) => setTopicInput(e.target.value)}
+                />
+              </div>
+              <button className="btn" type="submit">
+                Generate
+              </button>
+            </div>
           </form>
-        </div>
+        </QueueSection>
       )}
 
       {view.kind === 'generating' && (
-        <div className="reports__report">
-          <h2>{view.topic}</h2>
-          <p className="loading">Generating…</p>
+        <article className="admin-queue__report" aria-busy="true">
+          <h2 className="admin-queue__heading">{view.topic}</h2>
+          <p className="admin-queue__meta" role="status">
+            Generating…
+          </p>
           <ReportMarkdown text={view.content} />
-        </div>
+          {view.sources.length > 0 && (
+            <ul className="admin-queue__sources">
+              {view.sources.map((s) => (
+                <li key={s.id}>{s.title}</li>
+              ))}
+            </ul>
+          )}
+        </article>
       )}
 
       {view.kind === 'report' && (
-        <div className="reports__report">
-          <h2>{view.report.topic}</h2>
-          <p className="reports__report-meta">
-            Generated {associationMoment(view.report.createdAt)}
+        <article className="admin-queue__report">
+          <h2 className="admin-queue__heading">{view.report.topic}</h2>
+          <div className="admin-queue__meta">
+            <span>Generated {associationMoment(view.report.createdAt)}</span>
             <button
               type="button"
-              className="btn btn--outline btn--small"
+              className="btn btn--small btn--quiet btn--danger-text"
+              aria-label={`Delete report: ${view.report.topic}`}
               onClick={() => void onDelete(view.report.id, view.report.topic)}
             >
               Delete
             </button>
-          </p>
+          </div>
           <ReportMarkdown text={view.report.contentMd} />
           {view.report.sources.length > 0 && (
-            <ul className="reports__sources">
+            <ul className="admin-queue__sources">
               {view.report.sources.map((s) => (
                 <li key={s.id}>
                   <a
@@ -343,21 +367,13 @@ export default function ReportsManager({
                   >
                     {s.title}
                   </a>
-                  <span className="reports__cat"> · {s.category}</span>
+                  <span className="admin-queue__row-sub"> · {s.category}</span>
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </article>
       )}
-
-      {view.kind === 'generating' && view.sources.length > 0 && (
-        <ul className="reports__sources">
-          {view.sources.map((s) => (
-            <li key={s.id}>{s.title}</li>
-          ))}
-        </ul>
-      )}
-    </section>
+    </div>
   );
 }

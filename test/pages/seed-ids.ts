@@ -130,4 +130,12 @@ export const SEED = {
     tenantName: 'Sasha Sampleton',
     email: 'applicant@pages.example.test',
   },
+
+  /**
+   * Seeded in the flags-on pass only (#749): an open review flag and a saved
+   * report, so the Review and Reports panels are scanned with a card and a
+   * row. The default pass scans their empty states.
+   */
+  reviewFlagId: 'pages-review-flag-1',
+  reportTopic: 'Rentals and leasing (sample)',
 } as const;

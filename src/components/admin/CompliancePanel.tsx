@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   fetchAccessDenials,
   fetchAuditIntegrity,
@@ -21,6 +21,8 @@ import type {
   RedactionTaskTargetKind,
 } from '../../lib/roster-admin';
 import { useAdminResource } from './useAdminResource';
+import Alert from '../ui/Alert';
+import QueueSection from './QueueSection';
 // The Association Day's clock, so the server's first view (#747) and the
 // browser's hydration render the same text.
 import { associationMoment as moment } from '../../lib/format';
@@ -132,32 +134,34 @@ function ComplianceRow({ row }: { row: RedactionComplianceRow }) {
       ? `Contact method ${row.target_contact_method_id}`
       : 'Unknown target';
   return (
-    <div className="list-row">
-      <div className="admin-row-main">
-        <div className="admin-row-title">
+    <li className="admin-queue__row">
+      <div className="admin-queue__row-main">
+        <span className="admin-queue__row-title">
           {FIELD_CATEGORY[row.field_category]} &middot; {target}
-        </div>
-        <div className="admin-row-sub">
+        </span>
+        <span className="admin-queue__row-sub">
           {AUTHORITY_KIND[row.authority_kind]}: {row.authority_reference}{' '}
           &middot; reason {row.reason_code}
-        </div>
-        <div className="admin-row-sub">
+        </span>
+        <span className="admin-queue__row-sub">
           Authorized by {row.authorized_by_account_id}
           {row.performed_by_account_id
             ? ` · performed by ${row.performed_by_account_id}`
             : ''}
-        </div>
-        <div className="admin-row-sub">
+        </span>
+        <span className="admin-queue__row-sub">
           {row.task_count} cleanup task(s) &middot; {row.tasks_pending} pending
           &middot; {row.tasks_failed} failed
-        </div>
+        </span>
       </div>
-      <div className="admin-row-date">{moment(row.recorded_at)}</div>
-    </div>
+      <span className="admin-queue__row-date">{moment(row.recorded_at)}</span>
+    </li>
   );
 }
 
-function TaskRow({
+/** A cleanup task as a queue card: waiting on the board until it is
+ * recorded purged. */
+function TaskCard({
   task,
   busy,
   onCleanup,
@@ -166,25 +170,35 @@ function TaskRow({
   busy: boolean;
   onCleanup: (task: RedactionTaskRow, status: 'succeeded' | 'failed') => void;
 }) {
+  const done = task.status === 'succeeded';
   return (
-    <div className="list-row">
-      <div className="admin-row-main">
-        <div className="admin-row-title">
+    <li
+      className={`admin-queue__card${
+        done
+          ? ' admin-queue__card--done'
+          : task.status === 'failed'
+            ? ' admin-queue__card--warn'
+            : ''
+      }`}
+    >
+      <div className="admin-queue__main">
+        <h3 className="admin-queue__title">
           {TASK_TARGET[task.target_kind]} &middot; {task.status}
-        </div>
-        <div className="admin-row-sub">
+        </h3>
+        <p className="admin-queue__detail">
           Target {task.target_identifier} &middot; {task.attempts} attempt(s)
           {task.last_error_code ? ` · last error ${task.last_error_code}` : ''}
-        </div>
-        <div className="admin-row-sub">
+        </p>
+        <p className="admin-queue__detail">
           Opened {moment(task.created_at)}
           {task.completed_at ? ` · completed ${moment(task.completed_at)}` : ''}
-        </div>
+        </p>
       </div>
-      {task.status !== 'succeeded' && (
-        <div className="row-actions">
+      {!done && (
+        <div className="admin-queue__actions">
           <button
-            className="row-link"
+            type="button"
+            className="btn btn--small btn--secondary"
             aria-label={`Record purged: ${TASK_TARGET[task.target_kind]} cleanup for ${task.target_identifier}`}
             disabled={busy}
             onClick={() => onCleanup(task, 'succeeded')}
@@ -192,7 +206,8 @@ function TaskRow({
             Record purged
           </button>
           <button
-            className="row-link row-link--danger"
+            type="button"
+            className="btn btn--small btn--quiet btn--danger-text"
             aria-label={`Record failed: ${TASK_TARGET[task.target_kind]} cleanup for ${task.target_identifier}`}
             disabled={busy}
             onClick={() => onCleanup(task, 'failed')}
@@ -201,31 +216,44 @@ function TaskRow({
           </button>
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
 function DenialRow({ row }: { row: AccessDenialRow }) {
   return (
-    <div className="list-row">
-      <div className="admin-row-main">
-        <div className="admin-row-title">
+    <li className="admin-queue__row">
+      <div className="admin-queue__row-main">
+        <span className="admin-queue__row-title">
           {REQUESTED_ACTION[row.requested_action] ?? row.requested_action}
           {row.grant_type
             ? ` · ${row.grant_type === 'board' ? 'board' : 'system administrator'} grant`
             : ''}
-        </div>
-        <div className="admin-row-sub">
+        </span>
+        <span className="admin-queue__row-sub">
           Refused{row.reason_code ? `: ${row.reason_code}` : ''} &middot; event{' '}
           {row.event_kind}
-        </div>
-        <div className="admin-row-sub">
+        </span>
+        <span className="admin-queue__row-sub">
           Attempted by {row.actor_account_id ?? 'an unattributed actor'}
           {row.target_account_id ? ` · target ${row.target_account_id}` : ''}
           {row.access_grant_id ? ` · grant ${row.access_grant_id}` : ''}
-        </div>
+        </span>
       </div>
-      <div className="admin-row-date">{moment(row.recorded_at)}</div>
+      <span className="admin-queue__row-date">{moment(row.recorded_at)}</span>
+    </li>
+  );
+}
+
+/** The panel's title, with Refresh beside it once there is a record. */
+function Head({ children }: { children?: ReactNode }) {
+  return (
+    <div className="admin-queue__head">
+      <div>
+        <p className="admin-page__eyebrow">Lots and money</p>
+        <h1 className="admin-page__title">Compliance</h1>
+      </div>
+      {children}
     </div>
   );
 }
@@ -286,11 +314,9 @@ export default function CompliancePanel({
 
   if (loading)
     return (
-      <div className="admin-panel">
-        <div className="admin-bar">
-          <h1>Compliance</h1>
-        </div>
-        <p className="loading panel-pad">Loading compliance record…</p>
+      <div className="admin-queue">
+        <Head />
+        <p className="admin-queue__empty">Loading compliance record…</p>
       </div>
     );
 
@@ -298,65 +324,74 @@ export default function CompliancePanel({
   // four technical capabilities without System Administration Access.
   if (initial === null || isCapabilityRefusal(loadError))
     return (
-      <div className="admin-panel">
-        <div className="admin-bar">
-          <h1>Compliance</h1>
-        </div>
-        <div className="panel-card">
-          <div className="panel-editor__title">
+      <div className="admin-queue">
+        <Head />
+        <section
+          aria-labelledby="compliance-capability"
+          className="admin-queue__card admin-queue__card--plain"
+        >
+          <h2 id="compliance-capability" className="admin-queue__title">
             Requires System Administrator access
-          </div>
+          </h2>
           <p>
             This panel shows redaction evidence, denied privileged access
             attempts, and the audit integrity views. Each is restricted to a
             System Administrator.
           </p>
-          <p className="muted">
+          <p className="admin-queue__detail">
             System Administrator access is granted at the ADR 0022 cutover — no
             account holds it before then, including yours. Nothing is wrong with
             this panel or with your board access; there is simply nothing here
             for anyone to see yet.
           </p>
-        </div>
+        </section>
       </div>
     );
 
+  const waiting = tasks.filter((t) => t.status !== 'succeeded').length;
+
   return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>Compliance</h1>
-      </div>
-      <p className="admin-panel__intro">
+    <div className="admin-queue">
+      <Head>
+        <button
+          type="button"
+          className="btn btn--secondary"
+          disabled={busy}
+          onClick={() => {
+            setMsg('');
+            void reload().catch(() => {});
+          }}
+        >
+          Refresh
+        </button>
+      </Head>
+      <p className="admin-queue__intro">
         The System Administrator surface: what has been redacted and whether the
         downstream copies were purged, every privileged act that was refused,
         and the two integrity views over the audit ledger.
       </p>
 
       {msg && (
-        <div
-          className={
-            msg.startsWith('Error:')
-              ? 'form-message form-message--error'
-              : 'form-message form-message--success'
-          }
-        >
+        <Alert tone={msg.startsWith('Error:') ? 'danger' : 'success'}>
           {msg}
-        </div>
+        </Alert>
       )}
 
       <form
-        className="panel-card"
+        className="admin-queue__form"
         onSubmit={submitRedaction}
-        style={{ marginBottom: '26px' }}
+        aria-labelledby="redaction-title"
       >
-        <div className="panel-editor__title">Redact a value</div>
-        <p className="admin-row-sub" style={{ marginBottom: '16px' }}>
+        <h2 id="redaction-title" className="admin-queue__heading">
+          Redact a value
+        </h2>
+        <p className="admin-queue__section-note">
           Redaction is irreversible: the value is permanently removed for every
           viewer, including the board. Record the authority you are acting
           under; the value itself never enters the ledger.
         </p>
-        <div className="field-grid" style={{ marginBottom: '16px' }}>
-          <div className="field" style={{ margin: 0 }}>
+        <div className="admin-queue__fields">
+          <div className="field">
             <label htmlFor="redaction-target">What to redact</label>
             <select
               id="redaction-target"
@@ -375,7 +410,7 @@ export default function CompliancePanel({
               </option>
             </select>
           </div>
-          <div className="field" style={{ margin: 0 }}>
+          <div className="field">
             <label htmlFor="redaction-target-id">
               {form.target === 'person' ? 'Person id' : 'Contact method id'}
             </label>
@@ -387,9 +422,7 @@ export default function CompliancePanel({
               required
             />
           </div>
-        </div>
-        <div className="field-grid" style={{ marginBottom: '16px' }}>
-          <div className="field" style={{ margin: 0 }}>
+          <div className="field">
             <label htmlFor="redaction-authority-kind">Authority</label>
             <select
               id="redaction-authority-kind"
@@ -405,7 +438,7 @@ export default function CompliancePanel({
               <option value="binding_policy">Binding policy</option>
             </select>
           </div>
-          <div className="field" style={{ margin: 0 }}>
+          <div className="field">
             <label htmlFor="redaction-authority-reference">
               Statute, policy, or order relied on
             </label>
@@ -420,7 +453,7 @@ export default function CompliancePanel({
             />
           </div>
         </div>
-        <div className="field" style={{ marginBottom: '16px' }}>
+        <div className="field">
           <label htmlFor="redaction-reason">Reason code</label>
           <input
             id="redaction-reason"
@@ -431,137 +464,120 @@ export default function CompliancePanel({
             required
           />
         </div>
-        <div className="btn-row">
-          <button className="btn btn--small" type="submit" disabled={busy}>
+        <div className="admin-queue__actions">
+          <button className="btn btn--danger" type="submit" disabled={busy}>
             {busy ? 'Working…' : 'Redact permanently'}
           </button>
         </div>
       </form>
 
-      <div className="panel-editor__title">Redactions</div>
-      {compliance.length === 0 ? (
-        <p className="muted panel-pad">Nothing has been redacted.</p>
-      ) : (
-        <div className="panel-list">
-          {compliance.map((row) => (
-            <ComplianceRow key={row.event_id} row={row} />
-          ))}
-        </div>
-      )}
+      <QueueSection
+        id="compliance-tasks"
+        title="Cleanup tasks"
+        count={tasks.length > 0 ? `${waiting} waiting` : undefined}
+      >
+        {tasks.length === 0 ? (
+          <p className="admin-queue__empty">No cleanup tasks.</p>
+        ) : (
+          <ul className="admin-queue__cards">
+            {tasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                busy={busy}
+                onCleanup={handleCleanup}
+              />
+            ))}
+          </ul>
+        )}
+      </QueueSection>
 
-      <div className="panel-editor__title" style={{ marginTop: '26px' }}>
-        Cleanup tasks
-      </div>
-      {tasks.length === 0 ? (
-        <p className="muted panel-pad">No cleanup tasks.</p>
-      ) : (
-        <div className="panel-list">
-          {tasks.map((task) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              busy={busy}
-              onCleanup={handleCleanup}
-            />
-          ))}
-        </div>
-      )}
+      <QueueSection id="compliance-redactions" title="Redactions">
+        {compliance.length === 0 ? (
+          <p className="admin-queue__empty">Nothing has been redacted.</p>
+        ) : (
+          <ul className="admin-queue__list">
+            {compliance.map((row) => (
+              <ComplianceRow key={row.event_id} row={row} />
+            ))}
+          </ul>
+        )}
+      </QueueSection>
 
-      <div className="panel-editor__title" style={{ marginTop: '26px' }}>
-        Access denials
-      </div>
-      <p className="admin-row-sub panel-pad">
-        Privileged acts the ledger recorded as refused. Ordinary sign-in and
-        permission failures are not recorded here, so an empty list does not
-        mean nobody was ever turned away.
-      </p>
-      {data.denials.length === 0 ? (
-        <p className="muted panel-pad">No privileged act has been refused.</p>
-      ) : (
-        <div className="panel-list">
-          {data.denials.map((row) => (
-            <DenialRow key={row.id} row={row} />
-          ))}
-        </div>
-      )}
+      <QueueSection
+        id="compliance-denials"
+        title="Access denials"
+        note="Privileged acts the ledger recorded as refused. Ordinary sign-in and permission failures are not recorded here, so an empty list does not mean nobody was ever turned away."
+      >
+        {data.denials.length === 0 ? (
+          <p className="admin-queue__empty">
+            No privileged act has been refused.
+          </p>
+        ) : (
+          <ul className="admin-queue__list">
+            {data.denials.map((row) => (
+              <DenialRow key={row.id} row={row} />
+            ))}
+          </ul>
+        )}
+      </QueueSection>
 
-      <div className="panel-editor__title" style={{ marginTop: '26px' }}>
-        Audit integrity
-      </div>
-      <p className="admin-row-sub panel-pad">
-        Two operator-run checks. They are query shapes, never authorization
-        boundaries: a row here is an anomaly to investigate, and never a reason
-        to grant or deny anyone access.
-      </p>
-      {auditViolations.length === 0 &&
-      boardEligibilityViolations.length === 0 ? (
-        <p className="muted panel-pad">
-          No integrity violations. An empty result is the expected, healthy
-          state: the ledger reconstructs cleanly and every current board term
-          still has its qualifying basis.
-        </p>
-      ) : (
-        <>
-          {auditViolations.length > 0 && (
-            <div className="panel-list">
-              {auditViolations.map((row) => (
-                <div
-                  className="list-row"
-                  key={`${row.event_id}-${row.violation}`}
-                >
-                  <div className="admin-row-main">
-                    <div className="admin-row-title">
-                      Ledger &middot; {row.violation}
-                    </div>
-                    <div className="admin-row-sub">
-                      {AUDIT_VIOLATION[row.violation] ?? row.violation}
-                    </div>
-                    <div className="admin-row-sub">Event {row.event_id}</div>
-                  </div>
+      <QueueSection
+        id="compliance-integrity"
+        title="Audit integrity"
+        note="Two operator-run checks. They are query shapes, never authorization boundaries: a row here is an anomaly to investigate, and never a reason to grant or deny anyone access."
+      >
+        {auditViolations.length === 0 &&
+        boardEligibilityViolations.length === 0 ? (
+          <p className="admin-queue__empty">
+            No integrity violations. An empty result is the expected, healthy
+            state: the ledger reconstructs cleanly and every current board term
+            still has its qualifying basis.
+          </p>
+        ) : (
+          <ul className="admin-queue__list">
+            {auditViolations.map((row) => (
+              <li
+                className="admin-queue__row"
+                key={`ledger-${row.event_id}-${row.violation}`}
+              >
+                <div className="admin-queue__row-main">
+                  <span className="admin-queue__row-title">
+                    Ledger &middot; {row.violation}
+                  </span>
+                  <span className="admin-queue__row-sub">
+                    {AUDIT_VIOLATION[row.violation] ?? row.violation}
+                  </span>
+                  <span className="admin-queue__row-sub">
+                    Event {row.event_id}
+                  </span>
                 </div>
-              ))}
-            </div>
-          )}
-          {boardEligibilityViolations.length > 0 && (
-            <div className="panel-list">
-              {boardEligibilityViolations.map((row) => (
-                <div
-                  className="list-row"
-                  key={`${row.board_term_id}-${row.violation}`}
-                >
-                  <div className="admin-row-main">
-                    <div className="admin-row-title">
-                      Board eligibility &middot; {row.violation}
-                    </div>
-                    <div className="admin-row-sub">
-                      {BOARD_VIOLATION[row.violation] ?? row.violation}
-                    </div>
-                    <div className="admin-row-sub">
-                      Term {row.board_term_id} &middot; person {row.person_id}
-                      {row.qualifying_lot_id
-                        ? ` · lot ${row.qualifying_lot_id}`
-                        : ''}
-                    </div>
-                  </div>
+              </li>
+            ))}
+            {boardEligibilityViolations.map((row) => (
+              <li
+                className="admin-queue__row"
+                key={`term-${row.board_term_id}-${row.violation}`}
+              >
+                <div className="admin-queue__row-main">
+                  <span className="admin-queue__row-title">
+                    Board eligibility &middot; {row.violation}
+                  </span>
+                  <span className="admin-queue__row-sub">
+                    {BOARD_VIOLATION[row.violation] ?? row.violation}
+                  </span>
+                  <span className="admin-queue__row-sub">
+                    Term {row.board_term_id} &middot; person {row.person_id}
+                    {row.qualifying_lot_id
+                      ? ` · lot ${row.qualifying_lot_id}`
+                      : ''}
+                  </span>
                 </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      <div className="btn-row" style={{ marginTop: '26px' }}>
-        <button
-          className="btn btn--outline btn--small"
-          disabled={busy}
-          onClick={() => {
-            setMsg('');
-            void reload().catch(() => {});
-          }}
-        >
-          Refresh
-        </button>
-      </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueueSection>
     </div>
   );
 }

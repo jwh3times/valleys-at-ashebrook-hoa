@@ -143,6 +143,19 @@ needs-JavaScript notice: its By lot view on the seeded organization-owned Lot
 ownerless Lot for the advisory) with an ownership transfer reviewed through the real preview,
 which writes nothing, and its Parties and Representations views (`?view=`); when the admin page
 is shot, each state is shot at 1280 and 390 px too.
+The four card-queue panels (#749), `/admin/tenants`, `/admin/review`, `/admin/compliance` and
+`/admin/reports`, which no route scan opens, are scanned the same way in both passes, the
+default pass with their empty states and the
+flags pass with a seeded open tenancy request, open review flag and saved report, and with the
+board admin granted System Administration Access so that Compliance shows its form and sections
+rather than its capability card (no flags-pass route is scanned as the board admin). In the flags
+pass Tenants' Approve and Refuse dialogs are scanned open too, and Escape closing one must hand
+focus back to the button that opened it.
+The content panels' editors (#750) are scanned like the Announcements editor, in the default pass
+only, each with what opens below its table: `/admin/documents?new`,
+`/admin/meetings?edit=<the seeded meeting>` with its attendance and motions open,
+`/admin/resolutions?new`, and `/admin/elections?view=history&new` with the recorded election's
+details open.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -183,7 +196,8 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   hero photo (`SEED.heroPhoto`, a drawn scene, not a photograph), whose six copies
   `scripts/test-pages.ts` writes to that pass's local R2 from `test/pages/fixtures/hero-photo.*`, so
   home is scanned and shot in photo mode there and with the seasonal hero in the default pass
-  (#742).
+  (#742). For the card-queue panels it seeds an open review flag and a saved report, and grants
+  the board admin System Administration Access (#749); no flags-pass route is scanned as the board admin, so no route scan sees the grant.
   `scripts/test-pages.ts` stores that invitation's token as the app does, HMAC-SHA256 under the
   run's own `BETTER_AUTH_SECRET` in hex (`hashInvitationToken`); should the two drift,
   `/tenant-invite` renders its broken-link notice and fails its main-content check.
@@ -285,8 +299,16 @@ check, what it compares and what it ignores are in
   `admin-check`, a checkbox drawn as a whole-row 44 px target, and `admin-manager__*` (#748), a
   manager's title and primary action, toolbar, data table and the editor beside it, first worn by
   Announcements and followed by every later manager. Its red-worded buttons (Unpublish, Delete)
-  are `components.css`'s `btn--danger-text`. The Roster panel (#751) wears `admin-manager__*` and
-  adds its own `roster*` blocks beside it: `roster__*` (the intro and its tabs, which are buttons
+  are `components.css`'s `btn--danger-text`. The content managers (#750) add
+  `admin-manager__table--wrap` (row actions that wrap), a sortable header's
+  `admin-manager__sort`, Elections' procedures (`admin-manager__procedure`), a meeting's
+  `admin-attachments__*` in its editor, and `admin-record__*`, the record that opens below the
+  table: a meeting's attendance and motions, an election's candidates, registers and ballots.
+  The card-queue panels (#749: Tenants, Review, Compliance and Reports) wear `admin-queue__*`
+  instead: a title and intro, then sections of queue cards with an edge and their actions, or a
+  bordered list of rows, and the decision dialog's body and whole-row radio choices inside the
+  shared `.dialog`. The Roster panel (#751) wears `admin-manager__*` and adds its own `roster*`
+  blocks beside it: `roster__*` (the intro and its tabs, which are buttons
   wearing `components.css`'s `tabs__list` and `tabs__tab`), `roster-lots`/`roster-lot` (the
   finder and the lot list), `roster-card`, `roster-owner` and `roster-contact` (the chosen lot,
   its owners and their Contact Methods), `roster-transfer` and `roster-review` (the ownership
@@ -305,8 +327,8 @@ check, what it compares and what it ignores are in
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
   holds them on `BaseLayout`). The rest is still
-  `legacy.css`: the admin panels not yet on `admin-manager__*` use `panel-card`, `field-grid`,
-  `row-link` and `list-row`; public pages use
+  `legacy.css`: the admin panels not yet on `admin-manager__*` or `admin-queue__*` use
+  `panel-card`, `field-grid`, `row-link` and `list-row`; public pages use
   `page-section`, `page-lead` and their own `*-list` block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty
