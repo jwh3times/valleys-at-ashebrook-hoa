@@ -34,13 +34,16 @@
 //   pass's home scans are photo mode's (#742);
 // - states no route scan opens, scanned like a route: the Announcements
 //   panel's editor (#748), the four card-queue panels with, in the flags
-//   pass, Tenants' decision dialogs open (#749), the content panels'
+//   pass, their decision dialogs open (#749, #880), the content panels'
 //   editors with what opens below their tables (#750), the Roster
 //   panel's three views with an ownership transfer reviewed (#751), in the
 //   default pass, the governance and access panels' create forms beside
-//   their seeded rows (#752), and, in the flags pass, the Lots and money
+//   their seeded rows (#752), in the flags pass, the Lots and money
 //   panels with Lot records' and Dues ledger's editors open beside their
-//   seeded rows (#753);
+//   seeded rows (#753), and, in the default pass, the Tools and Settings
+//   panels: the Assistant holding a canned two-turn conversation, Duplicates
+//   with the seed's identical pair, and Site Settings, which the flags pass
+//   scans again with the seeded hero photo stored (#754);
 // - screenshots at 1280 and 390 px in day and dusk of the pages a change
 //   touches, for the PR's Redesign check.
 //
@@ -1269,48 +1272,93 @@ export function defineAdminEditorCheck(pass: Pass): void {
  * open review flag and a saved report, and grants the board admin System
  * Administration Access so Compliance shows its form and sections; the
  * default pass has their empty states and Compliance's capability card. In
- * the flags pass Tenants' two decision dialogs are scanned open as
- * well, at 320 px too, and Escape closing one hands focus back to the button
- * that opened it. Findings join the known-violations list's like a route's.
+ * the flags pass each panel's decision dialogs are scanned open as well
+ * (Tenants' Approve and Refuse, Review's Resolve, Compliance's redaction
+ * and Reports' Delete, #880), at 320 px too, and Escape closing one hands
+ * focus back to the button that opened it, so nothing is written: the
+ * redaction dialog opens from a form filled with an id no record holds.
+ * Findings join the known-violations list's like a route's.
  */
 export function defineAdminQueueCheck(pass: Pass): void {
   const flags = pass === 'flags';
   const requestName = `${SEED.ownRequest.tenantName}, ${SEED.lotAddress}`;
-  const panels: { url: string; ready: string }[] = [
+  /** A decision dialog: the button that opens it, its name, and what has
+   * to be filled in first for that button to open it. */
+  interface DecisionDialog {
+    button: string;
+    name: string;
+    prepare?: (page: Page) => Promise<void>;
+  }
+  const reviewFlag = `Vote reset on transfer flag: ${SEED.reviewFlagId}`;
+  const redactionTarget = 'pages-no-such-person';
+  // Each panel names its own decision dialogs, opened in the flags pass only,
+  // where the seed gives them a record to decide on.
+  const panels: { url: string; ready: string; dialogs: DecisionDialog[] }[] = [
     {
       url: '/admin/tenants',
       ready: flags
         ? `${SEED.lotAddress} — ${SEED.ownRequest.tenantName}`
         : 'No requests waiting.',
+      dialogs: [
+        {
+          button: `Approve tenancy request: ${requestName}`,
+          name: 'Approve tenancy',
+        },
+        {
+          button: `Refuse tenancy request: ${requestName}`,
+          name: 'Refuse request',
+        },
+      ],
     },
-    { url: '/admin/review', ready: flags ? 'Open flags' : 'No review flags.' },
+    {
+      url: '/admin/review',
+      ready: flags ? 'Open flags' : 'No review flags.',
+      dialogs: [
+        { button: `Resolve ${reviewFlag}`, name: `Resolve ${reviewFlag}` },
+      ],
+    },
     {
       url: '/admin/compliance',
       // The flags pass grants the board admin System Administration Access;
       // the default pass shows the capability card.
       ready: flags ? 'Redact a value' : 'Requires System Administrator access',
+      dialogs: [
+        {
+          button: 'Redact permanently',
+          name: `Redact person name: ${redactionTarget}`,
+          // The form's required fields, so its submit opens the dialog.
+          // Escape cancels it, so this id never reaches the server.
+          prepare: async (page) => {
+            await page.getByLabel('Person id').fill(redactionTarget);
+            await page
+              .getByLabel('Statute, policy, or order relied on')
+              .fill('Pages check');
+            await page.getByLabel('Reason code').fill('pages_check');
+          },
+        },
+      ],
     },
     {
       url: '/admin/reports',
       ready: flags ? SEED.reportTopic : 'No reports yet.',
+      dialogs: [
+        {
+          button: `Delete report: ${SEED.reportTopic}`,
+          name: `Delete report: ${SEED.reportTopic}`,
+        },
+      ],
     },
   ];
   const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
   const shot = (url: string, width: number, scheme: Scheme) =>
     join(SCREENSHOT_DIR, pass, `${slug(url)}--board--${width}--${scheme}.png`);
-  const DIALOGS = [
-    {
-      button: `Approve tenancy request: ${requestName}`,
-      name: 'Approve tenancy',
-    },
-    {
-      button: `Refuse tenancy request: ${requestName}`,
-      name: 'Refuse request',
-    },
-  ];
 
   /** Opens a decision dialog and waits for its entrance to finish. */
-  async function openDialog(page: Page, button: string, name: string) {
+  async function openDialog(
+    page: Page,
+    { button, name, prepare }: DecisionDialog,
+  ) {
+    await prepare?.(page);
     const opener = page.getByRole('button', { name: button });
     await opener.click();
     const dialog = page.getByRole('dialog', { name });
@@ -1328,9 +1376,10 @@ export function defineAdminQueueCheck(pass: Pass): void {
         document.documentElement.clientWidth,
     );
 
-  for (const { url, ready } of panels) {
+  for (const { url, ready, dialogs: seeded } of panels) {
     test(`${url} card queue`, async ({ browser, baseURL }) => {
       const findings = new Findings(url);
+      const dialogs = flags ? seeded : [];
       const open = async (page: Page) => {
         await page.goto(url);
         await expect(
@@ -1357,14 +1406,12 @@ export function defineAdminQueueCheck(pass: Pass): void {
           });
         }
         await axeScan(page, findings, scheme);
-        if (flags && url === '/admin/tenants') {
-          for (const { button, name } of DIALOGS) {
-            const { opener, dialog } = await openDialog(page, button, name);
-            await axeScan(page, findings, `${name} dialog in ${scheme}`);
-            await page.keyboard.press('Escape');
-            await expect(dialog, 'Escape closes it').toBeHidden();
-            await expect(opener, 'and hands focus back').toBeFocused();
-          }
+        for (const d of dialogs) {
+          const { opener, dialog } = await openDialog(page, d);
+          await axeScan(page, findings, `${d.name} dialog in ${scheme}`);
+          await page.keyboard.press('Escape');
+          await expect(dialog, 'Escape closes it').toBeHidden();
+          await expect(opener, 'and hands focus back').toBeFocused();
         }
         await context.close();
       }
@@ -1386,18 +1433,17 @@ export function defineAdminQueueCheck(pass: Pass): void {
       if (overflow > 0) {
         findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
       }
-      if (flags && url === '/admin/tenants') {
-        for (const { button, name } of DIALOGS) {
-          await openDialog(page, button, name);
-          const inDialog = await overflowOf(page);
-          if (inDialog > 0) {
-            findings.add(
-              REFLOW_RULE,
-              `scrolls ${inDialog}px sideways at 320px with ${name} open`,
-            );
-          }
-          await page.keyboard.press('Escape');
+      for (const d of dialogs) {
+        const { dialog } = await openDialog(page, d);
+        const inDialog = await overflowOf(page);
+        if (inDialog > 0) {
+          findings.add(
+            REFLOW_RULE,
+            `scrolls ${inDialog}px sideways at 320px with ${d.name} open`,
+          );
         }
+        await page.keyboard.press('Escape');
+        await expect(dialog, 'Escape closes it').toBeHidden();
       }
       await context.close();
 
@@ -1949,6 +1995,183 @@ export function defineLotsAndMoneyCheck(pass: Pass): void {
       recordAndAssert(
         `${pass}--${slug(url)}--board`,
         `${url} as board`,
+        findings,
+      );
+    });
+  }
+}
+
+/**
+ * The Tools and Settings panels (#754), which only the board caller sees and
+ * the route scan never opens (it scans `[section].astro` as Announcements):
+ * Assistant, Duplicates and Site Settings, each with JavaScript on, by axe in
+ * day and dusk at 1280 px and for reflow at 320 px, where their tables stack.
+ * The Assistant is scanned holding a conversation: its endpoint is answered
+ * here with a canned stream, so nothing reaches the AI provider. Drive's card
+ * shows only with a Drive connection configured, which the harness has none of.
+ */
+const TOOLS_PANELS: Array<{
+  url: string;
+  /** Brings the panel to the state scanned, once it has hydrated. */
+  ready: (page: Page, pass: Pass) => Promise<void>;
+}> = [
+  {
+    url: '/admin/assistant',
+    ready: async (page) => {
+      const answers = [
+        [
+          `event: sources\ndata: ${JSON.stringify([{ id: 'pages-doc-public', title: SEED.documentPublicTitle, category: 'Policies', href: '/api/files/pages-doc-public' }])}\n\n`,
+          `event: token\ndata: ${JSON.stringify({ text: 'From the documents:\nThe pool opens at 10 a.m. [Source 1]\n\nGeneral knowledge:\nBring a towel.' })}\n\n`,
+          'event: done\ndata: {}\n\n',
+        ],
+        [
+          'event: sources\ndata: []\n\n',
+          `event: token\ndata: ${JSON.stringify({ text: 'General knowledge:\nCommon areas are usually mowed by a contractor.' })}\n\n`,
+          'event: done\ndata: {}\n\n',
+        ],
+      ];
+      let turn = 0;
+      await page.route('**/api/admin/assistant', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'text/event-stream',
+          body: answers[Math.min(turn++, answers.length - 1)].join(''),
+        }),
+      );
+      const field = page.getByRole('textbox', { name: 'Your question' });
+      const log = page.getByRole('log', { name: 'Conversation' });
+      await field.fill('When does the pool open?');
+      await field.press('Enter');
+      await expect(
+        log.getByRole('link', { name: SEED.documentPublicTitle }),
+      ).toBeVisible();
+      // Both part labels are on screen, so axe checks each one's colour.
+      await expect(
+        log.getByText('From the documents', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        log.getByText('General knowledge', { exact: true }),
+      ).toBeVisible();
+      await field.fill('Who mows the common areas?');
+      await field.press('Enter');
+      await expect(log.getByText(/general knowledge only/)).toBeVisible();
+    },
+  },
+  {
+    url: '/admin/duplicates',
+    ready: async (page) => {
+      await expect(
+        page.getByRole('rowheader', { name: SEED.duplicateCopyTitle }),
+      ).toBeVisible();
+    },
+  },
+  {
+    url: '/admin/site-settings',
+    ready: async (page, pass) => {
+      await expect(
+        page.getByRole('switch', { name: 'Official mode' }),
+      ).toBeVisible();
+      // The flags pass stores the seeded hero photo, so its text fields and
+      // Remove show there.
+      if (pass === 'flags') {
+        await expect(
+          page.getByLabel('Alt text for the current photo'),
+        ).toBeVisible();
+      }
+    },
+  },
+];
+
+/** Scans the panels, or only those `urls` names. */
+export function defineToolsPanelsCheck(pass: Pass, urls?: string[]): void {
+  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
+  for (const panel of TOOLS_PANELS) {
+    if (urls && !urls.includes(panel.url)) continue;
+    test(`${panel.url} panel`, async ({ browser, baseURL }) => {
+      const findings = new Findings(panel.url);
+      const shot = (width: number, scheme: Scheme) =>
+        join(
+          SCREENSHOT_DIR,
+          pass,
+          `${slug(panel.url)}--board--${width}--${scheme}.png`,
+        );
+      // Astro drops `ssr` from the island once it has hydrated; only then
+      // does the panel answer a key or load its data.
+      const open = async (page: Page) => {
+        await page.goto(panel.url);
+        await expect(
+          page.locator('.admin-page__island astro-island[ssr]'),
+          'the panel hydrates',
+        ).toHaveCount(0);
+        await panel.ready(page, pass);
+        await settle(page);
+      };
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await open(page);
+        if (screenshots) {
+          await page.screenshot({
+            path: shot(1280, scheme),
+            fullPage: true,
+          });
+        }
+        await axeScan(page, findings, `panel in ${scheme}`);
+        await context.close();
+      }
+
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'board',
+        'day',
+        {
+          viewport: { width: 320, height: 640 },
+          reducedMotion: 'reduce',
+        },
+      );
+      const page = await context.newPage();
+      await open(page);
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      if (overflow > 0) {
+        findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+      }
+      await context.close();
+
+      if (screenshots) {
+        for (const scheme of ['day', 'dusk'] as const) {
+          const phone = await openContext(
+            browser,
+            baseURL!,
+            pass,
+            'board',
+            scheme,
+            { viewport: { width: 390, height: 844 } },
+          );
+          const phonePage = await phone.newPage();
+          await open(phonePage);
+          await phonePage.screenshot({
+            path: shot(390, scheme),
+            fullPage: true,
+          });
+          await phone.close();
+        }
+      }
+
+      recordAndAssert(
+        `${pass}--${slug(panel.url)}--board`,
+        `${panel.url} as board`,
         findings,
       );
     });

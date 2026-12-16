@@ -51,7 +51,7 @@ describe('SiteManager gate toggles', () => {
 
   it('calls the audited transition, not the blob save, when official mode is toggled on', async () => {
     render(<SiteManager />);
-    const toggle = await screen.findByRole('checkbox', {
+    const toggle = await screen.findByRole('switch', {
       name: /official mode/i,
     });
     expect(toggle).not.toBeChecked();
@@ -68,19 +68,47 @@ describe('SiteManager gate toggles', () => {
 
   it('gives Official mode and Live voting the anchors the admin Overview links to (#743)', async () => {
     const { container } = render(<SiteManager />);
-    const official = await screen.findByRole('checkbox', {
+    const official = await screen.findByRole('switch', {
       name: /official mode/i,
     });
-    const live = screen.getByRole('checkbox', { name: /live voting/i });
+    const live = screen.getByRole('switch', { name: /live voting/i });
     expect(container.querySelector('#official-mode')).toContainElement(
       official,
     );
     expect(container.querySelector('#live-voting')).toContainElement(live);
   });
 
+  it('shows each gate as a switch named by its label and described by what it does (#754)', async () => {
+    render(<SiteManager />);
+    const official = await screen.findByRole('switch', {
+      name: 'Official mode',
+    });
+    expect(official).toHaveAccessibleDescription(
+      /Dues and homeowner proxies are hidden/,
+    );
+    const live = screen.getByRole('switch', { name: 'Live voting' });
+    expect(live).toHaveAccessibleDescription(
+      /Official mode must be on as well/,
+    );
+    expect(screen.getAllByRole('switch')).toHaveLength(5);
+  });
+
+  it('shows a gate on only when it is stored as literal true (#754)', async () => {
+    fetchSiteSettings.mockResolvedValue({
+      ...defaultSettings,
+      officialMode: 'true',
+      liveVotingEnabled: true,
+    });
+    render(<SiteManager />);
+    expect(
+      await screen.findByRole('switch', { name: 'Official mode' }),
+    ).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Live voting' })).toBeChecked();
+  });
+
   it('calls the audited transition when live voting is toggled on', async () => {
     render(<SiteManager />);
-    const toggle = await screen.findByRole('checkbox', {
+    const toggle = await screen.findByRole('switch', {
       name: /live voting/i,
     });
     expect(toggle).not.toBeChecked();
@@ -99,7 +127,7 @@ describe('SiteManager gate toggles', () => {
       ),
     );
     render(<SiteManager />);
-    const toggle = await screen.findByRole('checkbox', {
+    const toggle = await screen.findByRole('switch', {
       name: /official mode/i,
     });
     const loadsBeforeClick = fetchSiteSettings.mock.calls.length;

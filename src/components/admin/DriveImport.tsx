@@ -15,11 +15,16 @@ import {
   DOCUMENT_DESCRIPTION_MAX,
   documentDetailsError,
 } from '../../lib/document-dates';
+import Alert from '../ui/Alert';
+import StatusBadge from '../ui/StatusBadge';
+import { TIER_LABELS } from '../ui/TierBadge';
 
 // #290 slice 3 (spec decisions 2-4, 8): "Import from Google Drive" beside
 // Upload. Pick in Google Picker, preview what each file would become, set
 // category (required, no default) and visibility (default board) for the batch
-// or per file, then import one file at a time with a result per row.
+// or per file, then import one file at a time with a result per row. The
+// preview is a data table in the Announcements layout (#754), its rows
+// stacked on a phone with each control under its column's name.
 
 const MAX_FILES = 10;
 const VISIBILITIES = ['board', 'homeowner', 'public'] as const;
@@ -87,34 +92,36 @@ export function DriveImportButton({
 
   return (
     <div className="drive-import">
-      <button
-        type="button"
-        className="btn btn--outline"
-        disabled={!connected || busy}
-        onClick={open}
-      >
-        Import from Google Drive
-      </button>
-      {status.status === 'none' && (
-        <p className="muted">
-          Google Drive isn't connected. Ask a System Administrator to connect
-          it.
-        </p>
-      )}
-      {status.status === 'broken' && (
-        <p className="muted">
-          The Google Drive connection stopped working. Ask a System
-          Administrator to reconnect it.
-        </p>
-      )}
-      {connected && (
-        <p className="muted">
-          Google shows files from the association's Google account. If it asks
-          you to sign in, sign in to that account in this browser. You can stay
-          signed in to your own account too.
-        </p>
-      )}
-      {error && <div className="form-message">Error: {error}</div>}
+      <div className="drive-import__start">
+        <button
+          type="button"
+          className="btn btn--secondary"
+          disabled={!connected || busy}
+          onClick={open}
+        >
+          Import from Google Drive
+        </button>
+        {status.status === 'none' && (
+          <p className="admin-manager__note">
+            Google Drive isn't connected. Ask a System Administrator to connect
+            it.
+          </p>
+        )}
+        {status.status === 'broken' && (
+          <p className="admin-manager__note">
+            The Google Drive connection stopped working. Ask a System
+            Administrator to reconnect it.
+          </p>
+        )}
+        {connected && (
+          <p className="admin-manager__note">
+            Google shows files from the association's Google account. If it asks
+            you to sign in, sign in to that account in this browser. You can
+            stay signed in to your own account too.
+          </p>
+        )}
+      </div>
+      {error && <Alert tone="danger">Error: {error}</Alert>}
       {files && (
         <ImportTable
           // A new pick is a new batch: fresh settings and results, never the
@@ -221,13 +228,18 @@ function ImportTable({
   }
 
   return (
-    <div className="panel-card drive-import__preview">
-      <h3>Import from Google Drive</h3>
-      <div className="form-row">
-        <label>
-          Category for every file
+    <section
+      className="drive-import__preview"
+      aria-labelledby="drive-import-heading"
+    >
+      <h2 id="drive-import-heading" className="admin-manager__editor-title">
+        Import from Google Drive
+      </h2>
+      <div className="admin-manager__pair">
+        <div className="field">
+          <label htmlFor="drive-import-category">Category for every file</label>
           <select
-            aria-label="Category for every file"
+            id="drive-import-category"
             value={batchCategory}
             onChange={(e) => {
               setBatchCategory(e.target.value);
@@ -241,11 +253,13 @@ function ImportTable({
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Visibility for every file
+        </div>
+        <div className="field">
+          <label htmlFor="drive-import-visibility">
+            Visible to, for every file
+          </label>
           <select
-            aria-label="Visibility for every file"
+            id="drive-import-visibility"
             value={batchVisibility}
             onChange={(e) => {
               setBatchVisibility(e.target.value);
@@ -254,157 +268,190 @@ function ImportTable({
           >
             {VISIBILITIES.map((v) => (
               <option key={v} value={v}>
-                {v}
+                {TIER_LABELS[v]}
               </option>
             ))}
           </select>
-        </label>
+        </div>
       </div>
-      <table className="drive-import__table">
-        <thead>
-          <tr>
-            <th>Drive file</th>
-            <th>Stored as</th>
-            <th>Title</th>
-            <th>Category</th>
-            <th>Visibility</th>
-            <th>Document Date</th>
-            <th>Description</th>
-            <th>Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          {files.map((f) => {
-            const row = settings[f.fileId];
-            const outcome = outcomes[f.fileId];
-            return (
-              <tr key={f.fileId}>
-                <td>
-                  <div>{f.name}</div>
-                  {f.newerVersionOf?.map((d) => (
-                    <div key={d.id} className="muted">
-                      A newer version of "{d.title}", already in the library.
-                    </div>
-                  ))}
-                  {f.nearDuplicates?.map((d) => (
-                    <div key={d.id} className="muted">
-                      Similar to "{d.title}", already in the library.
-                    </div>
-                  ))}
-                </td>
-                {f.plan === 'refused' ? (
-                  <td colSpan={7}>{f.refusal}</td>
-                ) : (
-                  <>
-                    <td>{f.storedAs?.toUpperCase()}</td>
-                    <td>
-                      <input
-                        aria-label={`Title: ${f.name}`}
-                        value={row.title}
-                        onChange={(e) =>
-                          setRow(f.fileId, { title: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <select
-                        aria-label={`Category: ${f.name}`}
-                        value={row.category}
-                        onChange={(e) =>
-                          setRow(f.fileId, { category: e.target.value })
-                        }
-                      >
-                        <option value="">Choose a category</option>
-                        {DOCUMENT_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        aria-label={`Visibility: ${f.name}`}
-                        value={row.visibility}
-                        onChange={(e) =>
-                          setRow(f.fileId, { visibility: e.target.value })
-                        }
-                      >
-                        {VISIBILITIES.map((v) => (
-                          <option key={v} value={v}>
-                            {v}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        aria-label={`Document Date: ${f.name}`}
-                        aria-describedby="drive-import-date-hint"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        size={10}
-                        value={row.documentDate}
-                        onChange={(e) =>
-                          setRow(f.fileId, { documentDate: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <textarea
-                        aria-label={`Description: ${f.name}`}
-                        maxLength={DOCUMENT_DESCRIPTION_MAX}
-                        rows={2}
-                        value={row.description}
-                        onChange={(e) =>
-                          setRow(f.fileId, { description: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td>
-                      {outcome?.kind === 'importing' && 'Importing…'}
-                      {outcome?.kind === 'imported' && 'Imported'}
-                      {outcome?.kind === 'failed' && outcome.message}
-                      {outcome?.kind === 'near-duplicate' && (
-                        <>
-                          Similar to{' '}
-                          {outcome.similar
-                            .map((d) => `"${d.title}"`)
-                            .join(', ')}
-                          , already in the library.{' '}
-                          <button
-                            type="button"
-                            className="row-link"
-                            aria-label={`Import anyway: ${row.title}`}
-                            onClick={() => importAnyway(f)}
-                          >
-                            Import anyway
-                          </button>
-                        </>
-                      )}
-                    </td>
-                  </>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <p id="drive-import-date-hint" className="muted">
+      <div className="admin-manager__table">
+        <table className="data-table data-table--stack drive-import__table">
+          <thead>
+            <tr>
+              <th scope="col">Drive file</th>
+              <th scope="col">Stored as</th>
+              <th scope="col">Title</th>
+              <th scope="col">Category</th>
+              <th scope="col">Visible to</th>
+              <th scope="col">Document Date</th>
+              <th scope="col">Description</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {files.map((f) => {
+              const row = settings[f.fileId];
+              const outcome = outcomes[f.fileId];
+              return (
+                <tr key={f.fileId}>
+                  <th scope="row" className="data-table__title">
+                    {f.name}
+                    {f.newerVersionOf?.map((d) => (
+                      <span key={d.id} className="data-table__secondary">
+                        A newer version of "{d.title}", already in the library.
+                      </span>
+                    ))}
+                    {f.nearDuplicates?.map((d) => (
+                      <span key={d.id} className="data-table__secondary">
+                        Similar to "{d.title}", already in the library.
+                      </span>
+                    ))}
+                  </th>
+                  {f.plan === 'refused' ? (
+                    <td colSpan={7}>{f.refusal}</td>
+                  ) : (
+                    <>
+                      <td>
+                        <span className="data-table__label">Stored as</span>{' '}
+                        {f.storedAs?.toUpperCase()}
+                      </td>
+                      <td className="drive-import__control">
+                        <span className="data-table__label" aria-hidden="true">
+                          Title
+                        </span>
+                        <input
+                          className="input"
+                          aria-label={`Title: ${f.name}`}
+                          value={row.title}
+                          onChange={(e) =>
+                            setRow(f.fileId, { title: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="drive-import__control">
+                        <span className="data-table__label" aria-hidden="true">
+                          Category
+                        </span>
+                        <select
+                          className="input"
+                          aria-label={`Category: ${f.name}`}
+                          value={row.category}
+                          onChange={(e) =>
+                            setRow(f.fileId, { category: e.target.value })
+                          }
+                        >
+                          <option value="">Choose a category</option>
+                          {DOCUMENT_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="drive-import__control">
+                        <span className="data-table__label" aria-hidden="true">
+                          Visible to
+                        </span>
+                        <select
+                          className="input"
+                          aria-label={`Visible to: ${f.name}`}
+                          value={row.visibility}
+                          onChange={(e) =>
+                            setRow(f.fileId, { visibility: e.target.value })
+                          }
+                        >
+                          {VISIBILITIES.map((v) => (
+                            <option key={v} value={v}>
+                              {TIER_LABELS[v]}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="drive-import__control">
+                        <span className="data-table__label" aria-hidden="true">
+                          Document Date
+                        </span>
+                        <input
+                          className="input"
+                          aria-label={`Document Date: ${f.name}`}
+                          aria-describedby="drive-import-date-hint"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          size={10}
+                          value={row.documentDate}
+                          onChange={(e) =>
+                            setRow(f.fileId, { documentDate: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="drive-import__control">
+                        <span className="data-table__label" aria-hidden="true">
+                          Description
+                        </span>
+                        <textarea
+                          className="input"
+                          aria-label={`Description: ${f.name}`}
+                          maxLength={DOCUMENT_DESCRIPTION_MAX}
+                          rows={2}
+                          value={row.description}
+                          onChange={(e) =>
+                            setRow(f.fileId, { description: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="drive-import__result">
+                        <span className="data-table__label">Result</span>{' '}
+                        <span>
+                          {outcome?.kind === 'importing' && 'Importing…'}
+                          {outcome?.kind === 'imported' && (
+                            <StatusBadge tone="success">Imported</StatusBadge>
+                          )}
+                          {outcome?.kind === 'failed' && outcome.message}
+                          {outcome?.kind === 'near-duplicate' && (
+                            <>
+                              Similar to{' '}
+                              {outcome.similar
+                                .map((d) => `"${d.title}"`)
+                                .join(', ')}
+                              , already in the library.{' '}
+                              <button
+                                type="button"
+                                className="btn btn--small btn--secondary"
+                                aria-label={`Import anyway: ${row.title}`}
+                                onClick={() => importAnyway(f)}
+                              >
+                                Import anyway
+                              </button>
+                            </>
+                          )}
+                        </span>
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p id="drive-import-date-hint" className="admin-manager__note">
         Document Date is the date a file carries: {DOCUMENT_DATE_HINT}. Leave it
         blank if it has none; Drive's own dates are never used. A description is
         optional, up to {DOCUMENT_DESCRIPTION_MAX} characters.
       </p>
       {detailErrors.length > 0 && (
-        <div className="form-message" role="alert">
+        <Alert tone="danger">
           {detailErrors.map((e) => (
-            <p key={e.name} style={{ margin: 0 }}>
+            <p key={e.name}>
               {e.name}: {e.error}
             </p>
           ))}
-        </div>
+        </Alert>
       )}
-      <div className="btn-row">
+      <div className="admin-manager__actions">
+        <button type="button" className="btn btn--secondary" onClick={onClose}>
+          Close
+        </button>
         <button
           type="button"
           className="btn"
@@ -413,10 +460,7 @@ function ImportTable({
         >
           Import
         </button>
-        <button type="button" className="btn btn--outline" onClick={onClose}>
-          Close
-        </button>
       </div>
-    </div>
+    </section>
   );
 }

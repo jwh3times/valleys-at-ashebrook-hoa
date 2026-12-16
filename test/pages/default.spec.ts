@@ -16,6 +16,7 @@ import {
   defineListFiltersCheck,
   defineRosterCheck,
   defineScans,
+  defineToolsPanelsCheck,
 } from './scans.ts';
 
 defineScans('default');
@@ -34,3 +35,4 @@ defineAdminQueueCheck('default');
 defineContentEditorsCheck('default');
 defineRosterCheck('default');
 defineGovernancePanelsCheck('default');
+defineToolsPanelsCheck('default');

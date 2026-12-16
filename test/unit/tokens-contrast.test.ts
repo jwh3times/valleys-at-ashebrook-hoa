@@ -62,7 +62,7 @@ const TEXT: Array<[string, string]> = [
   ['on-danger', 'danger'],
   // The library's spreadsheet badge (#733).
   ['data-text', 'data-soft'],
-  // legacy.css's dark bands (--on-navy on --navy-deep) until #755 retires it.
+  // components.css (#718): a button's label on its hover fill.
   ['on-primary', 'text-strong'],
   // components.css (#718): a chosen file's name and size on its tint, and a
   // selected filter chip.
@@ -91,7 +91,11 @@ const NON_TEXT: Array<[string, string]> = [
   ...['border-strong', 'primary', 'danger', 'focus'].flatMap((fg) =>
     SURFACES.map((bg): [string, string] => [fg, bg]),
   ),
-  // legacy.css's ring on a filled band: --on-navy on --navy and --navy-deep.
+  // A mark drawn on a primary fill: the chosen candidate's tick and the
+  // ballot receipt's icon (#726), and the admin checkbox's tick (#743). The
+  // darker text-strong fill holds a mark at 3:1 too, though no rule draws one
+  // there since the legacy layer's dark bands went (#755); its label pairing
+  // above, a button's hover, holds 4.5:1.
   ['on-primary', 'primary'],
   ['on-primary', 'text-strong'],
   // components.css (#718): the switch's knob on its track, off and on; the

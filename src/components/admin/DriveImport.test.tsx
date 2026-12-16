@@ -178,12 +178,31 @@ describe('Import from Google Drive', () => {
     const importButton = screen.getByRole('button', { name: 'Import' });
     expect(importButton).toBeDisabled();
     expect(
-      screen.getByRole('combobox', { name: 'Visibility for every file' }),
+      screen.getByRole('combobox', { name: 'Visible to, for every file' }),
     ).toHaveValue('board');
     fireEvent.change(batchCategory(), {
       target: { value: 'Governing Documents' },
     });
     expect(importButton).toBeEnabled();
+  });
+
+  it('offers each audience in the admin words, Board first (#754)', async () => {
+    await openPreview();
+    const row = screen.getByRole('combobox', {
+      name: 'Visible to: Bylaws draft',
+    });
+    expect(
+      within(row)
+        .getAllByRole('option')
+        .map((o) => [o.textContent, (o as HTMLOptionElement).value]),
+    ).toEqual([
+      ['Board', 'board'],
+      ['Homeowners', 'homeowner'],
+      ['Everyone', 'public'],
+    ]);
+    expect(
+      screen.getByRole('columnheader', { name: 'Visible to' }),
+    ).toBeInTheDocument();
   });
 
   it('imports each importable file once, in order, with its own settings', async () => {
@@ -197,7 +216,7 @@ describe('Import from Google Drive', () => {
       { target: { value: 'Budget 2027 (approved)' } },
     );
     fireEvent.change(
-      screen.getByRole('combobox', { name: 'Visibility: Budget 2027' }),
+      screen.getByRole('combobox', { name: 'Visible to: Budget 2027' }),
       { target: { value: 'homeowner' } },
     );
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));

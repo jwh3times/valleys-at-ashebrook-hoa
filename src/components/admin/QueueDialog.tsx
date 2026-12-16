@@ -12,6 +12,15 @@ import { MODAL_FOCUSABLE, handleModalKeyDown } from '../react/modalKeyDown';
 interface Props {
   title: string;
   confirmLabel: string;
+  /**
+   * The confirm button's accessible name when it should carry the record
+   * ("Delete report: <topic>") while its text stays the bare verb, as a row's
+   * actions are named (AGENTS.md). Its text is the name when omitted. The
+   * name must contain `confirmLabel` word for word, best at its start, so a
+   * person who speaks the visible words reaches it (WCAG 2.5.3, which the
+   * pages check's axe scan enforces).
+   */
+  confirmName?: string;
   /** The confirm button takes something away (Refuse), so it is red. */
   danger?: boolean;
   /** False keeps the confirm button disabled, e.g. until a reason is typed. */
@@ -25,6 +34,7 @@ interface Props {
 export default function QueueDialog({
   title,
   confirmLabel,
+  confirmName,
   danger = false,
   canConfirm = true,
   busy,
@@ -88,6 +98,7 @@ export default function QueueDialog({
             <button
               type="button"
               className={danger ? 'btn btn--danger' : 'btn'}
+              aria-label={confirmName}
               onClick={onConfirm}
               disabled={busy || !canConfirm}
             >

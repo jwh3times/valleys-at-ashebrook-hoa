@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 
 const { fetchDriveStatus, disconnectDrive } = vi.hoisted(() => ({
   fetchDriveStatus: vi.fn(),
@@ -120,6 +126,44 @@ describe('DriveConnectionCard', () => {
       await screen.findByText(/Your connections to third-party apps/),
     ).toBeInTheDocument();
     expect(await screen.findByText(/Not connected/)).toBeInTheDocument();
+  });
+
+  it('says a failed Disconnect as an alert in its card (#754)', async () => {
+    fetchDriveStatus.mockResolvedValue(connected(true));
+    disconnectDrive.mockRejectedValue(new Error('Google is unreachable.'));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<DriveConnectionCard />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    const card = screen.getByRole('region', {
+      name: 'Google Drive connection',
+    });
+    expect(await within(card).findByRole('alert')).toHaveTextContent(
+      'Error: Google is unreachable.',
+    );
+  });
+
+  it.each([
+    ['connected', 'status', 'alert--success'],
+    ['wrong-account', 'alert', 'alert--danger'],
+    ['cancelled', 'alert', 'alert--danger'],
+  ] as const)(
+    'gives the %s outcome its tone (#754)',
+    async (outcome, role, tone) => {
+      window.history.replaceState(null, '', `/admin?drive=${outcome}`);
+      fetchDriveStatus.mockResolvedValue(connected(true));
+      render(<DriveConnectionCard />);
+      expect(await screen.findByRole(role)).toHaveClass(tone);
+    },
+  );
+
+  it('gives the manual revoke step a warning', async () => {
+    fetchDriveStatus.mockResolvedValue(connected(true));
+    disconnectDrive.mockResolvedValue({ revokeFailed: true });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<DriveConnectionCard />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    const note = await screen.findByText(/Your connections to third-party/);
+    expect(note.closest('.alert')).toHaveClass('alert--warning');
   });
 
   it('explains what happened when Google sends the browser back', async () => {

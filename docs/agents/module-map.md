@@ -95,6 +95,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   assessments, enforcement, meetings/voting, maintenance) with their hand-tuned retrieval
   sub-queries, pagination constants, and the shared `ReportPage`/`ReportListItem`/`ReportDetail`/
   `ReportSource` shapes used by both the admin UI and the `/api/admin/reports` endpoint.
+- `src/lib/assistant-answer.ts` (#754) is the Assistant answer's two headings,
+  `DOCUMENTS_HEADING` ("From the documents") and `GENERAL_HEADING` ("General knowledge"), shared by
+  the system prompt in `src/server/ai/assistant.ts`, which tells the model to start each part with
+  one, and `splitAnswer(text, noDocuments)`, which `AssistantChat` uses to show each part under its
+  label. With no matching documents every part is labelled general knowledge, whatever the model
+  wrote, and a "From the documents" part that cites no `[Source N]` goes unlabelled, so no label
+  claims the documents for text that may not come from them.
 - `src/lib/document-types.ts` is the single document upload allowlist (extension to content type),
   shared by the store, the search-twin builder (`ai/twin.ts`), and the upload form's file picker.
   It also holds the one file-type mapping every surface that lists a document uses (#733):
@@ -660,11 +667,13 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   so it is no open redirect); `src/lib/refusal-message.ts` (shows a
   JSON refusal's `message`, else the plain text); member `TenantClaimButton` (the `/tenant-invite` island);
   `maskContact` and `dayAfter` in `src/lib/format.ts`; `src/components/react/modalKeyDown.ts`
-  (shared Escape/focus-trap handler for dialogs); admin `QueueDialog`/`RequestQueue` (the Tenants
-  panel's approve/refuse queue, drawn as the card queue with its decision dialog since #749:
-  `QueueDialog` sits on the shared native `Dialog` and hands focus back to its opener on close,
-  `RequestQueue` emits the `admin-queue__*` cards Review and Compliance also wear, and
-  `QueueSection` draws every section of the four card-queue panels); member `TenancyActions`,
+  (shared Escape/focus-trap handler for dialogs); admin `QueueDialog`/`RequestQueue` (the
+  card-queue panels' decisions, drawn as the card queue with its decision dialog since #749:
+  `QueueDialog` sits on the shared native `Dialog` and hands focus back to its opener on close;
+  it carries Tenants' Approve and Refuse, and since #880 Review's Resolve, Compliance's redaction
+  and Reports' Delete, its `confirmName` naming the record on the confirm button. `RequestQueue`
+  emits the `admin-queue__*` cards Review and Compliance also wear, and `QueueSection` draws
+  every section of the four card-queue panels); member `TenancyActions`,
   `TenancyRequestForm` and `useTenancyAction` (the `/tenants` page's islands).
 - `roster/` and `verification/`: homeowner verification support. `roster/verification.ts` is the
   ADR 0022 phase 3c derived-mode Person matcher and confirm flow, `roster/identity.ts` is the

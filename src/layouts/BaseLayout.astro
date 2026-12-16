@@ -15,12 +15,6 @@ interface Props {
   /** Render without the public site chrome (used by `AdminLayout`). */
   bare?: boolean;
   /**
-   * Wrap the page in legacy's centred sheet (`.site-canvas`). A page template
-   * draws its own full-width bands, so a template layout turns it off; it
-   * goes when the last page leaves the `legacy` layer (#755).
-   */
-  sheet?: boolean;
-  /**
    * The path search engines should index this page under, for a page whose
    * filters only narrow it (#728): `/announcements?category=forms` names
    * `/announcements`. Resolved against the configured site.
@@ -34,7 +28,6 @@ const {
   title,
   description,
   bare = false,
-  sheet = true,
   canonical,
   noindex = false,
 } = Astro.props;
@@ -82,17 +75,10 @@ const scheme = colorSchemeFromCookies(Astro.cookies);
         <Header>
           <SchemeControl slot="scheme" />
         </Header>
-        {sheet ? (
-          <div class="site-canvas">
-            <main class="site-main">
-              <slot />
-            </main>
-          </div>
-        ) : (
-          <main class="site-main site-main--template">
-            <slot />
-          </main>
-        )}
+        {/* Each page draws its own bands and widths (#755). */}
+        <main class="site-main">
+          <slot />
+        </main>
         <Footer>
           <SchemeReset slot="scheme" scheme={scheme} />
         </Footer>

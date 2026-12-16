@@ -7,9 +7,12 @@ import {
   defineHeroPhotoCheck,
   defineLotsAndMoneyCheck,
   defineScans,
+  defineToolsPanelsCheck,
 } from './scans.ts';
 
 defineScans('flags');
 defineHeroPhotoCheck('flags');
 defineAdminQueueCheck('flags');
 defineLotsAndMoneyCheck('flags');
+// Site Settings with the seeded hero photo stored (#754).
+defineToolsPanelsCheck('flags', ['/admin/site-settings']);

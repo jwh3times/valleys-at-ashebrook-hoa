@@ -14,6 +14,66 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.3] - 2026-12-16
+
+### Changed
+
+- The admin **Review**, **Compliance** and **Reports** panels take their decisions in the same
+  dialog as Tenancy Requests (#880). Each dialog names the record it acts on, takes focus when it
+  opens, keeps Tab inside, closes on Escape and hands focus back to the button that opened it:
+  - Review's Resolve opens a dialog naming the flag, where the outcome is chosen. The choice is no
+    longer on the flag's card, and Resolve in the dialog waits until one is picked.
+  - Compliance's Redact permanently opens a dialog naming the person or contact method, with the
+    warning that the redaction cannot be undone, in place of the browser's confirm box. An id of
+    only spaces is refused with a message before the dialog opens, where before the server
+    answered that it found no such record.
+  - Reports' Delete, from the list or from an open report, opens a dialog naming the report, in
+    place of the browser's confirm box. Delete stays unavailable while a delete is on its way.
+
+## [2.37.2] - 2026-12-16
+
+### Changed
+
+- The **Elections** and **Vote** pages span the window like every other page (#755), instead of
+  sitting on a centred sheet. Each keeps its own width for its content.
+- The admin **FAQ** panel takes the layout Announcements introduced (#755):
+  - Its entries are listed in their home-page order beside the editor, or above it on a phone,
+    each with its condition and its Up, Down, Edit and Delete.
+  - Edit takes focus to the entry's question in the editor, rather than scrolling to the top.
+  - Its public-content reminder, the note to keep the FAQ short and its messages are the site's
+    standard message boxes.
+- A `?edit=` link to a record a panel cannot open shows its notice as a warning rather than an
+  error.
+
+### Removed
+
+- The pre-redesign stylesheet and its old colour names (#755). The site now has one styling
+  system: the design tokens, the elements' own defaults, the shared components, the page
+  templates and home's own styles.
+
+## [2.37.1] - 2026-12-16
+
+### Changed
+
+- The Document **Assistant** shows each answer in labelled parts (#754): **From the documents**,
+  with its cited sources, and **General knowledge** for anything the documents do not say. The
+  Assistant is now asked to write those two headings instead of marking general knowledge inline.
+  - When no document matched the question, the whole answer is labelled General knowledge.
+  - A part claiming the documents but citing none shows with no label rather than a wrong one.
+- The admin **Assistant**, **Duplicates**, **Site Settings** and **Drive** panels take the Admin
+  design (#754):
+  - The Assistant shows the AI notice, the conversation as a log of bubbles with each answer's
+    sources under it, and a question box. Enter sends, Shift+Enter starts a new line, and focus
+    returns to the box when the answer is in.
+  - Each group of duplicate documents is a table, with a Delete check named by the file's title and
+    filename, and a View link.
+  - Drive Import's preview is a table whose audience column reads **Visible to**.
+  - Site Settings and the Drive connection card are form cards. Their switches are whole-row
+    targets that show on only for a setting stored as exactly true, and Live voting says it needs
+    official mode.
+- The Drive connection card shows a failed Google outcome, such as a cancelled or wrong-account
+  sign-in, as an error rather than as information.
+
 ## [2.37.0] - 2026-12-16
 
 ### Added
@@ -7116,7 +7176,10 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.0...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.3...HEAD
+[2.37.3]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.2...v2.37.3
+[2.37.2]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.1...v2.37.2
+[2.37.1]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.0...v2.37.1
 [2.37.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.36.0...v2.37.0
 [2.36.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.35.0...v2.36.0
 [2.35.0]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.34.0...v2.35.0

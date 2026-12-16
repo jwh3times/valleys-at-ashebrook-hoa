@@ -324,6 +324,22 @@ export function seedSql(
       uploaded_at: AT_SECONDS,
       updated_at: AT_SECONDS,
     }),
+    ...[SEED.duplicateTitle, SEED.duplicateCopyTitle].map((title, i) =>
+      insert('documents', {
+        id: `pages-doc-duplicate-${i + 1}`,
+        title,
+        category: 'Policies',
+        visibility: 'board',
+        r2_key: `docs/pages-doc-duplicate-${i + 1}.pdf`,
+        filename: i === 0 ? 'pool-rules-scan.pdf' : 'pool-rules-scan(1).pdf',
+        size_bytes: 4096,
+        content_type: 'application/pdf',
+        // Already hashed, so Duplicates groups them without reading R2.
+        content_hash: '5'.repeat(64),
+        uploaded_at: AT_SECONDS,
+        updated_at: AT_SECONDS,
+      }),
+    ),
     insert('meetings', {
       id: SEED.meetingId,
       body: 'member',

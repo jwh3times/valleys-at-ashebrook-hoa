@@ -25,7 +25,14 @@ import {
   heroPhotoUrl,
 } from '../../lib/hero-photo';
 import { HERO_HEADING } from '../../lib/site';
+import Alert from '../ui/Alert';
 import { useAdminResource } from './useAdminResource';
+
+// Site Settings (#754) in the Form template inside the admin shell (spec
+// #715): a page title, then one card per kind of setting: the switches, which
+// take effect when flipped; the home page and site copy, saved together; and
+// the home hero photo, with its own buttons. The Drive connection card follows
+// as its own island (DriveConnectionCard).
 
 /**
  * #363: these two gates no longer travel through the whole-blob `PUT` —
@@ -44,12 +51,12 @@ const GATE_COPY: Record<
   officialMode: {
     label: 'Official mode',
     anchor: 'official-mode',
-    help: 'When off, the site presents as an unofficial resident-run hub: it shows a “not affiliated with the HOA” disclaimer and hides the dues and board features. Turn this on only if the HOA board formally adopts this site.',
+    help: 'When off, the site presents as an unofficial resident-run hub: the footer shows a “not affiliated with the HOA” disclaimer, and Dues and homeowner proxies are hidden. Turn this on only if the HOA board formally adopts this site.',
   },
   liveVotingEnabled: {
     label: 'Live voting',
     anchor: 'live-voting',
-    help: 'Enables homeowner election ballots and member-motion votes. Turning this off pauses every open vote without closing it or deleting received votes.',
+    help: 'Enables homeowner election ballots and member-motion votes. Official mode must be on as well. Turning this off pauses every open vote without closing it or deleting received votes.',
   },
   lotRecordsEnabled: {
     label: 'Lot records',
@@ -117,88 +124,93 @@ export default function SiteManager() {
     );
   }
 
+  const head = (
+    <div className="admin-manager__head">
+      <div>
+        <p className="admin-page__eyebrow">Settings</p>
+        <h1 className="admin-page__title">Site Settings</h1>
+      </div>
+    </div>
+  );
+
   if (loading)
     return (
-      <div className="admin-panel">
-        <p className="loading">Loading…</p>
+      <div className="admin-manager site-settings">
+        {head}
+        <p className="admin-manager__empty">Loading…</p>
       </div>
     );
 
   return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>Site Settings</h1>
-      </div>
-      <p className="admin-panel__intro">
-        Edit the headline and intro copy that appear across the public pages,
-        plus the public contact email.
+    <div className="admin-manager site-settings">
+      {head}
+      <p className="admin-manager__note">
+        A switch takes effect as soon as it is flipped. The home page and site
+        copy are saved together with Save settings, and the hero photo has
+        buttons of its own.
       </p>
 
       {msg && (
-        <div
-          className={
-            msg.startsWith('Error:')
-              ? 'form-message form-message--error'
-              : 'form-message form-message--success'
-          }
-        >
+        <Alert tone={msg.startsWith('Error:') ? 'danger' : 'success'}>
           {msg}
-        </div>
+        </Alert>
       )}
 
-      <div
-        className="panel-card"
-        style={{ maxWidth: '620px', marginBottom: '18px' }}
+      <section
+        className="site-settings__card"
+        aria-labelledby="site-switches-heading"
       >
-        {SITE_GATE_KEYS.map((key, i) => (
-          <div
-            className="field"
-            id={GATE_COPY[key].anchor}
-            style={{ margin: i === 0 ? 0 : '18px 0 0' }}
-            key={key}
-          >
-            <label
-              style={{ display: 'flex', gap: '10px', alignItems: 'center' }}
-            >
-              <input
-                type="checkbox"
-                checked={site[key]}
-                disabled={busy}
-                aria-label={`Turn ${GATE_COPY[key].label} ${site[key] ? 'off' : 'on'}`}
-                onChange={(e) => toggleGate(key, e.target.checked)}
-              />
-              <span>{GATE_COPY[key].label}</span>
-            </label>
-            <p
-              style={{
-                fontSize: '13px',
-                color: 'var(--color-text-muted)',
-                marginTop: '6px',
-              }}
-            >
-              {GATE_COPY[key].help}
-            </p>
-          </div>
-        ))}
-      </div>
+        <h2 id="site-switches-heading" className="site-settings__heading">
+          Switches
+        </h2>
+        {SITE_GATE_KEYS.map((key) => {
+          const { label, anchor, help } = GATE_COPY[key];
+          return (
+            <div className="site-settings__gate" id={anchor} key={key}>
+              <label className="site-settings__switch">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  // Fail closed: only a stored literal `true` shows as on.
+                  checked={site[key] === true}
+                  aria-checked={site[key] === true}
+                  disabled={busy}
+                  aria-describedby={`${anchor}-hint`}
+                  onChange={(e) => toggleGate(key, e.target.checked)}
+                />
+                <span className="site-settings__track" aria-hidden="true" />
+                {label}
+              </label>
+              <p id={`${anchor}-hint`} className="field__hint">
+                {help}
+              </p>
+            </div>
+          );
+        })}
+      </section>
 
       <form
-        className="panel-card"
-        style={{ maxWidth: '620px' }}
+        className="site-settings__card"
+        aria-labelledby="site-copy-heading"
         onSubmit={handleSave}
       >
-        <div className="field">
-          <label style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        <h2 id="site-copy-heading" className="site-settings__heading">
+          Home page and site copy
+        </h2>
+        <div className="site-settings__group">
+          <label className="admin-check">
             <input
               type="checkbox"
-              checked={site.heroPhotoMode}
+              checked={site.heroPhotoMode === true}
+              aria-describedby="site-photo-mode-hint"
               onChange={(e) =>
                 setSite({ ...site, heroPhotoMode: e.target.checked })
               }
             />
-            <span>Show the hero photo on the home page</span>
+            <span className="admin-check__mark" aria-hidden="true" />
+            Show the hero photo on the home page
           </label>
-          <p style={HELP_STYLE}>
+          <p id="site-photo-mode-hint" className="field__hint">
             Shows the entrance-sign photo below in place of the seasonal
             picture, once one is uploaded. Turning this off keeps the photo.
           </p>
@@ -226,6 +238,28 @@ export default function SiteManager() {
             onChange={(e) => setSite({ ...site, welcomeBody: e.target.value })}
           />
         </div>
+        <fieldset className="field site-settings__chips">
+          <legend className="field__label">
+            Popular searches (home page and search)
+          </legend>
+          <p id="site-popular-hint" className="field__hint">
+            Up to {POPULAR_SEARCHES_MAX} words, each a chip that searches the
+            site for it. Leave every field blank to hide the Popular line.
+          </p>
+          <div className="site-settings__chip-fields">
+            {Array.from({ length: POPULAR_SEARCHES_MAX }, (_, i) => (
+              <input
+                key={i}
+                type="text"
+                aria-label={`Popular search ${i + 1}`}
+                aria-describedby="site-popular-hint"
+                maxLength={POPULAR_SEARCH_MAX_LENGTH}
+                value={site.popularSearches[i] ?? ''}
+                onChange={(e) => setPopular(i, e.target.value)}
+              />
+            ))}
+          </div>
+        </fieldset>
         <div className="field">
           <label htmlFor="site-contact-email">
             Public contact email (shown on Contact page)
@@ -243,21 +277,16 @@ export default function SiteManager() {
           <textarea
             id="site-disclaimer"
             value={site.disclaimerText}
+            aria-describedby="site-disclaimer-hint"
             onChange={(e) =>
               setSite({ ...site, disclaimerText: e.target.value })
             }
             placeholder="Leave blank to use the built-in disclaimer."
           />
-          <p
-            style={{
-              fontSize: '13px',
-              color: 'var(--color-text-muted)',
-              marginTop: '6px',
-            }}
-          >
+          <span id="site-disclaimer-hint" className="field__hint">
             Shown in the footer only when official mode is off. Leave blank to
             use the built-in text.
-          </p>
+          </span>
         </div>
         <div className="field">
           <label htmlFor="site-about">About page text</label>
@@ -265,52 +294,22 @@ export default function SiteManager() {
             id="site-about"
             rows={8}
             value={site.aboutBody}
+            aria-describedby="site-about-hint"
             onChange={(e) => setSite({ ...site, aboutBody: e.target.value })}
             placeholder={
-              site.officialMode
+              site.officialMode === true
                 ? 'Leave blank to hide the About page.'
                 : 'Leave blank to use the built-in About copy.'
             }
           />
-          <p
-            style={{
-              fontSize: '13px',
-              color: 'var(--color-text-muted)',
-              marginTop: '6px',
-            }}
-          >
+          <span id="site-about-hint" className="field__hint">
             The public About page. Separate paragraphs with a blank line. With
             official mode off, a blank field uses the built-in text. With
             official mode on, a blank field hides the page.
-          </p>
+          </span>
         </div>
-        <fieldset className="field" style={{ border: 0, padding: 0 }}>
-          <legend>Popular searches (home page and search)</legend>
-          <p
-            style={{
-              fontSize: '13px',
-              color: 'var(--color-text-muted)',
-              margin: '0 0 8px',
-            }}
-          >
-            Up to {POPULAR_SEARCHES_MAX} words, each a chip that searches the
-            site for it. Leave every field blank to hide the Popular line.
-          </p>
-          <div style={{ display: 'grid', gap: '8px' }}>
-            {Array.from({ length: POPULAR_SEARCHES_MAX }, (_, i) => (
-              <input
-                key={i}
-                type="text"
-                aria-label={`Popular search ${i + 1}`}
-                maxLength={POPULAR_SEARCH_MAX_LENGTH}
-                value={site.popularSearches[i] ?? ''}
-                onChange={(e) => setPopular(i, e.target.value)}
-              />
-            ))}
-          </div>
-        </fieldset>
-        <div className="btn-row">
-          <button className="btn btn--small" type="submit" disabled={busy}>
+        <div className="site-settings__actions">
+          <button className="btn" type="submit" disabled={busy}>
             {busy ? 'Saving…' : 'Save settings'}
           </button>
         </div>
@@ -325,12 +324,6 @@ export default function SiteManager() {
     </div>
   );
 }
-
-const HELP_STYLE = {
-  fontSize: '13px',
-  color: 'var(--color-text-muted)',
-  marginTop: '6px',
-} as const;
 
 interface HeroPhotoCardProps {
   photo: HeroPhoto | null;
@@ -414,20 +407,19 @@ function HeroPhotoCard({ photo, busy, run, reload }: HeroPhotoCardProps) {
 
   return (
     <section
-      className="panel-card"
-      style={{ maxWidth: '620px', marginTop: '18px' }}
+      className="site-settings__card"
       aria-labelledby="hero-photo-heading"
     >
-      <h2 id="hero-photo-heading" style={{ marginTop: 0 }}>
+      <h2 id="hero-photo-heading" className="site-settings__heading">
         Home hero photo
       </h2>
       {photo ? (
-        <form onSubmit={handleSaveText}>
+        <form className="site-settings__group" onSubmit={handleSaveText}>
           <img
+            className="site-settings__photo"
             src={heroPhotoUrl(photo.id, 400, 'webp')}
             alt={photo.alt}
             width={400}
-            style={{ maxWidth: '100%', height: 'auto', borderRadius: '14px' }}
           />
           <div className="field">
             <label htmlFor="hero-photo-stored-alt">
@@ -454,51 +446,83 @@ function HeroPhotoCard({ photo, busy, run, reload }: HeroPhotoCardProps) {
               onChange={(e) => setStoredCredit(e.target.value)}
             />
           </div>
-          <div className="btn-row">
-            <button className="btn btn--small" type="submit" disabled={busy}>
-              Save photo text
-            </button>
+          <div className="site-settings__actions">
             <button
-              className="btn btn--small btn--danger"
+              className="btn btn--secondary btn--danger-text"
               type="button"
               disabled={busy}
               onClick={handleRemove}
             >
               Remove hero photo
             </button>
+            <button className="btn" type="submit" disabled={busy}>
+              Save photo text
+            </button>
           </div>
         </form>
       ) : (
-        <p style={HELP_STYLE}>
+        <p className="site-settings__lead">
           No photo is uploaded, so the home page shows the seasonal picture.
         </p>
       )}
 
-      <form onSubmit={handleUpload} style={{ marginTop: '18px' }}>
-        <h3 style={{ margin: 0 }}>
+      <form className="site-settings__group" onSubmit={handleUpload}>
+        <h3 className="site-settings__subheading">
           {photo ? 'Replace the photo' : 'Upload a photo'}
         </h3>
-        <p style={HELP_STYLE}>
+        <p id="hero-photo-file-hint" className="field__hint">
           A JPEG, PNG, WebP or HEIC photo of the entrance sign, at most{' '}
           {HERO_PHOTO_MAX_SIZE_TEXT} and at least {HERO_PHOTO_MIN_WIDTH_TEXT}{' '}
           pixels wide. The site keeps resized copies with location and camera
           data removed, never the original.
         </p>
         <div className="field">
-          <label htmlFor="hero-photo-file">Photo</label>
-          <input
-            id="hero-photo-file"
-            ref={fileInput}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic,.heic"
-            onChange={(e) => choose(e.target.files?.[0] ?? null)}
-          />
+          <span id="hero-photo-file-label" className="field__label">
+            Photo
+          </span>
+          <label
+            className={`file-picker site-settings__picker${file ? ' file-picker--chosen' : ''}`}
+          >
+            <input
+              id="hero-photo-file"
+              ref={fileInput}
+              className="file-picker__input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/heic,.heic"
+              aria-labelledby="hero-photo-file-label"
+              aria-describedby="hero-photo-file-hint"
+              onChange={(e) => choose(e.target.files?.[0] ?? null)}
+            />
+            <span className="file-picker__icon" aria-hidden="true">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 5h16v14H4zM4 15l4-4 5 5M14 13l2-2 4 4M15 9h.01" />
+              </svg>
+            </span>
+            <span className="file-picker__text">
+              <span className="file-picker__name">
+                {file ? file.name : 'No photo chosen'}
+              </span>
+              <span className="file-picker__meta">JPEG, PNG, WebP or HEIC</span>
+            </span>
+            <span className="file-picker__action" aria-hidden="true">
+              {file ? 'Change' : 'Choose'}
+            </span>
+          </label>
         </div>
         {preview && (
           <img
+            className="site-settings__photo"
             src={preview}
             alt={alt.trim() || 'The chosen upload'}
-            style={{ maxWidth: '100%', height: 'auto', borderRadius: '14px' }}
             onError={() => setPreview(null)}
           />
         )}
@@ -525,22 +549,21 @@ function HeroPhotoCard({ photo, busy, run, reload }: HeroPhotoCardProps) {
             onChange={(e) => setCredit(e.target.value)}
           />
         </div>
-        <div className="field">
-          <label style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-            <input
-              type="checkbox"
-              checked={permission}
-              onChange={(e) => setPermission(e.target.checked)}
-            />
-            <span>
-              I have the photographer’s permission to show this photo, and to
-              credit them as above.
-            </span>
-          </label>
-        </div>
-        <div className="btn-row">
+        <label className="admin-check site-settings__permission">
+          <input
+            type="checkbox"
+            checked={permission}
+            onChange={(e) => setPermission(e.target.checked)}
+          />
+          <span className="admin-check__mark" aria-hidden="true" />
+          <span>
+            I have the photographer’s permission to show this photo, and to
+            credit them as above.
+          </span>
+        </label>
+        <div className="site-settings__actions">
           <button
-            className="btn btn--small"
+            className="btn"
             type="submit"
             disabled={busy || !file || !permission}
           >
