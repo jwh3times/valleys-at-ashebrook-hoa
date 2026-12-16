@@ -1321,6 +1321,17 @@ export function defineToolsPanelsCheck(pass: Pass): void {
           pass,
           `${slug(panel.url)}--board--${width}--${scheme}.png`,
         );
+      // Astro drops `ssr` from the island once it has hydrated; only then
+      // does the panel answer a key or load its data.
+      const open = async (page: Page) => {
+        await page.goto(panel.url);
+        await expect(
+          page.locator('.admin-page__island astro-island[ssr]'),
+          'the panel hydrates',
+        ).toHaveCount(0);
+        await panel.ready(page);
+        await settle(page);
+      };
       for (const scheme of ['day', 'dusk'] as const) {
         const context = await openContext(
           browser,
@@ -1330,9 +1341,7 @@ export function defineToolsPanelsCheck(pass: Pass): void {
           scheme,
         );
         const page = await context.newPage();
-        await page.goto(panel.url);
-        await panel.ready(page);
-        await settle(page);
+        await open(page);
         if (screenshots) {
           await page.screenshot({
             path: shot(1280, scheme),
@@ -1355,9 +1364,7 @@ export function defineToolsPanelsCheck(pass: Pass): void {
         },
       );
       const page = await context.newPage();
-      await page.goto(panel.url);
-      await panel.ready(page);
-      await settle(page);
+      await open(page);
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -
@@ -1379,9 +1386,7 @@ export function defineToolsPanelsCheck(pass: Pass): void {
             { viewport: { width: 390, height: 844 } },
           );
           const phonePage = await phone.newPage();
-          await phonePage.goto(panel.url);
-          await panel.ready(phonePage);
-          await settle(phonePage);
+          await open(phonePage);
           await phonePage.screenshot({
             path: shot(390, scheme),
             fullPage: true,

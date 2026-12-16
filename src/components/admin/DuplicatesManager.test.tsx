@@ -170,14 +170,22 @@ describe('DuplicatesManager', () => {
     expect(screen.getAllByText('Suggested')).toHaveLength(1);
   });
 
-  it('marks no file suggested in a near group', async () => {
-    fetchDuplicates.mockResolvedValue({
-      exact: [],
-      near: [nearGroup()],
-      remaining: 0,
-    });
+  it.each([
+    [
+      'a near group',
+      { exact: [], near: [{ ...nearGroup(), autoResolvable: true }] },
+    ],
+    [
+      'a cross-tier exact group',
+      {
+        exact: [{ ...exactGroup(), sameTier: false, autoResolvable: false }],
+        near: [],
+      },
+    ],
+  ])('suggests no file to keep in %s', async (_, groups) => {
+    fetchDuplicates.mockResolvedValue({ ...groups, remaining: 0 });
     render(<DuplicatesManager />);
-    await screen.findByText(/Report\.pdf/);
+    await screen.findAllByRole('checkbox');
     expect(screen.queryByText('Suggested')).toBeNull();
     expect(
       screen.queryByRole('button', { name: /select all but suggested/i }),

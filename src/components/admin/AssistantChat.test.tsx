@@ -172,6 +172,8 @@ describe('AssistantChat', () => {
     const field = screen.getByRole('textbox', { name: 'Your question' });
     fireEvent.change(field, { target: { value: 'fences?' } });
     fireEvent.keyDown(field, { key: 'Enter', shiftKey: true });
+    // Enter that picks a word in an input method composes; it does not send.
+    fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
     expect(fetch).not.toHaveBeenCalled();
     fireEvent.keyDown(field, { key: 'Enter' });
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
@@ -194,8 +196,12 @@ describe('AssistantChat', () => {
     fireEvent.change(field, { target: { value: 'fences?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(field).toBeDisabled());
+    // A browser drops focus from a disabled field; jsdom keeps it, so drop it
+    // here as the browser would.
+    field.blur();
+    expect(field).not.toHaveFocus();
     await waitFor(() => expect(field).toBeEnabled());
-    expect(field).toHaveFocus();
+    await waitFor(() => expect(field).toHaveFocus());
   });
 
   it('clears the log when New conversation is clicked', async () => {
