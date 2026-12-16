@@ -132,11 +132,16 @@ results, the down arrow selects the suggestion, and Enter opens it. Home's month
 as a visitor: on `/` at 390 px with JavaScript off, "Next month" is a link to `/?month=YYYY-MM#cal`
 and a day a link to `/?month=…&day=…#cal`, which the server renders with that month and that day
 chosen; at 1280 px with it, once the `client:visible` island has hydrated, the same links page and
-pick a day in place with no navigation, and the URL follows. Beyond the route scans it scans one
-state no route scan opens, a quality check rather than a ninth behaviour: the Announcements
+pick a day in place with no navigation, and the URL follows. Beyond the route scans it scans
+states no route scan opens, a quality check rather than a ninth behaviour. The first is the Announcements
 panel's editor (#748), as a board admin. `/admin/announcements?new` opens it, and with its
 Schedule… picker open it is scanned with axe in day and dusk at 1280 px and for reflow at 320 px,
-where the table stacks its rows; its findings join the known-violations list's like a route's.
+where the table stacks its rows; its findings join the known-violations list's like a route's. The
+route list names the admin page once, by Announcements, so the governance and access panels (#752),
+Proxies, Board service, Access and Board access, are scanned the same way: each at `?new`, its
+create form open beside its seeded rows (the default pass seeds a proxy and an office assignment for
+them), with axe in day and dusk at 1280 px and for reflow at 320 px, and shot at 1280 and 390 px
+when a change touches the admin page.
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -279,7 +284,9 @@ check, what it compares and what it ignores are in
   `admin-check`, a checkbox drawn as a whole-row 44 px target, and `admin-manager__*` (#748), a
   manager's title and primary action, toolbar, data table and the editor beside it, first worn by
   Announcements and followed by every later manager. Its red-worded buttons (Unpublish, Delete)
-  are `components.css`'s `btn--danger-text`.
+  are `components.css`'s `btn--danger-text`. A manager with more than one table (Proxies, Board
+  service and Access, #752) stands them in `admin-registers__*`, a column of titled tables in the
+  table's place beside the editor.
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,
@@ -293,8 +300,9 @@ check, what it compares and what it ignores are in
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
   holds them on `BaseLayout`). The rest is still
-  `legacy.css`: the admin panels not yet on `admin-manager__*` use `panel-card`, `field-grid`,
-  `row-link` and `list-row`; public pages use
+  `legacy.css`: the admin panels not yet on `admin-manager__*` (Proxies, Board service, Access and
+  Board access moved with #752) use `panel-card`, `field-grid`, `row-link` and `list-row`; public
+  pages use
   `page-section`, `page-lead` and their own `*-list` block.
 - **"The list is empty" and "there is no list" are different states.** A dues ledger whose entries
   sum to zero still exists, so branching on `null` rendered an empty bordered list. Decide an empty

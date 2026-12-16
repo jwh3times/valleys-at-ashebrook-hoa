@@ -5,6 +5,7 @@ import {
   defineDetailTabsCheck,
   defineElectionStatementsCheck,
   defineFollowDeviceScan,
+  defineGovernancePanelsCheck,
   defineHeaderMenusCheck,
   defineHomeCalendarCheck,
   defineHomeSearchCheck,
@@ -26,3 +27,4 @@ defineLibraryCheck('default');
 defineHomeSearchCheck('default');
 defineHomeCalendarCheck('default');
 defineAdminEditorCheck('default');
+defineGovernancePanelsCheck('default');

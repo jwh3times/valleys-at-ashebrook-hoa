@@ -5349,3 +5349,72 @@ body.body--bare {
     padding: 18px;
   }
 }
+
+/* ---------- A manager's registers: titled tables beside one editor (#752) ---------- */
+/* Proxies, Board service and Access hold more than one table (an occasion's
+   proxies, terms and offices, grants and links). Each table takes a heading
+   of its own, and the column of them stands in `admin-manager__body` where a
+   single `admin-manager__table` would. */
+.admin-registers {
+  display: flex;
+  flex: 999 1 520px;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.admin-registers__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Inside the column a table box is as tall as its table. */
+.admin-registers .admin-manager__table {
+  flex: none;
+}
+
+.admin-registers__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.admin-registers__list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* A row with more actions than sit side by side (a board term's six) wraps
+   them, its danger action last. */
+.admin-manager .admin-registers__buttons {
+  flex-wrap: wrap;
+  max-width: 400px;
+  margin-left: auto;
+}
+
+/* A register row's own control beside its action (a Person Link's end
+   reason). */
+.admin-registers__control {
+  width: auto;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+@media (max-width: 639px) {
+  .admin-manager .admin-registers__buttons {
+    max-width: none;
+    margin-left: 0;
+  }
+
+  .admin-manager .admin-registers__buttons > .btn {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+
+  .admin-registers__control {
+    flex: 1 1 100%;
+  }
+}

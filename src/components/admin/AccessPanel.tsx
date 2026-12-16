@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   fetchAccessGrants,
   fetchBoardService,
@@ -19,12 +19,19 @@ import type {
   PersonLinkRow,
   RosterPersonRow,
 } from '../../lib/roster-admin';
+import Alert from '../ui/Alert';
+import StatusBadge from '../ui/StatusBadge';
 import { useAdminResource } from './useAdminResource';
+import { useNewParam } from './useSearchParam';
 
 // ADR 0022 phase 3e (#221): the Access surface of the new model — the stored
 // Access Grants authorization reads after the cutover, and the Person Links
 // they hang off. Everything here goes through src/lib/roster-admin.ts; this
 // panel never names a table and never fetches directly.
+//
+// In the Announcements layout since #752 (spec #715): the two registers as
+// tables, and one editor beside them, opened by "New access grant" (`?new`)
+// or by the Person links table's "Verify by hand".
 
 /** The two registers load together: ending a Person Link also ends every grant
  * it supported, so a write to either can change both. */
@@ -117,6 +124,13 @@ function termLabel(t: BoardServiceTermRow): string {
   return `${t.personName} — ${lot} (${t.startDay} → ${t.scheduledEndDay})`;
 }
 
+/** Focus the editor's first field. */
+function focusFirstField(form: HTMLFormElement | null) {
+  form
+    ?.querySelector<HTMLElement>('select:not(:disabled), input:not(:disabled)')
+    ?.focus();
+}
+
 const emptyGrantForm = {
   accountId: '',
   grantType: 'board' as GrantType,
@@ -130,6 +144,9 @@ const emptyVerifyForm = {
   evidenceKind: '' as IdentityEvidence['kind'] | '',
   evidenceReference: '',
 };
+
+/** What the editor holds: a new grant, a manual verification, or nothing. */
+type Editing = 'grant' | 'link' | null;
 
 export default function AccessPanel() {
   const {
@@ -145,6 +162,7 @@ export default function AccessPanel() {
     links: [],
   });
 
+  const [editing, setEditing] = useState<Editing>(null);
   const [grantForm, setGrantForm] = useState(emptyGrantForm);
   const [verifyForm, setVerifyForm] = useState(emptyVerifyForm);
   const [endReasons, setEndReasons] = useState<Record<string, string>>({});
@@ -162,6 +180,51 @@ export default function AccessPanel() {
       .then((roster) => setPeople(roster.people))
       .catch(() => {});
   }, []);
+
+  const newButton = useRef<HTMLButtonElement>(null);
+  const editorForm = useRef<HTMLFormElement>(null);
+  /** The control that opened the editor, which gets focus when it closes. */
+  const opener = useRef<HTMLElement | null>(null);
+
+  const openNew = useCallback(() => {
+    setEditing('grant');
+    setGrantForm(emptyGrantForm);
+  }, []);
+  useNewParam({ creating: editing === 'grant', openNew });
+
+  // Focus follows the editor: into its first field when it opens or changes
+  // form, and back to whatever opened it when it closes.
+  const shownKey = useRef<Editing>(null);
+  useEffect(() => {
+    const was = shownKey.current;
+    shownKey.current = editing;
+    if (editing !== null && editing !== was)
+      focusFirstField(editorForm.current);
+    if (editing === null && was !== null) {
+      const back = opener.current?.isConnected
+        ? opener.current
+        : newButton.current;
+      back?.focus();
+    }
+  }, [editing]);
+
+  /** Open one of the two forms from `from`, keeping what was typed in it. */
+  function open(form: 'grant' | 'link', from: HTMLElement) {
+    if (editing === form) {
+      focusFirstField(editorForm.current);
+      return;
+    }
+    opener.current = from;
+    if (form === 'grant') setGrantForm(emptyGrantForm);
+    else setVerifyForm(emptyVerifyForm);
+    setEditing(form);
+  }
+
+  function close() {
+    setEditing(null);
+    setGrantForm(emptyGrantForm);
+    setVerifyForm(emptyVerifyForm);
+  }
 
   // A board grant hangs off a term that is still live or scheduled; an ended,
   // cancelled, or voided term cannot qualify one, and the route re-checks the
@@ -213,7 +276,7 @@ export default function AccessPanel() {
             // key is omitted rather than sent empty.
             { accountId, grantType: 'system_admin' },
       );
-      setGrantForm(emptyGrantForm);
+      close();
       await reload();
     }, 'Access granted.');
   }
@@ -255,7 +318,7 @@ export default function AccessPanel() {
         reason: verifyForm.reason,
         evidence,
       });
-      setVerifyForm(emptyVerifyForm);
+      close();
       await reload();
     }, 'Person link recorded.');
   }
@@ -286,107 +349,61 @@ export default function AccessPanel() {
   const evidenceLocator =
     EVIDENCE_KINDS.find((k) => k.value === verifyForm.evidenceKind)?.locator ??
     null;
+  const isError = msg.startsWith('Error:');
+
+  const closeButton = (
+    <button
+      type="button"
+      className="btn btn--secondary btn--icon"
+      aria-label="Close the editor"
+      onClick={close}
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path
+          d="m3 3 8 8M11 3l-8 8"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+    </button>
+  );
 
   return (
-    <div className="admin-panel">
-      <div className="admin-bar">
-        <h1>Access</h1>
-      </div>
-      <p className="admin-panel__intro">
-        Administers the new access model: the Access Grants that authorization
-        reads once the cutover completes, and the Person Links each grant hangs
-        off. Sign-in access before the cutover is still governed by the “Board
-        access (legacy)” panel, which stays the surface to use until then.
-      </p>
-
-      {msg && (
-        <div
-          className={
-            msg.startsWith('Error:')
-              ? 'form-message form-message--error'
-              : 'form-message form-message--success'
-          }
+    <div className="admin-manager">
+      <div className="admin-manager__head">
+        <div>
+          <p className="admin-page__eyebrow">People and access</p>
+          <h1 className="admin-page__title">Access</h1>
+        </div>
+        <button
+          ref={newButton}
+          type="button"
+          className="btn"
+          onClick={(e) => open('grant', e.currentTarget)}
         >
-          {msg}
-        </div>
-      )}
-
-      <div className="panel-editor__title">Access grants</div>
-      <p className="admin-panel__intro">
-        Board Access is never implicit — a grant is recorded here or it does not
-        exist. A board grant names the board term that qualifies it; a system
-        administration grant is taken by a System Administrator, and the last
-        one cannot be revoked.
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          New access grant
+        </button>
+      </div>
+      <p className="admin-manager__note">
+        The Access Grants that authorization reads, and the Person Links each
+        grant hangs off. A board grant is an access level, not board service:
+        the term that qualifies it is recorded on the Board service panel.
       </p>
 
-      <form
-        className="panel-card"
-        onSubmit={submitGrant}
-        style={{ marginBottom: '26px' }}
-      >
-        <div className="panel-editor__title">Grant access</div>
-        <div className="field-grid" style={{ marginBottom: '16px' }}>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="grant-account">Account ID to grant</label>
-            <input
-              id="grant-account"
-              type="text"
-              list="access-accounts"
-              value={grantForm.accountId}
-              onChange={(e) =>
-                setGrantForm({ ...grantForm, accountId: e.target.value })
-              }
-            />
-          </div>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="grant-type">Grant type</label>
-            <select
-              id="grant-type"
-              value={grantForm.grantType}
-              onChange={(e) =>
-                setGrantForm({
-                  ...grantForm,
-                  grantType: e.target.value as GrantType,
-                  qualifyingBoardTermId: '',
-                })
-              }
-            >
-              {GRANT_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        {grantForm.grantType === 'board' && (
-          <div className="field" style={{ marginBottom: '16px' }}>
-            <label htmlFor="grant-term">Qualifying board term</label>
-            <select
-              id="grant-term"
-              value={grantForm.qualifyingBoardTermId}
-              onChange={(e) =>
-                setGrantForm({
-                  ...grantForm,
-                  qualifyingBoardTermId: e.target.value,
-                })
-              }
-            >
-              <option value="">— choose a term —</option>
-              {termOptions.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {termLabel(t)}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="btn-row">
-          <button className="btn btn--small" type="submit" disabled={busy}>
-            {busy ? 'Working…' : 'Grant access'}
-          </button>
-        </div>
-      </form>
+      {msg && <Alert tone={isError ? 'danger' : 'success'}>{msg}</Alert>}
 
       <datalist id="access-accounts">
         {[...knownAccounts].map(([id, email]) => (
@@ -396,230 +413,406 @@ export default function AccessPanel() {
         ))}
       </datalist>
 
-      <div className="panel-list" style={{ marginBottom: '30px' }}>
-        {loading ? (
-          <p className="loading panel-pad">Loading…</p>
-        ) : registers.grants.length === 0 ? (
-          <p className="muted panel-pad">No access grants recorded.</p>
-        ) : (
-          registers.grants.map((g) => (
-            <div key={g.id} className="list-row">
-              <div className="admin-row-main">
-                <div className="admin-row-title">
-                  {g.accountEmail ?? g.accountId} —{' '}
-                  {GRANT_TYPES.find((t) => t.value === g.grantType)?.label ??
-                    g.grantType}
-                  {g.live ? ' · Live' : ' · Ended'}
-                </div>
-                <div className="admin-row-sub">
-                  Started {formatMs(g.startedAt)}
-                  {g.grantReason ? ` (${g.grantReason})` : ''}
-                  {g.live
-                    ? ''
-                    : ` · Ended ${formatMs(g.endedAt)}${
-                        g.endReason ? ` (${g.endReason})` : ''
-                      }`}
-                </div>
-                <div className="admin-row-sub">
-                  {g.qualifyingBoardTermId
-                    ? `Qualifying term: ${qualifyingTerm(g.qualifyingBoardTermId)}`
-                    : 'No qualifying term'}
-                </div>
-              </div>
-              {g.live && (
-                <div className="row-actions">
-                  <button
-                    className="row-link row-link--danger"
-                    aria-label={`Revoke ${g.grantType} grant for ${
-                      g.accountEmail ?? g.accountId
-                    }`}
-                    onClick={() => revoke(g)}
-                  >
-                    Revoke
-                  </button>
-                </div>
+      <div className="admin-manager__body">
+        <div className="admin-registers">
+          <section
+            className="admin-registers__section"
+            aria-labelledby="access-grants"
+          >
+            <h2 id="access-grants" className="admin-registers__title">
+              Access grants
+            </h2>
+            <p className="admin-manager__note">
+              Board Access is never implicit — a grant is recorded here or it
+              does not exist. A board grant names the board term that qualifies
+              it; a system administration grant is taken by a System
+              Administrator, and the last one cannot be revoked.
+            </p>
+            <div className="admin-manager__table">
+              {loading ? (
+                <p className="admin-manager__empty">Loading…</p>
+              ) : registers.grants.length === 0 ? (
+                <p className="admin-manager__empty">
+                  No access grants recorded.
+                </p>
+              ) : (
+                <table className="data-table data-table--stack">
+                  <thead>
+                    <tr>
+                      <th scope="col">Account</th>
+                      <th scope="col">Access</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Started</th>
+                      <th scope="col">Ended</th>
+                      <th scope="col">Qualifying term</th>
+                      <th scope="col">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {registers.grants.map((g) => (
+                      <tr key={g.id}>
+                        <th scope="row" className="data-table__title">
+                          {g.accountEmail ?? g.accountId}
+                        </th>
+                        <td>
+                          <span className="data-table__label">Access</span>{' '}
+                          {GRANT_TYPES.find((t) => t.value === g.grantType)
+                            ?.label ?? g.grantType}
+                        </td>
+                        <td className="admin-manager__nowrap">
+                          <span className="data-table__label">Status</span>{' '}
+                          <StatusBadge tone={g.live ? 'success' : 'ended'}>
+                            {g.live ? 'Live' : 'Ended'}
+                          </StatusBadge>
+                        </td>
+                        <td>
+                          <span className="data-table__label">Started</span>{' '}
+                          {formatMs(g.startedAt)}
+                          {g.grantReason ? ` (${g.grantReason})` : ''}
+                        </td>
+                        <td>
+                          <span className="data-table__label">Ended</span>{' '}
+                          {g.live
+                            ? '—'
+                            : `${formatMs(g.endedAt)}${
+                                g.endReason ? ` (${g.endReason})` : ''
+                              }`}
+                        </td>
+                        <td>
+                          <span className="data-table__label">
+                            Qualifying term
+                          </span>{' '}
+                          {g.qualifyingBoardTermId
+                            ? qualifyingTerm(g.qualifyingBoardTermId)
+                            : 'None'}
+                        </td>
+                        <td className="data-table__actions">
+                          {g.live && (
+                            <div className="data-table__buttons">
+                              <button
+                                type="button"
+                                className="btn btn--small btn--quiet btn--danger-text"
+                                aria-label={`Revoke ${g.grantType} grant for ${
+                                  g.accountEmail ?? g.accountId
+                                }`}
+                                onClick={() => revoke(g)}
+                              >
+                                Revoke
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </div>
-          ))
-        )}
-      </div>
+          </section>
 
-      <div className="panel-editor__title">Person links</div>
-      <p className="admin-panel__intro">
-        Which account belongs to which person, and how that was proved. Manual
-        verification links an existing person — it never creates one — and
-        unlinking also ends every access grant the link supported.
-      </p>
-
-      <form
-        className="panel-card"
-        onSubmit={submitVerify}
-        style={{ marginBottom: '26px' }}
-      >
-        <div className="panel-editor__title">Verify by hand</div>
-        <div className="field-grid" style={{ marginBottom: '16px' }}>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="verify-account">Account ID to link</label>
-            <input
-              id="verify-account"
-              type="text"
-              list="access-accounts"
-              value={verifyForm.accountId}
-              onChange={(e) =>
-                setVerifyForm({ ...verifyForm, accountId: e.target.value })
-              }
-            />
-          </div>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="verify-person">Person</label>
-            <select
-              id="verify-person"
-              value={verifyForm.personId}
-              onChange={(e) =>
-                setVerifyForm({ ...verifyForm, personId: e.target.value })
-              }
-            >
-              <option value="">— choose a person —</option>
-              {personOptions.map((p) => (
-                <option key={p.partyId} value={p.partyId}>
-                  {p.displayName}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div className="field-grid" style={{ marginBottom: '16px' }}>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="verify-reason">Reason</label>
-            <select
-              id="verify-reason"
-              value={verifyForm.reason}
-              onChange={(e) =>
-                setVerifyForm({
-                  ...verifyForm,
-                  reason: e.target.value as ManualVerifyReason,
-                })
-              }
-            >
-              {MANUAL_VERIFY_REASONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="verify-evidence">Evidence (required)</label>
-            <select
-              id="verify-evidence"
-              value={verifyForm.evidenceKind}
-              onChange={(e) =>
-                setVerifyForm({
-                  ...verifyForm,
-                  evidenceKind: e.target.value as IdentityEvidence['kind'] | '',
-                  evidenceReference: '',
-                })
-              }
-            >
-              <option value="">— choose evidence —</option>
-              {EVIDENCE_KINDS.map((k) => (
-                <option key={k.value} value={k.value}>
-                  {k.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        {evidenceLocator && (
-          <div className="field" style={{ marginBottom: '16px' }}>
-            <label htmlFor="verify-evidence-ref">{evidenceLocator}</label>
-            <input
-              id="verify-evidence-ref"
-              type="text"
-              value={verifyForm.evidenceReference}
-              onChange={(e) =>
-                setVerifyForm({
-                  ...verifyForm,
-                  evidenceReference: e.target.value,
-                })
-              }
-            />
-          </div>
-        )}
-        <div className="btn-row">
-          <button className="btn btn--small" type="submit" disabled={busy}>
-            {busy ? 'Working…' : 'Record person link'}
-          </button>
-        </div>
-      </form>
-
-      <div className="panel-list">
-        {loading ? (
-          <p className="loading panel-pad">Loading…</p>
-        ) : registers.links.length === 0 ? (
-          <p className="muted panel-pad">No person links recorded.</p>
-        ) : (
-          registers.links.map((l) => (
-            <div key={l.id} className="list-row">
-              <div className="admin-row-main">
-                <div className="admin-row-title">
-                  {l.accountEmail ?? l.accountName ?? l.accountId} —{' '}
-                  {l.personDisplayName}
-                  {l.current ? ' · Current' : ' · Ended'}
-                </div>
-                <div className="admin-row-sub">
-                  Verified by {l.verification.method}
-                  {l.verification.reason
-                    ? ` (${l.verification.reason})`
-                    : ''}{' '}
-                  on {formatMs(l.verification.verifiedAt)}
-                </div>
-                <div className="admin-row-sub">
-                  Linked {formatMs(l.startedAt)}
-                  {l.current
-                    ? ''
-                    : ` · Ended ${formatMs(l.endedAt)}${
-                        l.endReason ? ` (${l.endReason})` : ''
-                      }`}
-                </div>
-                {l.current && (
-                  <>
-                    <label htmlFor={`end-reason-${l.id}`} className="sr-only">
-                      {`End reason for ${l.accountEmail ?? l.accountId}`}
-                    </label>
-                    <select
-                      id={`end-reason-${l.id}`}
-                      value={endReasons[l.id] ?? ''}
-                      onChange={(e) =>
-                        setEndReasons({
-                          ...endReasons,
-                          [l.id]: e.target.value,
-                        })
-                      }
-                    >
-                      <option value="">— end reason —</option>
-                      {END_REASONS.map((r) => (
-                        <option key={r.value} value={r.value}>
-                          {r.label}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                )}
-              </div>
-              {l.current && (
-                <div className="row-actions">
-                  <button
-                    className="row-link row-link--danger"
-                    aria-label={`Unlink ${l.accountEmail ?? l.accountId}`}
-                    onClick={() => unlink(l)}
-                  >
-                    Unlink
-                  </button>
-                </div>
+          <section
+            className="admin-registers__section"
+            aria-labelledby="access-person-links"
+          >
+            <div className="admin-manager__head">
+              <h2 id="access-person-links" className="admin-registers__title">
+                Person links
+              </h2>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={(e) => open('link', e.currentTarget)}
+              >
+                Verify by hand
+              </button>
+            </div>
+            <p className="admin-manager__note">
+              Which account belongs to which person, and how that was proved.
+              Manual verification links an existing person — it never creates
+              one — and unlinking also ends every access grant the link
+              supported.
+            </p>
+            <div className="admin-manager__table">
+              {loading ? (
+                <p className="admin-manager__empty">Loading…</p>
+              ) : registers.links.length === 0 ? (
+                <p className="admin-manager__empty">
+                  No person links recorded.
+                </p>
+              ) : (
+                <table className="data-table data-table--stack">
+                  <thead>
+                    <tr>
+                      <th scope="col">Account</th>
+                      <th scope="col">Person</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Verified</th>
+                      <th scope="col">Linked</th>
+                      <th scope="col">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {registers.links.map((l) => (
+                      <tr key={l.id}>
+                        <th scope="row" className="data-table__title">
+                          {l.accountEmail ?? l.accountName ?? l.accountId}
+                        </th>
+                        <td>
+                          <span className="data-table__label">Person</span>{' '}
+                          {l.personDisplayName}
+                        </td>
+                        <td className="admin-manager__nowrap">
+                          <span className="data-table__label">Status</span>{' '}
+                          <StatusBadge tone={l.current ? 'success' : 'ended'}>
+                            {l.current ? 'Current' : 'Ended'}
+                          </StatusBadge>
+                        </td>
+                        <td>
+                          <span className="data-table__label">Verified</span>{' '}
+                          {l.verification.method}
+                          {l.verification.reason
+                            ? ` (${l.verification.reason})`
+                            : ''}{' '}
+                          on {formatMs(l.verification.verifiedAt)}
+                        </td>
+                        <td>
+                          <span className="data-table__label">Linked</span>{' '}
+                          {formatMs(l.startedAt)}
+                          {l.current
+                            ? ''
+                            : ` · Ended ${formatMs(l.endedAt)}${
+                                l.endReason ? ` (${l.endReason})` : ''
+                              }`}
+                        </td>
+                        <td className="data-table__actions">
+                          {l.current && (
+                            <div className="data-table__buttons admin-registers__buttons">
+                              <label
+                                htmlFor={`end-reason-${l.id}`}
+                                className="sr-only"
+                              >
+                                {`End reason for ${l.accountEmail ?? l.accountId}`}
+                              </label>
+                              <select
+                                id={`end-reason-${l.id}`}
+                                className="input admin-registers__control"
+                                value={endReasons[l.id] ?? ''}
+                                onChange={(e) =>
+                                  setEndReasons({
+                                    ...endReasons,
+                                    [l.id]: e.target.value,
+                                  })
+                                }
+                              >
+                                <option value="">— end reason —</option>
+                                {END_REASONS.map((r) => (
+                                  <option key={r.value} value={r.value}>
+                                    {r.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="btn btn--small btn--quiet btn--danger-text"
+                                aria-label={`Unlink ${l.accountEmail ?? l.accountId}`}
+                                onClick={() => unlink(l)}
+                              >
+                                Unlink
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </div>
-          ))
+          </section>
+        </div>
+
+        {editing === 'grant' && (
+          <form
+            ref={editorForm}
+            className="admin-manager__editor"
+            aria-label="Grant access"
+            onSubmit={submitGrant}
+          >
+            <div className="admin-manager__editor-head">
+              <h2 className="admin-manager__editor-title">Grant access</h2>
+              {closeButton}
+            </div>
+            <div className="field">
+              <label htmlFor="grant-account">Account ID to grant</label>
+              <input
+                id="grant-account"
+                type="text"
+                list="access-accounts"
+                value={grantForm.accountId}
+                onChange={(e) =>
+                  setGrantForm({ ...grantForm, accountId: e.target.value })
+                }
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="grant-type">Grant type</label>
+              <select
+                id="grant-type"
+                value={grantForm.grantType}
+                onChange={(e) =>
+                  setGrantForm({
+                    ...grantForm,
+                    grantType: e.target.value as GrantType,
+                    qualifyingBoardTermId: '',
+                  })
+                }
+              >
+                {GRANT_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {grantForm.grantType === 'board' && (
+              <div className="field">
+                <label htmlFor="grant-term">Qualifying board term</label>
+                <select
+                  id="grant-term"
+                  value={grantForm.qualifyingBoardTermId}
+                  onChange={(e) =>
+                    setGrantForm({
+                      ...grantForm,
+                      qualifyingBoardTermId: e.target.value,
+                    })
+                  }
+                >
+                  <option value="">— choose a term —</option>
+                  {termOptions.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {termLabel(t)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="admin-manager__actions">
+              <button className="btn" type="submit" disabled={busy}>
+                {busy ? 'Working…' : 'Grant access'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {editing === 'link' && (
+          <form
+            ref={editorForm}
+            className="admin-manager__editor"
+            aria-label="Verify by hand"
+            onSubmit={submitVerify}
+          >
+            <div className="admin-manager__editor-head">
+              <h2 className="admin-manager__editor-title">Verify by hand</h2>
+              {closeButton}
+            </div>
+            <div className="field">
+              <label htmlFor="verify-account">Account ID to link</label>
+              <input
+                id="verify-account"
+                type="text"
+                list="access-accounts"
+                value={verifyForm.accountId}
+                onChange={(e) =>
+                  setVerifyForm({ ...verifyForm, accountId: e.target.value })
+                }
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="verify-person">Person</label>
+              <select
+                id="verify-person"
+                value={verifyForm.personId}
+                onChange={(e) =>
+                  setVerifyForm({ ...verifyForm, personId: e.target.value })
+                }
+              >
+                <option value="">— choose a person —</option>
+                {personOptions.map((p) => (
+                  <option key={p.partyId} value={p.partyId}>
+                    {p.displayName}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="admin-manager__pair">
+              <div className="field">
+                <label htmlFor="verify-reason">Reason</label>
+                <select
+                  id="verify-reason"
+                  value={verifyForm.reason}
+                  onChange={(e) =>
+                    setVerifyForm({
+                      ...verifyForm,
+                      reason: e.target.value as ManualVerifyReason,
+                    })
+                  }
+                >
+                  {MANUAL_VERIFY_REASONS.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="verify-evidence">Evidence (required)</label>
+                <select
+                  id="verify-evidence"
+                  value={verifyForm.evidenceKind}
+                  onChange={(e) =>
+                    setVerifyForm({
+                      ...verifyForm,
+                      evidenceKind: e.target.value as
+                        IdentityEvidence['kind'] | '',
+                      evidenceReference: '',
+                    })
+                  }
+                >
+                  <option value="">— choose evidence —</option>
+                  {EVIDENCE_KINDS.map((k) => (
+                    <option key={k.value} value={k.value}>
+                      {k.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {evidenceLocator && (
+              <div className="field">
+                <label htmlFor="verify-evidence-ref">{evidenceLocator}</label>
+                <input
+                  id="verify-evidence-ref"
+                  type="text"
+                  value={verifyForm.evidenceReference}
+                  onChange={(e) =>
+                    setVerifyForm({
+                      ...verifyForm,
+                      evidenceReference: e.target.value,
+                    })
+                  }
+                />
+              </div>
+            )}
+            <div className="admin-manager__actions">
+              <button className="btn" type="submit" disabled={busy}>
+                {busy ? 'Working…' : 'Record person link'}
+              </button>
+            </div>
+          </form>
         )}
       </div>
     </div>

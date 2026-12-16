@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ProxiesManager from './ProxiesManager';
 import * as admin from '../../lib/admin';
@@ -16,10 +16,16 @@ const mocked = vi.mocked(admin);
 
 beforeEach(() => {
   vi.resetAllMocks();
+  window.history.replaceState(null, '', '/admin/proxies');
   mocked.fetchLots.mockResolvedValue([]);
   mocked.fetchLotPeople.mockResolvedValue([]);
   mocked.fetchMeetings.mockResolvedValue([]);
   mocked.fetchElections.mockResolvedValue([]);
+});
+
+// A test's `window.confirm` spy never outlives it, even when it fails early.
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 function proxy(overrides: Partial<ProxyDetail> = {}): ProxyDetail {
@@ -88,6 +94,11 @@ function property(overrides: Partial<LotSummary> = {}): LotSummary {
   };
 }
 
+/** Open the editor for a new proxy. */
+async function openNewProxy() {
+  await userEvent.click(screen.getByRole('button', { name: 'New proxy' }));
+}
+
 describe('ProxiesManager', () => {
   it('shows an empty state when there are no proxies', async () => {
     mocked.fetchProxies.mockResolvedValue([]);
@@ -144,6 +155,20 @@ describe('ProxiesManager', () => {
     expect(screen.getByText(/bob holder/i)).toBeInTheDocument();
   });
 
+  it('heads each row with its lot, then the grantor and the holder', async () => {
+    mocked.fetchMeetings.mockResolvedValue([meeting({ id: 'm1' })]);
+    mocked.fetchProxies.mockResolvedValue([proxy({ meetingId: 'm1' })]);
+    render(<ProxiesManager />);
+    const row = (
+      await screen.findByRole('rowheader', { name: '100 Main St' })
+    ).closest('tr') as HTMLElement;
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Grantor Jane Doe', 'Proxy holder Alice Holder', 'EditDelete']);
+  });
+
   it('creating a proxy posts propertyId, grantorPersonId, holderName and the chosen occasion', async () => {
     mocked.fetchProxies.mockResolvedValue([]);
     mocked.fetchLots.mockResolvedValue([
@@ -161,8 +186,9 @@ describe('ProxiesManager', () => {
     mocked.saveProxy.mockResolvedValue(undefined);
     render(<ProxiesManager />);
     await screen.findByText(/no proxies recorded yet/i);
+    await openNewProxy();
 
-    await userEvent.selectOptions(screen.getByLabelText(/^property$/i), 'p1');
+    await userEvent.selectOptions(screen.getByLabelText(/^lot$/i), 'p1');
     await userEvent.selectOptions(screen.getByLabelText(/^grantor/i), 'o1');
     await userEvent.type(
       screen.getByLabelText(/proxy holder name/i),
@@ -182,6 +208,8 @@ describe('ProxiesManager', () => {
       }),
     );
     expect(await screen.findByText(/proxy recorded/i)).toBeInTheDocument();
+    // The editor closes once the proxy is recorded.
+    expect(screen.queryByRole('form')).toBeNull();
   });
 
   it('delete asks for confirmation before calling deleteProxy', async () => {
@@ -222,6 +250,8 @@ describe('ProxiesManager', () => {
     ]);
     mocked.fetchProxies.mockResolvedValue([proxy({ meetingId: 'mB' })]);
     render(<ProxiesManager />);
+    await screen.findByText(/Alice Holder/);
+    await openNewProxy();
     await waitFor(() =>
       expect(
         screen.getByRole('option', { name: /Annual meeting/ }),
@@ -262,8 +292,9 @@ describe('ProxiesManager', () => {
       mocked.fetchLotPeople.mockResolvedValue(grantorLotPeople());
       render(<ProxiesManager />);
       await screen.findByText(/no proxies recorded yet/i);
+      await openNewProxy();
 
-      await userEvent.selectOptions(screen.getByLabelText(/^property$/i), 'p1');
+      await userEvent.selectOptions(screen.getByLabelText(/^lot$/i), 'p1');
       await userEvent.selectOptions(screen.getByLabelText(/^grantor/i), 'o2');
 
       expect(
@@ -285,12 +316,13 @@ describe('ProxiesManager', () => {
       mocked.fetchLotPeople.mockResolvedValue(grantorLotPeople());
       render(<ProxiesManager />);
       await screen.findByText(/no proxies recorded yet/i);
+      await openNewProxy();
 
-      await userEvent.selectOptions(screen.getByLabelText(/^property$/i), 'p1');
+      await userEvent.selectOptions(screen.getByLabelText(/^lot$/i), 'p1');
       await userEvent.selectOptions(screen.getByLabelText(/^grantor/i), 'o1');
 
       expect(
-        screen.queryByText(/is not currently an active owner of this lot/i),
+        screen.queryByText(/does not currently hold authority for this lot/i),
       ).not.toBeInTheDocument();
     });
   });
@@ -327,7 +359,12 @@ describe('ProxiesManager', () => {
       );
 
       // Form is in edit mode with the proxy loaded…
-      expect(screen.getByText('Edit Proxy')).toBeInTheDocument();
+      expect(
+        screen.getByRole('form', { name: 'Edit proxy for 100 Main St' }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'Edit proxy' }),
+      ).toBeInTheDocument();
       expect(screen.getByLabelText('Proxy holder name')).toHaveValue(
         'Alice Holder',
       );
@@ -335,10 +372,18 @@ describe('ProxiesManager', () => {
       // presence — the UI must not even offer the change).
       expect(screen.getByLabelText('Occasion type')).toBeDisabled();
       expect(screen.getByLabelText('Meeting')).toBeDisabled();
-      expect(screen.getByLabelText('Property')).toBeDisabled();
+      expect(screen.getByLabelText('Lot')).toBeDisabled();
       expect(
         screen.getByLabelText('Grantor (owner or representative)'),
       ).not.toBeDisabled();
+      // Focus lands on the first field it lets the board change.
+      expect(
+        screen.getByLabelText('Grantor (owner or representative)'),
+      ).toHaveFocus();
+      // The row it holds is marked.
+      expect(
+        screen.getByRole('rowheader', { name: '100 Main St' }).closest('tr'),
+      ).toHaveAttribute('aria-current', 'true');
 
       await user.clear(screen.getByLabelText('Proxy holder name'));
       await user.type(
@@ -357,25 +402,90 @@ describe('ProxiesManager', () => {
           'px1',
         ),
       );
+      expect(await screen.findByText('Proxy updated.')).toBeInTheDocument();
     });
 
-    it('Cancel returns the form to add mode', async () => {
+    it('closes from its close button and hands focus back', async () => {
       const user = userEvent.setup();
       setupEditFixtures();
+      render(<ProxiesManager />);
+      const edit = await screen.findByRole('button', {
+        name: 'Edit proxy for 100 Main St',
+      });
+      await user.click(edit);
+      await user.click(
+        screen.getByRole('button', { name: 'Close the editor' }),
+      );
+      expect(screen.queryByRole('form')).toBeNull();
+      expect(edit).toHaveFocus();
+
+      // Opened again as new, the form starts blank with every field open.
+      await openNewProxy();
+      expect(screen.getByLabelText('Proxy holder name')).toHaveValue('');
+      expect(screen.getByLabelText('Lot')).not.toBeDisabled();
+      expect(screen.getByLabelText('Occasion type')).toHaveFocus();
+    });
+
+    it('closes the editor when the proxy it holds is deleted', async () => {
+      const user = userEvent.setup();
+      setupEditFixtures();
+      mocked.deleteProxy.mockResolvedValue();
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
       render(<ProxiesManager />);
       await user.click(
         await screen.findByRole('button', {
           name: 'Edit proxy for 100 Main St',
         }),
       );
-      await user.click(screen.getByRole('button', { name: 'Cancel' }));
-      // Title and submit button both read "Add Proxy" in add mode, so target
-      // the button by role rather than getByText (which would multi-match).
+      await user.click(
+        screen.getByRole('button', { name: 'Delete proxy for 100 Main St' }),
+      );
+      expect(await screen.findByText('Proxy deleted.')).toBeInTheDocument();
+      expect(screen.queryByRole('form')).toBeNull();
+    });
+  });
+
+  describe('?new', () => {
+    it('stays closed until New proxy opens it', async () => {
+      mocked.fetchProxies.mockResolvedValue([]);
+      render(<ProxiesManager />);
+      await screen.findByText(/no proxies recorded yet/i);
+      expect(screen.queryByRole('form')).toBeNull();
+      await openNewProxy();
+      expect(screen.getByRole('form', { name: 'New proxy' })).toBeVisible();
+      expect(screen.getByLabelText('Occasion type')).toHaveFocus();
+    });
+
+    it('opens the new proxy form from ?new, and keeps ?new in step', async () => {
+      window.history.replaceState(null, '', '/admin/proxies?new');
+      mocked.fetchProxies.mockResolvedValue([]);
+      render(<ProxiesManager />);
       expect(
-        screen.getByRole('button', { name: 'Add Proxy' }),
-      ).toBeInTheDocument();
-      expect(screen.getByLabelText('Proxy holder name')).toHaveValue('');
-      expect(screen.getByLabelText('Property')).not.toBeDisabled();
+        await screen.findByRole('form', { name: 'New proxy' }),
+      ).toBeVisible();
+      expect(window.location.search).toBe('?new');
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Close the editor' }),
+      );
+      expect(window.location.search).toBe('');
+      await openNewProxy();
+      expect(window.location.search).toBe('?new');
+    });
+
+    it('keeps what was typed when New proxy is pressed again', async () => {
+      mocked.fetchProxies.mockResolvedValue([]);
+      render(<ProxiesManager />);
+      await screen.findByText(/no proxies recorded yet/i);
+      await openNewProxy();
+      await userEvent.type(
+        screen.getByLabelText('Proxy holder name'),
+        'Alice Holder',
+      );
+      await openNewProxy();
+      expect(screen.getByLabelText('Proxy holder name')).toHaveValue(
+        'Alice Holder',
+      );
+      expect(screen.getByLabelText('Occasion type')).toHaveFocus();
     });
   });
 });
