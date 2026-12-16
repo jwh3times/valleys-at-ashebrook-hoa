@@ -1242,3 +1242,159 @@ export function defineAdminEditorCheck(pass: Pass): void {
     );
   });
 }
+
+/**
+ * The Tools and Settings panels (#754), which only the board caller sees and
+ * the route scan never opens (it scans `[section].astro` as Announcements):
+ * Assistant, Duplicates and Site Settings, each with JavaScript on, by axe in
+ * day and dusk at 1280 px and for reflow at 320 px, where their tables stack.
+ * The Assistant is scanned holding a conversation: its endpoint is answered
+ * here with a canned stream, so nothing reaches the AI provider. Drive's card
+ * shows only with a Drive connection configured, which the harness has none of.
+ */
+const TOOLS_PANELS: Array<{
+  url: string;
+  /** Brings the panel to the state scanned, once it has hydrated. */
+  ready: (page: Page) => Promise<void>;
+}> = [
+  {
+    url: '/admin/assistant',
+    ready: async (page) => {
+      const answers = [
+        [
+          `event: sources\ndata: ${JSON.stringify([{ id: 'pages-doc-public', title: SEED.documentPublicTitle, category: 'Policies', href: '/api/files/pages-doc-public' }])}\n\n`,
+          `event: token\ndata: ${JSON.stringify({ text: 'From the documents: the pool opens at 10 a.m. [Source 1]\n\nGeneral knowledge (not from the documents): bring a towel.' })}\n\n`,
+          'event: done\ndata: {}\n\n',
+        ],
+        [
+          'event: sources\ndata: []\n\n',
+          `event: token\ndata: ${JSON.stringify({ text: 'General knowledge (not from the documents): common areas are usually mowed by a contractor.' })}\n\n`,
+          'event: done\ndata: {}\n\n',
+        ],
+      ];
+      let turn = 0;
+      await page.route('**/api/admin/assistant', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'text/event-stream',
+          body: answers[Math.min(turn++, answers.length - 1)].join(''),
+        }),
+      );
+      const field = page.getByRole('textbox', { name: 'Your question' });
+      const log = page.getByRole('log', { name: 'Conversation' });
+      await field.fill('When does the pool open?');
+      await field.press('Enter');
+      await expect(
+        log.getByRole('link', { name: SEED.documentPublicTitle }),
+      ).toBeVisible();
+      await field.fill('Who mows the common areas?');
+      await field.press('Enter');
+      await expect(log.getByText(/general knowledge only/)).toBeVisible();
+    },
+  },
+  {
+    url: '/admin/duplicates',
+    ready: async (page) => {
+      await expect(
+        page.getByRole('rowheader', { name: SEED.duplicateCopyTitle }),
+      ).toBeVisible();
+    },
+  },
+  {
+    url: '/admin/site-settings',
+    ready: async (page) => {
+      await expect(
+        page.getByRole('switch', { name: 'Official mode' }),
+      ).toBeVisible();
+    },
+  },
+];
+
+export function defineToolsPanelsCheck(pass: Pass): void {
+  const screenshots = SCREENSHOT_FILES.has('src/pages/admin/[section].astro');
+  for (const panel of TOOLS_PANELS) {
+    test(`${panel.url} panel`, async ({ browser, baseURL }) => {
+      const findings = new Findings(panel.url);
+      const shot = (width: number, scheme: Scheme) =>
+        join(
+          SCREENSHOT_DIR,
+          pass,
+          `${slug(panel.url)}--board--${width}--${scheme}.png`,
+        );
+      for (const scheme of ['day', 'dusk'] as const) {
+        const context = await openContext(
+          browser,
+          baseURL!,
+          pass,
+          'board',
+          scheme,
+        );
+        const page = await context.newPage();
+        await page.goto(panel.url);
+        await panel.ready(page);
+        await settle(page);
+        if (screenshots) {
+          await page.screenshot({
+            path: shot(1280, scheme),
+            fullPage: true,
+          });
+        }
+        await axeScan(page, findings, `panel in ${scheme}`);
+        await context.close();
+      }
+
+      const context = await openContext(
+        browser,
+        baseURL!,
+        pass,
+        'board',
+        'day',
+        {
+          viewport: { width: 320, height: 640 },
+          reducedMotion: 'reduce',
+        },
+      );
+      const page = await context.newPage();
+      await page.goto(panel.url);
+      await panel.ready(page);
+      await settle(page);
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      if (overflow > 0) {
+        findings.add(REFLOW_RULE, `scrolls ${overflow}px sideways at 320px`);
+      }
+      await context.close();
+
+      if (screenshots) {
+        for (const scheme of ['day', 'dusk'] as const) {
+          const phone = await openContext(
+            browser,
+            baseURL!,
+            pass,
+            'board',
+            scheme,
+            { viewport: { width: 390, height: 844 } },
+          );
+          const phonePage = await phone.newPage();
+          await phonePage.goto(panel.url);
+          await panel.ready(phonePage);
+          await settle(phonePage);
+          await phonePage.screenshot({
+            path: shot(390, scheme),
+            fullPage: true,
+          });
+          await phone.close();
+        }
+      }
+
+      recordAndAssert(
+        `${pass}--${slug(panel.url)}--board`,
+        `${panel.url} as board`,
+        findings,
+      );
+    });
+  }
+}

@@ -48,6 +48,13 @@ export const SEED = {
   announcementScheduledTitle: 'Holiday lights contest',
   documentPublicTitle: 'Community Guidelines (sample)',
   documentHomeownerTitle: 'Homeowner Directory Notes (sample)',
+  /**
+   * Two board-tier copies of one file, sharing a content hash, so admin
+   * Duplicates shows an identical group as its table (#754). Board tier, so
+   * no reader's page lists them.
+   */
+  duplicateTitle: 'Pool Rules (sample scan)',
+  duplicateCopyTitle: 'Pool Rules (sample scan, copy)',
 
   meetingId: 'pages-meeting-1',
   meetingTitle: 'Annual Meeting of the Members (sample)',

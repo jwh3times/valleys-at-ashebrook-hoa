@@ -132,11 +132,17 @@ results, the down arrow selects the suggestion, and Enter opens it. Home's month
 as a visitor: on `/` at 390 px with JavaScript off, "Next month" is a link to `/?month=YYYY-MM#cal`
 and a day a link to `/?month=…&day=…#cal`, which the server renders with that month and that day
 chosen; at 1280 px with it, once the `client:visible` island has hydrated, the same links page and
-pick a day in place with no navigation, and the URL follows. Beyond the route scans it scans one
-state no route scan opens, a quality check rather than a ninth behaviour: the Announcements
+pick a day in place with no navigation, and the URL follows. Beyond the route scans it scans
+states no route scan opens, quality checks rather than a ninth behaviour. One is the Announcements
 panel's editor (#748), as a board admin. `/admin/announcements?new` opens it, and with its
 Schedule… picker open it is scanned with axe in day and dusk at 1280 px and for reflow at 320 px,
 where the table stacks its rows; its findings join the known-violations list's like a route's.
+The Tools and Settings panels (#754) are scanned the same way, since the route scan of
+`[section].astro` opens only Announcements: `/admin/assistant` holding a two-turn conversation
+(its `/api/admin/assistant` answered in the browser with a canned stream, so nothing reaches the
+AI provider), `/admin/duplicates` with the seed's identical pair of board-tier documents, and
+`/admin/site-settings`. Drive's card is not scanned: it shows only with a Drive connection
+configured, and the harness has none. Google Picker is accepted as day-only (spec #715).
 Beside the scans the job also reads one painted colour, which is quality rather than behaviour
 (#768): the shared page band (`page-band`) on the Long text pages (`/privacy`, `/about`, the
 404), the List pages (`/announcements`, `/resolutions`, `/meetings`) and the meeting record match the canvas's
@@ -280,6 +286,11 @@ check, what it compares and what it ignores are in
   manager's title and primary action, toolbar, data table and the editor beside it, first worn by
   Announcements and followed by every later manager. Its red-worded buttons (Unpublish, Delete)
   are `components.css`'s `btn--danger-text`.
+  The Tools and Settings panels (#754) add `assistant-panel__*` (the Assistant's notice,
+  conversation log, bubbles, cited sources and question box), `duplicates__*` (a group of
+  matching files around its table), `site-settings__*` (Site Settings' cards in the Form card's
+  look, and its gate switches drawn as whole-row 44 px targets, as `admin-check` draws a
+  checkbox) and `drive-import__*` (Drive Import's start line and preview table).
   Home's blocks are in its own `home.css`, the first stylesheet in the `surfaces` layer (#727):
   `home-hero` (whose `[data-season]` rules hold the season palettes), `home-search` (the hero's
   search field, #735), `home-section`,

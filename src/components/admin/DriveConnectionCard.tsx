@@ -6,10 +6,12 @@ import {
   fetchDriveStatus,
   type DriveStatus,
 } from '../../lib/drive';
+import Alert from '../ui/Alert';
 
 // #290 slice 2 (spec decision 8, ADR 0027): the association's Google Drive
 // connection. Board admins see its status; only a System Administrator may
-// connect, reconnect or disconnect it.
+// connect, reconnect or disconnect it. It is the last card of Site Settings
+// (#754), in that panel's Form template.
 
 const when = (ms: number | null | undefined) =>
   ms ? new Date(ms).toLocaleString() : 'never';
@@ -93,21 +95,27 @@ export default function DriveConnectionCard() {
   }
 
   return (
-    <div
-      className="panel-card"
+    <section
+      className="site-settings__card"
       id="drive-connection"
-      style={{ maxWidth: '620px', marginTop: '24px' }}
+      aria-labelledby="drive-connection-heading"
     >
-      <h2>Google Drive connection</h2>
-      {message && <div className="form-message">{message}</div>}
+      <h2 id="drive-connection-heading" className="site-settings__heading">
+        Google Drive connection
+      </h2>
+      {message && (
+        <Alert tone={message.startsWith('Error:') ? 'danger' : 'info'}>
+          {message}
+        </Alert>
+      )}
       {status.status === 'none' && (
-        <p>
+        <p className="site-settings__lead">
           Not connected. Board admins can't import from Google Drive until a
           System Administrator connects the association's Google account.
         </p>
       )}
       {status.status === 'connected' && (
-        <p>
+        <p className="site-settings__lead">
           Connected to <strong>{status.googleEmail}</strong> by{' '}
           {status.connectedByName ?? 'a former account'} on{' '}
           {when(status.connectedAt)}. Last used {when(status.lastUsedAt)}; last
@@ -115,39 +123,40 @@ export default function DriveConnectionCard() {
         </p>
       )}
       {status.status === 'broken' && (
-        <p>
+        <p className="site-settings__lead">
           The connection to <strong>{status.googleEmail}</strong> stopped
           working on {when(status.brokenAt)}. Imports are unavailable until it
           is reconnected.
         </p>
       )}
       {status.canManage ? (
-        <div className="btn-row">
+        <div className="site-settings__actions">
           {status.status === 'none' ? (
             <a className="btn" href={driveConnectHref(false)}>
               Connect Google Drive
             </a>
           ) : (
             <>
-              <a className="btn" href={driveConnectHref(true)}>
-                Reconnect
-              </a>
               <button
-                className="btn btn--outline"
+                type="button"
+                className="btn btn--secondary btn--danger-text"
                 disabled={busy}
                 onClick={handleDisconnect}
               >
                 Disconnect
               </button>
+              <a className="btn" href={driveConnectHref(true)}>
+                Reconnect
+              </a>
             </>
           )}
         </div>
       ) : (
-        <p className="muted">
+        <p className="field__hint">
           Only a System Administrator can connect or disconnect Google Drive.
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -162,7 +171,7 @@ export function DriveStatusLine() {
         ? 'Google Drive: the connection stopped working.'
         : 'Google Drive: not connected.';
   return (
-    <p className="muted panel-pad">
+    <p className="admin-manager__note">
       {text}{' '}
       <a
         href="/admin/site-settings"

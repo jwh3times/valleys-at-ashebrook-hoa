@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import AssistantChat from './AssistantChat';
 
 function sseResponse(frames: string[]): Response {
@@ -128,6 +134,68 @@ describe('AssistantChat', () => {
     expect(
       screen.queryByText(/general knowledge only/i),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the question and the answer in the conversation log, with the sources listed under it (#754)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      sseResponse([
+        `event: sources\ndata: ${JSON.stringify([{ id: 'd1', title: 'Bylaws', category: 'Governing Documents', href: '/api/files/d1' }])}\n\n`,
+        `event: token\ndata: ${JSON.stringify({ text: 'The late fee is $25.' })}\n\n`,
+        `event: done\ndata: {}\n\n`,
+      ]),
+    );
+    render(<AssistantChat />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your question' }), {
+      target: { value: 'late fee?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const log = screen.getByRole('log', { name: 'Conversation' });
+    await waitFor(() =>
+      expect(within(log).getByText('The late fee is $25.')).toBeVisible(),
+    );
+    expect(within(log).getByText('late fee?')).toBeVisible();
+    const sources = within(log).getByRole('list');
+    expect(within(sources).getByRole('link', { name: 'Bylaws' })).toBeVisible();
+    expect(within(log).getByText('Sources')).toBeVisible();
+  });
+
+  it('sends on Enter but starts a new line on Shift+Enter', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        sseResponse([
+          `event: sources\ndata: []\n\n`,
+          `event: done\ndata: {}\n\n`,
+        ]),
+      );
+    render(<AssistantChat />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'fences?' } });
+    fireEvent.keyDown(field, { key: 'Enter', shiftKey: true });
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetch.mock.calls[0][1]!.body as string)).toMatchObject({
+      question: 'fences?',
+    });
+  });
+
+  it('gives the question field focus back once the answer is in', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      sseResponse([
+        `event: sources\ndata: []\n\n`,
+        `event: token\ndata: ${JSON.stringify({ text: 'Generally, yes.' })}\n\n`,
+        `event: done\ndata: {}\n\n`,
+      ]),
+    );
+    render(<AssistantChat />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    field.focus();
+    fireEvent.change(field, { target: { value: 'fences?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(field).toBeDisabled());
+    await waitFor(() => expect(field).toBeEnabled());
+    expect(field).toHaveFocus();
   });
 
   it('clears the log when New conversation is clicked', async () => {
