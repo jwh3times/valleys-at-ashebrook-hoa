@@ -315,8 +315,11 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   `effective_date`/`visibility` — `status`, `supersedesId`, and `adoptedByMotionId` are
   transition-only and rejected on key presence by `normalizeResolutionInput`, so a chain invariant
   can never be bypassed through a plain field write; `PATCH` also returns `409` if it would clear
-  `effective_date` on a non-draft resolution. `DELETE` removes only a `draft` that nothing
-  supersedes.
+  `effective_date` on a non-draft resolution. On creation or an edit that supplies `number`,
+  the API returns `409` if another resolution has the same `resolutionAnchor` (#782). For example,
+  `R 2026 B` and `R-2026-B` both link to `#r-R-2026-B`. Both routes check before saving and again
+  in the write so concurrent saves cannot claim the same link. `PATCH` excludes the row being
+  edited. `DELETE` removes only a `draft` that nothing supersedes.
 - Board-only FAQ Entries (#744, spec #715): `/api/admin/faq` supports `GET`/`POST`/`PATCH`/`PUT`/
   `DELETE`, each opening with `requireBoard`. Writes are live on the next home render, with no
   draft and no audit. `GET` returns every entry whatever its Shown-when condition
