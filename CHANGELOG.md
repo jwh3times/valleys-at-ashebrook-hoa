@@ -14,6 +14,13 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.10] - 2026-12-21
+
+### Fixed
+
+- Board admins can no longer save two resolutions whose numbers produce the same link,
+  such as `R 2026 B` and `R-2026-B`. This also applies when two admins save at once (#782).
+
 ## [2.37.9] - 2026-12-21
 
 ### Changed
@@ -7212,7 +7219,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.9...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.10...HEAD
+[2.37.10]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.9...v2.37.10
 [2.37.9]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.8...v2.37.9
 [2.37.8]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.7...v2.37.8
 [2.37.7]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.6...v2.37.7
