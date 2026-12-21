@@ -156,7 +156,9 @@ const COMMON_WORD_TOKENS = new Set([
   'fisher',
 ]);
 
-const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+// Consume the whole candidate even when there is no domain. Requiring the
+// domain here retries every suffix of a long word, taking quadratic time.
+const EMAIL_CANDIDATE_RE = /[A-Z0-9._%+-]+(?:@[A-Z0-9.-]+\.[A-Z]{2,})?/gi;
 // Generic catch-all for NON-roster phones. Requires either a parenthesized area
 // code or at least one internal separator, and is digit-bounded, so a bare or
 // longer numeric run (account/parcel/tracking IDs) is NOT masked as a phone.
@@ -414,8 +416,9 @@ export function buildPseudonymizer(entries: PiiEntry[]): Pseudonymizer {
 
   function anonymize(text: string): string {
     const spans: Span[] = [];
-    for (const m of text.matchAll(EMAIL_RE)) {
+    for (const m of text.matchAll(EMAIL_CANDIDATE_RE)) {
       const real = m[0];
+      if (!real.includes('@')) continue;
       spans.push({
         start: m.index!,
         end: m.index! + real.length,

@@ -24,6 +24,16 @@ describe('pseudonymizer — anonymize', () => {
     expect(out2).not.toContain('704-555-0199');
   });
 
+  it('skips a long unbroken word and still masks the following email', () => {
+    const p = buildPseudonymizer([]);
+    const word = 'x'.repeat(90_000);
+    const text = `${word} vendor@example.test`;
+    const masked = p.anonymize(text);
+    expect(masked.startsWith(`${word} `)).toBe(true);
+    expect(masked).not.toContain('vendor@example.test');
+    expect(p.deanonymize(masked)).toBe(text);
+  });
+
   it('is consistent — the same real value maps to the same surrogate', () => {
     const p = buildPseudonymizer(ROSTER);
     const a = p.anonymize('Jane Q Homeowner');
