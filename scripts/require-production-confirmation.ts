@@ -895,7 +895,7 @@ class BashReader {
   }
 
   /** Text the shell expands without splitting into commands: only its substitutions run. */
-  private readExpansions(): void {
+  readExpansions(): void {
     while (this.index < this.text.length) {
       const char = this.peek();
       if (char === '\\') this.index += 2;
