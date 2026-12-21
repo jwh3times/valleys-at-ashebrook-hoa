@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
+import { resolutionAnchor } from '../../../lib/anchors';
 import { env } from 'cloudflare:workers';
 import {
   requireBoard,
@@ -16,22 +17,26 @@ export const prerender = false;
 
 const DUPLICATE_NUMBER = 'A resolution with this number already exists.';
 
-/** Check whether `number` is already used by another resolution row. `excludeId` lets PATCH ignore the row being updated. */
-async function numberInUse(
-  db: Db,
-  number: string,
-  excludeId?: string,
-): Promise<boolean> {
-  const rows = await db
-    .select({ id: resolutions.id })
-    .from(resolutions)
-    .where(
-      excludeId
-        ? and(eq(resolutions.number, number), ne(resolutions.id, excludeId))
-        : eq(resolutions.number, number),
+// SQLite trim defaults to ASCII space. Match the whitespace set of JS trim and /\s/.
+const whitespace =
+  '\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff';
+
+// Build each stored resolutionAnchor inside the statement, consuming one literal
+// character or one entire whitespace run per step (numbers are capped at 40).
+function anchorAvailable(number: string, excludeId?: string) {
+  return sql`NOT EXISTS (
+    WITH RECURSIVE anchors(rest, anchor) AS (
+      SELECT trim(number, ${whitespace}), 'r-' FROM resolutions
+      WHERE id IS NOT ${excludeId ?? null}
+      UNION ALL
+      SELECT CASE WHEN instr(${whitespace}, substr(rest, 1, 1)) > 0
+                  THEN ltrim(rest, ${whitespace}) ELSE substr(rest, 2) END,
+             anchor || CASE WHEN instr(${whitespace}, substr(rest, 1, 1)) > 0
+                            THEN '-' ELSE substr(rest, 1, 1) END
+      FROM anchors WHERE rest <> ''
     )
-    .limit(1);
-  return rows.length > 0;
+    SELECT 1 FROM anchors WHERE rest = '' AND anchor = ${resolutionAnchor(number)}
+  )`;
 }
 
 async function adopt(db: Db, body: unknown): Promise<Response> {
@@ -264,22 +269,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const result = normalizeResolutionInput(parsed.value, 'create');
   if (!result.ok) return new Response(result.error, { status: 400 });
   // create mode guarantees number, title, and bodyMd are present
-  if (await numberInUse(db, result.value.number!))
+  const available = anchorAvailable(result.value.number!);
+  if (!(await db.get(sql`SELECT 1 WHERE ${available}`)))
     return new Response(DUPLICATE_NUMBER, { status: 409 });
   const ctx = await resolveAuthContext(locals, request, env);
-  const now = new Date();
+  const now = Math.floor(Date.now() / 1000);
   const id = crypto.randomUUID();
-  await db.insert(resolutions).values({
-    id,
-    number: result.value.number!,
-    title: result.value.title!,
-    bodyMd: result.value.bodyMd!,
-    effectiveDate: result.value.effectiveDate ?? null,
-    visibility: result.value.visibility ?? 'board',
-    createdBy: ctx?.userId ?? 'unknown',
-    createdAt: now,
-    updatedAt: now,
-  });
+  const input = result.value;
+  const inserted = await db.run(sql`
+    INSERT INTO resolutions (id, number, title, body_md, effective_date, visibility,
+                             created_by, created_at, updated_at)
+    SELECT ${id}, ${input.number}, ${input.title}, ${input.bodyMd},
+           ${input.effectiveDate ?? null}, ${input.visibility ?? 'board'},
+           ${ctx?.userId ?? 'unknown'}, ${now}, ${now}
+    WHERE ${available}`);
+  if (!inserted.meta.changes)
+    return new Response(DUPLICATE_NUMBER, { status: 409 });
   return Response.json({ id }, { status: 201 });
 };
 
@@ -306,7 +311,9 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
     .limit(1);
   if (existing.length === 0)
     return new Response('Resolution not found', { status: 404 });
-  if (input.number !== undefined && (await numberInUse(db, input.number, id)))
+  const available =
+    input.number === undefined ? undefined : anchorAvailable(input.number, id);
+  if (available && !(await db.get(sql`SELECT 1 WHERE ${available}`)))
     return new Response(DUPLICATE_NUMBER, { status: 409 });
   // nullableIsoDate maps both an explicit null and a blank string to null, so
   // this also catches `effectiveDate: ''`. Clearing the date on a resolution
@@ -326,7 +333,12 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
   if (input.effectiveDate !== undefined)
     set.effectiveDate = input.effectiveDate;
   if (input.visibility !== undefined) set.visibility = input.visibility;
-  await db.update(resolutions).set(set).where(eq(resolutions.id, id));
+  const updated = await db
+    .update(resolutions)
+    .set(set)
+    .where(and(eq(resolutions.id, id), available));
+  if (!updated.meta.changes)
+    return new Response(DUPLICATE_NUMBER, { status: 409 });
   return new Response(null, { status: 204 });
 };
 

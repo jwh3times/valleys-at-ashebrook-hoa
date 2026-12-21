@@ -196,6 +196,66 @@ describe('resolutions admin route — board', () => {
     expect(rows.length).toBe(0);
   });
 
+  for (const method of ['POST', 'PATCH']) {
+    it(`${method} rejects a duplicate resolution anchor`, async () => {
+      const id = await createResolution({ number: 'R 2026 B' });
+      if (method === 'PATCH') {
+        const own = await PATCH(
+          req(url, method, { id, number: 'R 2026 B', title: 'Updated' }),
+        );
+        expect(own.status).toBe(204);
+        expect((await getResolution(id)).title).toBe('Updated');
+      }
+      const number = 'R-2026-B';
+      const res =
+        method === 'POST'
+          ? await POST(
+              req(url, method, { number, title: 'Another', bodyMd: 'Body' }),
+            )
+          : await PATCH(
+              req(url, method, { id: await createResolution(), number }),
+            );
+      expect(res.status).toBe(409);
+      expect(await res.text()).toBe(
+        'A resolution with this number already exists.',
+      );
+    });
+
+    it(`${method} refuses an anchor claimed after preflight`, async () => {
+      const id =
+        method === 'PATCH'
+          ? await createResolution({ number: 'Original' })
+          : null;
+      const barrier = pauseNextStatement(
+        method === 'POST'
+          ? /^\s*insert into ["`]?resolutions/i
+          : /^\s*update ["`]?resolutions/i,
+      );
+      try {
+        const number = 'R  2026 B';
+        const pending = id
+          ? PATCH(req(url, method, { id, number }))
+          : POST(
+              req(url, method, { number, title: 'Another', bodyMd: 'Body' }),
+            );
+        await barrier.reached;
+        await createResolution({ number: 'R\t\u00a02026-B' });
+        barrier.release();
+        const res = await pending;
+        expect(res.status).toBe(409);
+        expect(await res.text()).toBe(
+          'A resolution with this number already exists.',
+        );
+        if (id) expect((await getResolution(id)).number).toBe('Original');
+        else
+          expect(await getDb(env).select().from(resolutions)).toHaveLength(1);
+      } finally {
+        barrier.release();
+        barrier.restore();
+      }
+    });
+  }
+
   it('duplicate number returns 409 on create', async () => {
     await createResolution({ number: 'R-2026-05' });
     const res = await POST(
