@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.14] - 2026-12-21
+
+### Fixed
+
+- Speed up email masking in the Board Assistant when a message contains a long unbroken word (#603).
+
 ## [2.37.13] - 2026-12-21
 
 ### Changed
@@ -7237,7 +7243,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.13...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.14...HEAD
+[2.37.14]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.13...v2.37.14
 [2.37.13]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.12...v2.37.13
 [2.37.12]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.11...v2.37.12
 [2.37.11]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.10...v2.37.11
