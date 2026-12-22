@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { replaceSearchParam } from '../../lib/url-params';
 import Alert from '../ui/Alert';
 
@@ -80,8 +80,10 @@ export function useEditParam<T extends { id: string }>({
   }, [loading, read, loadFailed, items, open, refusal]);
 
   // From the commit after the read on, which drops a `?edit=` nothing could
-  // open, the URL follows the editor.
-  useEffect(() => {
+  // open, the URL follows the editor. A layout effect, so the URL changes in
+  // the same commit as the screen: a passive one runs a task later, and until
+  // then the URL still names what the screen no longer shows (#901).
+  useLayoutEffect(() => {
     if (!read) return;
     function follow() {
       if (editingId === null && pending.current !== null) return;
