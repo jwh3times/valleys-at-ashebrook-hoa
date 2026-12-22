@@ -14,6 +14,14 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.18] - 2026-12-22
+
+### Fixed
+
+- Two dependency facts in `docs/agents/dependabot.md` match `package-lock.json` again (#789):
+  `@cloudflare/vite-plugin`'s `wrangler` peer range is `^4.171.0`, and the root `wrangler` no longer
+  lists `@cloudflare/workers-types` as an optional peer. No site behavior changes.
+
 ## [2.37.17] - 2026-12-22
 
 ### Fixed
@@ -7263,7 +7271,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.17...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.18...HEAD
+[2.37.18]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.17...v2.37.18
 [2.37.17]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.16...v2.37.17
 [2.37.16]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.15...v2.37.16
 [2.37.15]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.14...v2.37.15
