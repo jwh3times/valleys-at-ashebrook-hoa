@@ -593,7 +593,9 @@ boolean`. Lot Record helpers (#291 slice 3, ADR 0024) — `fetchLotViolations` (
   `useNewParam` opens the create form from `?new` (unless `?edit=` names a record) and keeps
   `?new` there exactly while it is open, and `useSearchParam` mirrors one parameter, such as
   Announcements' search `?q=` and its Visible to filter `?visible=`. Both read the URL in an
-  effect after mount, since the island is first rendered on the server. The content managers
+  effect after mount, since the island is first rendered on the server. `useEditParam` and
+  `useNewParam` write it in a layout effect, in the same commit as the screen change, so the URL
+  never names a record or form the screen no longer shows (#901). The content managers
   (Documents, Meetings, Resolutions, Elections, #750) share `src/components/admin/ContentManagerParts.tsx`:
   the New button's plus, the toolbar's search field and row count, the Close button of the editor
   and of the record below the table, and `useEditorFocus`, which moves focus into either as it
