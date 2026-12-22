@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { replaceSearchParam } from '../../lib/url-params';
 
 // The admin panels' own URL state (#748, spec #715's "every state is a URL"):
@@ -61,7 +61,8 @@ export function useNewParam({
     readUrl();
   }, [read, openNew]);
 
-  useEffect(() => {
+  // A layout effect, so `?new` goes in the commit that closes the form (#901).
+  useLayoutEffect(() => {
     if (read) replaceSearchParam('new', creating ? '' : null);
   }, [read, creating]);
 }
