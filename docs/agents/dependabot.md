@@ -91,16 +91,17 @@ install scripts to make an install pass: that is confirmation-gated (`AGENTS.md`
   `actions/create-github-app-token` (`client-id`, `private-key`, `permission-contents`) or of
   `actions/checkout` (`ref`, `fetch-depth`, `token`): read those inputs against the release notes.
 - `astro` and `@astrojs/*` share majors. `@astrojs/cloudflare` hard-peers on `astro` `^7.4.0` and
-  `wrangler` `^4.125.0`, and `@cloudflare/vite-plugin` on `wrangler` `^4.164.0`
+  `wrangler` `^4.125.0`, and `@cloudflare/vite-plugin` on `wrangler` `^4.171.0`
   (`package-lock.json`).
 - `better-auth` depends on `@better-auth/core` and `@better-auth/drizzle-adapter` at its own exact
   version, and `better-auth-cloudflare` 0.4.1 hard-peers on `better-auth` and
   `@better-auth/drizzle-adapter` `^1.5.0` (`package-lock.json`). `.github/dependabot.yml` has no
   major group for them, so a Better Auth major arrives as separate PRs, and is blocked while
   `better-auth-cloudflare` has no release that widens that range.
-- `@cloudflare/workers-types` is a types-only devDependency. No package hard-peers on it (`wrangler`
-  and `drizzle-orm` list it as an optional peer), and `wrangler types` does not read it, so its bump
-  on its own has not drifted `worker-configuration.d.ts` (#503, #515, #521).
+- `@cloudflare/workers-types` is a types-only devDependency. No package hard-peers on it
+  (`drizzle-orm` lists it as an optional peer, as does the `wrangler` nested under
+  `@cloudflare/vite-plugin`, but not the root `wrangler`), and `wrangler types` does not read it, so
+  its bump on its own has not drifted `worker-configuration.d.ts` (#503, #515, #521).
 - `@vitejs/plugin-react` hard-peers on `vite` `^8.0.0`, `@astrojs/vite-plugin-astro` on `vite`
   `^8.3.3`, and `@cloudflare/vitest-plugin` on `vitest` `^4.1.0 || ^5.0.0` (`package-lock.json`).
   A `vitest` major needs the plugin's range first: #308 failed `npm ci` on its predecessor's peer.
