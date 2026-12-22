@@ -14,6 +14,14 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.17] - 2026-12-22
+
+### Fixed
+
+- Admin panels now update the page address at the same moment as the screen when a linked record isn't
+  found, a record is opened or closed, or a create form closes. The address used to change a moment
+  later, which made a Resolutions panel test fail now and then (#901).
+
 ## [2.37.16] - 2026-12-22
 
 ### Changed
@@ -7255,7 +7263,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.16...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.17...HEAD
+[2.37.17]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.16...v2.37.17
 [2.37.16]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.15...v2.37.16
 [2.37.15]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.14...v2.37.15
 [2.37.14]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.13...v2.37.14
