@@ -144,8 +144,8 @@ describe('auth config', () => {
   it('falls back to the requested origin when no base URL is configured', async () => {
     // Better Auth infers its base URL from the request when none is configured,
     // and a base URL is trusted automatically — so the origin list is not the only
-    // thing in play here. Production always sets BETTER_AUTH_URL (wrangler.toml
-    // [vars]), which is what makes the conditional above meaningful. Pinned so the
+    // thing in play here. Production always sets BETTER_AUTH_URL
+    // (cloudflare.config.ts), which is what makes the conditional above meaningful. Pinned so the
     // conditional is never read as a guarantee that holds without that var.
     const res = await signInFromLocalhost(undefined);
     expect(res.status).not.toBe(403);

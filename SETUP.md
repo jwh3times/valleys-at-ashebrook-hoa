@@ -486,7 +486,7 @@ Manual deploys use:
 npm run types:worker:check
 npm run build
 npm run deploy:check
-npx cf deploy --prebuilt
+npx cf deploy --prebuilt --mode production
 ```
 
 `cloudflare.config.ts` names `src/worker.ts` as the entrypoint so the custom Worker can handle Astro

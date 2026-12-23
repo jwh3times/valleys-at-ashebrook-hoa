@@ -101,7 +101,7 @@ allocation is mapped in `C:\dev\PORTS.md`; this list stands on its own.
 - **`pkill` doesn't kill `workerd` on Windows.** The survivors lock the local D1 files of whatever
   they served, under `.wrangler/`.
 - **Stopping a background `npm run dev` or `scripts/serve-build.ts` leaves its children** holding
-  ports 4321 and 42000.
+  ports 4321, 42000 and 42001.
 - **A hung `vitest` from an earlier session can hold a native `.node` file**, so `npm ci` fails
   `EPERM … unlink` after deleting most of `node_modules`. Before an `npm ci`, check for stray
   repository-local `node` processes.
@@ -115,7 +115,7 @@ allocation is mapped in `C:\dev\PORTS.md`; this list stands on its own.
 
 In every case, find processes with `Get-CimInstance Win32_Process` filtered on `CommandLine`, check
 each one is yours (other worktrees and the user run `workerd` too), then `Stop-Process -Id`. Confirm
-ports 4321 and 42000 (and 8791, 8792, 9291 and 9292 after `npm run test:pages`) are free before
+ports 4321, 42000 and 42001 (and 8791, 8792, 9291 and 9292 after `npm run test:pages`) are free before
 calling a stack down.
 
 ## TypeScript run directly

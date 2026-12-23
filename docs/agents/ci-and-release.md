@@ -33,16 +33,19 @@ field that differs with the expected and built values. It runs offline with no c
 
 It then compares the same build, which comes from `cloudflare.config.ts`, with `wrangler.toml`, which
 D1 migrations and the operator commands read (ADR 0032). A red there names both files' values: make
-the same change in both.
+the same change in both. The entrypoint is read from `cloudflare.config.ts` itself, because the
+bundle has the same file name whichever source it was built from, and one built without
+`src/worker.ts` has no code for the crons to run.
 
 - **The match is exact on the deployed surface.** A field the build emits that the expectation
   doesn't name is drift, so a binding the adapter adds on its own (it re-adds SESSION without an
   id when `cloudflare.config.ts` lacks it, which would provision a new, empty namespace) fails it.
-  So does a field, trigger or binding kind the reader (`builtWorker`) has no translation for, and a
-  build in any mode but `production`, which is the only one that declares local secrets.
-- **Not compared:** the build-tooling fields listed in `BUILD_TOOLING`, each with its reason, and
-  empty binding kinds, which bind nothing. Binding lists compare by name, crons and flags as sets.
-  Between the two files, `NOT_SHARED` lists the fields only a build has.
+  So does a field, trigger or binding kind the reader (`builtWorker`) has no translation for, a
+  setting on the whole output (an account id), a second Worker or a container, and a build in any
+  mode but `production`: a `development` build declares local secrets.
+- **Not compared:** the tool that wrote the output, the adapter's `prerender` Worker, which is never
+  deployed, and empty values, which configure nothing. Binding lists compare by name, crons and
+  flags as sets. Between the two files, `NOT_SHARED` lists the fields only a build has.
 - **The migrations directory comes from `wrangler.toml`**, the only file with a field for it, so the
   contract holds that value rather than an agreement between the two.
 - **A deliberate change** to a binding, cron, var or setting edits `EXPECTED_WORKER` in the same
@@ -120,12 +123,13 @@ Cloudflare Workers Builds, not Actions, deploys (ADR 0004), and reports as the `
 check. Both of its triggers build with `npm run build`. Their deploy commands are repository
 scripts, so the deploy tool is reviewed in a PR rather than set only in the dashboard (#872):
 
-- **`main`:** `npm run workers-builds:deploy`, `cf deploy --prebuilt`.
-- **Every other branch:** `npm run workers-builds:upload`, `cf workers versions create --prebuilt`,
-  which uploads a version and deploys nothing.
+- **`main`:** `npm run workers-builds:deploy`, `cf deploy --prebuilt --mode production`.
+- **Every other branch:** `npm run workers-builds:upload`,
+  `cf workers versions create --prebuilt --mode production`, which uploads a version and deploys nothing.
 
-`--prebuilt` sends the Build Output `npm run build` left in `.cloudflare/output/v1/`, in the mode it
-records, and builds nothing (#873, ADR 0032). Never run either script locally: both are production
+`--prebuilt` sends the Build Output `npm run build` left in `.cloudflare/output/v1/` and builds
+nothing (#873, ADR 0032). `--mode production` makes `cf` refuse an output built in another mode;
+without it, `cf` sends whatever is there. Never run either script locally: both are production
 writes the hook asks before. `npm run deploy:check` is the dry run, which sends nothing and needs no
 credentials.
 

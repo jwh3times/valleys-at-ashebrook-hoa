@@ -17,111 +17,8 @@ import {
 } from '../../scripts/check-worker-config';
 
 // The Worker config contract (#871): the built Worker's deployed configuration
-// must equal today's production Worker, field for field.
-//
-// `todaysBuild` is a literal copy of `dist/server/wrangler.json` as
-// `npm run build` emitted it on 2026-12-15 (@astrojs/cloudflare 14.4.11,
-// @cloudflare/vite-plugin 1.72.1, wrangler 4.173.1), with only the absolute
-// `configPath`/`userConfigPath` replaced. It is written out here, not read
-// from the expectation, so the two are independent sources. Wrangler deployed
-// that file; since #873 `cf` deploys the Build Output below, which must describe
-// the same Worker.
-
-const REPO = '/repo';
-const PATHS = { configDir: '/repo/dist/server', repoRoot: REPO };
-
-function todaysBuild(): Record<string, any> {
-  return {
-    configPath: '/repo/wrangler.toml',
-    userConfigPath: '/repo/wrangler.toml',
-    topLevelName: 'valleys-at-ashebrook-hoa',
-    definedEnvironments: [],
-    compatibility_date: '2026-06-01',
-    compatibility_flags: ['nodejs_compat'],
-    jsx_factory: 'React.createElement',
-    jsx_fragment: 'React.Fragment',
-    rules: [{ type: 'ESModule', globs: ['**/*.js', '**/*.mjs'] }],
-    name: 'valleys-at-ashebrook-hoa',
-    main: 'entry.mjs',
-    triggers: { crons: ['0 7 * * *', '*/15 * * * *'] },
-    assets: { binding: 'ASSETS', directory: '../client' },
-    workers_dev: false,
-    preview_urls: false,
-    vars: {
-      BETTER_AUTH_URL: 'https://ashebrookresidents.com',
-      TURNSTILE_SITE_KEY: '0x4AAAAAADt_bUgYAEN03njN',
-      WEB3FORMS_KEY: 'ad82b2e5-ff8c-49dd-82fb-50bf90272b55',
-      AI_SEARCH_INSTANCE: 'ashebrook-ai-docs-search',
-      R2_SWEEP_DELETE: 'true',
-    },
-    durable_objects: { bindings: [] },
-    workflows: [],
-    migrations: [],
-    exports: {},
-    kv_namespaces: [
-      { binding: 'KV', id: 'f778a5efde9f42e491ea3f35fe2a007e' },
-      { binding: 'SESSION', id: '1974eb0f5ccd4c4e9c12bdde96308e72' },
-    ],
-    cloudchamber: {},
-    send_email: [],
-    queues: { producers: [], consumers: [] },
-    connect: [],
-    r2_buckets: [{ binding: 'DOCS', bucket_name: 'ashebrook-hoa-docs' }],
-    d1_databases: [
-      {
-        binding: 'DATABASE',
-        database_name: 'ashebrook-hoa',
-        database_id: '8abbb40e-5436-4884-b3af-583d92368fe0',
-        migrations_dir: '../../src/server/db/migrations',
-      },
-    ],
-    vectorize: [],
-    ai_search_namespaces: [],
-    ai_search: [],
-    agent_memory: [],
-    hyperdrive: [],
-    services: [],
-    analytics_engine_datasets: [],
-    dispatch_namespaces: [],
-    mtls_certificates: [],
-    ai: { binding: 'AI' },
-    images: { binding: 'IMAGES' },
-    pipelines: [],
-    k2: [],
-    secrets_store_secrets: [],
-    artifacts: [],
-    unsafe_hello_world: [],
-    flagship: [],
-    realtimekit: [],
-    worker_loaders: [],
-    ratelimits: [
-      {
-        name: 'SEARCH_RATE_LIMITER',
-        namespace_id: '7340',
-        simple: { limit: 60, period: 60 },
-      },
-    ],
-    vpc_services: [],
-    vpc_networks: [],
-    oidc_tokens: [],
-    logfwdr: { bindings: [] },
-    upload_source_maps: true,
-    observability: { enabled: true },
-    python_modules: { exclude: ['**/*.pyc'] },
-    previews: {
-      kv_namespaces: [{ binding: 'SESSION' }],
-      images: { binding: 'IMAGES' },
-    },
-    dev: {
-      ip: '127.0.0.1',
-      local_protocol: 'http',
-      upstream_protocol: 'http',
-      enable_containers: true,
-      generate_types: false,
-    },
-    no_bundle: true,
-  };
-}
+// must equal today's production Worker, field for field. The fixtures are
+// literal copies, not read from the expectation, so the two are independent.
 
 /**
  * A literal copy of the configuration in `.cloudflare/output/v1/` as
@@ -177,6 +74,8 @@ function todaysOutput(): Record<string, any> {
       manifest: { type: 'partial', mainModule: 'entry.mjs', modules: {} },
     },
     hasSourceMaps: true,
+    otherWorkers: [],
+    containers: [],
   };
 }
 
@@ -223,18 +122,12 @@ function todaysWranglerFile(): Record<string, any> {
   };
 }
 
-// `wrangler.toml` sits at the repository root, and so do its relative paths.
-const ROOT_PATHS = { configDir: REPO, repoRoot: REPO };
-
 /** What the contract check says of a Build Output beside a Wrangler file. */
 function outputDifferences(
   output = todaysOutput(),
   wranglerFile = todaysWranglerFile(),
 ) {
-  return contractDifferences(
-    builtWorker(output as any, wranglerFile),
-    ROOT_PATHS,
-  );
+  return contractDifferences(builtWorker(output as any, wranglerFile));
 }
 
 describe('the contract on the Build Output cf deploys (#873)', () => {
@@ -295,11 +188,91 @@ describe('the contract on the Build Output cf deploys (#873)', () => {
   it('names a setting and a trigger this Worker has none of', () => {
     const output = todaysOutput();
     output.worker.domains = ['example.com'];
+    output.worker.previews = { images: { binding: 'IMAGES' } };
     output.worker.triggers.push({ type: 'fetch', pattern: 'example.com/*' });
     expect(outputDifferences(output).map((d) => d.field)).toEqual([
       'domains',
+      'previews.images.binding',
       'triggers.other',
     ]);
+  });
+
+  it('names a setting on the whole output, such as another account', () => {
+    const output = todaysOutput();
+    output.root.settings = { accountId: 'another-account' };
+    expect(outputDifferences(output)).toEqual([
+      {
+        field: 'build_output.settings.accountId',
+        expected: undefined,
+        built: 'another-account',
+      },
+    ]);
+  });
+
+  it('names another Worker or a container in the output', () => {
+    const output = todaysOutput();
+    output.otherWorkers = ['second'];
+    output.containers = ['extra'];
+    expect(outputDifferences(output)).toEqual([
+      { field: 'containers', expected: undefined, built: ['extra'] },
+      { field: 'other_workers', expected: undefined, built: ['second'] },
+    ]);
+  });
+
+  it('names a removed binding, with what was expected', () => {
+    const output = todaysOutput();
+    delete output.worker.env.DOCS;
+    delete output.worker.env.ASSETS;
+    expect(outputDifferences(output)).toEqual([
+      { field: 'assets.binding', expected: 'ASSETS', built: undefined },
+      {
+        field: 'r2_buckets.DOCS.bucket_name',
+        expected: 'ashebrook-hoa-docs',
+        built: undefined,
+      },
+    ]);
+  });
+
+  it('names an extra binding that carries no id, which a deploy would create', () => {
+    const output = todaysOutput();
+    output.worker.env.EXTRA = { type: 'kv' };
+    expect(outputDifferences(output)).toEqual([
+      { field: 'kv_namespaces.EXTRA', expected: undefined, built: {} },
+    ]);
+  });
+
+  it('names a changed compatibility date and bundle entry', () => {
+    const output = todaysOutput();
+    output.worker.compatibilityDate = '2026-12-01';
+    output.worker.manifest.mainModule = 'index.js';
+    expect(outputDifferences(output)).toEqual([
+      {
+        field: 'compatibility_date',
+        expected: '2026-06-01',
+        built: '2026-12-01',
+      },
+      { field: 'main', expected: 'entry.mjs', built: 'index.js' },
+    ]);
+  });
+
+  it('names a field whose type changed, with both whole values', () => {
+    const output = todaysOutput();
+    output.worker.workersDev = { enabled: true };
+    output.worker.observability = true;
+    expect(outputDifferences(output)).toEqual([
+      { field: 'observability', expected: { enabled: true }, built: true },
+      { field: 'workers_dev', expected: false, built: { enabled: true } },
+    ]);
+  });
+
+  it('ignores the order of bindings and crons, and empty settings', () => {
+    const output = todaysOutput();
+    output.worker.env = Object.fromEntries(
+      Object.entries(output.worker.env).reverse(),
+    );
+    output.worker.triggers.reverse();
+    output.worker.tailConsumers = [];
+    expect(outputDifferences(output)).toEqual([]);
   });
 
   it('names a secret the build declares, as a development build does', () => {
@@ -384,11 +357,12 @@ describe('configFileDifferences', () => {
   function differences(
     output = todaysOutput(),
     wranglerFile = todaysWranglerFile(),
+    config: { entrypoint?: string } = { entrypoint: 'src/worker.ts' },
   ) {
     return configFileDifferences(
       builtWorker(output as any, wranglerFile),
+      config.entrypoint,
       wranglerFile,
-      ROOT_PATHS,
     );
   }
 
@@ -436,6 +410,27 @@ describe('configFileDifferences', () => {
     );
   });
 
+  it.each([
+    ['dropped', undefined],
+    ['changed', 'src/other.ts'],
+  ])('names an entrypoint %s in cloudflare.config.ts', (_what, entrypoint) => {
+    // The adapter then bundles its own entry, with no `scheduled` handler, under
+    // the same file name.
+    expect(
+      differences(todaysOutput(), todaysWranglerFile(), { entrypoint }),
+    ).toEqual([
+      { field: 'main', expected: 'src/worker.ts', built: entrypoint },
+    ]);
+  });
+
+  it('names a namespace wrangler.toml lists twice, even when the last is right', () => {
+    const wranglerFile = todaysWranglerFile();
+    wranglerFile.kv_namespaces.unshift({ binding: 'KV', id: 'wrong' });
+    expect(
+      differences(todaysOutput(), wranglerFile).map((d) => d.field),
+    ).toEqual(['kv_namespaces']);
+  });
+
   it('names a binding with no id that only wrangler.toml has', () => {
     const wranglerFile = todaysWranglerFile();
     wranglerFile.kv_namespaces.push({ binding: 'EXTRA' });
@@ -479,196 +474,6 @@ describe('configFileDifferences', () => {
   });
 });
 
-describe('contractDifferences', () => {
-  it("reports nothing for today's build", () => {
-    expect(contractDifferences(todaysBuild(), PATHS)).toEqual([]);
-  });
-
-  it('names a removed binding, with what was expected', () => {
-    const built = todaysBuild();
-    built.r2_buckets = [];
-    expect(contractDifferences(built, PATHS)).toEqual([
-      {
-        field: 'r2_buckets.DOCS.bucket_name',
-        expected: 'ashebrook-hoa-docs',
-        built: undefined,
-      },
-    ]);
-  });
-
-  it('names a binding whose resource id changed, with both ids', () => {
-    const built = todaysBuild();
-    built.d1_databases[0].database_id = '00000000-0000-4000-8000-000000000000';
-    expect(contractDifferences(built, PATHS)).toEqual([
-      {
-        field: 'd1_databases.DATABASE.database_id',
-        expected: '8abbb40e-5436-4884-b3af-583d92368fe0',
-        built: '00000000-0000-4000-8000-000000000000',
-      },
-    ]);
-  });
-
-  it('names a session store the adapter added without an id', () => {
-    // Dropping SESSION from wrangler.toml makes the adapter add it back with
-    // no id, which deploys a newly provisioned, empty namespace.
-    const built = todaysBuild();
-    built.kv_namespaces[1] = { binding: 'SESSION' };
-    expect(contractDifferences(built, PATHS)).toEqual([
-      {
-        field: 'kv_namespaces.SESSION.id',
-        expected: '1974eb0f5ccd4c4e9c12bdde96308e72',
-        built: undefined,
-      },
-    ]);
-  });
-
-  it('names a binding the expectation does not hold', () => {
-    const built = todaysBuild();
-    built.queues.producers = [{ binding: 'JOBS', queue: 'jobs' }];
-    expect(contractDifferences(built, PATHS)).toEqual([
-      {
-        field: 'queues.producers.JOBS.queue',
-        expected: undefined,
-        built: 'jobs',
-      },
-    ]);
-  });
-
-  it('names an extra binding that carries no id, which a deploy would create', () => {
-    const built = todaysBuild();
-    built.kv_namespaces.push({ binding: 'EXTRA' });
-    expect(contractDifferences(built, PATHS)).toEqual([
-      { field: 'kv_namespaces.EXTRA', expected: undefined, built: {} },
-    ]);
-  });
-
-  it('names a removed cron', () => {
-    const built = todaysBuild();
-    built.triggers.crons = ['0 7 * * *'];
-    expect(contractDifferences(built, PATHS)).toEqual([
-      {
-        field: 'triggers.crons',
-        expected: ['*/15 * * * *', '0 7 * * *'],
-        built: ['0 7 * * *'],
-      },
-    ]);
-  });
-
-  it('names a changed var', () => {
-    const built = todaysBuild();
-    built.vars.R2_SWEEP_DELETE = 'false';
-    expect(contractDifferences(built, PATHS)).toEqual([
-      { field: 'vars.R2_SWEEP_DELETE', expected: 'true', built: 'false' },
-    ]);
-  });
-
-  it('names workers.dev and preview URLs turned on', () => {
-    const built = todaysBuild();
-    built.workers_dev = true;
-    built.preview_urls = true;
-    expect(contractDifferences(built, PATHS)).toEqual([
-      { field: 'preview_urls', expected: false, built: true },
-      { field: 'workers_dev', expected: false, built: true },
-    ]);
-  });
-
-  it('names workers.dev left unset, which Wrangler deploys as on', () => {
-    const built = todaysBuild();
-    delete built.workers_dev;
-    expect(contractDifferences(built, PATHS)).toEqual([
-      { field: 'workers_dev', expected: false, built: undefined },
-    ]);
-  });
-
-  it('names observability turned off', () => {
-    const built = todaysBuild();
-    built.observability = { enabled: false };
-    expect(contractDifferences(built, PATHS)).toEqual([
-      { field: 'observability.enabled', expected: true, built: false },
-    ]);
-  });
-
-  it('names a changed compatibility date and entrypoint', () => {
-    const built = todaysBuild();
-    built.compatibility_date = '2026-12-01';
-    built.main = 'index.js';
-    expect(contractDifferences(built, PATHS)).toEqual([
-      {
-        field: 'compatibility_date',
-        expected: '2026-06-01',
-        built: '2026-12-01',
-      },
-      { field: 'main', expected: 'entry.mjs', built: 'index.js' },
-    ]);
-  });
-
-  it('names a migrations directory that resolves elsewhere', () => {
-    const built = todaysBuild();
-    built.d1_databases[0].migrations_dir = '../../migrations';
-    expect(contractDifferences(built, PATHS)).toEqual([
-      {
-        field: 'd1_databases.DATABASE.migrations_dir',
-        expected: 'src/server/db/migrations',
-        built: 'migrations',
-      },
-    ]);
-  });
-
-  it('ignores the order of bindings, crons and flags', () => {
-    const built = todaysBuild();
-    built.kv_namespaces.reverse();
-    built.triggers.crons.reverse();
-    expect(contractDifferences(built, PATHS)).toEqual([]);
-  });
-
-  it('ignores build tooling, build paths and empty binding kinds', () => {
-    const built = todaysBuild();
-    built.configPath = '/elsewhere/wrangler.toml';
-    built.userConfigPath = '/elsewhere/wrangler.toml';
-    built.assets.directory = '../static';
-    built.no_bundle = false;
-    built.dev = { ip: '0.0.0.0' };
-    built.previews = { kv_namespaces: [{ binding: 'PREVIEW_ONLY' }] };
-    // A Wrangler release that learns a new binding kind lists it empty.
-    built.some_future_binding_kind = [];
-    expect(contractDifferences(built, PATHS)).toEqual([]);
-  });
-
-  it('names a duplicate binding even when its last entry is right', () => {
-    const built = todaysBuild();
-    built.kv_namespaces.unshift({ binding: 'KV', id: 'wrong' });
-    expect(contractDifferences(built, PATHS).map((d) => d.field)).toEqual([
-      'kv_namespaces',
-    ]);
-  });
-
-  it('names a field whose type changed, with both whole values', () => {
-    const built = todaysBuild();
-    built.workers_dev = { enabled: true };
-    built.observability = true;
-    expect(contractDifferences(built, PATHS)).toEqual([
-      { field: 'observability', expected: { enabled: true }, built: true },
-      { field: 'workers_dev', expected: false, built: { enabled: true } },
-    ]);
-  });
-
-  it('names source maps no longer uploaded', () => {
-    const built = todaysBuild();
-    built.upload_source_maps = false;
-    expect(contractDifferences(built, PATHS)).toEqual([
-      { field: 'upload_source_maps', expected: true, built: false },
-    ]);
-  });
-
-  it('names a dropped static-assets binding', () => {
-    const built = todaysBuild();
-    delete built.assets;
-    expect(contractDifferences(built, PATHS)).toEqual([
-      { field: 'assets.binding', expected: 'ASSETS', built: undefined },
-    ]);
-  });
-});
-
 describe('the check run on a built file', () => {
   const SCRIPT = path.resolve('scripts/check-worker-config.ts');
   let dir: string;
@@ -680,7 +485,11 @@ describe('the check run on a built file', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  function check(outputDir: string, wranglerFile = 'wrangler.toml') {
+  function check(
+    outputDir: string,
+    wranglerFile = 'wrangler.toml',
+    configFile = 'cloudflare.config.ts',
+  ) {
     return spawnSync(
       process.execPath,
       [
@@ -689,6 +498,7 @@ describe('the check run on a built file', () => {
         SCRIPT,
         outputDir,
         wranglerFile,
+        configFile,
       ],
       { encoding: 'utf8' },
     );
@@ -751,6 +561,32 @@ describe('the check run on a built file', () => {
         '    cloudflare.config.ts: "ashebrook-hoa-docs"',
       ].join('\n'),
     );
+  });
+
+  it('fails when cloudflare.config.ts drops the entrypoint', () => {
+    const file = path.join(dir, 'config.mts');
+    writeFileSync(file, 'export default () => ({ worker: {} });');
+    const result = check(write(todaysOutput()), 'wrangler.toml', file);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      [
+        '  main',
+        '    wrangler.toml:        "src/worker.ts"',
+        '    cloudflare.config.ts: (absent)',
+      ].join('\n'),
+    );
+  });
+
+  it('passes the prerender Worker, and fails any other Worker or container', () => {
+    write(todaysOutput());
+    mkdirSync(path.join(dir, 'workers/prerender'));
+    expect(check(dir).status).toBe(0);
+    mkdirSync(path.join(dir, 'workers/second'));
+    mkdirSync(path.join(dir, 'containers/extra'), { recursive: true });
+    const result = check(dir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('built:    ["second"]');
+    expect(result.stderr).toContain('built:    ["extra"]');
   });
 
   it('fails when there is no build', () => {

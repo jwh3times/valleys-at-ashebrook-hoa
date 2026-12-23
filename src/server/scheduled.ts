@@ -6,9 +6,9 @@ import { sweepR2Orphans } from './documents/sweep';
 import { reconcilePayments } from './payments/reconcile';
 import { fallbackFailure, refreshAssociationCalendar } from './calendar/cache';
 
-/** The daily cron in `wrangler.toml`: the retention, drift and sweep jobs. */
+/** The daily cron in `cloudflare.config.ts`: the retention, drift and sweep jobs. */
 export const DAILY_CRON = '0 7 * * *';
-/** The quarter-hourly cron in `wrangler.toml`: the Association Calendar only. */
+/** The quarter-hourly cron in `cloudflare.config.ts`: the Association Calendar only. */
 export const CALENDAR_CRON = '*/15 * * * *';
 
 /**

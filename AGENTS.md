@@ -486,7 +486,7 @@ included, so an `allowScripts` or `.npmrc` change made with an editor is left to
 ```bash
 npm run build
 npm run deploy:check
-npx cf deploy --prebuilt
+npx cf deploy --prebuilt --mode production
 ```
 
 `cloudflare.config.ts` sets `entrypoint: 'src/worker.ts'` so the Worker exposes both Astro SSR

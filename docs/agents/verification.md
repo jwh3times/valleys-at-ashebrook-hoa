@@ -282,13 +282,15 @@ uploads. The
 check, what it compares and what it ignores are in
 [CI and release](./ci-and-release.md#the-worker-config-contract-holds-the-deployed-worker-at-productions-871).
 
-- **Prove a change to the check by mutating the built file.** Each of these must turn it red: a
-  binding removed, a binding's resource id changed, a cron removed, a var changed, `workers_dev`
-  or `preview_urls` on, observability off, the compatibility date changed. The script takes a
-  config path as its argument, so a mutated copy in a scratch directory needs no rebuild; set its
-  `migrations_dir` absolute, since a relative one resolves from the copy's directory.
+- **Prove a change to the check by mutating a copy of the build.** Each of these must turn it red: a
+  binding removed, a binding's resource id changed, a cron removed, a var changed, `workersDev`
+  or `previewUrls` on, observability off, the compatibility date changed, and the entrypoint dropped
+  from `cloudflare.config.ts`. The script takes an output folder, a `wrangler.toml` and a
+  `cloudflare.config.ts` as its arguments, so a copy of `.cloudflare/output/v1/` with
+  `workers/default/worker.config.json` edited needs no rebuild.
 - **A red that names a field you did not touch** is the toolchain moving under the build. Read
-  whether the new value deploys anything before adding it to `BUILD_TOOLING` or the expectation.
+  whether the new value deploys anything before teaching `builtWorker` to drop it or adding it to
+  the expectation.
 
 ## UI that tests can't see
 
