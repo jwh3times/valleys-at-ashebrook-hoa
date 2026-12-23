@@ -150,8 +150,8 @@ Claude Code (`AGENTS.md`, Deploy).
   Any other program keeps the wider reading, where a mention asks: `git add scripts/put-secret.ts`, a
   `for` list that holds `wrangler`, or a read beside a command that does not name what it runs, since
   that may be what the read printed: `"$tool" …`, a script runtime fed its input (`| npx tsx -`), or
-  any program handed a variable or a substitution, unless `DATA_PROGRAMS` lists it as one that only
-  takes data (`echo`, `git`, `mkdir`).
+  any program handed a variable or a substitution, unless `takesOnlyData` knows it as one that never
+  runs its arguments (`echo`, `mkdir`, most `git` commands).
 - **A loop over npm scripts is judged by its list.** `for s in lint check; do npm run "$s"; done`, or
   PowerShell's `foreach ($s in 'lint','check')`, passes unless a script in the list asks. A list that
   is computed asks, and so does a loop whose variable may be changed: inside it, or in Bash by an

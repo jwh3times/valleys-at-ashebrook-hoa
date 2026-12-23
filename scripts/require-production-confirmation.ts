@@ -1119,15 +1119,13 @@ const LAUNCHERS = new Set([
 // Programs, builtins and cmdlets that take their arguments as data, and never run them. Any other
 // is taken to run what it is handed, so one missing here costs a prompt and not a miss.
 const DATA_PROGRAMS = new Set([
-  // An assignment on its own runs no program.
-  '',
   ...`
   [ [[ (( test for case select return exit export local declare typeset
   readonly unset set read shift wait kill sleep cd pushd popd pwd echo printf
-  mkdir rmdir cp mv rm touch ln sort uniq cut tr diff cmp comm tee sed jq
+  mkdir rmdir cp mv rm touch ln uniq cut tr diff cmp comm tee jq
   basename dirname realpath readlink cygpath date seq mktemp du sha256sum
-  md5sum git gh curl tar if elseif foreach while switch until param throw
-  foreach-object % where-object ? select-object select sort-object
+  md5sum curl if elseif foreach while switch until param throw
+  where-object ? select-object select sort-object
   measure-object measure group-object out-null write-host write-output
   write-error write-warning out-file out-string set-content add-content
   join-path split-path new-item remove-item copy-item move-item set-location
@@ -1146,16 +1144,54 @@ const DATA_PROGRAMS = new Set([
 ]);
 const SHELL_SCRIPT_FILE = /\.(?:sh|ps1)$/;
 
+// Git's commands that take their arguments as data, given none of the options that run one.
+const GIT_DATA_COMMANDS = new Set(
+  `
+  add blame branch cat-file checkout commit diff fetch log ls-files ls-tree merge
+  merge-base mv pull push reset restore rev-list rev-parse rm show stash status
+  switch tag worktree
+`
+    .trim()
+    .split(/\s+/),
+);
+const GIT_RUNS_OPTION =
+  /^--(?:exec|upload-pack|receive-pack|ext-diff|textconv)(?:=|$)/;
+
+/** Whether the program `words` starts with takes its arguments as data, and never runs them. */
+function takesOnlyData(words: string[]): boolean {
+  const [program = '', ...rest] = words;
+  const name = programBaseName(program);
+  switch (name) {
+    case 'git': {
+      const command = rest[0] === '-C' ? rest[2] : rest[0];
+      return (
+        GIT_DATA_COMMANDS.has(command ?? '') &&
+        !rest.some((word) => GIT_RUNS_OPTION.test(word))
+      );
+    }
+    case 'gh':
+      return !/^(?:alias|extension|ext|codespace|cs)$/.test(rest[0] ?? '');
+    case 'sort':
+      return !rest.some((word) => word.startsWith('--compress-program'));
+    case '%':
+    case 'foreach-object':
+      // A block written out is read on its own; one held in a variable is not.
+      return !rest.some((word) => isUnreadWord(word) && !word.startsWith('{'));
+    default:
+      return DATA_PROGRAMS.has(name);
+  }
+}
+
 /** Whether `words`, from its program, hands a variable or a substitution to one that may run it. */
 function handsOnUnread(words: string[]): boolean {
   const [program = '', ...rest] = words;
   const name = programBaseName(program);
   // A group (`(…)`, `{ … }`) or an expression is no program, and its commands are read on their own.
   return (
-    /^[\w.@+\\/:~=-]+$/.test(program) &&
+    /^[\w.@+\\/:~=%-]+$/.test(program) &&
     !SHELL_SCRIPT_FILE.test(program) &&
     !LAUNCHERS.has(name) &&
-    !DATA_PROGRAMS.has(name) &&
+    !takesOnlyData(words) &&
     !runsTextProgram(words) &&
     rest.some(isUnreadWord)
   );
@@ -1646,11 +1682,18 @@ function bashLoops(commands: BashCommand[]): (Loop | null)[] {
 
 /** The gates applied to each command a shell runs, in order. */
 function bashCommandsReason(commands: BashCommand[]): string | null {
-  const runsPrintedText = commands.some(
-    ({ words, input }) =>
-      isUnreadWord(words[programIndex(words)] ?? '') ||
-      mayRunPrintedText(programWords(words), words, input),
-  );
+  const runsPrintedText = commands.some(({ words, input }) => {
+    const index = programIndex(words);
+    if (index < 0) return false;
+    const fromProgram = programWords(words);
+    // With no certain program, any word the hook cannot read may be what runs.
+    const mayBeProgram =
+      fromProgram.length > 0 ? fromProgram.slice(0, 1) : words.slice(index);
+    return (
+      mayBeProgram.some(isUnreadWord) ||
+      mayRunPrintedText(fromProgram, words, input)
+    );
+  });
   let loops: (Loop | null)[] | null = null;
   for (const [index, simple] of commands.entries()) {
     const words = simple.words.flatMap(expandBraces);
