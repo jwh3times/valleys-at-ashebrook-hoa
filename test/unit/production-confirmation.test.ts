@@ -877,6 +877,15 @@ describe('production confirmation hook', () => {
       DYNAMIC_SCRIPT,
     ],
     ['IFS=:; for s in deploy:check; do npm run $s; done', DYNAMIC_SCRIPT],
+    [
+      'f() { read -r s; }; for s in lint; do f; npm run "$s"; done < names',
+      DYNAMIC_SCRIPT,
+    ],
+    [
+      'declare -n r=s; for s in lint; do r=deploy; npm run "$s"; done',
+      DYNAMIC_SCRIPT,
+    ],
+    ['for s in DEPLOY; do npm run "${s,,}"; done', DYNAMIC_SCRIPT],
     // The loop's variable outside its loop, and another variable inside it.
     ['for s in lint; do :; done; npm run "$s"', DYNAMIC_SCRIPT],
     ['npm run "$s"; for s in lint; do :; done', DYNAMIC_SCRIPT],
@@ -886,7 +895,7 @@ describe('production confirmation hook', () => {
     ['for 1s in lint; do npm run "$1s"; done', DYNAMIC_SCRIPT],
     ['while s in lint; do npm run "$s"; done', DYNAMIC_SCRIPT],
     [
-      `for s in lint; do ${'for t in a; do '.repeat(25)}read -r s; ${'done; '.repeat(25)}npm run "$s"; done`,
+      `for s in lint; do ${'for t in a; do '.repeat(25)}unset s; ${'done; '.repeat(25)}npm run "$s"; done`,
       DYNAMIC_SCRIPT,
     ],
     // Only an npm script's name is worked out: another tool keeps its reading.
@@ -894,6 +903,121 @@ describe('production confirmation hook', () => {
   ])('still asks for the loop %j', (command, reason) => {
     expect(productionConfirmationReason(command)).toBe(reason);
   });
+
+  // A read passes only beside commands that say what they run: a launcher handed a variable, a
+  // substitution or its input may be running what the read printed (#910).
+  it.each([
+    [
+      'Bash',
+      'W=$(which wrangler) && timeout 600 "$W" d1 migrations apply DATABASE --remote',
+    ],
+    ['Bash', 'W=$(which wrangler); bash -c "$W deploy"'],
+    ['Bash', 'W=$(which wrangler); eval "$W deploy"'],
+    ['Bash', 'W=$(which wrangler); node "$W" deploy'],
+    ['Bash', 'W=$(which wrangler); npx "$W" deploy'],
+    ['Bash', 'W=$(which wrangler); npm exec -- "$W" deploy'],
+    ['Bash', 'W=$(which wrangler); sudo -u me "$W" deploy'],
+    ['Bash', 'timeout 60 $(which wrangler) deploy'],
+    // A program the hook has never heard of is taken to run what it is handed.
+    ['Bash', 'W=$(which wrangler); stdbuf -oL "$W" deploy'],
+    ['Bash', 'W=$(which wrangler); pnpm exec "$W" deploy'],
+    ['Bash', 'W=$(which wrangler); npx cross-env A=1 "$W" deploy'],
+    ['Bash', 'W=$(which wrangler); find . -maxdepth 0 -exec "$W" deploy ";"'],
+    ['Bash', 'W=$(which wrangler); npm run x -- "$W" deploy'],
+    ['Bash', 'W=$(which wrangler); some-new-tool "$W" deploy'],
+    ['PowerShell', '$w = (gcm wrangler).Source; some-new-tool $w deploy'],
+    ['Bash', 'W=$(which wrangler); op run -- "$W" deploy'],
+    ['Bash', `W=$(which wrangler); timeout ${'-v '.repeat(60)}"$W" deploy`],
+    ['Bash', 'ls node_modules/.bin/wrangler | xargs -I {} {} deploy'],
+    ['Bash', 'cat scripts/put-secret.ts > copy.txt; node -e "$X"'],
+    ['Bash', 'cat scripts/put-secret.ts > copy.txt; node -e "$(cat copy.txt)"'],
+    ['Bash', 'node $(ls node_modules/.bin/wrangler) deploy'],
+    ['Bash', 'cat scripts/put-secret.ts | npx tsx'],
+    ['Bash', 'cat scripts/put-secret.ts | npx tsx -'],
+    ['Bash', 'cat scripts/put-secret.ts | timeout -k 5 60 node -'],
+    ['Bash', 'cat scripts/put-secret.ts | (cd app && node -)'],
+    ['Bash', 'cat scripts/put-secret.ts | node --import ./loader.mjs -'],
+    ['Bash', 'cat scripts/put-secret.ts | node -r ./register.js'],
+    [
+      'Bash',
+      'ls scripts/put-secret.ts | while read -r f; do node "$f" KEY; done',
+    ],
+    ['Bash', 'ls scripts/put-secret.ts | timeout 60 xargs node'],
+    ['PowerShell', "$a = @('wrangler','deploy'); npx @a"],
+    [
+      'PowerShell',
+      "$a = @('wrangler','d1','migrations','apply','DATABASE','--remote'); & npx @a",
+    ],
+    ['PowerShell', "foreach ($t in 'wrangler','cf') { npx $t deploy }"],
+    ['PowerShell', "foreach ($t in 'wrangler','cf') { & $t deploy }"],
+    ['PowerShell', "@('wrangler','cf') | % { npx $_ deploy }"],
+    ['PowerShell', '$w = (gcm wrangler).Source; Start-Process $w deploy'],
+    [
+      'PowerShell',
+      '$w = (gcm wrangler).Source; Start-Process -FilePath $w deploy',
+    ],
+    [
+      'PowerShell',
+      '$w = Resolve-Path node_modules/.bin/wrangler; cmd /c "$w deploy"',
+    ],
+    ['PowerShell', '$f = (gci scripts/put-secret.ts).FullName; npx tsx $f KEY'],
+    ['PowerShell', 'gci scripts/put-secret.ts | % { npx tsx $_.FullName KEY }'],
+    ['PowerShell', 'gc scripts/put-secret.ts | npx tsx -'],
+    ['PowerShell', '$w = (gcm wrangler).Source; . $w deploy'],
+    ['PowerShell', '$w = (gcm wrangler).Source; & ($w) deploy'],
+    ['PowerShell', '$w = gcm wrangler; & "$($w.Source)" deploy'],
+    ['PowerShell', 'npm run "$(Get-Content name.txt)"'],
+    ['PowerShell', 'npm run "db:migrate:$(Get-Content name.txt)"'],
+    ['PowerShell', '$w = gcm wrangler; & (Join-Path . $w) deploy'],
+  ])(
+    'still asks through %s when a read may feed what runs: %s',
+    (tool, command) => {
+      expect(throughTool(tool, command)).not.toBeNull();
+    },
+  );
+
+  it.each([
+    // The launcher names its script, and what it is handed is an argument or data.
+    ['Bash', 'grep wrangler package.json; node "$S/count.mjs" "$S"'],
+    [
+      'Bash',
+      'grep wrangler package.json; timeout 60 node --import ./loader.mjs count.mjs "$F"',
+    ],
+    [
+      'Bash',
+      "grep wrangler package.json; node - <<'EOF'\nconsole.log(`x`)\nEOF",
+    ],
+    ['Bash', 'grep wrangler package.json; npx vitest run "$F"'],
+    ['Bash', 'grep -n node "$F"; grep wrangler package.json'],
+    [
+      'Bash',
+      'V=$(npm view wrangler version); echo "$V"; mkdir -p "$V"; [ -n "$V" ]',
+    ],
+    ['Bash', 'some-new-tool --all; grep wrangler package.json'],
+    ['Bash', 'grep wrangler package.json; bash scripts/check.sh "$F"'],
+    ['Bash', 'grep wrangler package.json; timeout 60 grep -n x "$F"'],
+    ['Bash', 'grep wrangler package.json; timeout -s INT 60 grep -n x "$F"'],
+    [
+      'PowerShell',
+      '$v = npm view wrangler version; Write-Host "$v"; if ($v) { exit 0 }',
+    ],
+    [
+      'PowerShell',
+      'gci node_modules/wrangler | % { $_.Name } | ? { $_ -like "a*" }',
+    ],
+    [
+      'Bash',
+      'grep wrangler package.json; op run --env-file=x -- node count.mjs',
+    ],
+    ['Bash', 'npm view wrangler --json | node -p "1"'],
+    ['PowerShell', 'gci node_modules/wrangler; npx vitest run $f'],
+    ['PowerShell', "$a = @('lint','check'); gci node_modules/wrangler"],
+  ])(
+    'passes a read through %s beside a command that names what it runs: %s',
+    (tool, command) => {
+      expect(throughTool(tool, command)).toBeNull();
+    },
+  );
 
   it('finds a production mutation inside a compound command', () => {
     expect(
@@ -1299,6 +1423,14 @@ describe('production confirmation hook', () => {
     ],
     ["foreach ($s in 'lint') { . ./vars.ps1; npm run $s }", DYNAMIC_SCRIPT],
     ["foreach ($s in 'lint') { iex $code; npm run $s }", DYNAMIC_SCRIPT],
+    [
+      "foreach ($s in 'lint') { Set-Variable -Name:s deploy; npm run $s }",
+      DYNAMIC_SCRIPT,
+    ],
+    [
+      "foreach ($s in 'lint') { Set-Item variable:s deploy; npm run $s }",
+      DYNAMIC_SCRIPT,
+    ],
     ["foreach ($s in 'lint') { $s++; npm run $s }", DYNAMIC_SCRIPT],
     ["foreach ($s in 'lint') { --$s; npm run $s }", DYNAMIC_SCRIPT],
     [

@@ -604,20 +604,20 @@ nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and 
   or an email address, not a name or a street address.
 - **Confirmation-gated production mutations** — agents are authorized to operate the single
   production environment, but deployments, remote data writes, secret changes, destructive corpus
-  imports, queries and exports of the production database, and equivalent high-impact operations
-  require explicit user confirmation. Claude Code's project hook checks the shell command of every
-  tool call, reading the PowerShell tool's as PowerShell, and turns recognized command forms back
-  into an interactive permission request even though routine `npm run` commands are otherwise
-  pre-approved. It judges what a command runs, so one that only reads or searches files naming a
-  production tool does not ask. A form it cannot read, such as an encoded PowerShell command or an
-  npm script whose name it cannot work out, asks too. Letting dependency install scripts run is
-  gated as well, because they would execute while the production credentials are available. That
-  covers approving them (`npm install-scripts approve`, `npm approve-scripts`, `npm pkg set
-allowScripts…`) and npm's `allow-scripts` and `dangerously-allow-all-scripts` settings, whether
-  passed to `npm` or `npx` as a flag, saved with `npm config set`, or set as an `npm_config_*`
-  variable. Installing, updating or removing dependencies is not gated, because npm 12 blocks every
-  dependency's install scripts until they are approved. The hook sees shell commands only, so an
-  `allowScripts` or `.npmrc` change made with an editor is left to review of the diff.
+  imports, direct queries and exports of the production database, and equivalent high-impact
+  operations require explicit user confirmation. Claude Code's project hook checks the shell command
+  of every tool call, reading the PowerShell tool's as PowerShell, and turns recognized command
+  forms back into an interactive permission request even though routine `npm run` commands are
+  otherwise pre-approved. It judges what a command runs, so one that only reads or searches files
+  naming a production tool does not ask. A form it cannot read, such as an encoded PowerShell
+  command or an npm script whose name it cannot work out, asks too. Letting dependency install
+  scripts run is gated as well, because they would execute while the production credentials are
+  available. That covers approving them (`npm install-scripts approve`, `npm approve-scripts`, `npm
+pkg set allowScripts…`) and npm's `allow-scripts` and `dangerously-allow-all-scripts` settings,
+  whether passed to `npm` or `npx` as a flag, saved with `npm config set`, or set as an
+  `npm_config_*` variable. Installing, updating or removing dependencies is not gated, because npm
+  12 blocks every dependency's install scripts until they are approved. The hook sees shell commands
+  only, so an `allowScripts` or `.npmrc` change made with an editor is left to review of the diff.
 
 ## Responsible disclosure
 
