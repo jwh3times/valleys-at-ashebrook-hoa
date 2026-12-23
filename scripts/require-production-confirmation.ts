@@ -203,12 +203,12 @@ function isReadOnlyWrangler(argumentsAfterWrangler: string[]): boolean {
   ) {
     return true;
   }
-  if (/^d1\s+(?:list|info|export)(?:\s|$)/.test(command)) return true;
+  if (/^d1\s+(?:list|info)(?:\s|$)/.test(command)) return true;
   if (/^d1\s+migrations\s+(?:list|create)(?:\s|$)/.test(command)) {
     return true;
   }
   if (
-    /^d1\s+(?:execute|migrations\s+apply)(?:\s|$)/.test(command) &&
+    /^d1\s+(?:execute|export|migrations\s+apply)(?:\s|$)/.test(command) &&
     /(?:^|\s)--local(?:\s|$)/.test(command) &&
     !/(?:^|\s)--remote(?:\s|$)/.test(command)
   ) {
@@ -250,6 +250,7 @@ function isReadOnlyWrangler(argumentsAfterWrangler: string[]): boolean {
 const WORKER_DEPLOYMENT_REASON =
   'change or remove a production Worker deployment';
 const PRODUCTION_D1_REASON = 'write or migrate production D1';
+const EXPORT_D1_REASON = 'export the production D1 database';
 const WORKER_SECRETS_REASON = 'change production Worker secrets';
 const UNCLASSIFIED_CLOUDFLARE_REASON =
   'perform a Cloudflare management operation that is not classified as read-only';
@@ -943,6 +944,187 @@ function programIndex(words: string[]): number {
   return -1;
 }
 
+// Programs that only list, read or search files, so their arguments are plain text: a tool or
+// script named among them is not run (#910). A program not named here, or in
+// `runsTextProgram`, keeps the reading that finds a tool anywhere in the command.
+const TEXT_PROGRAMS = new Set([
+  // PowerShell's cmdlets, with their aliases.
+  'get-childitem',
+  'gci',
+  'dir',
+  'get-item',
+  'gi',
+  'get-content',
+  'gc',
+  'type',
+  'select-string',
+  'sls',
+  'test-path',
+  'resolve-path',
+  'get-command',
+  'gcm',
+  'ls',
+  'tree',
+  'stat',
+  'file',
+  'which',
+  'cat',
+  'head',
+  'tail',
+  'wc',
+  'grep',
+  'egrep',
+  'fgrep',
+]);
+
+// `find` and `rg` read, except where one of these runs a program or changes a file.
+const FIND_ACTION = /^-(?:exec|ok|delete|fprint|fls)/;
+const RIPGREP_RUNS = /^--(?:pre|hostname-bin)(?:=|$)/;
+
+const SED_ADDRESS = String.raw`(?:\d+|\$|\/(?:\\.|[^\\/])*\/)`;
+// A sed script that only prints the lines it selects: sed can also write files and run commands.
+const SED_PRINTS = new RegExp(
+  String.raw`^\s*(?:(?:${SED_ADDRESS}(?:,${SED_ADDRESS})?\s*)?[pq]\s*(?:;\s*|$))+$`,
+);
+
+function isSedPrint(argumentsAfterSed: string[]): boolean {
+  const scripts: string[] = [];
+  let hasExpression = false;
+  let firstOperand: string | null = null;
+  for (let index = 0; index < argumentsAfterSed.length; index++) {
+    const word = argumentsAfterSed[index] ?? '';
+    if (word === '-e') {
+      hasExpression = true;
+      scripts.push(argumentsAfterSed[++index] ?? '');
+    } else if (word.startsWith('-')) {
+      if (!/^-[nErsuz]+$/.test(word)) return false;
+    } else {
+      firstOperand ??= word;
+    }
+  }
+  if (!hasExpression) scripts.push(firstOperand ?? '');
+  return scripts.every((script) => SED_PRINTS.test(script));
+}
+
+/** `gh`'s issue and pull request reads. */
+function isGitHubRead([noun = '', verb = '']: string[]): boolean {
+  if (noun === 'search') return ['issues', 'prs'].includes(verb);
+  return (
+    ['issue', 'pr'].includes(noun) &&
+    ['list', 'view', 'status', 'checks', 'diff'].includes(verb)
+  );
+}
+
+// npm's commands that query a package, and those that change which are installed. Neither runs the
+// package it names, so the name is text; `enablesInstallScripts` still judges both.
+const NPM_PACKAGE_COMMANDS = new Set([
+  'view',
+  'info',
+  'show',
+  'ls',
+  'list',
+  'outdated',
+  'explain',
+  'why',
+  'search',
+  'install',
+  'i',
+  'add',
+  'ci',
+  'update',
+  'uninstall',
+  'remove',
+  'rm',
+]);
+
+/** A program's name when it is written bare or in a system folder: elsewhere it may be another. */
+function standardProgramName(program: string): string {
+  const name = programBaseName(program);
+  const folder = /^[\s\S]*[\\/]/.exec(program)?.[0] ?? '';
+  return ['', '/bin/', '/usr/bin/'].includes(folder) ? name : '';
+}
+
+/**
+ * Whether `words`, which start at the program, run an npm package command. It must be npm's first
+ * word: after a flag, a word may be that flag's value (`npm --prefix view exec …`).
+ */
+function runsNpmPackageCommand([
+  program = '',
+  command = '',
+]: string[]): boolean {
+  return (
+    standardProgramName(program) === 'npm' && NPM_PACKAGE_COMMANDS.has(command)
+  );
+}
+
+/** Whether `words`, which start at the program, only read or search what they name. */
+function runsTextProgram([program = '', ...rest]: string[]): boolean {
+  const name = standardProgramName(program);
+  if (TEXT_PROGRAMS.has(name)) return true;
+  switch (name) {
+    case 'find':
+      return !rest.some((word) => FIND_ACTION.test(word));
+    case 'rg':
+      return !rest.some((word) => RIPGREP_RUNS.test(word));
+    case 'sed':
+      return isSedPrint(rest);
+    case 'gh':
+      return isGitHubRead(rest);
+    default:
+      return false;
+  }
+}
+
+/**
+ * The words from the program a command runs, or none when that is uncertain: a prefix's flag may
+ * take the next word as its value (`sudo -u cat wrangler deploy`).
+ */
+function programWords(words: string[]): string[] {
+  const index = programIndex(words);
+  if (index < 0) return [];
+  return words.slice(0, index).some((word) => word.startsWith('-'))
+    ? []
+    : words.slice(index);
+}
+
+// Programs that run their standard input as code when they are given no script or expression.
+const SCRIPT_RUNTIMES = new Set(['node', 'tsx', 'bun', 'deno']);
+
+/**
+ * Whether a command may run the text another command prints, in a way the other gates do not read:
+ * a program named by a variable, a script runtime reading its standard input, or `xargs` running
+ * anything but a text program. The shells' own input is read by `standardInputReaders`.
+ */
+function mayRunPrintedText({ words, input, piped }: BashCommand): boolean {
+  const [program = '', ...rest] = words.slice(Math.max(programIndex(words), 0));
+  if (/^\$[\w{]/.test(program)) return true;
+  return runsPipedText(program, rest, input, piped);
+}
+
+/** Whether `program` runs the text piped into it, as a script runtime and `xargs` do. */
+function runsPipedText(
+  program: string,
+  rest: string[],
+  input: string[],
+  piped: boolean,
+): boolean {
+  const name = programBaseName(program);
+  if (SCRIPT_RUNTIMES.has(name)) {
+    const readsOutput =
+      piped || input.some((text) => /^(?:<\(|\$\(|`)/.test(text));
+    // An expression or a script file leaves the input as data.
+    const hasCode = rest.some((word) =>
+      /^-(?:p?e|p|-eval|-print)(?:=|$)|\.[cm]?[jt]sx?$/.test(word),
+    );
+    return readsOutput && !hasCode;
+  }
+  if (piped && name === 'xargs') {
+    const command = rest.findIndex((word) => !/^(?:-.*|\d+|\{\})$/.test(word));
+    return command >= 0 && !runsTextProgram(rest.slice(command));
+  }
+  return false;
+}
+
 const isDashC = (word: string): boolean => /^-[a-z]*c[a-z]*$/i.test(word);
 const isSlashC = (word: string): boolean => /^\/\/?[ck]/i.test(word);
 
@@ -1169,18 +1351,194 @@ function expandBraces(word: string): string[] {
   return expanded.length > MAX_BRACE_EXPANSIONS ? [word] : expanded;
 }
 
+/**
+ * The gates applied to one command a shell runs. A tool or script it only mentions does not count
+ * (#910): a program that reads runs none of its arguments, and npm's package commands answer only to
+ * the install-script rule. With `runsPrintedText`, what it prints may be run, so every mention counts.
+ * `fromProgram` holds the words from the program on, or none when it is uncertain.
+ */
+function commandReason(
+  words: string[],
+  fromProgram: string[],
+  runsPrintedText: boolean,
+): string | null {
+  if (!runsPrintedText) {
+    if (runsTextProgram(fromProgram)) return null;
+    if (runsNpmPackageCommand(fromProgram)) {
+      return enablesInstallScripts(words) ? INSTALL_SCRIPTS_REASON : null;
+    }
+  }
+  return productionConfirmationReasonForWords(words, words.join(' '));
+}
+
+/** A loop around a command, with the values its variable takes, or `null` when they are unknown. */
+type Loop = { name: string; values: string[] | null; outer: Loop | null };
+
+// A value that stays one plain word however the loop uses it: no space, glob or expansion.
+const PLAIN_VALUE = /^[\w:./@-]+$/;
+// Past these, a loop's values are taken as unknown, which asks.
+const MAX_LOOP_DEPTH = 20;
+const MAX_LOOP_VARIANTS = 64;
+
+/** How a shell writes a loop's variable, and what marks a script name as not worked out. */
+type LoopSyntax = { reference: (name: string) => RegExp; unread: RegExp };
+
+/** Every form `words` takes over the loops around it, or `null` when there are too many. */
+function loopVariants(
+  words: string[],
+  innermost: Loop | null,
+  syntax: LoopSyntax,
+): string[][] | null {
+  let variants = [words];
+  // An inner loop over the same name leaves the outer one's values unknown, so no name is met twice.
+  for (let loop = innermost; loop; loop = loop.outer) {
+    const { values } = loop;
+    if (!values) continue;
+    const use = syntax.reference(loop.name);
+    if (!words.some((word) => word.search(use) >= 0)) continue;
+    if (variants.length * values.length > MAX_LOOP_VARIANTS) return null;
+    variants = variants.flatMap((variant) =>
+      values.map((value) => variant.map((word) => word.replace(use, value))),
+    );
+  }
+  return variants;
+}
+
+/**
+ * The reason an `npm run` whose script name holds a loop variable needs confirmation: each value
+ * is judged as if it had been written, and a name still not worked out asks (#910).
+ */
+function loopedScriptReason(
+  words: string[],
+  innermost: Loop | null,
+  syntax: LoopSyntax,
+): string | null {
+  const variants = loopVariants(words, innermost, syntax);
+  if (!variants) return DYNAMIC_SCRIPT_REASON;
+  for (const variant of variants) {
+    const reason = productionConfirmationReasonForWords(
+      variant,
+      variant.join(' '),
+    );
+    if (reason) return reason;
+    if (
+      npmRunScriptCandidates(variant).some((word) => syntax.unread.test(word))
+    ) {
+      return DYNAMIC_SCRIPT_REASON;
+    }
+  }
+  return null;
+}
+
+const BASH_LOOP_SYNTAX: LoopSyntax = {
+  reference: (name) =>
+    new RegExp(String.raw`\$(?:${name}(?!\w)|\{${name}\})`, 'g'),
+  unread: /[$`]/,
+};
+
+const BASH_ASSIGNMENT =
+  /(?<![\w$-])([A-Za-z_]\w*)(?:\[[^\]]{0,100}\])?\+?=|\$\{([A-Za-z_]\w*):?=/g;
+
+/** The loop a command opens (`for s in …`, `while …`), past the keywords that may precede it. */
+function openedBashLoop(words: string[], outer: Loop | null): Loop | null {
+  const index = words.findIndex(
+    (word) => !['do', 'then', 'else', '{', '!', 'time'].includes(word),
+  );
+  const keyword = words[index] ?? '';
+  if (!['for', 'select', 'while', 'until'].includes(keyword)) return null;
+  const [name = '', preposition, ...list] = words.slice(index + 1);
+  if (
+    keyword !== 'for' ||
+    preposition !== 'in' ||
+    !/^[A-Za-z_]\w*$/.test(name)
+  ) {
+    return { name: '', values: null, outer };
+  }
+  const values = list.flatMap(expandBraces);
+  const plain = values.every((value) => PLAIN_VALUE.test(value));
+  return { name, values: plain ? values : null, outer };
+}
+
+/**
+ * The innermost loop around each command. A loop's values count as unknown when the text assigns
+ * its variable anywhere, a function's body included, or when the loop's own body names the variable
+ * bare (`read s`, an inner `for s in`) or runs code the hook does not follow into the variable.
+ */
+function bashLoops(commands: BashCommand[]): (Loop | null)[] {
+  const assigned = new Set(
+    commands.flatMap(({ words }) =>
+      words.flatMap((word) =>
+        [...word.matchAll(BASH_ASSIGNMENT)].map(
+          ([, name, defaulted]) => name ?? defaulted,
+        ),
+      ),
+    ),
+  );
+  const open: { loop: Loop; names: Set<string>; runsOtherCode: boolean }[] = [];
+  const loops = commands.map(({ words }) => {
+    if (words[0] === 'done') {
+      const closed = open.pop();
+      if (closed) {
+        const { loop, names, runsOtherCode } = closed;
+        if (
+          runsOtherCode ||
+          names.has(loop.name) ||
+          assigned.has(loop.name) ||
+          assigned.has('IFS')
+        ) {
+          loop.values = null;
+        }
+      }
+    }
+    if (open.length <= MAX_LOOP_DEPTH) {
+      const runsOtherCode = ['eval', 'source', '.'].includes(
+        words[programIndex(words)] ?? '',
+      );
+      for (const around of open) {
+        for (const word of words) around.names.add(word);
+        around.runsOtherCode ||= runsOtherCode;
+      }
+    } else {
+      // Too deep to follow, so nothing around it is known.
+      for (const { loop } of open) loop.values = null;
+    }
+    const around = open.at(-1)?.loop ?? null;
+    const opened = openedBashLoop(words, around);
+    if (opened) {
+      open.push({ loop: opened, names: new Set(), runsOtherCode: false });
+    }
+    return around;
+  });
+  // A loop with no `done` is text the reader could not follow to its end.
+  for (const { loop } of open) loop.values = null;
+  return loops;
+}
+
 /** The gates applied to each command a shell runs, in order. */
 function bashCommandsReason(commands: BashCommand[]): string | null {
+  const runsPrintedText = commands.some(mayRunPrintedText);
+  let loops: (Loop | null)[] | null = null;
   for (const [index, simple] of commands.entries()) {
     const words = simple.words.flatMap(expandBraces);
     const reason =
-      productionConfirmationReasonForWords(words, words.join(' ')) ??
+      commandReason(words, programWords(words), runsPrintedText) ??
       bashWrapperCommandReason(words) ??
       substitutedCodeReason(words);
     if (reason) return reason;
-    // `npm run "$SCRIPT"` or `npm run $(…)`: the script cannot be known, so ask.
-    if (npmRunScriptCandidates(words).some((word) => /[$`]/.test(word))) {
-      return DYNAMIC_SCRIPT_REASON;
+    // `npm run "$SCRIPT"` or `npm run $(…)`: the script cannot be known, so ask, unless a loop's
+    // literal list names it.
+    if (
+      npmRunScriptCandidates(words).some((word) =>
+        BASH_LOOP_SYNTAX.unread.test(word),
+      )
+    ) {
+      loops ??= bashLoops(commands);
+      const looped = loopedScriptReason(
+        words,
+        loops[index] ?? null,
+        BASH_LOOP_SYNTAX,
+      );
+      if (looped) return looped;
     }
 
     const readers = standardInputReaders(words);
@@ -1334,7 +1692,9 @@ function productionConfirmationReasonForWords(
       return WORKER_SECRETS_REASON;
     }
     if (!isReadOnlyWrangler(wrangler)) {
-      return UNCLASSIFIED_CLOUDFLARE_REASON;
+      return /^d1\s+export(?:\s|$)/.test(wranglerCommand)
+        ? EXPORT_D1_REASON
+        : UNCLASSIFIED_CLOUDFLARE_REASON;
     }
   }
 
@@ -1345,6 +1705,90 @@ function productionConfirmationReasonForWords(
 }
 
 class PowerShellParseError extends Error {}
+
+const POWERSHELL_LOOP_SYNTAX: LoopSyntax = {
+  // `$s.Replace(…)`, `$s[0]` and `$s:x` are other values than `$s`.
+  reference: (name) =>
+    new RegExp(String.raw`\$(?:${name}(?![\w:.[])|\{${name}\}(?![.[]))`, 'gi'),
+  unread: /\$|^[@(]/,
+};
+
+/** The loop whose body follows `head`, when its words are `foreach ($s in 'a','b')`. */
+function openedPowerShellLoop(head: string[], outer: Loop | null): Loop | null {
+  if (head.length > 3) return null;
+  const match = /^foreach\s*\(\s*\$(\w+)\s+in\s([\s\S]*)\)\s*$/i.exec(
+    head.join(' '),
+  );
+  if (!match) return null;
+  const [, name = '', list = ''] = match;
+  const items = list
+    .trim()
+    .replace(/^@\(([\s\S]*)\)$/, '$1')
+    .split(',');
+  const values = items.map(
+    (item) => /^(['"])(.*)\1$/.exec(item.trim())?.[2] ?? '',
+  );
+  return {
+    name: name.toLowerCase(),
+    values: values.every((value) => PLAIN_VALUE.test(value)) ? values : null,
+    outer,
+  };
+}
+
+/**
+ * Whether a loop's body may change its variable: an assignment, `++`, `[ref]`, an inner `foreach`
+ * over the same name, the name written without `$` (`Set-Variable s`), or code run from elsewhere.
+ */
+function changesPowerShellVariable(body: string, name: string): boolean {
+  const variable = String.raw`\$\{?(?:\w+:)?${name}(?!\w)\}?`;
+  return (
+    new RegExp(
+      [
+        String.raw`${variable}\s*(?:[-+*/%]|\?\?)?=`,
+        String.raw`${variable}(?:\+\+|--)`,
+        String.raw`${variable}\s*(?:,|in(?!\w))`,
+        String.raw`(?:\+\+|--|\[ref\]\s*)${variable}`,
+        String.raw`(?<![\w$:{-])${name}(?!\w)`,
+      ].join('|'),
+      'i',
+    ).test(body) ||
+    POWERSHELL_RUNS_STRINGS.test(body) ||
+    /(?:^|[\s;{(])\.\s/.test(body)
+  );
+}
+
+/** The words from the program a PowerShell command runs, past an assignment (`$x = npm view …`). */
+function powerShellFromProgram(words: string[]): string[] {
+  return /^\$[\w:]+$/.test(words[0] ?? '') && words[1] === '='
+    ? words.slice(2)
+    : words;
+}
+
+/** `mayRunPrintedText` for PowerShell, whose reader does not say which commands read a pipe. */
+function mayRunPowerShellText(words: string[]): boolean {
+  const [program = '', ...rest] = powerShellFromProgram(words);
+  if (/^\$[\w{]/.test(program)) {
+    // `& $tool deploy`, rather than an expression or a `foreach` header.
+    return rest.length > 0 && !/^(?:[-+*/%]?=|in$)/i.test(rest[0] ?? '');
+  }
+  return runsPipedText(program, rest, [], true);
+}
+
+const POWERSHELL_CONTROL =
+  /^(?:(?:if|elseif|else|while|foreach|switch|do|until|try|catch|finally)$|[({])/i;
+
+/**
+ * Whether a PowerShell command is only groups, whose own commands are judged where they stand: a
+ * control statement's condition and blocks, or an expression with no arguments
+ * (`(gci node_modules/cf).Count`). A group with arguments may name the program (`& (gcm cf) deploy`).
+ */
+function isOnlyGroups(fromProgram: string[]): boolean {
+  if (fromProgram.length === 1) return /^[$@]?\(/.test(fromProgram[0] ?? '');
+  return (
+    /^[a-z]/i.test(fromProgram[0] ?? '') &&
+    fromProgram.every((word) => POWERSHELL_CONTROL.test(word))
+  );
+}
 
 // PowerShell takes typographic quotes as string delimiters, and en and em dashes and the horizontal
 // bar as a parameter's dash.
@@ -1381,6 +1825,9 @@ class PowerShellReader {
   private index = 0;
   /** Each command PowerShell runs, as its words. */
   readonly commands: string[][] = [];
+  /** The innermost loop around each of `commands`. */
+  readonly loops: (Loop | null)[] = [];
+  private loop: Loop | null = null;
   /** Every string literal's value, for code that runs a string the reader cannot follow. */
   readonly strings: string[] = [];
 
@@ -1406,7 +1853,10 @@ class PowerShellReader {
     };
     const endCommand = (): void => {
       endWord();
-      if (words.length > 0) this.commands.push(words);
+      if (words.length > 0) {
+        this.commands.push(words);
+        this.loops.push(this.loop);
+      }
       words = [];
     };
     const append = (text: string): void => {
@@ -1458,8 +1908,19 @@ class PowerShellReader {
         const start = this.index;
         const bracket = char === '(' || char === '{' ? char : this.peek(1);
         this.index += bracket === char ? 1 : 2;
+        const outer = this.loop;
+        const opened =
+          char === '{'
+            ? openedPowerShellLoop([...words, word ?? ''], outer)
+            : null;
+        if (opened) this.loop = opened;
         this.readSequence(bracket === '(' ? ')' : '}');
-        append(this.text.slice(start, this.index));
+        this.loop = outer;
+        const group = this.text.slice(start, this.index);
+        if (opened && changesPowerShellVariable(group, opened.name)) {
+          opened.values = null;
+        }
+        append(group);
       } else if (isOneOf('\r\n;|', char)) {
         endCommand();
         this.index++;
@@ -1785,20 +2246,29 @@ function powerShellConfirmationReason(command: string): string | null {
     throw error;
   }
 
-  for (const words of reader.commands) {
-    const programWords = words.map(powerShellProgramWord);
+  const runsPrintedText = reader.commands.some(mayRunPowerShellText);
+  for (const [index, words] of reader.commands.entries()) {
+    const gateWords = words.map(powerShellProgramWord);
+    const fromProgram = powerShellFromProgram(words);
     const reason =
       powerShellWrapperReason(words) ??
-      productionConfirmationReasonForWords(
-        programWords,
-        programWords.join(' '),
-      );
+      (isOnlyGroups(fromProgram)
+        ? null
+        : commandReason(gateWords, fromProgram, runsPrintedText));
     if (reason) return reason;
-    // `npm run $name` or `npm run $(…)`: the script cannot be known, so ask.
+    // `npm run $name` or `npm run $(…)`: the script cannot be known, so ask, unless a loop's
+    // literal list names it.
     if (
-      npmRunScriptCandidates(programWords).some((word) => /^[$@(]/.test(word))
+      npmRunScriptCandidates(gateWords).some((word) =>
+        POWERSHELL_LOOP_SYNTAX.unread.test(word),
+      )
     ) {
-      return DYNAMIC_SCRIPT_REASON;
+      const looped = loopedScriptReason(
+        gateWords,
+        reader.loops[index] ?? null,
+        POWERSHELL_LOOP_SYNTAX,
+      );
+      if (looped) return looped;
     }
   }
 

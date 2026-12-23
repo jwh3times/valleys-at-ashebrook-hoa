@@ -137,11 +137,23 @@ Claude Code (`AGENTS.md`, Deploy).
   any case, with an extension (`WRANGLER.CMD`) or a version (`npx wrangler@latest`), asks unless the
   hook classifies it read-only: help, version, `--dry-run`, local builds and dev servers,
   type generation and checks, `whoami`, `cf`'s `schema`, `docs` and `cli search`, list and get
-  commands, and D1 writes (with `cf`, also KV and R2 writes) given `--local` without `--remote`. The
-  list is in `isReadOnlyWrangler` and `isReadOnlyCf`. Every `cf workers secrets` command asks, and a
+  commands, and D1 writes and exports (with `cf`, KV and R2 writes, but not exports) given `--local`
+  without `--remote`. The list is in `isReadOnlyWrangler` and `isReadOnlyCf`. Every query and export
+  of the production database asks, a count included; so does every `cf workers secrets` command, and a
   new command asks until it is added to that list.
-- **No prompt is not consent.** The hook can't read script files, aliases or functions, `xargs`,
-  `find -exec`, `make`, or names built at run time. Judge a command against the rule in `AGENTS.md`,
+- **It judges what a command runs, not what it mentions** (#910). A Cloudflare tool or operator
+  script named to a program that only lists, reads or searches (`ls`, `cat`, `grep`, `rg`, `find`
+  without an action, `sed` that only prints, PowerShell's equivalents), to `gh`'s issue and pull
+  request reads, or to npm's package queries passes, and an npm install answers only to the
+  install-script rule. The lists are `TEXT_PROGRAMS`, `runsTextProgram` and `NPM_PACKAGE_COMMANDS`.
+  Any other program keeps the wider reading, where a mention asks: `git add scripts/put-secret.ts`, a
+  `for` list that holds `wrangler`, or a read beside something that may run its output (`| node -`,
+  `"$tool" …`).
+- **A loop over npm scripts is judged by its list.** `for s in lint check; do npm run "$s"; done`, or
+  PowerShell's `foreach ($s in 'lint','check')`, passes unless a script in the list asks. A list that
+  is computed, or a variable changed inside the loop, asks, so write the names out.
+- **No prompt is not consent.** The hook can't read script files, aliases or functions, what `xargs`
+  is fed, `make`, or names built at run time. Judge a command against the rule in `AGENTS.md`,
   not by whether a prompt appeared, and never route a production command through those forms.
 - **Never edit the hook in place.** It loads from the working tree on every call, so a syntax error
   strip-only mode rejects blocks every tool, and a throw blocks the calls that trigger it. Recovery

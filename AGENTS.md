@@ -468,20 +468,22 @@ user's explicit confirmation of the operation and target**. Claude Code always p
 `PreToolUse` permission prompt as that final confirmation, even when the current request names the
 action. In every other agent client, a current request that clearly names the production action is
 confirmation; otherwise stop and ask before deploying, applying remote D1 migrations or writes,
-changing Worker secrets, clean-replacing the document corpus, writing the remote roster/audit
-state, or making a destructive Cloudflare setting change. Read-only remote checks, local dry runs,
-PR operations, and the merge itself do not need a second confirmation. The hook in
-`.claude/settings.json` enforces recognized wrappers and treats direct Wrangler and `cf`
-(Cloudflare CLI) commands as production-impacting unless they are classified read-only or local
-(`--local` without `--remote`); every other agent client must enforce the same boundary from this
-rule. Letting dependency install scripts run is confirmation-gated
-too, because they would execute while production credentials are available. That covers approving
-them (`npm install-scripts approve`, `npm approve-scripts`, `npm pkg set allowScripts…`) and
-npm's `allow-scripts` and `dangerously-allow-all-scripts` settings, whether passed to `npm` or
-`npx` as a flag, saved with `npm config set`, or set as an `npm_config_*` variable. Installing,
-updating or removing dependencies is not gated, because npm 12 blocks every dependency's install
-scripts until they are approved (#586). The hook sees only shell commands, from any tool, PowerShell
-included, so an `allowScripts` or `.npmrc` change made with an editor is left to review of the diff.
+querying or exporting the production database, changing Worker secrets, clean-replacing the document
+corpus, writing the remote roster/audit state, or making a destructive Cloudflare setting change.
+Other read-only remote checks, local dry runs, PR operations, and the merge itself do not need a
+second confirmation. The hook in `.claude/settings.json` enforces recognized wrappers and treats
+direct Wrangler and `cf` (Cloudflare CLI) commands as production-impacting unless they are
+classified read-only or local (`--local` without `--remote`); every other agent client must enforce
+the same boundary from this rule. It judges what a command runs, not what it mentions, so reading,
+searching or listing files that name a Cloudflare tool or an operator script does not ask (#910).
+Letting dependency install scripts run is confirmation-gated too, because they would execute while
+production credentials are available. That covers approving them (`npm install-scripts approve`,
+`npm approve-scripts`, `npm pkg set allowScripts…`) and npm's `allow-scripts` and
+`dangerously-allow-all-scripts` settings, whether passed to `npm` or `npx` as a flag, saved with
+`npm config set`, or set as an `npm_config_*` variable. Installing, updating or removing
+dependencies is not gated, because npm 12 blocks every dependency's install scripts until they are
+approved (#586). The hook sees only shell commands, from any tool, PowerShell included, so an
+`allowScripts` or `.npmrc` change made with an editor is left to review of the diff.
 
 ```bash
 npm run build
