@@ -109,6 +109,7 @@ Quick commands:
 ```bash
 npm install        # install dependencies
 npm run types:worker # regenerate Cloudflare runtime and binding declarations
+npx cf auth login  # once per machine: the dev server reaches Workers AI through it
 npm run dev        # local dev server at http://localhost:4321
 npm run build      # build the SSR Worker to .cloudflare/output/v1/
 npm test           # run the Vitest spec suite

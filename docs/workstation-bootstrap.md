@@ -152,6 +152,9 @@ npx playwright install --only-shell chromium
 npm run test:pages
 ```
 
+None of these needs a Cloudflare sign-in. `npm run dev` does: run `npx cf auth login` once per
+machine first ([workstation](./agents/workstation.md#cf)).
+
 Run document, corpus, deduplication, and roster tooling in dry-run/read-only mode before any commit
 or remote mutation. Production D1 migrations remain an explicit operator action and are never run
 by deployment.

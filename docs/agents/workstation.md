@@ -66,7 +66,8 @@ are reachable from one checkout, and `gh` picks its target from the working dire
 
 ## cf
 
-`cf` builds and deploys the site (ADR 0032); Wrangler runs everything else.
+`npm run build` builds the site from `cloudflare.config.ts` and `cf` deploys it (ADR 0032); Wrangler
+runs everything else.
 
 - **`cf` does not use Wrangler's sign-in.** Run `npx cf auth login` once per machine, in a real
   terminal. Until then `npm run dev` stops with `Failed to start the remote proxy session`, because

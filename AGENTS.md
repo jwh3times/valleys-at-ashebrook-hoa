@@ -109,7 +109,7 @@ load the one your task touches.
 | [`ci-and-release.md`](./docs/agents/ci-and-release.md)         | Debugging CI, bumping a dependency, or cutting a version.                        |
 | [`merging.md`](./docs/agents/merging.md)                       | Merging a PR — checks on the current head, the stamp commit, the release tag.    |
 | [`verification.md`](./docs/agents/verification.md)             | Proving a new test can fail, or checking a claim before reporting it.            |
-| [`workstation.md`](./docs/agents/workstation.md)               | Running Wrangler, `gh`, local servers or the confirmation hook on a dev machine. |
+| [`workstation.md`](./docs/agents/workstation.md)               | Running Wrangler, `cf`, `gh`, servers or the confirmation hook on a dev machine. |
 | [`issue-tracker.md`](./docs/agents/issue-tracker.md)           | Reading or writing GitHub issues (`gh` CLI conventions).                         |
 | [`human-follow-up.md`](./docs/agents/human-follow-up.md)       | Filing a step only a human can take — the private issue and the wiki page.       |
 | [`agent-skills.md`](./docs/agents/agent-skills.md)             | Editing a skill, an agent, or a shared `scripts/*.mjs` file.                     |
