@@ -577,6 +577,21 @@ describe('the check run on a built file', () => {
     );
   });
 
+  it('reads the entrypoint cloudflare.config.ts gives a production build', () => {
+    const file = path.join(dir, 'config.mts');
+    writeFileSync(
+      file,
+      `export default ({ mode }) => ({
+        worker: {
+          entrypoint: mode === 'production' ? 'src/worker.ts' : 'src/other.ts',
+        },
+      });`,
+    );
+    const result = check(write(todaysOutput()), 'wrangler.toml', file);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
   it('passes the prerender Worker, and fails any other Worker or container', () => {
     write(todaysOutput());
     mkdirSync(path.join(dir, 'workers/prerender'));

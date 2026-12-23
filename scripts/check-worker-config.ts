@@ -422,11 +422,8 @@ function readBuildOutput(dir: string): BuildOutput {
 /** The entrypoint `cloudflare.config.ts` gives a production build. */
 async function configuredEntrypoint(file: string): Promise<unknown> {
   const { default: config } = await import(pathToFileURL(file).href);
-  const { worker } =
-    typeof config === 'function'
-      ? await config({ mode: 'production' })
-      : config;
-  return worker?.entrypoint;
+  const { worker } = await config({ mode: 'production' });
+  return worker.entrypoint;
 }
 
 async function main(): Promise<void> {
