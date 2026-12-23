@@ -41,7 +41,12 @@ public repo.
 npm install
 npm run types:worker
 npx wrangler login
+npx cf auth login
 ```
+
+The two CLIs keep separate sign-ins. Wrangler runs the migrations and operator commands; `cf`
+deploys, and `npm run dev` uses its sign-in to reach Workers AI, which has no local version, so the
+dev server does not start without it.
 
 `worker-configuration.d.ts` is generated from `wrangler.toml` plus the public variable names in
 `.env.example` and is committed to the repository. Regenerate it after changing either file;
@@ -60,15 +65,18 @@ npx wrangler kv namespace create SESSION
 npx wrangler r2 bucket create <documents-bucket-name>
 ```
 
-Copy the printed IDs into `wrangler.toml`. Resource names in this repository are examples; use the
-names for your deployment.
+Copy the printed IDs into both `cloudflare.config.ts`, which the site is built from, and
+`wrangler.toml`, which the Wrangler commands read. After a build, `npm run check:worker-config`
+fails if the two disagree, or if either differs from `EXPECTED_WORKER` in
+`scripts/check-worker-config.ts`, so record your deployment's values there too. Resource names in
+this repository are examples; use the names for your deployment.
 
-Site Search's rate limiter (`SEARCH_RATE_LIMITER`, a `[[ratelimits]]` block in `wrangler.toml`)
+Site Search's rate limiter (`SEARCH_RATE_LIMITER`, in both files)
 needs no create command: it comes into being with the deploy. Its `namespace_id` must be an
 integer no other rate-limit binding in the Cloudflare account uses, because bindings that share
 one share their counters; change it if another Worker in your account already uses it.
 
-The Images binding (`IMAGES`, an `[images]` block in `wrangler.toml`) needs no create command
+The Images binding (`IMAGES`, in both files) needs no create command
 either: it comes into being with the deploy, on the Images Free plan every account starts on. It
 converts the home hero photo a board admin uploads in **Site Settings** into resized copies stored
 in the documents bucket under `site/hero/`. Each upload is three unique transformations (the AVIF
@@ -118,13 +126,16 @@ Public build-time values are safe to expose and are inlined by Astro:
 PUBLIC_GOOGLE_CALENDAR_ID=xxxx@group.calendar.google.com
 ```
 
-Non-secret runtime values live in `wrangler.toml` under `[vars]`:
+Non-secret runtime values live in `cloudflare.config.ts` under `env`, and the same values in
+`wrangler.toml` under `[vars]`:
 
-```toml
-BETTER_AUTH_URL = "https://example.com"
-TURNSTILE_SITE_KEY = "0x..."
-WEB3FORMS_KEY = "..."
+```ts
+BETTER_AUTH_URL: bindings.text('https://example.com'),
+TURNSTILE_SITE_KEY: bindings.text('0x...'),
+WEB3FORMS_KEY: bindings.text('...'),
 ```
+
+In `npm run dev`, a value in `.dev.vars` replaces the one of the same name here.
 
 Set `BETTER_AUTH_URL` to the exact production origin visitors use.
 
@@ -411,7 +422,7 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
    indexes files up to 4 MB and does not index `.xlsx` spreadsheets, but that no longer matters for
    the resident-facing library: the `rag/` twins are plain Markdown, so retrieval quality no longer
    depends on the original file's format or size.
-2. Set the instance name in `wrangler.toml` under `[vars]` as `AI_SEARCH_INSTANCE` (this repo uses
+2. Set the instance name in `cloudflare.config.ts` and `wrangler.toml` as `AI_SEARCH_INSTANCE` (this repo uses
    `ashebrook-ai-docs-search`; use whatever name you gave the instance in step 1).
 3. Set the generation secret: `wrangler secret put ANTHROPIC_API_KEY`.
 4. Load or refresh the corpus with `scripts/import-corpus.ts` (see "Importing the RAG/Download
@@ -460,13 +471,14 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
   both together. The step-by-step for the association's own calendar and key lives in the private
   wiki.
 
-- Web3Forms: create an access key and set `WEB3FORMS_KEY` in `wrangler.toml`.
+- Web3Forms: create an access key and set `WEB3FORMS_KEY` in `cloudflare.config.ts` and
+  `wrangler.toml`.
 
 ## 10. Deploy
 
 Production deploys from `main` are handled by Cloudflare Workers Builds. GitHub Actions is the
-verification gate for formatting, type checks, tests, build, and a dry-run validation of the
-adapter-generated Wrangler deployment config.
+verification gate for formatting, type checks, tests, build, the built Worker's configuration, and a
+dry run of its deploy.
 
 Manual deploys use:
 
@@ -474,15 +486,15 @@ Manual deploys use:
 npm run types:worker:check
 npm run build
 npm run deploy:check
-npx wrangler deploy -c dist/server/wrangler.json
+npx cf deploy --prebuilt
 ```
 
-The root `wrangler.toml` uses `main = "src/worker.ts"` so the custom Worker entrypoint can handle
-Astro SSR requests and both scheduled triggers.
+`cloudflare.config.ts` names `src/worker.ts` as the entrypoint so the custom Worker can handle Astro
+SSR requests and both scheduled triggers. A deploy keeps the secrets already on the Worker.
 
 ## Scheduled Maintenance
 
-Wrangler config includes two cron triggers, and `runScheduledJobs` dispatches on which one fired.
+The Worker has two cron triggers, and `runScheduledJobs` dispatches on which one fired.
 The `*/15 * * * *` trigger only refreshes the Association Calendar's cached copy in KV (section 9):
 it does nothing with no calendar configured. A failed Calendar API read falls back to the public
 feed and still fails the run; when the feed fails too, the run fails and the last good copy stays.
@@ -510,7 +522,7 @@ verify:invariants` runs) — added by #240 so the phase-4 soak isn't running wit
   Drive refresh token and OAuth client inside Google's inactivity limit. A broken connection is
   logged for a System Administrator to reconnect; only a transient failure fails the run.
 - The R2 orphan sweep (`sweepR2Orphans`, #442), which finds document files and search twins no row
-  points at. It deletes only when the `R2_SWEEP_DELETE` var is exactly `"true"`, as `wrangler.toml` sets it, never deletes
+  points at. It deletes only when the `R2_SWEEP_DELETE` var is exactly `"true"`, as this repository sets it, never deletes
   during the write freeze, and logs document IDs, never keys.
 - Payment reconciliation (`reconcilePayments`, #543), which recovers a payment whose webhook was
   missed or delayed: it reads the provider's events since its stored cursor, pulls every payment
@@ -534,8 +546,10 @@ enabled separately at the Cloudflare zone level (not by this repository or the W
 npm run dev
 ```
 
-For local work against Cloudflare bindings, use Wrangler after a build so D1/R2/KV bindings and
-`.dev.vars` secrets are available.
+The dev server runs the Worker with local D1, R2 and KV, kept in `.wrangler/state` where
+`npm run db:migrate:local` migrates them, and with every value in `.dev.vars`. Workers AI is always
+remote, so the server needs `npx cf auth login` once per machine. To run the built Worker instead, use
+`scripts/serve-build.ts`, as the webhook rehearsal below does.
 
 `http://localhost:4321` is a trusted auth origin **only when `BETTER_AUTH_URL` points at
 localhost**, so a production deployment never carries a development origin. If you use a different
@@ -694,16 +708,16 @@ needs nothing else configured.
 
 6. **Rehearse a missed webhook (optional).** The reconciliation job runs only in the built Worker.
    Run `npm run build`, then
-   `npx wrangler dev -c dist/server/wrangler.json --test-scheduled --local --persist-to .wrangler/state --env-file .dev.vars --port 42000`,
+   `node --experimental-strip-types scripts/serve-build.ts --state .wrangler/state --dev-vars .dev.vars --port 42000 --inspector-port 42001`,
    and trigger the scheduled handler with
-   `curl -X POST "http://127.0.0.1:42000/cdn-cgi/local/explorer/api/local/scheduled?worker=valleys-at-ashebrook-hoa&cron=0+7+*+*+*"`.
+   `curl -X POST "http://127.0.0.1:42000/cdn-cgi/local/explorer/api/local/scheduled?worker=valleys-at-ashebrook-hoa" -H "content-type: application/json" -d '{"cron":"0 7 * * *"}'`.
    It shares the local database with `npm run dev`. The payment's own page also asks Stripe a few
    seconds after it loads, so to prove the job recovers a payment, keep that page from loading
    (stop the site, or leave Checkout before the redirect).
 
 Going live is a separate, later step: it needs the association's merchant account, a webhook
 endpoint registered in the live Dashboard for the event types above, and the three values set as a
-`wrangler.toml` var and two Worker secrets.
+var in `cloudflare.config.ts` and `wrangler.toml` and two Worker secrets.
 
 ## Public Architecture
 

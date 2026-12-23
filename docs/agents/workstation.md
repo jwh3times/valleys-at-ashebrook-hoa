@@ -64,6 +64,22 @@ are reachable from one checkout, and `gh` picks its target from the working dire
 - **Applying a migration is always the operator's step**, through `npm run db:migrate:remote`, with
   either credential ([migrations](./migrations.md)).
 
+## cf
+
+`cf` builds and deploys the site (ADR 0032); Wrangler runs everything else.
+
+- **`cf` does not use Wrangler's sign-in.** Run `npx cf auth login` once per machine, in a real
+  terminal. Until then `npm run dev` stops with `Failed to start the remote proxy session`, because
+  the Workers AI binding is always remote. Builds, `npm run deploy:check`, the tests and
+  `npm run test:pages` need no sign-in.
+- **The dev server gives the Worker only the `.dev.vars` names the configuration declares.**
+  `cloudflare.config.ts` declares every name in that file in `development` mode, so add a local value
+  there and restart. `astro preview` serves a production build, which declares none: use
+  `scripts/serve-build.ts` to run the built Worker with local secrets.
+- **`npm run dev` keeps local data in `.wrangler/state`** (`persistState` in `astro.config.mjs`),
+  where Wrangler's `--local` commands read it. A `cf … --local` command defaults to
+  `.cloudflare/state` instead: pass `--persist-to .wrangler/state`.
+
 ## Ports
 
 This repository's local host ports. On the maintainer's Windows machine every local project's
@@ -73,27 +89,26 @@ allocation is mapped in `C:\dev\PORTS.md`; this list stands on its own.
   localhost origin auth trusts (`src/server/auth/index.ts`, `BETTER_AUTH_URL` in
   `.dev.vars.example`). Astro has no fail-if-busy option, so when 4321 is taken it serves on the
   next port, where sign-in is refused: free 4321 instead of using that server.
-- **42000**: the hand-run `wrangler dev --test-scheduled` in `SETUP.md`. It was 8788 before, which
-  another local project's Pages Worker uses.
+- **42000, inspector 42001**: the hand-run `scripts/serve-build.ts` in `SETUP.md`. It was 8788
+  before, which another local project's Pages Worker uses.
 - **8791 and 8792, inspectors 9291 and 9292**: `npm run test:pages` (`test/pages/harness.ts`),
   fixed ports.
-- **42000–42099**: the private block. A new local port (a stub, an inspector, a direct
-  `wrangler dev`) takes the lowest unused number here, now 42001; never use 9229.
+- **42000–42099**: the private block. A new local port (a stub, an inspector, a second served
+  build) takes the lowest unused number here, now 42002; never use 9229.
 
 ## Processes
 
-- **`pkill` doesn't kill `wrangler` or `workerd` on Windows.** The survivors lock
-  `dist/server/.wrangler/**/*.sqlite`, and the next `astro build` fails in `emptyDir` with
-  `The property 'options.recursive' is no longer supported`, which says nothing about locks.
-- **Stopping a background `npm run dev` or `wrangler dev` leaves its children** holding ports 4321
-  and 42000.
+- **`pkill` doesn't kill `workerd` on Windows.** The survivors lock the local D1 files of whatever
+  they served, under `.wrangler/`.
+- **Stopping a background `npm run dev` or `scripts/serve-build.ts` leaves its children** holding
+  ports 4321 and 42000.
 - **A hung `vitest` from an earlier session can hold a native `.node` file**, so `npm ci` fails
   `EPERM … unlink` after deleting most of `node_modules`. Before an `npm ci`, check for stray
   repository-local `node` processes.
 - **Never run two `npm run test:server` at once.** Two runs in parallel worktrees were both killed
   for low memory after ten minutes (CI takes about 3.5) and left orphans holding about 600 MB each.
   For a dependency PR, run the fast gates locally and let CI run `test:server` and `build`.
-- **Run one `npm run test:pages` per machine at a time.** Its `wrangler dev` servers take fixed
+- **Run one `npm run test:pages` per machine at a time.** Its servers take fixed
   ports, 8791 and 8792 (inspectors 9291 and 9292), and with `reuseExistingServer: false`
   Playwright refuses to start a server whose URL already answers, so a second run, in any
   worktree, or a server left over from an interrupted run fails it before any page is scanned.

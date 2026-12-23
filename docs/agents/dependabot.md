@@ -9,10 +9,11 @@ in [`merging.md`](./merging.md).
 
 - An Astro 7 SSR app (`output: 'server'` in `astro.config.mjs`) on Cloudflare Workers through
   `@astrojs/cloudflare`, with React 19 through `@astrojs/react`. It is backed by D1 (SQLite through
-  Drizzle ORM), R2 and KV, bound in `wrangler.toml`. Auth is Better Auth with
+  Drizzle ORM), R2 and KV, bound in `cloudflare.config.ts`, which the build reads, and
+  `wrangler.toml`, which the operator commands read (ADR 0032). Auth is Better Auth with
   `better-auth-cloudflare`; the board's document assistant calls Anthropic through
-  `@anthropic-ai/sdk` (`src/server/ai/`). Cloudflare Workers Builds deploys `main` outside Actions
-  (ADR 0004).
+  `@anthropic-ai/sdk` (`src/server/ai/`). Cloudflare Workers Builds deploys `main` with `cf`,
+  outside Actions (ADR 0004).
 - Node 26.15.0 from `.nvmrc` (`engines` is `>=26.4.0`), npm, one manifest at the root. The root
   compiler is TypeScript 7; `npm run check` also runs `@astrojs/check` on TypeScript 6 from
   `vendor/astro-check-ts6/`.
@@ -60,8 +61,8 @@ install scripts to make an install pass: that is confirmation-gated (`AGENTS.md`
   screenshots) and `actions/create-github-app-token`, each pinned to a commit SHA with its version
   in a trailing comment.
 - `astro.config.mjs` (the adapter and the React integration), `vitest.config.ts`,
-  `vitest.workers.config.ts` and `vitest.shared.ts`, `wrangler.toml` and `wrangler.test.toml`,
-  `drizzle.config.ts`, `.oxlintrc.jsonc`, `.prettierrc.json`, `playwright.config.ts`,
+  `vitest.workers.config.ts` and `vitest.shared.ts`, `cloudflare.config.ts`, `wrangler.toml` and
+  `wrangler.test.toml`, `drizzle.config.ts`, `.oxlintrc.jsonc`, `.prettierrc.json`, `playwright.config.ts`,
   `tsconfig.json` and `tsconfig.node.json`.
 - `vitest.workers.config.ts` merges Astro's Vite plugins into the Workers test pool, dropping the
   Cloudflare one through `isCloudflarePlugin` in `vitest.shared.ts`, which matches any plugin
@@ -75,7 +76,7 @@ install scripts to make an install pass: that is confirmation-gated (`AGENTS.md`
 - `vendor/astro-check-ts6/package.json`: pins `@astrojs/check` and TypeScript 6 for the `.astro`
   diagnostics, outside Dependabot's directories.
 - Source: `src/server/` (server-only: `auth/`, `db/`, `ai/`), `src/pages/` (pages and API
-  routes), `src/worker.ts` (the Worker entry, `main` in `wrangler.toml`), `src/middleware.ts`, and
+  routes), `src/worker.ts` (the Worker entry, `entrypoint` in `cloudflare.config.ts`), `src/middleware.ts`, and
   `test/`.
 
 ## Grounding facts
@@ -90,17 +91,18 @@ install scripts to make an install pass: that is confirmation-gated (`AGENTS.md`
   covers the actions in `build.yml` and `changelog.yml`, not `version.yml`'s use of
   `actions/create-github-app-token` (`client-id`, `private-key`, `permission-contents`) or of
   `actions/checkout` (`ref`, `fetch-depth`, `token`): read those inputs against the release notes.
-- `astro` and `@astrojs/*` share majors. `@astrojs/cloudflare` hard-peers on `astro` `^7.4.0` and
-  `wrangler` `^4.125.0`, and `@cloudflare/vite-plugin` on `wrangler` `^4.171.0`
-  (`package-lock.json`).
+- `astro` and `@astrojs/*` share majors. `@astrojs/cloudflare` hard-peers on `astro` `^7.5.0` and
+  depends on `@cloudflare/vite-plugin` `^2.0.3`, which hard-peers on `vite` `^7.0.0 || ^8.0.0`.
+  Nothing hard-peers on `wrangler` or `cf` (`package-lock.json`).
+- `cf` deploys the Build Output `@cloudflare/vite-plugin` writes, a versioned format
+  (`.cloudflare/output/v1/`), and `cloudflare.config.ts` imports its helpers from `cf/config`.
 - `better-auth` depends on `@better-auth/core` and `@better-auth/drizzle-adapter` at its own exact
   version, and `better-auth-cloudflare` 0.4.1 hard-peers on `better-auth` and
   `@better-auth/drizzle-adapter` `^1.5.0` (`package-lock.json`). `.github/dependabot.yml` has no
   major group for them, so a Better Auth major arrives as separate PRs, and is blocked while
   `better-auth-cloudflare` has no release that widens that range.
 - `@cloudflare/workers-types` is a types-only devDependency. No package hard-peers on it
-  (`drizzle-orm` lists it as an optional peer, as does the `wrangler` nested under
-  `@cloudflare/vite-plugin`, but not the root `wrangler`), and `wrangler types` does not read it, so
+  (`drizzle-orm` lists it as an optional peer), and `wrangler types` does not read it, so
   its bump on its own has not drifted `worker-configuration.d.ts` (#503, #515, #521).
 - `@vitejs/plugin-react` hard-peers on `vite` `^8.0.0`, `@astrojs/vite-plugin-astro` on `vite`
   `^8.3.3`, and `@cloudflare/vitest-plugin` on `vitest` `^4.1.0 || ^5.0.0` (`package-lock.json`).
@@ -114,7 +116,7 @@ CI's gates, in its order: `npm run types:worker` (regenerate), `npm run format:c
 `npm run lint`, the repository's own lints (`ci-and-release.md`), `npm run check`, `npm test`,
 `npm run test:server`, `npm run build`, `npm run check:worker-config`, `npm run deploy:check`, then
 the Worker types drift verdict. The `pages` job runs `npm run test:pages` beside them, building the Worker again and
-serving it with `wrangler dev`.
+serving it with `scripts/serve-build.ts`.
 
 - **Playwright and axe** (`@playwright/test`, `@axe-core/playwright`, which pins `axe-core`): the
   gate is `npm run test:pages`, after `npx playwright install --only-shell chromium` for the new
@@ -144,9 +146,13 @@ serving it with `wrangler dev`.
   `npm run check`, `npm test`, `npm run test:server` (it renders `.astro` pages through the Astro
   Container API in the Workers runtime), `npm run build`, `npm run check:worker-config`,
   `npm run deploy:check`, `npm run test:pages`.
-- **Cloudflare tooling** (`wrangler`, `@cloudflare/vitest-plugin`, `@cloudflare/workers-types`):
-  `wrangler` drives `types:worker`, `deploy:check`, the local D1 migrations and the `pages` job's
-  `wrangler dev` servers. Check the hard peers on `wrangler` above. Gates:
+- **Cloudflare tooling** (`cf`, `@cloudflare/vite-plugin`, `wrangler`,
+  `@cloudflare/vitest-plugin`, `@cloudflare/workers-types`): `cf` drives `deploy:check` and both
+  `workers-builds:*` scripts, so its release notes are read for changes to `cf deploy`,
+  `cf workers versions create` and `--prebuilt`; a green `deploy:check` is a dry run and proves no
+  upload, while the PR's own `Workers Builds` check does. `@cloudflare/vite-plugin` builds the Worker
+  and serves it for `npm run dev` and the `pages` job. `wrangler` drives `types:worker` and the D1
+  migrations, the `pages` job's included. Gates:
   `npm run types:worker:check`, `npm run test:server`, `npm run build`,
   `npm run check:worker-config`, `npm run deploy:check`, `npm run test:pages`.
 - **Drizzle** (`drizzle-orm`, `drizzle-kit`): the schema files are listed in `drizzle.config.ts`.

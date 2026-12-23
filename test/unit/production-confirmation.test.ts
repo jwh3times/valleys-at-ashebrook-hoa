@@ -851,12 +851,11 @@ describe('production confirmation hook', () => {
     const { scripts } = JSON.parse(
       readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'),
     ) as { scripts: Record<string, string> };
+    // Both CLIs: `cf` deploys the site (#873), and Wrangler still can.
+    const deploys =
+      /\b(?:wrangler\s+(?:deploy|versions\s+(?:upload|deploy))|cf\s+(?:deploy|previews\s+deploy|workers\s+(?:versions\s+create|deployments\s+create|triggers\s+deploy)))\b/;
     const deployingScripts = Object.entries(scripts)
-      .filter(
-        ([, body]) =>
-          /\bwrangler\s+(?:deploy|versions\s+(?:upload|deploy))\b/.test(body) &&
-          !/--dry-run\b/.test(body),
-      )
+      .filter(([, body]) => deploys.test(body) && !/--dry-run\b/.test(body))
       .map(([name]) => name);
 
     expect(deployingScripts).toEqual(

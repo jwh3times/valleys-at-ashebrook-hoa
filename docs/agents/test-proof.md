@@ -23,13 +23,13 @@ heading is one setting. The account of how a test here passes without proving an
 - repo root: the `pages` check (`npm run test:pages`), the Playwright files under `test/pages/`
   ([verification](./verification.md#the-pages-check)).
   - It runs as a whole: `npm run test:pages` builds, seeds and starts its own servers. Pass
-    `-- --no-build` to reuse `dist/` when only `test/pages/` changed.
+    `-- --no-build` to reuse the last build when only `test/pages/` changed.
   - One test by name: `npm run test:pages -- --no-build -g "<name>"`. A filtered run skips the
     stale-row check, so a mutation that should make a known row stale needs the full run.
   - The count is Playwright's `N passed` line.
   - The scratch worktree links `node_modules`; the browser needs
     `npx playwright install --only-shell chromium` once per machine.
-  - `ports: 8791, 8792, 9291, 9292`, the two wrangler servers' HTTP and inspector ports (`PORTS`
+  - `ports: 8791, 8792, 9291, 9292`, the two servers' HTTP and inspector ports (`PORTS`
     in `test/pages/harness.ts`).
 - repo root: `scripts/*.test.mjs`, node's built-in test runner.
   - One file: `node --test <file>`; one test by name:

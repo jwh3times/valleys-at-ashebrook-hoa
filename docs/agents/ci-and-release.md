@@ -18,31 +18,35 @@ Run the relevant gates locally before pushing.
 
 A second job, `pages`, runs beside it on every PR and push, docs-only PRs included: the redesign's
 page checks (axe, 44 px targets, reduced motion, reflow, no JavaScript) against the built Worker
-under local `wrangler dev`, with no retries. It is `npm run test:pages` locally; what it checks and
+served locally, with no retries. It is `npm run test:pages` locally; what it checks and
 its known-violations list are in [verification](./verification.md#the-pages-check).
 
 ### The Worker config contract holds the deployed Worker at production's (#871)
 
-`npm run check:worker-config` reads the configuration the build emits for Wrangler to deploy,
-`dist/server/wrangler.json`, and compares it with `EXPECTED_WORKER` in
+`npm run check:worker-config` reads the Build Output `cf` deploys, `.cloudflare/output/v1/`,
+puts its Worker configuration in `wrangler.toml`'s terms, and compares it with `EXPECTED_WORKER` in
 `scripts/check-worker-config.ts`, a fixed record of today's production Worker: name, entrypoint,
 compatibility date and flags, both crons, the vars, every binding with its resource id,
 `workers_dev` and `preview_urls` off, observability on, and source-map upload on. A red names each
 field that differs with the expected and built values. It runs offline with no credentials, after
 `npm run build`.
 
+It then compares the same build, which comes from `cloudflare.config.ts`, with `wrangler.toml`, which
+D1 migrations and the operator commands read (ADR 0032). A red there names both files' values: make
+the same change in both.
+
 - **The match is exact on the deployed surface.** A field the build emits that the expectation
   doesn't name is drift, so a binding the adapter adds on its own (it re-adds SESSION without an
-  id when `wrangler.toml` lacks it, which would provision a new, empty namespace) fails it.
-- **Two things are not compared:** the build-tooling fields listed in `BUILD_TOOLING`, each with
-  its reason (paths, module rules, `dev`, the adapter's `previews` block for Worker Previews),
-  and empty binding kinds, which Wrangler lists for every kind it knows and which bind nothing.
-  Binding lists compare by name, crons and flags as sets.
+  id when `cloudflare.config.ts` lacks it, which would provision a new, empty namespace) fails it.
+  So does a field, trigger or binding kind the reader (`builtWorker`) has no translation for, and a
+  build in any mode but `production`, which is the only one that declares local secrets.
+- **Not compared:** the build-tooling fields listed in `BUILD_TOOLING`, each with its reason, and
+  empty binding kinds, which bind nothing. Binding lists compare by name, crons and flags as sets.
+  Between the two files, `NOT_SHARED` lists the fields only a build has.
+- **The migrations directory comes from `wrangler.toml`**, the only file with a field for it, so the
+  contract holds that value rather than an agreement between the two.
 - **A deliberate change** to a binding, cron, var or setting edits `EXPECTED_WORKER` in the same
-  PR. The expectation holds vars only, as `wrangler.toml` publishes them; secrets never reach a
-  build.
-- **The one input is `BUILT_CONFIG`**, the file the reader in `main` parses. A different build
-  output changes that input and keeps the expectation and the comparison.
+  PR as both configuration files. The expectation holds vars only; secrets never reach a build.
 
 ### The Worker types gate regenerates first and judges last (#358)
 
@@ -113,20 +117,26 @@ load. #533 held `vitest` and `@vitest/*` at 5.0.x with a Dependabot ignore; #535
 ## Workers Builds deploys through npm scripts
 
 Cloudflare Workers Builds, not Actions, deploys (ADR 0004), and reports as the `Workers Builds`
-check. Both of its triggers build with `npm run build`. Their deploy commands are meant to be
-repository scripts, so the deploy tool is reviewed in a PR rather than set only in the dashboard
-(#872):
+check. Both of its triggers build with `npm run build`. Their deploy commands are repository
+scripts, so the deploy tool is reviewed in a PR rather than set only in the dashboard (#872):
 
-- **`main`:** `npm run workers-builds:deploy`, `wrangler deploy -c dist/server/wrangler.json`.
-- **Every other branch:** `npm run workers-builds:upload`,
-  `wrangler versions upload -c dist/server/wrangler.json`, which uploads a version and deploys
-  nothing.
+- **`main`:** `npm run workers-builds:deploy`, `cf deploy --prebuilt`.
+- **Every other branch:** `npm run workers-builds:upload`, `cf workers versions create --prebuilt`,
+  which uploads a version and deploys nothing.
 
-A trigger still set to the earlier `npx wrangler deploy` or `npx wrangler versions upload` deploys
-the same Worker, because those reach the same config: `npm run build` writes
-`.wrangler/deploy/config.json`, which redirects Wrangler to `dist/server/wrangler.json`, and a
-dry run of each form builds the same bundle with the same bindings. Never run either script
-locally: both are production writes the hook asks before.
+`--prebuilt` sends the Build Output `npm run build` left in `.cloudflare/output/v1/`, in the mode it
+records, and builds nothing (#873, ADR 0032). Never run either script locally: both are production
+writes the hook asks before. `npm run deploy:check` is the dry run, which sends nothing and needs no
+credentials.
+
+- **A trigger must not go back to `npx wrangler deploy`.** The build no longer writes the file that
+  command deployed. A commit from before #873 carries the Wrangler form of both scripts and its own
+  build, so rolling back by reverting works with the triggers as they are.
+- **A deploy can stop because of a dashboard edit.** In CI `cf` refuses, where Wrangler warned, when
+  the Worker was last changed in the dashboard and the deploy would undo that change, or was last
+  changed through the script API. Read the difference it prints and put the change in the
+  repository, or undo it in the dashboard, then retry the build. `--force` overrides it, and that is
+  the user's call.
 
 ## CodeQL runs outside `build.yml`, and skips Dependabot's own commits
 

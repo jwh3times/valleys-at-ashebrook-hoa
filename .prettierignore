@@ -1,6 +1,7 @@
 dist/
 node_modules/
 .astro/
+.cloudflare/
 coverage/
 package-lock.json
 worker-configuration.d.ts

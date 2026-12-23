@@ -4,14 +4,15 @@
 //   1. Build the Worker, with the build-time PUBLIC_* values blanked so a
 //      local `.env` cannot make the pages differ from CI's.
 //   2. For each settings pass, migrate a fresh local D1 under
-//      .wrangler/pages/<pass> and write the harness seed into it. No remote
-//      binding is touched: every Wrangler call here is `--local`.
+//      .wrangler/pages/<pass> and write the harness seed into it, through
+//      Wrangler and the root wrangler.toml, as `npm run db:migrate:local` does.
+//      No remote binding is touched: every Wrangler call here is `--local`.
 //   3. Pick the routes to screenshot from the files the change touches.
-//   4. Run Playwright, which starts one `wrangler dev` per pass.
+//   4. Run Playwright, which starts one scripts/serve-build.ts per pass.
 //   5. On a full run, fail when a known violation no longer occurs, or when
 //      the list gained an entry over the base: the list may only shrink.
 //
-// Options: `--no-build` reuses dist/. Anything else goes to Playwright, and a
+// Options: `--no-build` reuses .cloudflare/output/. Anything else goes to Playwright, and a
 // filtered run (any extra argument) skips the stale-entry check in step 5.
 // PAGES_BASE names the commit to compare against (CI passes the PR's base);
 // without it, the merge base with origin/main. PAGES_SCREENSHOTS=all
@@ -38,14 +39,14 @@ import {
   type Finding,
 } from '../test/pages/findings.ts';
 import {
+  BUILD_OUTPUT_CONFIG,
   HARNESS_DIR,
   KNOWN_LIST,
   OBSERVED_DIR,
   PASSES,
   SCREENSHOT_LIST,
-  WORKER_CONFIG,
   baseUrl,
-  envFile,
+  devVarsFile,
   persistDir,
 } from '../test/pages/harness.ts';
 import { ROUTES } from '../test/pages/routes.ts';
@@ -110,8 +111,8 @@ if (build) {
     PUBLIC_GOOGLE_CALENDAR_ID: '',
   });
 }
-if (!existsSync(WORKER_CONFIG)) {
-  throw new Error(`${WORKER_CONFIG} is missing; run without --no-build`);
+if (!existsSync(BUILD_OUTPUT_CONFIG)) {
+  throw new Error(`${BUILD_OUTPUT_CONFIG} is missing; run without --no-build`);
 }
 
 rmSync(HARNESS_DIR, { recursive: true, force: true });
@@ -142,10 +143,11 @@ for (const pass of PASSES) {
       'PAYMENTS_WEBHOOK_SECRET=pages-harness-placeholder',
     );
   }
-  writeFileSync(envFile(pass), vars.join('\n') + '\n');
+  mkdirSync(persistDir(pass), { recursive: true });
+  writeFileSync(devVarsFile(pass), vars.join('\n') + '\n');
 
-  // Absolute, as in playwright.config.ts: the same state the server reads.
-  const wrangler = `npx wrangler d1 %s ashebrook-hoa --local -c ${WORKER_CONFIG} --persist-to "${resolve(persistDir(pass))}"`;
+  // The same state scripts/serve-build.ts serves from.
+  const wrangler = `npx wrangler d1 %s ashebrook-hoa --local --persist-to "${resolve(persistDir(pass))}"`;
   // CI=true: apply without the interactive confirmation.
   run(wrangler.replace('%s', 'migrations apply'), { CI: 'true' });
   const seedFile = join(HARNESS_DIR, `${pass}-seed.sql`);
@@ -162,7 +164,7 @@ for (const pass of PASSES) {
         const key = `ashebrook-hoa-docs/site/hero/${SEED.heroPhoto.id}/${width}.${extension}`;
         const fixture = resolve(`test/pages/fixtures/hero-photo.${extension}`);
         run(
-          `npx wrangler r2 object put "${key}" --file "${fixture}" --content-type image/${extension} --local -c ${WORKER_CONFIG} --persist-to "${resolve(persistDir(pass))}"`,
+          `npx wrangler r2 object put "${key}" --file "${fixture}" --content-type image/${extension} --local --persist-to "${resolve(persistDir(pass))}"`,
         );
       }
     }

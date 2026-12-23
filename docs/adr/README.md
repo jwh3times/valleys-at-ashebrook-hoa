@@ -37,3 +37,4 @@ include resident data, private runbooks, or exploit-level security analysis.
 - [ADR 0029: The Workflow Skills Install from a Shared Repository](./0029-workflow-skills-install-from-a-shared-repository.md)
 - [ADR 0030: Each Merge's Changelog Section Is Stamped When It Is Tagged, Not When It Ships](./0030-stamp-changelog-on-tag.md)
 - [ADR 0031: A Meeting's Notice Shows Before Its Minutes Are Approved; Its Record Still Waits](./0031-meeting-notice-before-approval.md)
+- [ADR 0032: The Site Builds and Deploys with cf; Wrangler Keeps the Operator Commands](./0032-build-and-deploy-with-cf.md)

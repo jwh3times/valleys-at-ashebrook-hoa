@@ -39,3 +39,4 @@ docs/superpowers/
 # cloudflare
 .dev.vars
 .wrangler/
+.cloudflare/

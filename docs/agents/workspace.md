@@ -21,7 +21,8 @@ the companion's own `.gitignore` and are never committed to it.
 
 ## Safe-to-remove paths
 
-- `dist/`, `.output/`, `.astro/`, `coverage/` — build, Astro and coverage output.
+- `dist/`, `.output/`, `.astro/`, `coverage/`, `.cloudflare/output/`, `.cloudflare/types/` — build,
+  Astro and coverage output.
 - `test-results/`, `playwright-report/` — Playwright output.
 - `.superpowers/`, `docs/superpowers/` — git-ignored scratch areas this repository declares, once
   no live branch depends on them.

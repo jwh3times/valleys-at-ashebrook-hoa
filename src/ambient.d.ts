@@ -38,8 +38,8 @@ declare namespace Cloudflare {
      * adapter AND both secrets are set (`paymentProviderFor`); anything less
      * leaves every payment surface absent. Production sets none of them until
      * the association's merchant account exists, so it stays unconfigured —
-     * which is why PAYMENTS_PROVIDER has no `wrangler.toml` entry yet; going
-     * live adds one there (SETUP.md).
+     * which is why PAYMENTS_PROVIDER has no `cloudflare.config.ts` or
+     * `wrangler.toml` entry yet; going live adds one to both (SETUP.md).
      */
     PAYMENTS_PROVIDER?: string;
     /** The provider's API key; a sandbox key for local testing. */

@@ -74,7 +74,7 @@ nothing changed.
   `main`'s new tip.
 - **The merge's `Workers Builds` check is the deploy** (`## Deploys`). `main` deploys with
   `npm run workers-builds:deploy` and a PR branch's check runs `npm run workers-builds:upload`,
-  which deploys nothing, or the `npx wrangler` commands those replace, which deploy the same Worker
+  which deploys nothing
   ([CI and release](./ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
 - **The stamp commit runs no workflow and deploys nothing.** Its `[skip ci]` skips `build` and
   `Version`, and Cloudflare Workers Builds skips it too: its check run on the stamp commit reads
@@ -106,8 +106,8 @@ extract CodeQL CLI`). One language's job is red, the rollup shows `skipping`, an
 - **A Dependabot PR conflicts after an earlier merge.** If `gh pr update-branch` reports conflicts
   (usually the lockfile), comment `@dependabot rebase` and wait for a new head. Expect that head to
   go unscanned by CodeQL (`ci-and-release.md`).
-- **`Workers Builds` fails uploading the Worker.** The bundle builds, then
-  `npx wrangler versions upload` is refused with
+- **`Workers Builds` fails uploading the Worker.** The bundle builds, then the upload
+  (`npx wrangler versions upload` at the time, `cf` since #873) is refused with
   `The Worker name could not be validated against what is expected by the build system.`
   `Please retry the build.` GitHub holds no log for this check; the Cloudflare Builds API does.
   It is not the branch: on #769 the same check had passed on the PR's previous head, and the red
@@ -116,6 +116,10 @@ extract CodeQL CLI`). One language's job is red, the rollup shows `skipping`, an
   What cleared it was a new Workers Builds API token: the user created one in the Cloudflare
   dashboard and retried the build, which passed, and the merge's production build passed after
   it. Rotating the token is the user's step; `land` stops on this red and asks.
+- **`Workers Builds` stops with `Aborting the upload operation because of conflicts`.** The Worker
+  was changed outside the repository since its last deploy, and `cf` will not overwrite that in CI
+  ([CI and release](./ci-and-release.md#workers-builds-deploys-through-npm-scripts)). The live site
+  is still on its previous version. `land` stops and reports the difference in the log.
 - **`Workers Builds` is refused by Cloudflare's API rate limit.** The Worker builds, then its
   upload is refused with `code: 971` and a "retry after" a number of seconds (53 on #855,
   2026-12-13). Three builds had run within about eight minutes (two catch-ups of #855 and #857's

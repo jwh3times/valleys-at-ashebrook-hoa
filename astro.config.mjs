@@ -66,7 +66,10 @@ export default defineConfig({
   // no fail-if-busy option: on a taken port it moves to the next one, where
   // sign-in is refused, so free 4321 rather than use the moved server.
   server: { port: 4321 },
-  adapter: cloudflare(),
+  // Local D1, KV and R2 stay where Wrangler keeps them, so `npm run dev` reads the
+  // database `npm run db:migrate:local` migrates. The adapter's default is
+  // `.cloudflare/state`.
+  adapter: cloudflare({ persistState: { path: '.wrangler/state' } }),
   integrations: [react()],
   fonts: [
     // Variable: weight 200-800 and the optical-size axis.

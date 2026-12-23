@@ -95,10 +95,11 @@ jobs:
       # deployed configuration (name, entrypoint, compatibility, crons, vars,
       # every binding and its resource id, workers.dev, preview URLs,
       # observability, source-map upload) differs from production's, naming
-      # each field. A deliberate change edits EXPECTED_WORKER in the same PR.
+      # each field, or when wrangler.toml disagrees with cloudflare.config.ts.
+      # A deliberate change edits both files and EXPECTED_WORKER in the same PR.
       - run: npm run check:worker-config
-      # Validates that the adapter-generated config remains consumable by the
-      # repository's pinned Wrangler before a real deployment can reach main.
+      # Validates that the repository's pinned `cf` can deploy the Build Output
+      # before a real deployment can reach main. It sends nothing.
       - run: npm run deploy:check
       # The drift verdict, deferred from the regeneration step above so that
       # everything between the two actually ran. `always()` so it reports even
@@ -116,7 +117,7 @@ jobs:
 
   # The redesign's quality bar on every page (#716, decided on #700): axe in
   # day and dusk with 44 px targets, reduced motion, reflow at 320 px and the
-  # no-JavaScript rule, against the built Worker under local `wrangler dev` on
+  # no-JavaScript rule, against the built Worker served locally on
   # seeded local D1 with no remote bindings. Required on every PR, docs-only
   # included: a path-filtered required check never reports and blocks the
   # merge. No retries: read a red with /ci-triage. Past 10 minutes, shard it
