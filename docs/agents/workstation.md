@@ -133,16 +133,33 @@ script can pass every test and fail to run:
 `.claude/settings.json` runs `scripts/require-production-confirmation.ts` before every tool call in
 Claude Code (`AGENTS.md`, Deploy).
 
-- **Wrangler and `cf` are deny-by-default.** A `wrangler` or `cf` (or `cloudflare`) command, in
-  any case, with an extension (`WRANGLER.CMD`) or a version (`npx wrangler@latest`), asks unless the
-  hook classifies it read-only: help, version, `--dry-run`, local builds and dev servers,
-  type generation and checks, `whoami`, `cf`'s `schema`, `docs` and `cli search`, list and get
-  commands, and D1 writes (with `cf`, also KV and R2 writes) given `--local` without `--remote`. The
-  list is in `isReadOnlyWrangler` and `isReadOnlyCf`. Every `cf workers secrets` command asks, and a
-  new command asks until it is added to that list.
-- **No prompt is not consent.** The hook can't read script files, aliases or functions, `xargs`,
-  `find -exec`, `make`, or names built at run time. Judge a command against the rule in `AGENTS.md`,
-  not by whether a prompt appeared, and never route a production command through those forms.
+- **Wrangler and `cf` are deny-by-default.** A `wrangler` or `cf` (or `cloudflare`) command, in any
+  case, with an extension (`WRANGLER.CMD`) or a version (`npx wrangler@latest`), asks unless the
+  hook classifies it read-only: help, version, `--dry-run`, local builds and dev servers, type
+  generation and checks, `whoami`, `cf`'s `schema`, `docs` and `cli search`, list and get commands,
+  and D1 writes and exports (with `cf`, KV and R2 writes, but not exports) given `--local` without
+  `--remote`. The list is in `isReadOnlyWrangler` and `isReadOnlyCf`. Every Wrangler or `cf` query
+  and export of the production database asks, a count included (the read-only
+  `verify:invariants` script does not); so does every `cf workers secrets` command, and a new
+  command asks until it is added to that list.
+- **It judges what a command runs, not what it mentions** (#910). A Cloudflare tool or operator
+  script named to a program that only lists, reads or searches (`ls`, `cat`, `grep`, `rg`, `find`
+  without an action, `sed` that only prints, PowerShell's equivalents), to `gh`'s issue and pull
+  request reads, or to npm's package queries passes, and an npm install answers only to the
+  install-script rule. The lists are `TEXT_PROGRAMS`, `runsTextProgram` and `NPM_PACKAGE_COMMANDS`.
+  Any other program keeps the wider reading, where a mention asks: `git add scripts/put-secret.ts`, a
+  `for` list that holds `wrangler`, or a read beside a command that does not name what it runs, since
+  that may be what the read printed: `"$tool" …`, a script runtime fed its input (`| npx tsx -`), or
+  any program handed a variable or a substitution, unless `takesOnlyData` knows it as one that never
+  runs its arguments (`echo`, `mkdir`, most `git` commands).
+- **A loop over npm scripts is judged by its list.** `for s in lint check; do npm run "$s"; done`, or
+  PowerShell's `foreach ($s in 'lint','check')`, passes unless a script in the list asks. A list that
+  is computed asks, and so does a loop whose variable may be changed: inside it, or in Bash by an
+  assignment anywhere in the command. Write the names out.
+- **No prompt is not consent.** The hook can't read script files, aliases or functions, what `xargs`
+  or `find -exec` is fed, what a loop over file names finds, `make`, or names built at run time.
+  Judge a command against the rule in `AGENTS.md`, not by whether a prompt appeared, and never route
+  a production command through those forms.
 - **Never edit the hook in place.** It loads from the working tree on every call, so a syntax error
   strip-only mode rejects blocks every tool, and a throw blocks the calls that trigger it. Recovery
   needs the user to run `git stash push -- scripts/require-production-confirmation.ts` outside the
