@@ -53,7 +53,7 @@ function nonEmpty(value: unknown): string | null {
 /**
  * The calendar ID is a build-time `PUBLIC_*` variable that Astro inlines, as
  * the old embed read it. A runtime binding of the same name wins when there
- * is one, which is how `wrangler dev` and the tests supply it.
+ * is one, which is how `.dev.vars` and the tests supply it.
  */
 export function calendarConfig(env: Env): CalendarConfig {
   const runtime = (env as { PUBLIC_GOOGLE_CALENDAR_ID?: unknown })

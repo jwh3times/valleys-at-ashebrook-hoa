@@ -859,7 +859,7 @@ personId, associationDay)` returns each Lot's itemized entries from the caller's
   `documents/` and `rag/`; a `documents/<id>/<name>` object is an orphan when no `documents` row has
   that exact `r2_key`, a `rag/<id>.md` twin when no row has that id; other keys are never touched,
   the hero photo's `site/hero/` copies (#742) among them. Objects younger than 7 days (R2 `uploaded`) are spared. It deletes only when the Worker var
-  `R2_SWEEP_DELETE` is exactly `"true"`, as `wrangler.toml` sets it; otherwise it only reports. When
+  `R2_SWEEP_DELETE` is exactly `"true"`, as `cloudflare.config.ts` sets it; otherwise it only reports. When
   deleting it skips during the write freeze (freeze read before rows, both after the listing),
   deletes nothing and returns `over-threshold` past `ORPHAN_THRESHOLD` (50), deletes at most 100 per run, and throws past 20 list pages
   per prefix. Any code that uploads to R2 before writing its row (the import scripts) must run under

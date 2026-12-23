@@ -9,6 +9,7 @@
     "scripts/**/*",
     "test/unit/**/*",
     "test/pages/**/*",
+    "cloudflare.config.ts",
     "drizzle.config.ts",
     "playwright.config.ts",
     "vitest.config.ts",

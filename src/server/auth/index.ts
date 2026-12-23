@@ -17,8 +17,8 @@ import { SITE_NAME } from '../../lib/site';
 
 // Which origins may make state-changing auth requests, given the origin this
 // deployment is actually served from. localhost is trusted only when the app is
-// configured to run there, and production sets BETTER_AUTH_URL in wrangler.toml's
-// [vars], so a production deployment never carries a development origin. With no
+// configured to run there, and production sets BETTER_AUTH_URL in
+// cloudflare.config.ts, so a production deployment never carries a development origin. With no
 // base URL configured at all, Better Auth infers one from the request and trusts
 // it — this list is an addition to that, not a replacement for it.
 function trustedOriginsFor(baseURL: string | undefined): string[] {
@@ -155,7 +155,7 @@ function createAuthUncached(
     // `www` is deliberately absent: the zone 301-redirects it at the edge, so no
     // request ever completes on that host. The `workers.dev` origin is absent for
     // the same reason — the route is disabled in the dashboard and pinned off by
-    // `workers_dev`/`preview_urls` in wrangler.toml.
+    // `workersDev`/`previewUrls` in cloudflare.config.ts.
     trustedOrigins: trustedOriginsFor(baseURL ?? env?.BETTER_AUTH_URL),
     ...withCloudflare(
       {

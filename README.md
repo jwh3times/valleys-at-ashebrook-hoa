@@ -109,14 +109,15 @@ Quick commands:
 ```bash
 npm install        # install dependencies
 npm run types:worker # regenerate Cloudflare runtime and binding declarations
+npx cf auth login  # once per machine: the dev server reaches Workers AI through it
 npm run dev        # local dev server at http://localhost:4321
-npm run build      # build the SSR Worker to dist/
+npm run build      # build the SSR Worker to .cloudflare/output/v1/
 npm test           # run the Vitest spec suite
 npm run check      # TypeScript 7 + Astro type checks
 npm run lint       # type-aware Oxlint: correctness rules plus opted-in a11y/effect/promise checks
 npm run format     # format all files with Prettier
 npm run docs:dedupe # dry-run document duplicate report
-npm run deploy:check # dry-run the generated Wrangler config after a build
+npm run deploy:check # dry-run the deploy after a build
 npm run deploy     # build + deploy to Cloudflare Workers
 ```
 
@@ -139,7 +140,7 @@ npm run deploy     # build + deploy to Cloudflare Workers
   temporary `vendor/astro-check-ts6` adapter used for `.astro` diagnostics. See
   [AGENTS.md](./AGENTS.md) for why the split exists.
 - **CI:** `.github/workflows/build.yml` checks generated Worker-type drift, format, lint, type
-  checks, tests, build, and the generated Wrangler deployment config on every pull request and every
+  checks, tests, build, and the built Worker's deployment on every pull request and every
   push to `main`, and its `pages` job runs the page checks beside them. CodeQL code scanning runs via GitHub's default setup (configured in repo Settings —
   there is intentionally no CodeQL workflow file in the repo). Deploys from `main` are handled by
   Cloudflare Workers Builds, not a GitHub deploy workflow.
@@ -172,7 +173,8 @@ src/
                       element defaults, the components.css shared component classes, the
                       templates.css site header, footer and page templates, and per-surface
                       files such as home.css
-wrangler.toml         Cloudflare bindings (D1, KV, R2, AI, Images, rate limiting)
+cloudflare.config.ts  The Worker the site builds and deploys: bindings, crons, vars
+wrangler.toml         The same Worker, for D1 migrations and operator commands
 drizzle.config.ts     Drizzle ORM config
 src/server/db/migrations/   D1 migration files
 ```

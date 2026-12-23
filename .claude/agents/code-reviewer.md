@@ -95,8 +95,8 @@ correctness bug, not a preference):
     their authored sources (`.agents/skills/`, `.claude/agents/`).
 13. **Operator steps are filed, not implied.** If the diff leaves a step only a human can
     take after merge — a migration that is not safe in either order, a new secret or binding,
-    a `wrangler.toml`, DNS, or zone dependency, a force-push, a sign-off — the
-    `ready-for-human` follow-up issue on the private tracker and the step-by-step page on the
+    a `cloudflare.config.ts`, `wrangler.toml`, DNS, or zone dependency, a force-push, a
+    sign-off — the `ready-for-human` follow-up issue on the private tracker and the step-by-step page on the
     private wiki must exist (`docs/agents/human-follow-up.md`). The public PR body says only that
     a human follow-up remains; the private links go in the closing report. A missing follow-up
     is a finding; a description that says "the operator must then…" is not a substitute.

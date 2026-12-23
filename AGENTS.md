@@ -109,7 +109,7 @@ load the one your task touches.
 | [`ci-and-release.md`](./docs/agents/ci-and-release.md)         | Debugging CI, bumping a dependency, or cutting a version.                        |
 | [`merging.md`](./docs/agents/merging.md)                       | Merging a PR — checks on the current head, the stamp commit, the release tag.    |
 | [`verification.md`](./docs/agents/verification.md)             | Proving a new test can fail, or checking a claim before reporting it.            |
-| [`workstation.md`](./docs/agents/workstation.md)               | Running Wrangler, `gh`, local servers or the confirmation hook on a dev machine. |
+| [`workstation.md`](./docs/agents/workstation.md)               | Running Wrangler, `cf`, `gh`, servers or the confirmation hook on a dev machine. |
 | [`issue-tracker.md`](./docs/agents/issue-tracker.md)           | Reading or writing GitHub issues (`gh` CLI conventions).                         |
 | [`human-follow-up.md`](./docs/agents/human-follow-up.md)       | Filing a step only a human can take — the private issue and the wiki page.       |
 | [`agent-skills.md`](./docs/agents/agent-skills.md)             | Editing a skill, an agent, or a shared `scripts/*.mjs` file.                     |
@@ -126,7 +126,7 @@ Use the Node version pinned in `.nvmrc` (`nvm use`) before installing dependenci
 ```bash
 npm run dev               # dev server at http://localhost:4321
 npm start                 # same local Astro dev server
-npm run build             # SSR build to dist/
+npm run build             # SSR build to .cloudflare/output/v1/ (Cloudflare's Build Output)
 npm run check             # TypeScript 7 + Astro type checks
 npm run types:worker      # regenerate Cloudflare runtime/binding types
 npm run types:worker:check # fail if generated Worker types drifted, enforced by CI
@@ -158,9 +158,9 @@ npm run corpus:import     # clean-replace R2/D1 doc + rag-twin corpus import; se
 npm run docs:backfill-dates # one-off reviewed Document Date backfill; see SETUP.md §7
 npm run ocr:scanned       # OCR scanned/"unsupported" PDF uploads into search twins
 npm run verify:invariants # ADR 0022 migration invariant gate; pass --local or --remote
-npm run deploy            # build and deploy with Wrangler
-npm run deploy:check      # dry-run the built Worker's generated Wrangler config
-npm run check:worker-config # built Worker config equals production's (after build), enforced by CI
+npm run deploy            # build and deploy with cf
+npm run deploy:check      # dry-run cf's deploy of the built Worker
+npm run check:worker-config # built Worker equals production's, wrangler.toml agrees (after build), enforced by CI
 npm run workers-builds:deploy # Workers Builds' main deploy command: deploy the already-built Worker
 npm run workers-builds:upload # Workers Builds' branch deploy command: upload a version, deploy nothing
 ```
@@ -300,7 +300,11 @@ build-time `PUBLIC_*` vars are inlined by Astro from `.env`.
 out-of-tier record, the page renders the generic 404 — e.g. `/meetings/[id]` for a meeting above
 the caller's tier — so the response never confirms such a record exists.
 
-**Cloudflare bindings.** `wrangler.toml` defines `DATABASE` (D1), `KV` (app KV), `SESSION` (KV for
+**Cloudflare bindings.** `cloudflare.config.ts` is what the site is built and deployed from;
+`wrangler.toml` describes the same Worker for D1 migrations, type generation and the operator
+commands, which stay on Wrangler. A field both carry changes in both, and `npm run
+check:worker-config` fails when they disagree
+([ADR 0032](./docs/adr/0032-build-and-deploy-with-cf.md)). They define `DATABASE` (D1), `KV` (app KV), `SESSION` (KV for
 Astro sessions, required by the adapter — the adapter enables Astro sessions against it by default
 even though app auth uses Better Auth's D1 sessions rather than `Astro.session`), `DOCS` (R2
 document storage), `SEARCH_RATE_LIMITER` (a Workers Rate Limiting binding, Site Search's per-IP
@@ -407,7 +411,7 @@ intentionally static.
   mostly invoke handlers directly.
 
 - **`npm run test:pages`** is the required `pages` CI job: Playwright and axe against the built
-  Worker under local `wrangler dev`, for the redesign's quality bar, never behaviour, but for eight
+  Worker, served locally (`scripts/serve-build.ts`), for the redesign's quality bar, never behaviour, but for eight
   checks: the header menus (#719) and the List template's filters sheet (#723) open and close
   without JavaScript, the Detail template's record (#724) jumps between sections without it
   and works as keyboard tabs with it, a candidate's statement on `/elections` (#726) opens
@@ -482,10 +486,10 @@ included, so an `allowScripts` or `.npmrc` change made with an editor is left to
 ```bash
 npm run build
 npm run deploy:check
-npx wrangler deploy -c dist/server/wrangler.json
+npx cf deploy --prebuilt --mode production
 ```
 
-The root `wrangler.toml` uses `main = "src/worker.ts"` so the Worker exposes both Astro SSR
+`cloudflare.config.ts` sets `entrypoint: 'src/worker.ts'` so the Worker exposes both Astro SSR
 handling and two scheduled triggers. `src/worker.ts` is a thin adapter: `fetch` delegates to
 Astro's `handle`, `scheduled` delegates to `runScheduledJobs(env, controller.cron)`, which
 dispatches on the trigger. The `*/15 * * * *` trigger refreshes the Association Calendar's cached
@@ -494,16 +498,16 @@ read fails, even when the public feed refreshed the copy instead, #738).
 The daily `0 7 * * *` trigger runs the
 verification-state retention sweep, the 90-day saved-report-content sweep, the ADR 0022
 invariant drift check, the Google Drive connection keepalive, the R2 orphan sweep (#442,
-deleting only because `wrangler.toml` sets the `R2_SWEEP_DELETE` var to exactly `"true"`), and
+deleting only because the `R2_SWEEP_DELETE` var is exactly `"true"`), and
 payment reconciliation (#543, silent while no payment provider is configured) **independently**, so one failure cannot hide or stop the other jobs, and
 throws if any failed so a partial-success invocation still shows red in the dashboard.
 
 Deploys from `main` are handled by Cloudflare Workers Builds. After `npm run build`, its triggers
 run `npm run workers-builds:deploy` on `main` and `npm run workers-builds:upload` on every other
-branch, or the `npx wrangler` commands those replace, which deploy the same Worker
+branch
 ([`ci-and-release.md`](./docs/agents/ci-and-release.md#workers-builds-deploys-through-npm-scripts)).
-Manual deploys use the adapter-emitted `dist/server/wrangler.json`. **Deploys never apply D1
-migrations.**
+Both, and a manual deploy, send the Build Output already in `.cloudflare/output/v1/`; never deploy
+with `wrangler deploy`, which has no built Worker to send. **Deploys never apply D1 migrations.**
 
 ## Commit & Pull Request Guidelines
 

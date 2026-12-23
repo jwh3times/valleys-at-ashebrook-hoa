@@ -189,11 +189,11 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 
 - **What it runs.** `scripts/test-pages.ts` builds the Worker with the build-time `PUBLIC_*` values
   blanked, migrates a fresh local D1 per settings pass under `.wrangler/pages/`, writes the harness
-  seed (`test/pages/seed.ts`), and runs Playwright (`playwright.config.ts`), which starts the built
-  Worker under `wrangler dev --local` once per pass. No remote binding is touched, and requests to
+  seed (`test/pages/seed.ts`), and runs Playwright (`playwright.config.ts`), which serves the built
+  Worker with `scripts/serve-build.ts` once per pass. No remote binding is touched, and requests to
   any other host are aborted. The fonts are served from the site (#717), so every machine measures
   the same layout; while the harness let pages fall back to a system font, a page fit 320 px on
-  Windows and overflowed on the Linux runner. `--no-build` reuses `dist/`; extra arguments go to
+  Windows and overflowed on the Linux runner. `--no-build` reuses `.cloudflare/output/`; extra arguments go to
   Playwright unchanged, with no shell between (`test/pages/run-playwright.ts`), so
   `-g "header menus without JavaScript"` finds its test. Joined through a shell, as they once were,
   a filter with a space in it split and matched nothing (#762). Each pass runs only the specs whose name ends
@@ -253,19 +253,18 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
   first, so copy out any screenshot you still need before the next run.
 - **The Redesign checklist by hand** ([`open-pr.md`](./open-pr.md#redesign-check)) runs on the
   harness, not the live site: Workers Builds only uploads a version for a branch other than
-  `main`, with no preview URL. After `npm run test:pages`, serve `dist/` with the harness's own
-  command from `playwright.config.ts`, paths absolute (a relative `--env-file` is read against
-  `dist/server/` and silently skipped): `npx wrangler dev -c dist/server/wrangler.json --local
---persist-to <abs>/.wrangler/pages/<pass> --env-file <abs>/.wrangler/pages/<pass>.env --ip
-127.0.0.1 --port <8791|8792> --inspector-port <9291|9292>`. Open `http://localhost:<port>`
+  `main`, with no preview URL. After `npm run test:pages`, serve the build with the harness's own
+  command from `playwright.config.ts`: `node --experimental-strip-types scripts/serve-build.ts
+--state .wrangler/pages/<pass> --dev-vars .wrangler/pages/<pass>/.dev.vars --port <8791|8792>
+--inspector-port <9291|9292>`. Open `http://localhost:<port>`
   and sign in by loading `.wrangler/pages/auth/<pass>-<board|homeowner>.json` as Playwright's
   `storageState`; admin Site Settings is `/admin/site-settings`. Stop the whole server before the
   next run, not only the shell or background task that started it: on 2026-12-14 a checklist walk's
-  server on 8791 was stopped that way, but its wrangler node process survived and kept respawning
+  server on 8791 (`wrangler dev` then) was stopped that way, but its node process survived and kept respawning
   `workerd`, which held `.wrangler/pages`, so the next `npm run test:pages` failed at once with
   `EPERM, Permission denied: '...\.wrangler\pages'`. On Windows, find the processes whose command
   line names the port or `.wrangler/pages` (PowerShell's `Get-CimInstance Win32_Process`), stop
-  the wrangler node parent and its `workerd` children, then run again. A keyboard walk must read `:focus-within` rings too: home's search draws its ring on the
+  the node parent and its `workerd` children, then run again. A keyboard walk must read `:focus-within` rings too: home's search draws its ring on the
   form, not the input.
 - **No retries.** Read a red with `/ci-triage`; never re-run it to green.
 - **The time limit.** One job while it stays under 10 minutes. Past that, split it into parallel
@@ -276,19 +275,22 @@ Run it locally with `npm run test:pages`, the same command CI runs (after
 
 ## The Worker config contract
 
-A change that can move what deploys (`wrangler.toml`, `src/worker.ts`, the adapter, Wrangler, the
-Vite plugin) is proved with `npm run build` then `npm run check:worker-config`, not by reading the
-source file: the adapter adds and rewrites fields, and the built file is what Wrangler uploads. The
+A change that can move what deploys (`cloudflare.config.ts`, `wrangler.toml`, `src/worker.ts`, the
+adapter, `cf`, the Vite plugin) is proved with `npm run build` then `npm run check:worker-config`, not
+by reading the source file: the adapter adds and rewrites fields, and the Build Output is what `cf`
+uploads. The
 check, what it compares and what it ignores are in
 [CI and release](./ci-and-release.md#the-worker-config-contract-holds-the-deployed-worker-at-productions-871).
 
-- **Prove a change to the check by mutating the built file.** Each of these must turn it red: a
-  binding removed, a binding's resource id changed, a cron removed, a var changed, `workers_dev`
-  or `preview_urls` on, observability off, the compatibility date changed. The script takes a
-  config path as its argument, so a mutated copy in a scratch directory needs no rebuild; set its
-  `migrations_dir` absolute, since a relative one resolves from the copy's directory.
+- **Prove a change to the check by mutating a copy of the build.** Each of these must turn it red: a
+  binding removed, a binding's resource id changed, a cron removed, a var changed, `workersDev`
+  or `previewUrls` on, observability off, the compatibility date changed, and the entrypoint dropped
+  from `cloudflare.config.ts`. The script takes an output folder, a `wrangler.toml` and a
+  `cloudflare.config.ts` as its arguments, so a copy of `.cloudflare/output/v1/` with
+  `workers/default/worker.config.json` edited needs no rebuild.
 - **A red that names a field you did not touch** is the toolchain moving under the build. Read
-  whether the new value deploys anything before adding it to `BUILD_TOOLING` or the expectation.
+  whether the new value deploys anything before teaching `builtWorker` to drop it or adding it to
+  the expectation.
 
 ## UI that tests can't see
 

@@ -8,9 +8,10 @@ By participating, you agree to abide by our [Code of Conduct](./CODE_OF_CONDUCT.
 ## Getting set up
 
 Follow the [Getting started](./README.md#getting-started) section of the README (Node version from
-`.nvmrc` — run `nvm use` — then `npm install`, `npm run dev`). Full Cloudflare provisioning (D1,
-KV, R2, secrets) is only needed for deployment and is documented step-by-step in
-[SETUP.md](./SETUP.md).
+`.nvmrc` — run `nvm use` — then `npm install`, `npx cf auth login` once per machine, `npm run dev`).
+The sign-in is for the dev server only, which reaches Workers AI remotely; the checks below need
+none. Full Cloudflare provisioning (D1, KV, R2, secrets) is only needed for deployment and is
+documented step-by-step in [SETUP.md](./SETUP.md).
 
 Cloudflare runtime and binding declarations are committed in `worker-configuration.d.ts`. Run
 `npm run types:worker` after changing `wrangler.toml` or `.env.example`, and commit the regenerated
@@ -30,16 +31,18 @@ file with the configuration change.
    npm run lint           # type-aware Oxlint correctness and React Hooks checks
    npm run sync:agents:check # generated agent trees match authored inputs
    node --test "scripts/*.test.mjs" # the shared scripts' own tests
+   node scripts/check-skills.mjs # installed skills match skills-lock.json
    node scripts/check-docs.mjs # local doc links and anchors, and doc map coverage
    npm run lint:agents    # agent and skill sources stay tool-neutral
    npm run lint:coercions # reject blank/zero numeric coercion bugs
    npm run lint:migrations # validate the hand-authored migration sequence
+   npm run lint:fixtures  # phone numbers and email addresses are reserved synthetic values
    npm run check          # TypeScript 7 + Astro type checks
    npm test               # jsdom unit/component tests
    npm run test:server    # Worker/D1 integration tests
    npm run build          # SSR build
-   npm run check:worker-config # built Worker config equals production's
-   npm run deploy:check   # dry-run the generated Wrangler deployment config
+   npm run check:worker-config # built Worker equals production's, and wrangler.toml agrees
+   npm run deploy:check   # dry-run the deploy of the built Worker
    npm run test:pages     # page checks on the built Worker (the `pages` job; builds first)
    ```
 

@@ -389,8 +389,8 @@ nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and 
 
 - **The site is served from exactly one origin, and Better Auth trusts only that origin (plus a
   conditional dev exception).** `*.workers.dev` is disabled two ways: both routes (production and
-  the preview wildcard) are turned off in the Cloudflare dashboard, and `wrangler.toml` pins
-  `workers_dev = false` / `preview_urls = false` so a deploy cannot quietly restore them.
+  the preview wildcard) are turned off in the Cloudflare dashboard, and `cloudflare.config.ts` pins
+  `workersDev: false` / `previewUrls: false` so a deploy cannot quietly restore them.
   `www.ashebrookresidents.com` is a proxied CNAME that 301-redirects to the
   apex at the edge, preserving path and query, rather than serving the app directly. Better Auth's
   `trustedOrigins` (`src/server/auth/index.ts`) matches that reality: it always trusts the apex,
