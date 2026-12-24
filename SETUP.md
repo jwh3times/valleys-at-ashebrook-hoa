@@ -69,11 +69,11 @@ fails if the two disagree, or if either differs from `EXPECTED_WORKER` in
 this repository are examples; use the names for your deployment.
 
 Site Search's rate limiter (`SEARCH_RATE_LIMITER`, in `cloudflare.config.ts`)
-needs no create command: it comes into being with the deploy. Its `namespace_id` must be an
+needs no create command: it comes into being with the deploy. Its `namespace` must be an
 integer no other rate-limit binding in the Cloudflare account uses, because bindings that share
 one share their counters; change it if another Worker in your account already uses it.
 
-The Images binding (`IMAGES`, in both files) needs no create command
+The Images binding (`IMAGES`, in the same file) needs no create command
 either: it comes into being with the deploy, on the Images Free plan every account starts on. It
 converts the home hero photo a board admin uploads in **Site Settings** into resized copies stored
 in the documents bucket under `site/hero/`. Each upload is three unique transformations (the AVIF

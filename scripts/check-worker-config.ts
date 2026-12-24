@@ -61,7 +61,7 @@ const DEPLOYED_WORKER = 'default';
 const PRERENDER_WORKER = 'prerender';
 
 /**
- * Today's production Worker. Vars only, as both files publish them:
+ * Today's production Worker. Vars only, as `cloudflare.config.ts` publishes them:
  * secrets are set with `npm run secrets:put` and never appear in a build.
  * Binding lists are keyed by binding name.
  */
@@ -333,9 +333,9 @@ export function builtWorker(
 }
 
 /**
- * The fields both files carry: what the Wrangler-run commands read to find the
- * Worker, its database, its namespaces and its bucket. Everything else about the
- * Worker is in `cloudflare.config.ts` alone.
+ * The fields both files carry: the Worker's name and the stored data an operator
+ * reaches through Wrangler (the database, the KV namespaces and the bucket).
+ * Everything else about the Worker is in `cloudflare.config.ts` alone.
  */
 const SHARED_FIELDS = ['name', 'd1_databases', 'kv_namespaces', 'r2_buckets'];
 

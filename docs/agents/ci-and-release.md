@@ -56,9 +56,9 @@ reads it: set it in `cloudflare.config.ts` instead (#874).
 
 ### The Worker types are generated, never committed (#874)
 
-`npm run lint`, `npm run lint:fix` and `npm run check` start with `cf workers types`, which writes
-`.cloudflare/types/index.d.ts` from `cloudflare.config.ts`. Both tsconfigs name that file. It needs no
-credentials, takes about two seconds, and leaves an unchanged file alone, so the scripts can run side
+`npm run lint`, `npm run lint:fix` and `npm run check` run `cf workers types` before they check
+anything. It writes `.cloudflare/types/index.d.ts` from `cloudflare.config.ts`, and both tsconfigs
+name that file. It needs no credentials, takes about two seconds, and leaves an unchanged file alone, so the scripts can run side
 by side.
 
 - **`Env` follows the configuration by itself.** The generated file imports the type of

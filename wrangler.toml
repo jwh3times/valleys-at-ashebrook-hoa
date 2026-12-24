@@ -1,7 +1,8 @@
-# What the commands that still run through Wrangler read (ADR 0032): D1
-# migrations, `npm run secrets:put`, and the corpus, OCR, backfill, dedupe and
-# invariants scripts. The site is built and deployed from `cloudflare.config.ts`,
-# which holds everything else about the Worker and explains each binding.
+# The Worker's name and stored data, for the commands that still run through
+# Wrangler (ADR 0032): D1 migrations, `npm run secrets:put`, and the corpus, OCR,
+# backfill, dedupe and invariants scripts. The site is built and deployed from
+# `cloudflare.config.ts`, which holds everything else about the Worker and
+# explains each binding.
 #
 # Change a field here in `cloudflare.config.ts` too. `npm run check:worker-config`
 # fails when the two disagree, or when this file gains any other field.

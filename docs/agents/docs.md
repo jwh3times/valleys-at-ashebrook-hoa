@@ -26,9 +26,7 @@ Settings the shared `docs-updater`, `end-session` and `open-pr` skills read (ins
 - `docs/agents/voting-and-ballots.md` — elections, motions, ballots, voting flags. **When:** any of
   those changes.
 - `docs/agents/ci-and-release.md` — the pipeline, versioning, the changelog guard, Dependabot.
-  **When:** CI, Dependabot, versioning or the changelog workflow changes; the confirmation hook's
-  install-script rule changes (the Worker-types paragraph cites it, as does the matching comment in
-  `.github/workflows/build.yml`).
+  **When:** CI, Dependabot, versioning or the changelog workflow changes.
 - `docs/agents/merging.md`, `docs/agents/verification.md`, `docs/agents/workstation.md` — what to
   do after a PR opens, how to prove a test or a claim, and the development machines' tool traps.
   **When:** a merge, verification or workstation lesson is learned that no script or test enforces;

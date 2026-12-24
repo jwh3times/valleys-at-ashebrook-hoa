@@ -5,8 +5,8 @@
 //
 // `wrangler.toml` stays beside it for the operator commands that still run
 // through Wrangler (D1 migrations, secrets, the corpus and maintenance scripts).
-// It carries only what they read: the Worker's name, the database, the KV
-// namespaces and the bucket. Wrangler never reads this file, and `cf` never reads
+// It carries only the Worker's name, the database, the KV namespaces and the
+// bucket. Wrangler never reads this file, and `cf` never reads
 // that one, so a change to one of those is made in both: `npm run
 // check:worker-config` fails the build when they disagree, or when the built
 // Worker differs from production's.
