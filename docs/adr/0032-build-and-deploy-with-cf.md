@@ -42,4 +42,5 @@ run, into a gitignored folder, so they cannot drift from the configuration and n
 committed. With types gone, the Wrangler-run commands read only the Worker's name, the D1 database
 with its migrations directory, the KV namespaces and the R2 bucket, so `wrangler.toml` holds only
 those. `npm run check:worker-config` compares the two files on exactly those fields and fails when
-`wrangler.toml` gains another, which nothing would read.
+`wrangler.toml` gains another, which nothing would read. #914 tracks moving those commands to `cf` and
+retiring the file.
