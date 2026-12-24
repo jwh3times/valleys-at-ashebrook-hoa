@@ -128,8 +128,6 @@ npm run dev               # dev server at http://localhost:4321
 npm start                 # same local Astro dev server
 npm run build             # SSR build to .cloudflare/output/v1/ (Cloudflare's Build Output)
 npm run check             # TypeScript 7 + Astro type checks
-npm run types:worker      # regenerate Cloudflare runtime/binding types
-npm run types:worker:check # fail if generated Worker types drifted, enforced by CI
 npm test                  # jsdom component/unit tests (Vitest)
 npm run test:watch        # Vitest in watch mode
 npm run test:server       # Worker/D1 integration tests (vitest-plugin)
@@ -160,7 +158,7 @@ npm run ocr:scanned       # OCR scanned/"unsupported" PDF uploads into search tw
 npm run verify:invariants # ADR 0022 migration invariant gate; pass --local or --remote
 npm run deploy            # build and deploy with cf
 npm run deploy:check      # dry-run cf's deploy of the built Worker
-npm run check:worker-config # built Worker equals production's, wrangler.toml agrees (after build), enforced by CI
+npm run check:worker-config # built Worker equals production's, wrangler.toml agrees on what both carry (after build), enforced by CI
 npm run workers-builds:deploy # Workers Builds' main deploy command: deploy the already-built Worker
 npm run workers-builds:upload # Workers Builds' branch deploy command: upload a version, deploy nothing
 ```
@@ -185,10 +183,12 @@ Workers (`scripts/`, the jsdom/node tests in `test/unit/`, the Playwright harnes
 `test/pages/`, and root config files). **Each config
 excludes what the other includes, so adding a new Node-side path means adding it to both.**
 
-`worker-configuration.d.ts` supplies both programs with compatibility-date-aligned Cloudflare
-runtime and binding types generated from `wrangler.toml` and `.env.example`; `src/ambient.d.ts`
-augments the generated `Env` with secrets and test-only bindings. Run `npm run types:worker` after
-changing either source — CI runs `types:worker:check` so drift cannot merge.
+Both programs read their Cloudflare runtime and binding types from `.cloudflare/types/`, which
+`cf workers types` generates from `cloudflare.config.ts`. It is gitignored: `npm run check`,
+`npm run lint` and `npm run lint:fix` generate it first, so a binding or var added to that file is
+typed with no other step. `src/ambient.d.ts` augments the generated `Env` with secrets, which no
+configuration file names, and test-only bindings. In a new checkout, `tsc`, `oxlint` and an editor
+run directly report a missing type definition file until one of those scripts has run.
 
 `npm install` also runs the root `postinstall`, which installs the locked TypeScript 6 Astro
 checker under `vendor/astro-check-ts6/`. The root compiler remains TypeScript 7; `npm run check`
@@ -301,10 +301,11 @@ out-of-tier record, the page renders the generic 404 — e.g. `/meetings/[id]` f
 the caller's tier — so the response never confirms such a record exists.
 
 **Cloudflare bindings.** `cloudflare.config.ts` is what the site is built and deployed from;
-`wrangler.toml` describes the same Worker for D1 migrations, type generation and the operator
-commands, which stay on Wrangler. A field both carry changes in both, and `npm run
-check:worker-config` fails when they disagree
-([ADR 0032](./docs/adr/0032-build-and-deploy-with-cf.md)). They define `DATABASE` (D1), `KV` (app KV), `SESSION` (KV for
+`wrangler.toml` holds only what D1 migrations and the operator commands, which stay on Wrangler,
+read: the Worker's name, the D1 database with its migrations directory, the KV namespaces and the R2
+bucket. A change to one of those is made in both files, and `npm run check:worker-config` fails when
+they disagree or `wrangler.toml` gains another field
+([ADR 0032](./docs/adr/0032-build-and-deploy-with-cf.md)). `cloudflare.config.ts` defines `DATABASE` (D1), `KV` (app KV), `SESSION` (KV for
 Astro sessions, required by the adapter — the adapter enables Astro sessions against it by default
 even though app auth uses Better Auth's D1 sessions rather than `Astro.session`), `DOCS` (R2
 document storage), `SEARCH_RATE_LIMITER` (a Workers Rate Limiting binding, Site Search's per-IP

@@ -54,7 +54,8 @@ Settings the shared `docs-updater`, `end-session` and `open-pr` skills read (ins
   that is part of setup changes.
 - `SETUP.md` — the deployer's guide: Cloudflare resources, secrets, roster import, docs import.
   **When:** a resource, secret, command or port actually changes — a binding or var in
-  `cloudflare.config.ts` and `wrangler.toml`, a secret, a new migration step that changes deployment. Touch its steps for nothing else.
+  `cloudflare.config.ts`, a secret, a new migration step that changes deployment. Touch its steps
+  for nothing else.
 - `SECURITY.md` — the reporting process, consistent with the roles and visibility model. **When:**
   the auth, visibility or access model changes; what the site sends a third-party provider changes;
   what a member page or API discloses changes; `scripts/require-production-confirmation.ts` changes
@@ -117,7 +118,7 @@ detail, the specifics of an unfixed security problem, secret values; historical 
 - D1 tables: `sqliteTable\(` in `src/server/db/schema.ts`
 - Migrations: `src/server/db/migrations/*`
 - npm scripts: `scripts` in `package.json`
-- Bindings: `bindings\.` in `cloudflare.config.ts`, the same as `binding` in `wrangler.toml`
+- Bindings: `bindings\.` in `cloudflare.config.ts`; `wrangler.toml` repeats only D1, KV and R2
 - Lib helpers: `src/lib/*.ts`
 - CI steps: the `run:` lines of `.github/workflows/build.yml`
 - Required status checks: `gh api repos/jwh3times/valleys-at-ashebrook-hoa/rules/branches/main`

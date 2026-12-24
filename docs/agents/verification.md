@@ -285,7 +285,9 @@ check, what it compares and what it ignores are in
 - **Prove a change to the check by mutating a copy of the build.** Each of these must turn it red: a
   binding removed, a binding's resource id changed, a cron removed, a var changed, `workersDev`
   or `previewUrls` on, observability off, the compatibility date changed, and the entrypoint dropped
-  from `cloudflare.config.ts`. The script takes an output folder, a `wrangler.toml` and a
+  from `cloudflare.config.ts`. In a copy of `wrangler.toml`, so must a
+  shared field changed or removed, and any other field added. The script takes an output folder, a
+  `wrangler.toml` and a
   `cloudflare.config.ts` as its arguments, so a copy of `.cloudflare/output/v1/` with
   `workers/default/worker.config.json` edited needs no rebuild.
 - **A red that names a field you did not touch** is the toolchain moving under the build. Read

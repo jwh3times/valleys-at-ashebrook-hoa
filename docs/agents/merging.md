@@ -128,27 +128,6 @@ extract CodeQL CLI`). One language's job is red, the rollup shows `skipping`, an
   an empty commit pushed to the PR branch on the user's word; every check, `Workers Builds`
   included, passed on the new head. `land` stops on this red and asks.
 
-## Worker types drift on a Dependabot PR
-
-`ci-and-release.md` explains why a `wrangler` bump usually needs a regenerated
-`worker-configuration.d.ts`. The drift can also come from a grouped PR that doesn't name `wrangler`
-at all: #555 moved `workerd` through the lockfile alone. Check the `build` log of any grouped bump
-touching Cloudflare or Astro packages.
-
-The fix needs no install. CI's failing step prints the full `git diff -- worker-configuration.d.ts`:
-
-1. Extract it from `gh run view <run> --log-failed`, stripping the two tab-separated prefix columns,
-   the BOM and the timestamps.
-2. `git apply` it on the PR branch.
-3. Confirm `git hash-object worker-configuration.d.ts` equals the new blob hash in the diff's
-   `index` line, then commit.
-
-The other route, `npm ci` then `npm run types:worker`, works too. Either way, name the commit for
-the **workerd** version, as the Playbook in [`dependabot.md`](./dependabot.md) does
-(`chore: regenerate worker types for workerd <version>`). Read it from the regenerated file's
-header line (`// Runtime types generated with workerd@<version> ...`), not from a grouped PR's
-title or the local `node_modules`, which on the no-install route is not the PR's install.
-
 ## Linter bumps
 
 - **A stale `node_modules` fails `npm run lint` with a message naming a rule**, such as

@@ -1,6 +1,6 @@
 # ADR 0032: The Site Builds and Deploys with cf; Wrangler Keeps the Operator Commands
 
-**Status:** Accepted
+**Status:** Accepted; amended 2026-12-24 (see [Amendments](#amendments))
 **Date:** 2026-12-22
 
 `@astrojs/cloudflare` 15 builds only from `cloudflare.config.ts`, the typed configuration of
@@ -33,3 +33,13 @@ Three behaviours of the new tools shaped the configuration:
 - **`cf` is stricter than Wrangler in CI.** Where `wrangler deploy` warned and went on, `cf deploy`
   stops when the Worker was last changed in the dashboard in a way the deploy would undo, or through
   the script API. A dashboard edit can therefore fail the next deploy until the repository matches it.
+
+## Amendments
+
+**2026-12-24 (#874).** The Worker types moved to `cf`, and `wrangler.toml` no longer stays complete.
+`cf workers types` generates the types from `cloudflare.config.ts` before every type check and lint
+run, into a gitignored folder, so they cannot drift from the configuration and no generated file is
+committed. With types gone, the Wrangler-run commands read only the Worker's name, the D1 database
+with its migrations directory, the KV namespaces and the R2 bucket, so `wrangler.toml` holds only
+those. `npm run check:worker-config` compares the two files on exactly those fields and fails when
+`wrangler.toml` gains another, which nothing would read.
