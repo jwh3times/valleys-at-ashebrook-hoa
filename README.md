@@ -108,7 +108,6 @@ Quick commands:
 
 ```bash
 npm install        # install dependencies
-npm run types:worker # regenerate Cloudflare runtime and binding declarations
 npx cf auth login  # once per machine: the dev server reaches Workers AI through it
 npm run dev        # local dev server at http://localhost:4321
 npm run build      # build the SSR Worker to .cloudflare/output/v1/
@@ -132,14 +131,14 @@ npm run deploy     # build + deploy to Cloudflare Workers
 - **Formatting and linting:** [Prettier](https://prettier.io) with `prettier-plugin-astro`, plus
   type-aware Oxlint using the TypeScript 7 `typescript-go` backend. Run `npm run format` and
   `npm run lint`; CI enforces both.
-- **Type checking:** `npm run types:worker` generates compatibility-date-aligned Cloudflare runtime
-  and binding declarations from `wrangler.toml` and `.env.example`. The project compiler is
-  TypeScript 7. Until Astro supports its native compiler API, `npm run check` generates Astro's
-  project types, runs TypeScript 7 over two programs — `tsconfig.json` for the Astro/Workers app and
+- **Type checking:** the project compiler is TypeScript 7. Until Astro supports its native compiler
+  API, `npm run check` generates Astro's project types and the Cloudflare runtime and binding types
+  (from `cloudflare.config.ts`, into the gitignored `.cloudflare/types/`), runs TypeScript 7 over
+  two programs — `tsconfig.json` for the Astro/Workers app and
   `tsconfig.node.json` for Node-only scripts and unit tests — and scopes TypeScript 6 only to the
   temporary `vendor/astro-check-ts6` adapter used for `.astro` diagnostics. See
   [AGENTS.md](./AGENTS.md) for why the split exists.
-- **CI:** `.github/workflows/build.yml` checks generated Worker-type drift, format, lint, type
+- **CI:** `.github/workflows/build.yml` checks format, lint, type
   checks, tests, build, and the built Worker's deployment on every pull request and every
   push to `main`, and its `pages` job runs the page checks beside them. CodeQL code scanning runs via GitHub's default setup (configured in repo Settings —
   there is intentionally no CodeQL workflow file in the repo). Deploys from `main` are handled by
@@ -174,7 +173,7 @@ src/
                       templates.css site header, footer and page templates, and per-surface
                       files such as home.css
 cloudflare.config.ts  The Worker the site builds and deploys: bindings, crons, vars
-wrangler.toml         The same Worker, for D1 migrations and operator commands
+wrangler.toml         Its database, namespaces and bucket, for D1 migrations and operator commands
 drizzle.config.ts     Drizzle ORM config
 src/server/db/migrations/   D1 migration files
 ```

@@ -9,9 +9,9 @@ grouped dependency PR hide a real failure.
 workflow's `[skip ci]` stamp commit ([Changelog](#changelog)), in this order:
 
 ```
-types:worker (regenerate) → format:check → lint → shared scripts' node:test → sync:agents:check
+format:check → lint → shared scripts' node:test → sync:agents:check
   → check-skills → check-docs → lint:agents → lint:coercions → lint:migrations → lint:fixtures → check → test → test:server
-  → build → check:worker-config → deploy:check → worker-types drift verdict
+  → build → check:worker-config → deploy:check
 ```
 
 Run the relevant gates locally before pushing.
@@ -29,13 +29,15 @@ puts its Worker configuration in `wrangler.toml`'s terms, and compares it with `
 compatibility date and flags, both crons, the vars, every binding with its resource id,
 `workers_dev` and `preview_urls` off, observability on, and source-map upload on. A red names each
 field that differs with the expected and built values. It runs offline with no credentials, after
-`npm run build`.
+`npm run build`. The entrypoint is read from `cloudflare.config.ts` itself, because the bundle has
+the same file name whichever source it was built from, and one built without `src/worker.ts` has no
+code for the crons to run.
 
 It then compares the same build, which comes from `cloudflare.config.ts`, with `wrangler.toml`, which
-D1 migrations and the operator commands read (ADR 0032). A red there names both files' values: make
-the same change in both. The entrypoint is read from `cloudflare.config.ts` itself, because the
-bundle has the same file name whichever source it was built from, and one built without
-`src/worker.ts` has no code for the crons to run.
+D1 migrations and the operator commands read (ADR 0032), on the fields both carry: the Worker's name,
+the D1 database, the KV namespaces and the R2 bucket (`SHARED_FIELDS`). A red there names both files'
+values: make the same change in both. Any other field in `wrangler.toml` is a red too, since nothing
+reads it: set it in `cloudflare.config.ts` instead (#874).
 
 - **The match is exact on the deployed surface.** A field the build emits that the expectation
   doesn't name is drift, so a binding the adapter adds on its own (it re-adds SESSION without an
@@ -45,56 +47,37 @@ bundle has the same file name whichever source it was built from, and one built 
   mode but `production`: a `development` build declares local secrets.
 - **Not compared:** the tool that wrote the output, the adapter's `prerender` Worker, which is never
   deployed, and empty values, which configure nothing. Binding lists compare by name, crons and
-  flags as sets. Between the two files, `NOT_SHARED` lists the fields only a build has.
+  flags as sets.
 - **The migrations directory comes from `wrangler.toml`**, the only file with a field for it, so the
   contract holds that value rather than an agreement between the two.
 - **A deliberate change** to a binding, cron, var or setting edits `EXPECTED_WORKER` in the same
-  PR as both configuration files. The expectation holds vars only; secrets never reach a build.
+  PR as `cloudflare.config.ts`, and `wrangler.toml` too for a shared field. The expectation holds
+  vars only; secrets never reach a build.
 
-### The Worker types gate regenerates first and judges last (#358)
+### The Worker types are generated, never committed (#874)
 
-`worker-configuration.d.ts` is generated output committed to the tree, so it drifts whenever
-`wrangler.toml`, the environment template, or `wrangler` itself moves. `types:worker` runs
-`wrangler types`, which generates from the runtime types bundled inside `wrangler`, not from the
-`@cloudflare/workers-types` package. Dependabot edits only `package.json` and the lockfile, so:
+`npm run lint`, `npm run lint:fix` and `npm run check` run `cf workers types` before they check
+anything. It writes `.cloudflare/types/index.d.ts` from `cloudflare.config.ts`, and both tsconfigs
+name that file. It needs no credentials, takes about two seconds, and leaves an unchanged file alone, so the scripts can run side
+by side.
 
-- **A `wrangler` bump usually drifts it, but not always.** Patch releases #360 and #452 didn't;
-  patch releases #347 and #356 did. Read the build's verdict rather than guessing from the version.
-- **A `@cloudflare/workers-types` bump on its own has not drifted it** (#503, #515 and #521, among
-  others), since `wrangler types` doesn't read that package.
-
-#519 records the full count behind both.
-
-CI used to check it first and stop there, which meant such a bump died in about thirty seconds
-having validated nothing. Now CI **regenerates** the file up front, runs the whole suite against
-the correct types, and fails at the very end if the committed copy disagrees — `always()`, so a
-bump that is both stale and broken reports both rather than hiding one behind the other.
-
-The gate is still strict; drift is still a red build, on human PRs too. What changed is what a red
-build tells you: "this bump is sound, commit the regenerated file" rather than "something drifted,
-nothing was tested".
-
-**The fix, either way, is two commands:**
-
-```bash
-npm run types:worker   # rewrites worker-configuration.d.ts
-git add worker-configuration.d.ts
-```
-
-CI deliberately does **not** commit the regenerated file back. Doing so would need a
-`contents: write` token on a job that has just run code from the very package being bumped
-(`types:worker` runs Wrangler, and the build and tests load the rest): dependency code running
-beside a credential, the risk `AGENTS.md` gates behind human confirmation when install scripts are
-approved.
+- **`Env` follows the configuration by itself.** The generated file imports the type of
+  `cloudflare.config.ts`, so nothing has to be regenerated or committed after a binding or var
+  changes. Secrets are typed by hand in `src/ambient.d.ts`.
+- **`lint` needs the file too.** Its type-aware rules read `tsconfig.json`, and without the file
+  Oxlint stops with `Cannot find type definition file for './.cloudflare/types/index.d.ts'`. That is
+  what running `oxlint` or `tsc` directly in a new checkout prints: run either script once.
+- **The runtime types come from `cf`**, through `@cloudflare/runtime-types` and the `workerd` it
+  pins, not from `wrangler` or `@cloudflare/workers-types`. A bump that changes them is judged by
+  `lint` and `check` against the new types, on the PR itself, with no file to regenerate.
 
 > **A failed early gate skips every later step, including the whole test suite.** A
 > green-looking single blocker can therefore hide a real failure behind it — do not assume the
-> first reported failure is the only one. The Worker types gate no longer does this (above), but
-> every other gate still does.
+> first reported failure is the only one.
 
 That hazard has fired twice, both times on grouped dependabot PRs:
 
-- A stale `worker-configuration.d.ts` failed `types:worker:check` and masked the
+- A stale generated types file, committed until #874, failed its own check and masked the
   Better Auth 1.7 incompatibility in #255. #316 resolves the rate-limit storage
   mismatch using D1 and removes the temporary Better Auth Dependabot ignore.
 - PR #267 bumped oxlint 1.78.0 → 1.79.0, which split `react/set-state-in-effect` out of

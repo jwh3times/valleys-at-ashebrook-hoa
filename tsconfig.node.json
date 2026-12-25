@@ -23,7 +23,7 @@
     // because Node-side tests import application modules whose public types use
     // Env and other Worker runtime interfaces.
     "types": [
-      "./worker-configuration.d.ts",
+      "./.cloudflare/types/index.d.ts",
       "node",
       "@testing-library/jest-dom/vitest"
     ]

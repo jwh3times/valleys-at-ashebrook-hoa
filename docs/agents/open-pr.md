@@ -9,11 +9,11 @@ All from the repository root, in the order `.github/workflows/build.yml` runs th
 
 - `npm run format:check`, fixed by `npm run format`
 - `npm run lint`
-- `node scripts/check-docs.mjs`
 - only when `scripts/` changed: `node --test "scripts/*.test.mjs"`
 - `npm run sync:agents:check`, fixed by `npm run format` then `npm run sync:agents`, committing the
   regenerated trees
 - `node scripts/check-skills.mjs`
+- `node scripts/check-docs.mjs`
 - `npm run lint:agents`
 - `npm run lint:coercions`
 - `npm run lint:migrations`
@@ -21,8 +21,6 @@ All from the repository root, in the order `.github/workflows/build.yml` runs th
 - `npm run check`
 - only when `src/`, `test/`, `vitest.config.ts`, `vitest.shared.ts` or `package.json` changed:
   `npm test` (Vitest; about 13 seconds locally)
-- `npm run types:worker:check`, fixed by `npm run types:worker` and committing
-  `worker-configuration.d.ts`
 
 CI-only: `test:server` (the workerd/Miniflare suite), `build`, `check:worker-config` (it reads the
 build's output) and `deploy:check`, and the `pages` job (`npm run test:pages`, about two minutes locally; see

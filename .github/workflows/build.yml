@@ -26,45 +26,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # REGENERATE FIRST, JUDGE LAST (#358).
-      #
-      # `worker-configuration.d.ts` is generated output committed to the tree,
-      # and it drifts whenever wrangler.toml, the environment template, or
-      # `wrangler` itself moves: `wrangler types` generates from the runtime
-      # types bundled in wrangler, not from @cloudflare/workers-types.
-      # Dependabot edits only package.json and the lockfile, so a `wrangler`
-      # bump usually drifts it (see docs/agents/ci-and-release.md).
-      #
-      # This step used to `exit 1` here, which meant such a bump died in ~30s
-      # having validated NOTHING — lint, check, test, test:server, build and
-      # deploy:check never ran against the new toolchain, so the drift masked
-      # whether the bump was otherwise sound.
-      #
-      # So regenerate now and let the whole suite run against CORRECT types,
-      # then fail at the end if the committed copy disagrees. The gate stays
-      # strict — drift is still a red build, for human PRs too — but a red
-      # build now means "this bump is sound, commit the regenerated file"
-      # rather than "something changed, nothing was tested".
-      #
-      # Deliberately NOT committing the result back. That would need a
-      # `contents: write` token on a job that has just run code from the very
-      # package being bumped (types:worker runs Wrangler, and the build and
-      # tests load the rest): dependency code running beside a credential, the
-      # risk AGENTS.md gates behind human confirmation when install scripts
-      # are approved.
-      #
-      # The file is in .prettierignore, so a regenerated copy cannot trip
-      # format:check below and mask the suite a second way.
-      - name: Regenerate Worker types
-        run: |
-          npm run types:worker
-          if git diff --quiet -- worker-configuration.d.ts; then
-            echo "WORKER_TYPES_DRIFTED=0" >> "$GITHUB_ENV"
-          else
-            echo "WORKER_TYPES_DRIFTED=1" >> "$GITHUB_ENV"
-            echo "::warning::Generated Worker types drifted; the suite below runs against the REGENERATED types and this build fails at the end. Fix with 'npm run types:worker'."
-          fi
       - run: npm run format:check
+      # `lint` and `check` first generate the Worker types from
+      # cloudflare.config.ts (#874); nothing generated is committed.
       - run: npm run lint
       # Fails if the generated Claude and Codex agent trees drift from their
       # authored inputs. Fix with `npm run sync:agents`. The synchronizer and the
@@ -95,25 +59,13 @@ jobs:
       # deployed configuration (name, entrypoint, compatibility, crons, vars,
       # every binding and its resource id, workers.dev, preview URLs,
       # observability, source-map upload) differs from production's, naming
-      # each field, or when wrangler.toml disagrees with cloudflare.config.ts.
-      # A deliberate change edits both files and EXPECTED_WORKER in the same PR.
+      # each field, or when wrangler.toml disagrees with cloudflare.config.ts on
+      # a field both carry. A deliberate change edits EXPECTED_WORKER, and both
+      # files where both carry the field, in the same PR.
       - run: npm run check:worker-config
       # Validates that the repository's pinned `cf` can deploy the Build Output
       # before a real deployment can reach main. It sends nothing.
       - run: npm run deploy:check
-      # The drift verdict, deferred from the regeneration step above so that
-      # everything between the two actually ran. `always()` so it reports even
-      # when an earlier step failed — otherwise a bump that is BOTH stale and
-      # broken would hide the staleness behind the breakage.
-      - name: Fail if generated Worker types drifted
-        if: always()
-        run: |
-          if [ "${WORKER_TYPES_DRIFTED:-0}" = "1" ]; then
-            echo "::error::worker-configuration.d.ts is out of date. Run 'npm run types:worker' and commit the result."
-            git --no-pager diff -- worker-configuration.d.ts
-            exit 1
-          fi
-          echo "Generated Worker types are current."
 
   # The redesign's quality bar on every page (#716, decided on #700): axe in
   # day and dusk with 44 px targets, reduced motion, reflow at 320 px and the

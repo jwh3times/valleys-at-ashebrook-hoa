@@ -13,9 +13,9 @@ The sign-in is for the dev server only, which reaches Workers AI remotely; the c
 none. Full Cloudflare provisioning (D1, KV, R2, secrets) is only needed for deployment and is
 documented step-by-step in [SETUP.md](./SETUP.md).
 
-Cloudflare runtime and binding declarations are committed in `worker-configuration.d.ts`. Run
-`npm run types:worker` after changing `wrangler.toml` or `.env.example`, and commit the regenerated
-file with the configuration change.
+Cloudflare runtime and binding types are generated from `cloudflare.config.ts` into the gitignored
+`.cloudflare/types/` by `npm run check` and `npm run lint`. Run either once in a new checkout so your
+editor can resolve them.
 
 ## Workflow
 
@@ -26,7 +26,6 @@ file with the configuration change.
    `.github/workflows/build.yml`:
 
    ```bash
-   npm run types:worker:check # generated Worker types match Cloudflare configuration
    npm run format:check   # Prettier (fix with: npm run format)
    npm run lint           # type-aware Oxlint correctness and React Hooks checks
    npm run sync:agents:check # generated agent trees match authored inputs

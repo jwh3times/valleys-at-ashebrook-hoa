@@ -14,6 +14,7 @@ import {
   configFileDifferences,
   contractDifferences,
   formatDifferences,
+  strayWranglerFields,
 } from '../../scripts/check-worker-config';
 
 // The Worker config contract (#871): the built Worker's deployed configuration
@@ -79,33 +80,10 @@ function todaysOutput(): Record<string, any> {
   };
 }
 
-/** `wrangler.toml` on the same day, parsed. Written out, not read. */
+/** `wrangler.toml` since #874, parsed. Written out, not read. */
 function todaysWranglerFile(): Record<string, any> {
   return {
     name: 'valleys-at-ashebrook-hoa',
-    main: 'src/worker.ts',
-    compatibility_date: '2026-06-01',
-    compatibility_flags: ['nodejs_compat'],
-    workers_dev: false,
-    preview_urls: false,
-    observability: { enabled: true },
-    triggers: { crons: ['0 7 * * *', '*/15 * * * *'] },
-    vars: {
-      BETTER_AUTH_URL: 'https://ashebrookresidents.com',
-      TURNSTILE_SITE_KEY: '0x4AAAAAADt_bUgYAEN03njN',
-      WEB3FORMS_KEY: 'ad82b2e5-ff8c-49dd-82fb-50bf90272b55',
-      AI_SEARCH_INSTANCE: 'ashebrook-ai-docs-search',
-      R2_SWEEP_DELETE: 'true',
-    },
-    ai: { binding: 'AI' },
-    images: { binding: 'IMAGES' },
-    ratelimits: [
-      {
-        name: 'SEARCH_RATE_LIMITER',
-        namespace_id: '7340',
-        simple: { limit: 60, period: 60 },
-      },
-    ],
     d1_databases: [
       {
         binding: 'DATABASE',
@@ -122,12 +100,18 @@ function todaysWranglerFile(): Record<string, any> {
   };
 }
 
-/** What the contract check says of a Build Output beside a Wrangler file. */
+/**
+ * What the contract check says of a Build Output beside a Wrangler file and the
+ * entrypoint `cloudflare.config.ts` names.
+ */
 function outputDifferences(
   output = todaysOutput(),
   wranglerFile = todaysWranglerFile(),
+  config: { entrypoint?: string } = { entrypoint: 'src/worker.ts' },
 ) {
-  return contractDifferences(builtWorker(output as any, wranglerFile));
+  return contractDifferences(
+    builtWorker(output as any, wranglerFile, config.entrypoint),
+  );
 }
 
 describe('the contract on the Build Output cf deploys (#873)', () => {
@@ -351,17 +335,28 @@ describe('the contract on the Build Output cf deploys (#873)', () => {
       },
     ]);
   });
+
+  it.each([
+    ['dropped', undefined],
+    ['changed', 'src/other.ts'],
+  ])('names an entrypoint %s in cloudflare.config.ts', (_what, entrypoint) => {
+    // The adapter then bundles its own entry, with no `scheduled` handler, under
+    // the same file name.
+    expect(
+      outputDifferences(todaysOutput(), todaysWranglerFile(), { entrypoint }),
+    ).toEqual([
+      { field: 'entrypoint', expected: 'src/worker.ts', built: entrypoint },
+    ]);
+  });
 });
 
 describe('configFileDifferences', () => {
   function differences(
     output = todaysOutput(),
     wranglerFile = todaysWranglerFile(),
-    config: { entrypoint?: string } = { entrypoint: 'src/worker.ts' },
   ) {
     return configFileDifferences(
-      builtWorker(output as any, wranglerFile),
-      config.entrypoint,
+      builtWorker(output as any, wranglerFile, 'src/worker.ts'),
       wranglerFile,
     );
   }
@@ -392,16 +387,6 @@ describe('configFileDifferences', () => {
       (w) => (w.r2_buckets[0].bucket_name = 'other'),
       'r2_buckets.DOCS.bucket_name',
     ],
-    [
-      'a var',
-      (w) => (w.vars.R2_SWEEP_DELETE = 'other'),
-      'vars.R2_SWEEP_DELETE',
-    ],
-    [
-      'the compatibility date',
-      (w) => (w.compatibility_date = 'other'),
-      'compatibility_date',
-    ],
   ])('names %s changed in wrangler.toml alone', (_what, change, field) => {
     const wranglerFile = todaysWranglerFile();
     change(wranglerFile);
@@ -411,16 +396,37 @@ describe('configFileDifferences', () => {
   });
 
   it.each([
-    ['dropped', undefined],
-    ['changed', 'src/other.ts'],
-  ])('names an entrypoint %s in cloudflare.config.ts', (_what, entrypoint) => {
-    // The adapter then bundles its own entry, with no `scheduled` handler, under
-    // the same file name.
-    expect(
-      differences(todaysOutput(), todaysWranglerFile(), { entrypoint }),
-    ).toEqual([
-      { field: 'main', expected: 'src/worker.ts', built: entrypoint },
-    ]);
+    ['the Worker name', 'name', ['name']],
+    [
+      'the database',
+      'd1_databases',
+      [
+        'd1_databases.DATABASE.database_id',
+        'd1_databases.DATABASE.database_name',
+      ],
+    ],
+    [
+      'the namespaces',
+      'kv_namespaces',
+      ['kv_namespaces.KV.id', 'kv_namespaces.SESSION.id'],
+    ],
+    ['the bucket', 'r2_buckets', ['r2_buckets.DOCS.bucket_name']],
+  ])('names %s missing from wrangler.toml', (_what, key, fields) => {
+    const wranglerFile = todaysWranglerFile();
+    delete wranglerFile[key];
+    const found = differences(todaysOutput(), wranglerFile);
+    expect(found.map((d) => d.field)).toEqual(fields);
+    expect(found.every((d) => d.expected === undefined)).toBe(true);
+  });
+
+  it('reports nothing for a field only cloudflare.config.ts carries', () => {
+    // The contract holds these against production (above); wrangler.toml has none.
+    const output = todaysOutput();
+    output.worker.env.R2_SWEEP_DELETE.value = 'false';
+    output.worker.triggers.pop();
+    output.worker.compatibilityDate = '2026-12-01';
+    delete output.worker.env.AI;
+    expect(differences(output)).toEqual([]);
   });
 
   it('names a namespace wrangler.toml lists twice, even when the last is right', () => {
@@ -466,11 +472,31 @@ describe('configFileDifferences', () => {
     const wranglerFile = todaysWranglerFile();
     wranglerFile.kv_namespaces.push({ binding: 'EXTRA', id: 'abc' });
     const output = todaysOutput();
-    delete output.worker.env.AI;
+    delete output.worker.env.DOCS;
     expect(differences(output, wranglerFile)).toEqual([
-      { field: 'ai.binding', expected: 'AI', built: undefined },
       { field: 'kv_namespaces.EXTRA.id', expected: 'abc', built: undefined },
+      {
+        field: 'r2_buckets.DOCS.bucket_name',
+        expected: 'ashebrook-hoa-docs',
+        built: undefined,
+      },
     ]);
+  });
+});
+
+describe('strayWranglerFields', () => {
+  it("reports nothing for today's wrangler.toml", () => {
+    expect(strayWranglerFields(todaysWranglerFile())).toEqual([]);
+  });
+
+  it('names each field that belongs only in cloudflare.config.ts', () => {
+    expect(
+      strayWranglerFields({
+        ...todaysWranglerFile(),
+        vars: { R2_SWEEP_DELETE: 'true' },
+        main: 'src/worker.ts',
+      }),
+    ).toEqual(['main', 'vars']);
   });
 });
 
@@ -570,10 +596,23 @@ describe('the check run on a built file', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
       [
-        '  main',
-        '    wrangler.toml:        "src/worker.ts"',
-        '    cloudflare.config.ts: (absent)',
+        '  entrypoint',
+        '    expected: "src/worker.ts"',
+        '    built:    (absent)',
       ].join('\n'),
+    );
+  });
+
+  it('fails when wrangler.toml gains a field no operator command reads', () => {
+    const file = path.join(dir, 'other.toml');
+    writeFileSync(
+      file,
+      `${readFileSync('wrangler.toml', 'utf8')}\n[vars]\nR2_SWEEP_DELETE = "true"\n`,
+    );
+    const result = check(write(todaysOutput()), file);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'wrangler.toml holds fields that belong only in cloudflare.config.ts: vars',
     );
   });
 

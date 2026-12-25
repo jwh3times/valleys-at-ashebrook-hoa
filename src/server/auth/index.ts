@@ -172,7 +172,7 @@ function createAuthUncached(
           ? { db: drizzle(env.DATABASE), options: { usePlural: true, schema } }
           : undefined,
         // better-auth-cloudflare still publishes its KV boundary against
-        // @cloudflare/workers-types. The generated Wrangler type is the runtime
+        // @cloudflare/workers-types. The generated Worker type is the runtime
         // source of truth for this app; bridge the package's legacy declaration
         // at the integration boundary until that dependency migrates too.
         kv: env?.KV as unknown as WithCloudflareOptions['kv'],

@@ -26,9 +26,7 @@ Settings the shared `docs-updater`, `end-session` and `open-pr` skills read (ins
 - `docs/agents/voting-and-ballots.md` — elections, motions, ballots, voting flags. **When:** any of
   those changes.
 - `docs/agents/ci-and-release.md` — the pipeline, versioning, the changelog guard, Dependabot.
-  **When:** CI, Dependabot, versioning or the changelog workflow changes; the confirmation hook's
-  install-script rule changes (the Worker-types paragraph cites it, as does the matching comment in
-  `.github/workflows/build.yml`).
+  **When:** CI, Dependabot, versioning or the changelog workflow changes.
 - `docs/agents/merging.md`, `docs/agents/verification.md`, `docs/agents/workstation.md` — what to
   do after a PR opens, how to prove a test or a claim, and the development machines' tool traps.
   **When:** a merge, verification or workstation lesson is learned that no script or test enforces;
@@ -54,7 +52,8 @@ Settings the shared `docs-updater`, `end-session` and `open-pr` skills read (ins
   that is part of setup changes.
 - `SETUP.md` — the deployer's guide: Cloudflare resources, secrets, roster import, docs import.
   **When:** a resource, secret, command or port actually changes — a binding or var in
-  `cloudflare.config.ts` and `wrangler.toml`, a secret, a new migration step that changes deployment. Touch its steps for nothing else.
+  `cloudflare.config.ts`, a secret, a new migration step that changes deployment. Touch its steps
+  for nothing else.
 - `SECURITY.md` — the reporting process, consistent with the roles and visibility model. **When:**
   the auth, visibility or access model changes; what the site sends a third-party provider changes;
   what a member page or API discloses changes; `scripts/require-production-confirmation.ts` changes
@@ -117,7 +116,7 @@ detail, the specifics of an unfixed security problem, secret values; historical 
 - D1 tables: `sqliteTable\(` in `src/server/db/schema.ts`
 - Migrations: `src/server/db/migrations/*`
 - npm scripts: `scripts` in `package.json`
-- Bindings: `bindings\.` in `cloudflare.config.ts`, the same as `binding` in `wrangler.toml`
+- Bindings: `bindings\.` in `cloudflare.config.ts`; `wrangler.toml` repeats only D1, KV and R2
 - Lib helpers: `src/lib/*.ts`
 - CI steps: the `run:` lines of `.github/workflows/build.yml`
 - Required status checks: `gh api repos/jwh3times/valleys-at-ashebrook-hoa/rules/branches/main`

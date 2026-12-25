@@ -66,13 +66,13 @@ are reachable from one checkout, and `gh` picks its target from the working dire
 
 ## cf
 
-`npm run build` builds the site from `cloudflare.config.ts` and `cf` deploys it (ADR 0032); Wrangler
-runs everything else.
+`npm run build` builds the site from `cloudflare.config.ts`, and `cf` deploys it and generates the
+Worker types (ADR 0032); Wrangler runs everything else.
 
 - **`cf` does not use Wrangler's sign-in.** Run `npx cf auth login` once per machine, in a real
   terminal. Until then `npm run dev` stops with `Failed to start the remote proxy session`, because
-  the Workers AI binding is always remote. Builds, `npm run deploy:check`, the tests and
-  `npm run test:pages` need no sign-in.
+  the Workers AI binding is always remote. Builds, type generation, `npm run deploy:check`, the
+  tests and `npm run test:pages` need no sign-in.
 - **The dev server gives the Worker only the `.dev.vars` names the configuration declares.**
   `cloudflare.config.ts` declares every name in that file in `development` mode, so add a local value
   there and restart. `astro preview` serves a production build, which declares none: use

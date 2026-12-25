@@ -1,12 +1,15 @@
 // What the site's Worker is built and deployed from (#873, ADR 0032). The Astro
 // adapter reads this file at build time and writes `.cloudflare/output/v1/`,
-// which `cf` deploys.
+// which `cf` deploys. The `Env` types are generated from it too (#874), so a
+// binding or var added here is typed with no other step.
 //
 // `wrangler.toml` stays beside it for the operator commands that still run
 // through Wrangler (D1 migrations, secrets, the corpus and maintenance scripts).
-// Wrangler never reads this file, and `cf` never reads that one, so a change to a
-// field both carry is made in both: `npm run check:worker-config` fails the build
-// when they disagree, or when the built Worker differs from production's.
+// It carries only the Worker's name, the database, the KV namespaces and the
+// bucket. Wrangler never reads this file, and `cf` never reads
+// that one, so a change to one of those is made in both: `npm run
+// check:worker-config` fails the build when they disagree, or when the built
+// Worker differs from production's.
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { bindings, defineConfig, triggers } from 'cf/config';

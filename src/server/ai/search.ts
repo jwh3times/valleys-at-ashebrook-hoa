@@ -1,5 +1,5 @@
-// The Cloudflare AI binding itself is typed by worker-configuration.d.ts,
-// generated from wrangler.toml. This module keeps only the stable internal
+// The Cloudflare AI binding itself is typed by the types generated from
+// cloudflare.config.ts. This module keeps only the stable internal
 // search shape consumed by the assistant and the compatibility normalizer for
 // raw results returned across the AutoRAG -> AI Search transition.
 //

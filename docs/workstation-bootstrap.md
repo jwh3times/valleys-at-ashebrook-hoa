@@ -140,7 +140,6 @@ The selected root keeps the existing layout:
 ```bash
 nvm use
 npm install
-npm run types:worker:check
 npm run format:check
 npm run lint
 npm run check

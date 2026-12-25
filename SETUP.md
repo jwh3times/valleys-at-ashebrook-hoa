@@ -39,7 +39,6 @@ public repo.
 
 ```bash
 npm install
-npm run types:worker
 npx wrangler login
 npx cf auth login
 ```
@@ -48,10 +47,8 @@ The two CLIs keep separate sign-ins. Wrangler runs the migrations and operator c
 deploys, and `npm run dev` uses its sign-in to reach Workers AI, which has no local version, so the
 dev server does not start without it.
 
-`worker-configuration.d.ts` is generated from `wrangler.toml` plus the public variable names in
-`.env.example` and is committed to the repository. Regenerate it after changing either file;
-`npm run types:worker:check` verifies that the committed declarations are current without writing
-them.
+The Worker's types are generated from `cloudflare.config.ts` into the gitignored
+`.cloudflare/types/`. `npm run check` and `npm run lint` do it each time they run, with no sign-in.
 
 ## 2. Create Cloudflare Resources
 
@@ -71,12 +68,12 @@ fails if the two disagree, or if either differs from `EXPECTED_WORKER` in
 `scripts/check-worker-config.ts`, so record your deployment's values there too. Resource names in
 this repository are examples; use the names for your deployment.
 
-Site Search's rate limiter (`SEARCH_RATE_LIMITER`, in both files)
-needs no create command: it comes into being with the deploy. Its `namespace_id` must be an
+Site Search's rate limiter (`SEARCH_RATE_LIMITER`, in `cloudflare.config.ts`)
+needs no create command: it comes into being with the deploy. Its `namespace` must be an
 integer no other rate-limit binding in the Cloudflare account uses, because bindings that share
 one share their counters; change it if another Worker in your account already uses it.
 
-The Images binding (`IMAGES`, in both files) needs no create command
+The Images binding (`IMAGES`, in the same file) needs no create command
 either: it comes into being with the deploy, on the Images Free plan every account starts on. It
 converts the home hero photo a board admin uploads in **Site Settings** into resized copies stored
 in the documents bucket under `site/hero/`. Each upload is three unique transformations (the AVIF
@@ -126,8 +123,7 @@ Public build-time values are safe to expose and are inlined by Astro:
 PUBLIC_GOOGLE_CALENDAR_ID=xxxx@group.calendar.google.com
 ```
 
-Non-secret runtime values live in `cloudflare.config.ts` under `env`, and the same values in
-`wrangler.toml` under `[vars]`:
+Non-secret runtime values live in `cloudflare.config.ts` under `env`:
 
 ```ts
 BETTER_AUTH_URL: bindings.text('https://example.com'),
@@ -422,7 +418,7 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
    indexes files up to 4 MB and does not index `.xlsx` spreadsheets, but that no longer matters for
    the resident-facing library: the `rag/` twins are plain Markdown, so retrieval quality no longer
    depends on the original file's format or size.
-2. Set the instance name in `cloudflare.config.ts` and `wrangler.toml` as `AI_SEARCH_INSTANCE` (this repo uses
+2. Set the instance name in `cloudflare.config.ts` as `AI_SEARCH_INSTANCE` (this repo uses
    `ashebrook-ai-docs-search`; use whatever name you gave the instance in step 1).
 3. Set the generation secret: `wrangler secret put ANTHROPIC_API_KEY`.
 4. Load or refresh the corpus with `scripts/import-corpus.ts` (see "Importing the RAG/Download
@@ -471,8 +467,7 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
   both together. The step-by-step for the association's own calendar and key lives in the private
   wiki.
 
-- Web3Forms: create an access key and set `WEB3FORMS_KEY` in `cloudflare.config.ts` and
-  `wrangler.toml`.
+- Web3Forms: create an access key and set `WEB3FORMS_KEY` in `cloudflare.config.ts`.
 
 ## 10. Deploy
 
@@ -483,7 +478,6 @@ dry run of its deploy.
 Manual deploys use:
 
 ```bash
-npm run types:worker:check
 npm run build
 npm run deploy:check
 npx cf deploy --prebuilt --mode production
@@ -717,7 +711,7 @@ needs nothing else configured.
 
 Going live is a separate, later step: it needs the association's merchant account, a webhook
 endpoint registered in the live Dashboard for the event types above, and the three values set as a
-var in `cloudflare.config.ts` and `wrangler.toml` and two Worker secrets.
+var in `cloudflare.config.ts` and two Worker secrets.
 
 ## Public Architecture
 

@@ -1,9 +1,10 @@
 // Ambient declarations shared by BOTH TypeScript programs: the Astro/Workers app
 // (tsconfig.json) and the Node-side scripts and unit tests (tsconfig.node.json).
 //
-// Worker runtime types and configured bindings are generated into
-// worker-configuration.d.ts. This file augments that generated Env with secrets
-// managed outside wrangler.toml and the Workers-test migration binding.
+// `cf workers types` generates the Worker runtime types and the configured
+// bindings and vars into .cloudflare/types/, from cloudflare.config.ts. This file
+// augments that generated Env with the secrets, which no configuration file
+// names, and the Workers-test migration binding.
 
 declare namespace Cloudflare {
   interface Env {
@@ -38,8 +39,8 @@ declare namespace Cloudflare {
      * adapter AND both secrets are set (`paymentProviderFor`); anything less
      * leaves every payment surface absent. Production sets none of them until
      * the association's merchant account exists, so it stays unconfigured —
-     * which is why PAYMENTS_PROVIDER has no `cloudflare.config.ts` or
-     * `wrangler.toml` entry yet; going live adds one to both (SETUP.md).
+     * which is why PAYMENTS_PROVIDER has no `cloudflare.config.ts` entry yet;
+     * going live adds one (SETUP.md).
      */
     PAYMENTS_PROVIDER?: string;
     /** The provider's API key; a sandbox key for local testing. */

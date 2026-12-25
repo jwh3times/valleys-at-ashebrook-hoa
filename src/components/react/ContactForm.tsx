@@ -19,8 +19,8 @@ export default function ContactForm({ web3formsKey }: ContactFormProps) {
     return (
       <Alert tone="warning" title="Setup needed">
         The contact form isn’t connected yet. Add a free Web3Forms access key as{' '}
-        <code>WEB3FORMS_KEY</code> in <code>cloudflare.config.ts</code> and{' '}
-        <code>wrangler.toml</code> (see <code>SETUP.md</code>).
+        <code>WEB3FORMS_KEY</code> in <code>cloudflare.config.ts</code> (see{' '}
+        <code>SETUP.md</code>).
       </Alert>
     );
   }

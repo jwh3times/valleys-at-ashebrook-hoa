@@ -10,13 +10,17 @@
  * turned back on then fails the `build` job before Workers Builds can deploy it.
  * A deliberate binding change edits the expectation in the same PR.
  *
+ * The entrypoint is read from `cloudflare.config.ts` itself: a build without it
+ * bundles the adapter's own entry, which has no `scheduled` handler for the crons
+ * to call, under the same file name.
+ *
  * It then compares the same configuration with `wrangler.toml`
  * (`configFileDifferences`). The build comes from `cloudflare.config.ts`, while D1
  * migrations and the operator commands read `wrangler.toml`; were the two to name
  * different resources, a migration would reach one database and the site another.
- * The entrypoint is read from `cloudflare.config.ts` itself: a build without it
- * bundles the adapter's own entry, which has no `scheduled` handler for the crons
- * to call, under the same file name.
+ * Only the fields those commands need are in both (`SHARED_FIELDS`, #874), and
+ * `wrangler.toml` may hold no others: nothing would read them
+ * (`strayWranglerFields`).
  *
  * Everything the build emits is compared, so a binding the adapter adds on its own
  * (it adds SESSION, IMAGES and ASSETS when `cloudflare.config.ts` lacks them,
@@ -57,13 +61,15 @@ const DEPLOYED_WORKER = 'default';
 const PRERENDER_WORKER = 'prerender';
 
 /**
- * Today's production Worker. Vars only, as both files publish them:
+ * Today's production Worker. Vars only, as `cloudflare.config.ts` publishes them:
  * secrets are set with `npm run secrets:put` and never appear in a build.
  * Binding lists are keyed by binding name.
  */
 export const EXPECTED_WORKER = {
   name: 'valleys-at-ashebrook-hoa',
-  // The adapter's bundle of src/worker.ts, relative to the emitted file.
+  // The source `cloudflare.config.ts` names, and the adapter's bundle of it,
+  // relative to the emitted file.
+  entrypoint: 'src/worker.ts',
   main: 'entry.mjs',
   compatibility_date: '2026-06-01',
   compatibility_flags: ['nodejs_compat'],
@@ -232,14 +238,16 @@ const RENAMED_FIELDS: Record<string, string> = {
  * The Worker a Build Output deploys, in the terms `wrangler.toml` uses. A field,
  * trigger or binding with no translation here keeps its own name, so it shows as
  * a difference rather than passing unread. `wranglerFile` gives the migrations
- * directory of the database both name.
+ * directory of the database both name, and `entrypoint` is the source
+ * `cloudflare.config.ts` names, which the output does not record.
  */
 export function builtWorker(
   { root, worker, hasSourceMaps, otherWorkers, containers }: BuildOutput,
   wranglerFile: Record<string, unknown>,
+  entrypoint: unknown,
 ): Record<string, unknown> {
   const { env, triggers, manifest, ...settings } = worker;
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = { entrypoint };
   for (const [key, value] of Object.entries(settings)) {
     out[RENAMED_FIELDS[key] ?? key] = value;
   }
@@ -324,32 +332,38 @@ export function builtWorker(
   return { ...out, vars, ...lists, env: unknown };
 }
 
-/** Fields only a build has, so the two files cannot disagree on them. */
-const NOT_SHARED: Record<string, string> = {
-  assets: 'added by the Astro adapter at build time',
-  upload_source_maps: 'read from the Build Output, not configured',
-};
+/**
+ * The fields both files carry: the Worker's name and the stored data an operator
+ * reaches through Wrangler (the database, the KV namespaces and the bucket).
+ * Everything else about the Worker is in `cloudflare.config.ts` alone.
+ */
+const SHARED_FIELDS = ['name', 'd1_databases', 'kv_namespaces', 'r2_buckets'];
 
 /**
- * Every field where the build, which comes from `cloudflare.config.ts`, differs
- * from `wrangler.toml`: `expected` is `wrangler.toml`'s value, `built` the other
- * file's. `built` is `builtWorker`'s, whose `main` is the bundle, so the source
- * entrypoint comes from `cloudflare.config.ts`.
+ * Every shared field where the build, which comes from `cloudflare.config.ts`,
+ * differs from `wrangler.toml`: `expected` is `wrangler.toml`'s value, `built`
+ * the other file's. A shared field missing from either file is a difference.
  */
 export function configFileDifferences(
   built: Record<string, unknown>,
-  entrypoint: unknown,
   wranglerFile: Record<string, unknown>,
 ): Difference[] {
   const shared = (config: Record<string, unknown>) =>
     normalizeValue(
-      Object.fromEntries(
-        Object.entries(config).filter(([key]) => !(key in NOT_SHARED)),
-      ),
+      Object.fromEntries(SHARED_FIELDS.map((key) => [key, config[key]])),
     );
   const out: Difference[] = [];
-  diff(shared(wranglerFile), shared({ ...built, main: entrypoint }), '', out);
+  diff(shared(wranglerFile), shared(built), '', out);
   return out;
+}
+
+/** The fields `wrangler.toml` holds that no operator command reads. */
+export function strayWranglerFields(
+  wranglerFile: Record<string, unknown>,
+): string[] {
+  return Object.keys(wranglerFile)
+    .filter((key) => !SHARED_FIELDS.includes(key))
+    .sort();
 }
 
 /**
@@ -397,6 +411,16 @@ function formatFileDifferences(differences: Difference[]): string {
     '',
     'The site is built from cloudflare.config.ts; D1 migrations and the operator',
     'commands read wrangler.toml. Make the same change in both.',
+  ].join('\n');
+}
+
+/** The failure message when `wrangler.toml` holds more than the shared fields. */
+function formatStrayFields(fields: string[]): string {
+  return [
+    `wrangler.toml holds fields that belong only in cloudflare.config.ts: ${fields.join(', ')}`,
+    '',
+    'The site is built from cloudflare.config.ts, and no operator command reads',
+    'them from wrangler.toml. Set them in cloudflare.config.ts and remove them here.',
   ].join('\n');
 }
 
@@ -449,10 +473,11 @@ async function main(): Promise<void> {
     path.resolve(REPO_ROOT, process.argv[4] ?? 'cloudflare.config.ts'),
   );
 
-  const built = builtWorker(output, wranglerFile);
+  const built = builtWorker(output, wranglerFile, entrypoint);
   const contract = contractDifferences(built);
-  const files = configFileDifferences(built, entrypoint, wranglerFile);
-  if (contract.length === 0 && files.length === 0) {
+  const files = configFileDifferences(built, wranglerFile);
+  const stray = strayWranglerFields(wranglerFile);
+  if (contract.length === 0 && files.length === 0 && stray.length === 0) {
     console.log(
       `check-worker-config: ${repoRelative(outputDir, REPO_ROOT)} matches the production Worker, and wrangler.toml agrees.`,
     );
@@ -463,6 +488,9 @@ async function main(): Promise<void> {
   }
   if (files.length > 0) {
     console.error(`\ncheck-worker-config: ${formatFileDifferences(files)}\n`);
+  }
+  if (stray.length > 0) {
+    console.error(`\ncheck-worker-config: ${formatStrayFields(stray)}\n`);
   }
   process.exit(1);
 }
