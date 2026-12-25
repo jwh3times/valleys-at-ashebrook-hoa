@@ -49,7 +49,7 @@
     "verify:invariants": "node --experimental-strip-types scripts/verify-invariants.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.23.0",
+    "@anthropic-ai/sdk": "^1.24.0",
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/react": "^7.1.11",
     "@better-auth/core": "^1.7.31",
@@ -91,7 +91,7 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
-    "wrangler": "^4.176.0",
+    "wrangler": "^4.176.2",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "overrides": {
