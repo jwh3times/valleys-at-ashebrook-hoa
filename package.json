@@ -82,7 +82,7 @@
     "cf": "^1.3.0",
     "drizzle-kit": "^0.31.11",
     "jsdom": "^31.3.0",
-    "oxlint": "^1.98.0",
+    "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
     "pdfjs-dist": "^6.5.438",
     "prettier": "^3.10.3",
