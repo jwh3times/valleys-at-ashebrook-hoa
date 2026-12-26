@@ -63,12 +63,13 @@ Related:
   answers 404 before its capability gate, and 404 satisfies both "not 401" and "not 403".
 - **A test that pins a CHECK constraint** should resolve the migration that most recently defines
   it, not hard-code a filename that a later rebuild supersedes.
-- **A migration test stops at the next migration's number prefix.** Apply
-  `all.filter((m) => m.name < '<NNNN+1>_')`, never "every migration but this one", which runs later
-  migrations before the one under test. The #796 test for `0048` did that: once `0049` existed it
-  ran first, and SQLite failed with
-  `error in index announcements_visibility_date_idx after drop column`. Names carry `.sql`, so
-  compare by prefix, as `test/server/announcement-drafts-migration.test.ts` does.
+- **A migration test stops at the next migration's number prefix.** Apply the migrations with
+  `m.name < '<NNNN>_'`, seed the rows as they stood before, then apply those with
+  `m.name < '<NNNN+1>_'`. Never apply "every migration but this one" first: it runs later migrations
+  before the one under test. The #796 test for `0048` did that, so once `0049` existed it ran first,
+  and SQLite failed with `error in index announcements_visibility_date_idx after drop column`.
+  Names carry `.sql`, so compare by prefix, as `test/server/announcement-drafts-migration.test.ts`
+  does.
 - **drizzle-orm wraps SQLite errors**, so `.rejects.toThrow(/CHECK/i)` must inspect `.cause` too,
   as the local `expectRejectsWithReason` helper in `test/server/proxy-schema.test.ts` does.
 - **Assert spacing on collapsed whitespace** (`html.replace(/\s+/g, ' ')`). Astro's JSX glues a

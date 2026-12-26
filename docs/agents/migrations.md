@@ -141,7 +141,7 @@ application code (`GET /api/admin/meetings?roster=people`, `/api/admin/candidate
 table. That code deployed ahead of the migration — Workers Builds deploys on merge — and the admin
 meeting-record people picker and the candidate-link write path failed against the still-legacy
 schema until the operator ran `npm run db:migrate:remote` minutes later, on 2026-08-21. `0029` is
-the second of the kind and was written knowing it, renaming four more columns the merged code
+the second of the kind and was written knowing it, renaming five more columns the merged code
 reads and writes.
 
 **The standing rule this leaves behind:** a migration that renames or repoints a column the
