@@ -142,8 +142,8 @@ Python on pushes to `main` and on pull requests, with one exception:
   `package.json` and the lockfile, so a post-merge scan is usually acceptable for it. The cost:
   once someone else's commit is on the branch, Dependabot stops maintaining it, so it no longer
   rebases the PR and later conflicts are the owner's to resolve.
-- **`@dependabot rebase` makes a new Dependabot commit,** so expect it to go unscanned too. No PR
-  here has tested it; prefer `gh pr update-branch`.
+- **`@dependabot rebase` makes a new Dependabot commit,** so it goes unscanned too: on #556 the
+  rebased head's `CodeQL` check came back neutral. For a scan, prefer `gh pr update-branch`.
 
 ## The miniflare `undici`/`sharp` overrides are caret floors
 
