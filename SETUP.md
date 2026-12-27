@@ -204,7 +204,8 @@ npm run verify:invariants -- --remote               # 17/17, incl. PRAGMA foreig
 
 The invariant run is what catches a botched table rebuild — a row left pointing at a parent that no
 longer exists — which a migration that rebuilds tables under `PRAGMA defer_foreign_keys` can
-otherwise leave behind silently.
+otherwise leave behind silently. It cannot show rows a rebuild deleted, so for one also compare the
+row counts of the rebuilt table and the tables that reference it, before and after.
 
 ## 5. Prepare the Party Roster
 

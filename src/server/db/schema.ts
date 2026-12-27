@@ -115,9 +115,6 @@ export const meetings = sqliteTable(
     // Meeting Notice, so it shows at the meeting's tier in every state, unlike
     // summaryMd, which is the Meeting Record and waits for approval.
     agenda: text('agenda'),
-    // `document_id`, the one minutes link, is still in the table until a later
-    // migration drops it, but nothing reads or writes it: Meeting Attachments
-    // (`meetingDocuments`, migration 0051, #731) replaced it.
     // Declared for this meeting rather than computed: quorum rules vary by body
     // and by the association's own bylaws, so the number is entered, not derived.
     quorumRequired: integer('quorum_required'),

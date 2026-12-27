@@ -386,6 +386,13 @@
       "when": 1797206400000,
       "tag": "0054_faq_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "6",
+      "when": 1797292800000,
+      "tag": "0055_drop_meetings_document_id",
+      "breakpoints": true
     }
   ]
 }

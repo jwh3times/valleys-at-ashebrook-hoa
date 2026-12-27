@@ -94,12 +94,10 @@ with the default-off live-voting lifecycle foundation described in ADR 0020 — 
 [ADR 0020](../adr/0020-digital-ballot-box.md): `meetings` has `body` (`board`/`member`, the
 column that decides which voter model applies), `kind` (`regular`/`special`/`annual`), `date`,
 `start_time`, `location`, `title`, `summary_md`, `agenda` (nullable plain text, one item per line,
-migration `0050`, #730), `document_id` (the old single minutes link, unread and unwritten since
-Meeting Attachments replaced it in #731; it stays in the table only until a later migration drops it),
-`quorum_required`, `calendar_entry_id` (migration `0053`, #739: the Google entry id of the
-Association Calendar entry the meeting is, nullable, CHECK 1 to 1,024 characters; a soft link, since
-Google owns the entry, so one that is gone leaves the meeting showing from its own date, and only a
-board read returns it), `status` (`draft`/`approved`,
+migration `0050`, #730), `quorum_required`, `calendar_entry_id` (migration `0053`, #739: the Google
+entry id of the Association Calendar entry the meeting is, nullable, CHECK 1 to 1,024 characters; a
+soft link, since Google owns the entry, so one that is gone leaves the meeting showing from its own
+date, and only a board read returns it), `status` (`draft`/`approved`,
 default `draft`), `visibility` (default `board`), approval provenance
 `approved_at`/`approved_by`/`approved_by_motion_id` (the last references `motions` on
 delete-set-null), and `created_by`. Per
