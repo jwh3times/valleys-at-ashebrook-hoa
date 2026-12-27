@@ -78,12 +78,14 @@ Each of these passed locally or looked like validation, and failed or misled som
 - **`DROP TABLE` fires the children's delete actions, even with foreign keys deferred.** It deletes
   the table's rows first, and deferring puts off violations, not actions. So the `__new` copy, drop
   and rename empties every `ON DELETE CASCADE` child of the table (and their children) and nulls
-  every `ON DELETE SET NULL` one. It commits, and `PRAGMA foreign_key_check` is clean afterwards,
-  because the lost rows break nothing. Before rebuilding a table, list the keys that point at it
-  (`pragma_foreign_key_list` over every table). If any cascades or sets null, use `0055`'s sequence:
-  hold the rows in a plain table, change the old rows' ids to values no child holds, drop the table,
-  create it again under its real name, and insert the held rows with their original ids. Its test
-  compares the contents of every table before and after, which is the only check that shows the loss.
+  every `ON DELETE SET NULL` one, and `PRAGMA foreign_key_check` is clean afterwards, because the lost
+  rows break nothing. A `RESTRICT` or `NO ACTION` child with rows loses nothing, but the commit
+  refuses the migration: the rename does not settle the violations the drop deferred. It passes on
+  empty tables and first fails on real ones. Before rebuilding a table, list the keys that point at it
+  (`pragma_foreign_key_list` over every table). If there are any, whatever their action, use `0055`'s
+  sequence: hold the rows in a plain table, change the old rows' ids to values no child holds, drop
+  the table, create it again under its real name, and insert the held rows with their original ids.
+  Test it by comparing the contents of every table before and after, as `0055`'s test does.
 - **D1 caps a compound `SELECT` at five terms.** A sixth `UNION ALL` fails with
   `too many terms in compound SELECT`, which refuses a `CREATE VIEW` and fails the whole migration.
   `CASE` with `COALESCE` over one table replaces a branch-per-column union, and is cheaper.
@@ -342,9 +344,10 @@ Three durable techniques come out of that pair:
   point into it; `proxies` is rebuilt last in `0029` because the other three cite it.
 - **`__new`-copy-and-rename, not DROP+CREATE**, whenever a table is only _provably empty in
   production_ rather than everywhere (the `0024`/`0026` precedent; `0027` could use DROP+CREATE
-  because `review_flags` had never had a writer at all). It is safe only when no key pointing at the
-  table cascades or sets null; otherwise its `DROP TABLE` deletes or nulls those children, so use
-  `0055`'s sequence ([SQLite and D1 traps](#sqlite-and-d1-traps)).
+  because `review_flags` had never had a writer at all). It is for a table no key points at. `0028`
+  used it on `motions`, which has cascading children, and that was safe only because production held
+  no motions. For a referenced table use `0055`'s sequence
+  ([SQLite and D1 traps](#sqlite-and-d1-traps)).
 - **Never invent an identity.** A legacy value is carried over only when it already resolves to a
   Person: nullable columns become `NULL`, and a `NOT NULL` column (`board_attendance.person_id`,
   `board_votes.person_id`, `proxies.grantor_person_id`) drops the row rather than fabricate one.
