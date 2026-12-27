@@ -1,21 +1,21 @@
 import { env, applyD1Migrations } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 
+// Names carry their .sql extension, so compare by prefix. The test stops at
+// 0018 as shipped: no later migration may run before it, or at all.
+const MIGRATION = '0018_';
+const NEXT = '0019_';
 const migrations = env.MIGRATIONS!;
-const approvalProvenanceMigration = migrations.find((entry) =>
-  entry.name.startsWith('0018'),
-);
 
 beforeAll(async () => {
   await applyD1Migrations(
     env.DATABASE,
-    migrations.filter((entry) => !entry.name.startsWith('0018')),
+    migrations.filter((entry) => entry.name < MIGRATION),
   );
 });
 
 describe('meeting approval provenance migration', () => {
   it('upgrades populated data without cascading away motions or votes', async () => {
-    expect(approvalProvenanceMigration).toBeDefined();
     const timestamp = Math.floor(Date.now() / 1000);
     const meetingInsert = `INSERT INTO meetings
       (id, body, kind, date, title, status, visibility,
@@ -47,17 +47,10 @@ describe('meeting approval provenance migration', () => {
         timestamp,
         timestamp,
       ),
-      // #248: a roll-call vote names a roster Person, not the retired
-      // `board_people` identity.
       env.DATABASE.prepare(
-        `INSERT INTO parties (id, kind, created_at, updated_at)
-         VALUES ('person-1', 'person', ?, ?)`,
+        `INSERT INTO board_people (id, full_name, created_at, updated_at)
+         VALUES ('person-1', 'A. Reyes', ?, ?)`,
       ).bind(timestamp, timestamp),
-      env.DATABASE.prepare(
-        `INSERT INTO people
-          (party_id, party_kind, full_name, name_normalized, updated_at)
-         VALUES ('person-1', 'person', 'A. Reyes', 'a. reyes', ?)`,
-      ).bind(timestamp),
     ]);
     await env.DATABASE.prepare(
       `INSERT INTO motions
@@ -80,7 +73,10 @@ describe('meeting approval provenance migration', () => {
       ),
     ]);
 
-    await applyD1Migrations(env.DATABASE, [approvalProvenanceMigration!]);
+    await applyD1Migrations(
+      env.DATABASE,
+      migrations.filter((entry) => entry.name < NEXT),
+    );
 
     const meetingRows = await env.DATABASE.prepare(
       `SELECT id, approved_by_motion_id AS approvedByMotionId
