@@ -14,6 +14,14 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.29] - 2026-12-27
+
+### Changed
+
+- `docs/agents/migrations.md` records that migration `0055` was applied to production on 2026-12-27.
+- `docs/agents/workstation.md` says to run remote Wrangler commands one at a time. Started together,
+  they can fail with errors that look like a login or database problem.
+
 ## [2.37.28] - 2026-12-27
 
 ### Changed
@@ -7409,7 +7417,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.28...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.29...HEAD
+[2.37.29]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.28...v2.37.29
 [2.37.28]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.27...v2.37.28
 [2.37.27]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.26...v2.37.27
 [2.37.26]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.25...v2.37.26
