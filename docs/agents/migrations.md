@@ -141,14 +141,14 @@ application code (`GET /api/admin/meetings?roster=people`, `/api/admin/candidate
 table. That code deployed ahead of the migration — Workers Builds deploys on merge — and the admin
 meeting-record people picker and the candidate-link write path failed against the still-legacy
 schema until the operator ran `npm run db:migrate:remote` minutes later, on 2026-08-21. `0029` is
-the second of the kind and was written knowing it, renaming four more columns the merged code
+the second of the kind and was written knowing it, renaming five more columns the merged code
 reads and writes.
 
 **The standing rule this leaves behind:** a migration that renames or repoints a column the
 merged code depends on is applied _before or together with_ that change's deploy — treat the
 merge and `db:migrate:remote` as ONE operator step, ideally under the write freeze — never on the
-otherwise-safe any-time-before-the-next-freeze schedule. Phase 4's `properties` → `lots` rename is
-the next of this kind.
+otherwise-safe any-time-before-the-next-freeze schedule. Phase 4's `properties` → `lots` rename
+(`0037`, above) was the next of this kind.
 
 **`0033` is the same rule for a table the merged code writes to, not just a renamed column.** It
 creates `setting_changes`, the audit ledger `POST /api/admin/site { action: 'setGate', ... }`

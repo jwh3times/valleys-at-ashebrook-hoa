@@ -14,6 +14,24 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.25] - 2026-12-26
+
+### Changed
+
+- `SETUP.md` points at `docs/agents/migrations.md` for which migrations are not safe in either order
+  with the deploy, instead of a list of its own that stopped at `0029` (#800).
+- `docs/agents/verification.md` records where a migration test stops: at its own number prefix before
+  the old rows are seeded, then at the next migration's. Applying every migration but its own first
+  runs later ones too early.
+- `docs/agents/ci-and-release.md` says what `gh pr update-branch` costs on a Dependabot PR: Dependabot
+  stops maintaining the branch, so later conflicts are the owner's to resolve. It also records that
+  CodeQL does not scan the head `@dependabot rebase` makes, as seen on #556.
+
+### Fixed
+
+- `docs/agents/migrations.md` counts the columns migration `0029` renames as five, not four, and no
+  longer calls `0037`'s table rename still to come.
+
 ## [2.37.24] - 2026-12-25
 
 ### Changed
@@ -7361,7 +7379,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.24...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.25...HEAD
+[2.37.25]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.24...v2.37.25
 [2.37.24]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.23...v2.37.24
 [2.37.23]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.22...v2.37.23
 [2.37.22]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.21...v2.37.22
