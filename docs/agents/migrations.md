@@ -69,8 +69,21 @@ Each of these passed locally or looked like validation, and failed or misled som
 
 - **D1 rejects `PRAGMA foreign_keys=OFF`,** which drizzle-kit emits around table rebuilds, while
   Miniflare accepts it, so the whole Workers suite passes and production is the first to refuse.
-  Use `PRAGMA defer_foreign_keys = true` / `false`. Foreign keys are enforced in the Workers test
-  pool.
+  Use `PRAGMA defer_foreign_keys = true`. Foreign keys are enforced in the Workers test pool.
+- **Don't end a rebuild with `PRAGMA defer_foreign_keys = false`.** It discards the violations still
+  pending instead of checking them, so a mistake above it commits. Without it the commit refuses the
+  migration and rolls it back, and the pragma resets itself with the transaction. Measured on local
+  D1 with `0055`'s restoring `INSERT` removed: refused without the line, committed with every
+  meeting gone with it. `0024`, `0026` and `0043` carry the line; don't copy it.
+- **`DROP TABLE` fires the children's delete actions, even with foreign keys deferred.** It deletes
+  the table's rows first, and deferring puts off violations, not actions. So the `__new` copy, drop
+  and rename empties every `ON DELETE CASCADE` child of the table (and their children) and nulls
+  every `ON DELETE SET NULL` one. It commits, and `PRAGMA foreign_key_check` is clean afterwards,
+  because the lost rows break nothing. Before rebuilding a table, list the keys that point at it
+  (`pragma_foreign_key_list` over every table). If any cascades or sets null, use `0055`'s sequence:
+  hold the rows in a plain table, change the old rows' ids to values no child holds, drop the table,
+  create it again under its real name, and insert the held rows with their original ids. Its test
+  compares the contents of every table before and after, which is the only check that shows the loss.
 - **D1 caps a compound `SELECT` at five terms.** A sixth `UNION ALL` fails with
   `too many terms in compound SELECT`, which refuses a `CREATE VIEW` and fails the whole migration.
   `CASE` with `COALESCE` over one table replaces a branch-per-column union, and is cheaper.
@@ -199,8 +212,8 @@ the #731 Worker fails each against a database that lacks it. It is additive and 
 `meetings.document_id` for the Worker before #731, which still selects and writes the column, so
 apply it with `npm run db:migrate:remote` any time before the merge, never after. A minutes link
 that Worker writes after `0051` is applied gets no attachment row; production held no meetings
-when it was written. The column drop is a separate, later migration, safe in either order once no
-deployed Worker names it, as `0049` was after `0048`.
+when it was written. `0055` (#804) then drops the column, and is safe in either order: no Worker
+since #731 names it.
 
 **`0052` is the same ordering as `0042`, for `documents.description` and
 `documents.document_date`.** The admin document list selects both, and the upload, edit and Drive
@@ -277,6 +290,7 @@ which migration introduced a shape without reading every file.
 | `0052`        | Adds nullable `documents.description` (CHECK 1 to 300 characters) and `documents.document_date` (CHECK on the `YYYY` / `YYYY-MM` / `YYYY-MM-DD` shapes, month `01`-`12`, day `01`-`31`, so never padded) in place, no rebuild: the Document Description and Document Date (#732, spec #715, #702). **Not safe in either order**: the admin list and every document write name both columns, so apply it before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                                                                                                                                     |
 | `0053`        | Adds nullable `meetings.calendar_entry_id` and `elections.calendar_entry_id` (CHECK 1 to 1,024 characters, no default) in place, no rebuild: the Association Calendar entry the record is, a soft link to Google's entry id (#739, spec #715). **Not safe in either order**: the meeting, election and calendar reads name both columns, so apply it before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                                                                                                                                                                                        |
 | `0054`        | Creates `faq_entries`, the home page's FAQ Entries (#744, spec #715): question, plain-text answer, two optional label/target link pairs, `shown_when` and `position`, with CHECKs for every length limit, both-or-neither link pairs, the link-target shape and the five conditions, and a plain (not unique) `position` index; seeds the six approved entries. **Not safe in either order**: home reads the table on every render, so apply it before the merge — see [Deployment ordering](#deployment-ordering).                                                                                                                                                                                                                                                                             |
+| `0055`        | Drops `meetings.document_id`, the minutes link Meeting Attachments replaced (#804). A foreign key names the column, so this **rebuilds** `meetings`, without the `__new` copy-and-rename, which would delete every motion, vote, attendance row, proxy and attachment — see [SQLite and D1 traps](#sqlite-and-d1-traps). Every other column, default, CHECK, foreign key and index is unchanged. **Safe in either order** with the deploy: no Worker since #731 names the column.                                                                                                                                                                                                                                                                                                               |
 
 ### `0024`-`0029`: the table-rebuild migrations
 
@@ -328,7 +342,9 @@ Three durable techniques come out of that pair:
   point into it; `proxies` is rebuilt last in `0029` because the other three cite it.
 - **`__new`-copy-and-rename, not DROP+CREATE**, whenever a table is only _provably empty in
   production_ rather than everywhere (the `0024`/`0026` precedent; `0027` could use DROP+CREATE
-  because `review_flags` had never had a writer at all).
+  because `review_flags` had never had a writer at all). It is safe only when no key pointing at the
+  table cascades or sets null; otherwise its `DROP TABLE` deletes or nulls those children, so use
+  `0055`'s sequence ([SQLite and D1 traps](#sqlite-and-d1-traps)).
 - **Never invent an identity.** A legacy value is carried over only when it already resolves to a
   Person: nullable columns become `NULL`, and a `NOT NULL` column (`board_attendance.person_id`,
   `board_votes.person_id`, `proxies.grantor_person_id`) drops the row rather than fabricate one.
