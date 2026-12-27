@@ -14,6 +14,13 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.27] - 2026-12-27
+
+### Changed
+
+- The test for migration `0018` (meeting approval links) stops at `0018` instead of running every
+  later migration first, so a later change to the `meetings` table cannot break it (#922).
+
 ## [2.37.26] - 2026-12-26
 
 ### Changed
@@ -7385,7 +7392,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.26...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.27...HEAD
+[2.37.27]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.26...v2.37.27
 [2.37.26]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.25...v2.37.26
 [2.37.25]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.24...v2.37.25
 [2.37.24]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.23...v2.37.24
