@@ -55,6 +55,10 @@ are reachable from one checkout, and `gh` picks its target from the working dire
   granted. Ask the user to run `wrangler login`, which needs a real terminal. Run Wrangler from the
   shell family that logged in: PowerShell and Git Bash have resolved different config directories.
   Read-only checks can use the API-token fallback recorded in the private companion.
+- **Run remote Wrangler commands one at a time.** Three started together on 2026-12-27: one stopped with
+  `Not logged in`, and `verify:invariants -- --remote` reported `foreign_keys — query failed`, which
+  reads like a broken database. Run one after another, both passed. The likely cause is the processes
+  refreshing the same OAuth login at once.
 - **`npm run secrets:put` fails while an open PR's Workers Builds preview is the newest Worker
   version** ("latest version of your Worker isn't currently deployed"). Pushing any PR branch
   uploads one, and Dependabot rebases after every merge. Neither workaround Wrangler suggests is
