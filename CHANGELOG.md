@@ -14,6 +14,23 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.28] - 2026-12-27
+
+### Changed
+
+- `docs/agents/migrations.md` says how to rebuild a table that others reference. The usual copy, drop
+  and rename deletes or unlinks the rows that reference it, and the foreign key check afterwards
+  looks clean. It also warns against ending a rebuild with `PRAGMA defer_foreign_keys = false`,
+  which discards broken references instead of refusing them. `SETUP.md` now says to compare row
+  counts before and after such a migration.
+
+### Removed
+
+- The unused `meetings.document_id` column, which Meeting Attachments replaced in v2.16.0 (#804).
+  Migration `0055` rebuilds the `meetings` table without it and keeps every meeting and every row
+  that references one. It can be applied before or after the deploy, but the site can't be rolled
+  back past v2.16.0 afterwards without adding the column back.
+
 ## [2.37.27] - 2026-12-27
 
 ### Changed
@@ -7392,7 +7409,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.27...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.28...HEAD
+[2.37.28]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.27...v2.37.28
 [2.37.27]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.26...v2.37.27
 [2.37.26]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.25...v2.37.26
 [2.37.25]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.24...v2.37.25
