@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.38] - 2026-12-29
+
+### Changed
+
+- chore(deps): bump `@fontsource/jetbrains-mono` from `5.3.1` to `6.0.0` (#934)
+
 ## [2.37.37] - 2026-12-29
 
 ### Changed
@@ -7465,7 +7471,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.37...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.38...HEAD
+[2.37.38]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.37...v2.37.38
 [2.37.37]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.36...v2.37.37
 [2.37.36]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.35...v2.37.36
 [2.37.35]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.34...v2.37.35
