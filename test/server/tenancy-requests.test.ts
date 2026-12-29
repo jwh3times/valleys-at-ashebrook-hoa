@@ -38,14 +38,16 @@ beforeAll(async () => {
 const URL = 'http://localhost/api/member/tenancies';
 const today = associationDateIso();
 
-/** `today` moved by whole months, the way SQLite's `date(d, '+N months')`
- * moves it. */
-function monthsOut(months: number, days = 0): string {
-  const d = new Date(`${today}T12:00:00Z`);
+/** Move by whole months the way SQLite's `date(d, '+N months')` does. */
+function monthsAfter(startDay: string, months: number, days = 0): string {
+  const d = new Date(`${startDay}T12:00:00Z`);
   d.setUTCMonth(d.getUTCMonth() + months);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+const monthsOut = (months: number, days = 0) =>
+  monthsAfter(today, months, days);
 
 async function setGates(officialMode: boolean, tenantAccessEnabled: boolean) {
   await getDb(env).run(sql`
@@ -557,6 +559,7 @@ describe('request', () => {
 });
 
 describe('renew', () => {
+  const renewalStart = monthsOut(2);
   const renew = (overrides: Record<string, unknown> = {}) => ({
     action: 'renew',
     tenancyId: 'ten',
@@ -565,10 +568,9 @@ describe('renew', () => {
   });
 
   beforeEach(async () => {
-    // Current, and scheduled to end in two months.
     await seedTenancy('ten', {
       startDay: '2025-06-01',
-      scheduledEndDay: monthsOut(2),
+      scheduledEndDay: renewalStart,
     });
   });
 
@@ -591,19 +593,20 @@ describe('renew', () => {
   });
 
   it('measures the end day from where the renewed Tenancy ends', async () => {
-    for (const scheduledEndDay of [monthsOut(2), monthsOut(15, 1)]) {
+    // A short month can roll the renewal start forward, so adding 15 months
+    // to today can miss the actual 13-month limit.
+    const lastAllowed = monthsAfter(renewalStart, 13);
+    const tooLate = monthsAfter(renewalStart, 13, 1);
+    for (const scheduledEndDay of [renewalStart, tooLate]) {
       const res = await call('acct-owner', 'POST', renew({ scheduledEndDay }));
       expect(res.status).toBe(400);
     }
-    expect(
-      (
-        await call(
-          'acct-owner',
-          'POST',
-          renew({ scheduledEndDay: monthsOut(15) }),
-        )
-      ).status,
-    ).toBe(201);
+    const res = await call(
+      'acct-owner',
+      'POST',
+      renew({ scheduledEndDay: lastAllowed }),
+    );
+    expect(res.status).toBe(201);
   });
 
   it('answers the masked 404 for a Tenancy of a Lot the caller does not hold, or none at all', async () => {
