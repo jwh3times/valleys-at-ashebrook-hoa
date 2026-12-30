@@ -199,7 +199,7 @@ Afterwards, confirm the schema is sound rather than assuming it:
 
 ```bash
 npx wrangler d1 migrations list DATABASE --remote   # nothing unapplied
-npm run verify:invariants -- --remote               # 17/17, incl. PRAGMA foreign_key_check
+npm run verify:invariants -- --remote               # every check passes, including PRAGMA foreign_key_check
 ```
 
 The invariant run is what catches a botched table rebuild — a row left pointing at a parent that no
