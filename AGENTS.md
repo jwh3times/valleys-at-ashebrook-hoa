@@ -475,7 +475,10 @@ confirmation; otherwise stop and ask before deploying, applying remote D1 migrat
 querying or exporting the production database directly, changing Worker secrets, clean-replacing the
 document corpus, writing the remote roster/audit state, or making a destructive Cloudflare setting
 change. Other read-only remote checks, local dry runs, PR operations, and the merge itself do not
-need a second confirmation. The hook in `.claude/settings.json` enforces recognized wrappers and
+need a second confirmation. A delivery grant never confirms a production operation. During
+delivery, deny anything requiring confirmation, including through non-shell tools. Park blocked
+work. Verify both hooks before pilot use ([delivery](./docs/agents/delivery.md)).
+The hook in `.claude/settings.json` and `.codex/hooks.json` checks recognized wrappers and
 treats direct Wrangler and `cf` (Cloudflare CLI) commands as production-impacting unless they are
 classified read-only or local (`--local` without `--remote`); every other agent client must enforce
 the same boundary from this rule. It judges what a command runs, not what it mentions, so reading,

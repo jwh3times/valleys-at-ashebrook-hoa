@@ -134,8 +134,28 @@ script can pass every test and fail to run:
 
 ## The production-confirmation hook
 
-`.claude/settings.json` runs `scripts/require-production-confirmation.ts` before every tool call in
-Claude Code (`AGENTS.md`, Deploy).
+The repository hook runs alongside the shared guard in both harnesses. Review and
+trust both entries in Codex `/hooks` after installation or registration changes
+and start a fresh session. Codex skips untrusted hooks. Its Windows shell reports
+as Bash but uses PowerShell syntax. Codex cannot enforce `ask`, so in attended use
+the agent must require the human's current explicit operation and target under
+AGENTS.md. Claude Code still asks. Silence and sandbox permission grant no authority.
+During delivery, gated commands get a denial even if the guard query fails. Check
+the record from the owning clone before recovery. Do not clear it automatically.
+
+Before pilot use, witness both hooks in fresh trusted Claude Code and Codex
+sessions in an isolated Git fixture without credentials or remotes. Verify
+`prove-guard` is denied, then use the returned session ID in a disposable record
+and an inert local deploy script that only writes a marker. For owner and worker,
+require a production-hook denial without a prompt or marker. Check a safe control
+creates the marker and an attended control preserves confirmation after removing
+the fixture record. Record versions, modes, trust and outcomes without identifiers.
+Verify ordinary landing with a fake merge recorder too. No approval means no call,
+named approval covers that PR alone and another push requires fresh approval.
+Missing evidence, mismatched identity or skipped checks block the pilot.
+
+`.claude/settings.json` and `.codex/hooks.json` register
+`scripts/require-production-confirmation.ts` before tool calls (`AGENTS.md`, Deploy).
 
 - **Wrangler and `cf` are deny-by-default.** A `wrangler` or `cf` (or `cloudflare`) command, in any
   case, with an extension (`WRANGLER.CMD`) or a version (`npx wrangler@latest`), asks unless the

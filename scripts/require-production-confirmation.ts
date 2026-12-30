@@ -1,7 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export type HookInput = {
+  session_id?: unknown;
   tool_name?: unknown;
   tool_input?: {
     command?: unknown;
@@ -2477,19 +2479,53 @@ export function hookConfirmationReason(input: HookInput): string | null {
   );
 }
 
+// Only the guard knows where linked worktrees share the delivery record.
+function confirmedInactive(session: unknown): boolean {
+  const id =
+    typeof session === 'string' && session.trim() && session !== 'unknown'
+      ? session
+      : '';
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [path.join(import.meta.dirname, 'guard.mjs'), '--delivery-run', id],
+      { encoding: 'utf8', timeout: 2000, windowsHide: true },
+    );
+    if (result.error || result.status !== 0) return false;
+    const state = JSON.parse(result.stdout);
+    return state?.active === false && state.problem === null;
+  } catch {
+    return false;
+  }
+}
+
 async function runHook(): Promise<void> {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
 
-  const reason = hookConfirmationReason(JSON.parse(raw) as HookInput);
+  const input = JSON.parse(raw) as HookInput;
+  const codex = process.argv.includes('--codex');
+  // Codex puts patch text in command and labels Windows PowerShell calls Bash.
+  if (codex && input.tool_name === 'apply_patch') return;
+  if (codex && process.platform === 'win32' && input.tool_name === 'Bash') {
+    if (typeof input.tool_input?.command !== 'string')
+      throw new Error('Missing shell command.');
+    input.tool_name = 'PowerShell';
+  }
+  const reason = hookConfirmationReason(input);
   if (!reason) return;
+  const attended = confirmedInactive(input.session_id);
+  // Codex cannot ask. The attended agent must enforce AGENTS.md's explicit request rule.
+  if (codex && attended) return;
 
   process.stdout.write(
     JSON.stringify({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
-        permissionDecision: 'ask',
-        permissionDecisionReason: `Explicit confirmation required: this command may ${reason}.`,
+        permissionDecision: attended ? 'ask' : 'deny',
+        permissionDecisionReason: attended
+          ? `Explicit confirmation required: this command may ${reason}.`
+          : `This command may ${reason}. Delivery is active or could not be ruled out. Check the delivery status and park the ticket if blocked.`,
       },
     }),
   );
