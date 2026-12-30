@@ -29,6 +29,12 @@ are reachable from one checkout, and `gh` picks its target from the working dire
   `gh issue comment <n> --edit-last --body-file <f>`.
 - **Plain `bash` may be the WSL shim.** From PowerShell, run repository shell scripts with
   `C:\Program Files\Git\bin\bash.exe`.
+- **PowerShell can resolve `npm` and `npx` to unsigned scripts.** Before delivery, verify
+  the intended shell with a read-only command. In PowerShell use `Get-Command npm.cmd, npx.cmd`,
+  then `npm.cmd --version` and `npx.cmd --version`. Use the explicit executables for checks
+  such as `npm.cmd run format:check` and `npx.cmd vitest run`. In Git Bash use `npm` and
+  `npx` directly. Leave execution policy and hook settings intact. A denial during delivery
+  must be reported even if CI can run the check.
 - **`sha256sum` on Windows defaults to the binary `*` marker**, so a manifest never matches Linux's
   two-space format without `--text`.
 - **`$TEMP` is shared by every session on the machine.** Never stage output in a fixed `$TEMP`

@@ -125,6 +125,11 @@ indexes every ADR with a one-line title.
 
 ## Build, Test, and Development Commands
 
+On Windows, coordinators and workers should select the shell before the first command.
+Use Git Bash for Bash snippets. In PowerShell use `npm.cmd` and `npx.cmd` from the outset
+to avoid unsigned PowerShell wrappers. During delivery, report a denial and never retry
+through another command, shell or permission mode. See [workstation setup](./docs/agents/workstation.md#shells).
+
 Use the Node version pinned in `.nvmrc` (`nvm use`) before installing dependencies.
 
 ```bash
