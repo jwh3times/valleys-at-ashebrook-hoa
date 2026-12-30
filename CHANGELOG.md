@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.43] - 2026-12-30
+
+### Fixed
+
+- The roster guide now names the Board service panel as it appears in the admin menu.
+
 ## [2.37.42] - 2026-12-30
 
 ### Changed
@@ -7499,7 +7505,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.42...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.43...HEAD
+[2.37.43]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.42...v2.37.43
 [2.37.42]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.41...v2.37.42
 [2.37.41]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.40...v2.37.41
 [2.37.40]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.39...v2.37.40
