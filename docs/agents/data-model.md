@@ -49,8 +49,9 @@ no FK like every actor column so removing an Account never erases attribution; `
 recorded; returned only by board-only `GET /api/admin/documents`, never by public/homeowner reads),
 and `tenant_visible` (migration `0042`, #294 slice 1, ADR 0028: boolean, `NOT NULL DEFAULT 0`; the
 board's "Tenant-Visible" mark. A CHECK allows `1` only while `visibility = 'homeowner'`, and the
-PATCH route clears it when a document leaves that tier. It widens who may read the document only for
-a caller holding the `tenant` capability, which nothing grants yet),
+PATCH route clears it when a document leaves that tier. `src/server/authz/derive.ts` derives the
+`tenant` capability from a current Tenancy. That capability lets a tenant read a homeowner document
+only while it carries the mark and both `officialMode` and `tenantAccessEnabled` are on),
 and the two board-written fields of migration `0052` (#732, spec #715): nullable `description`
 (the Document Description, plain text, a CHECK of 1 to 300 characters by SQLite's `length()`) and
 nullable `document_date` (the Document Date, `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, never padded: a
