@@ -14,6 +14,13 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.48] - 2026-12-30
+
+### Fixed
+
+- The setup guide now tells deployers to confirm every database invariant passes, including the
+  foreign key check. It previously listed an outdated total of 17 checks (#927).
+
 ## [2.37.47] - 2026-12-30
 
 ### Changed
@@ -7536,7 +7543,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.47...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.48...HEAD
+[2.37.48]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.47...v2.37.48
 [2.37.47]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.46...v2.37.47
 [2.37.46]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.45...v2.37.46
 [2.37.45]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.44...v2.37.45
