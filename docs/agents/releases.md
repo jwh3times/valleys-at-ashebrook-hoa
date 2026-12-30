@@ -11,6 +11,12 @@ stamp-on-tag — `.github/workflows/version.yml` tags every merge to `main`
 `changelog.d/<branch-slug>.md` fragment; the workflow stamps them into the merge's dated section
 and tags the merge commit (ADR 0030).
 
+## Skipped tags
+
+none
+
+- **Ignore:** `v0.1.*`
+
 ## Ask before bumping
 
 only when the release level is ambiguous
