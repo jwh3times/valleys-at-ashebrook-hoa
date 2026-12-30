@@ -2489,7 +2489,12 @@ function confirmedInactive(session: unknown): boolean {
     const result = spawnSync(
       process.execPath,
       [path.join(import.meta.dirname, 'guard.mjs'), '--delivery-run', id],
-      { encoding: 'utf8', timeout: 2000, windowsHide: true },
+      {
+        encoding: 'utf8',
+        timeout: 2000,
+        killSignal: 'SIGKILL',
+        windowsHide: true,
+      },
     );
     if (result.error || result.status !== 0) return false;
     const state = JSON.parse(result.stdout);

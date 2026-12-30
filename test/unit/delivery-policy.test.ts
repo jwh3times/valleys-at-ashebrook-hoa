@@ -4,14 +4,14 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
+  mkdtempDisposableSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 
 // The installed CLI exposes its argument parser with injectable GitHub transports.
 const helper = path.resolve('.agents/skills/deliver/deliver.mjs');
@@ -39,15 +39,11 @@ const builtIn = [
   '.codex/hooks.json',
   'docs/agents/merging.md',
 ];
-const roots: string[] = [];
-afterEach(() => {
-  for (const root of roots.splice(0))
-    rmSync(root, { recursive: true, force: true });
-});
 
 function fixture() {
-  const root = mkdtempSync(path.join(tmpdir(), 'policy-'));
-  roots.push(root);
+  const temp = mkdtempDisposableSync(path.join(tmpdir(), 'policy-'));
+  onTestFinished(() => temp.remove());
+  const root = temp.path;
   const cwd = path.join(root, 'site');
   mkdirSync(cwd);
   const git = (...args: string[]) =>
@@ -250,10 +246,22 @@ it('restricts the grant to the owner, green head and reviewed paths', () => {
       }),
     );
   }
-  function grant(filename: string, session = 'owner', pr = '2') {
+  function grant(
+    filename: string,
+    session = 'owner',
+    pr = '2',
+    requested = head,
+  ) {
     files[0]!.filename = filename;
-    return invoke('grant', '--session', session, '--pr', pr, '--head', head)
-      .granted;
+    return invoke(
+      'grant',
+      '--session',
+      session,
+      '--pr',
+      pr,
+      '--head',
+      requested,
+    ).granted;
   }
   snapshot();
   expect(grant('README.md')).toBe(true);
@@ -261,6 +269,9 @@ it('restricts the grant to the owner, green head and reviewed paths', () => {
   expect(() => grant('README.md', 'owner', '3')).toThrow(/did not open/);
   pullRequest.headRefOid = 'b'.repeat(40);
   expect(() => grant('README.md')).toThrow(/head/);
+  expect(() =>
+    grant('README.md', 'owner', '2', pullRequest.headRefOid),
+  ).toThrow(/last reported green/);
   pullRequest.headRefOid = head;
   for (const directory of directories) {
     const file = directory + 'example';

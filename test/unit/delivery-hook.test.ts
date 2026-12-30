@@ -3,26 +3,22 @@ import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   mkdirSync,
-  mkdtempSync,
+  mkdtempDisposableSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 
 const hook = 'scripts/require-production-confirmation.ts';
 const guard = 'scripts/guard.mjs';
-const roots: string[] = [];
-afterEach(() => {
-  for (const root of roots.splice(0))
-    rmSync(root, { recursive: true, force: true });
-});
 
 function fixture() {
-  const root = mkdtempSync(path.join(tmpdir(), 'delivery hook '));
-  roots.push(root);
+  const temp = mkdtempDisposableSync(path.join(tmpdir(), 'delivery hook '));
+  onTestFinished(() => temp.remove());
+  const root = temp.path;
   const checkout = path.join(root, 'linked');
   const cwd = path.join(checkout, 'scripts');
   mkdirSync(cwd, { recursive: true });
@@ -129,6 +125,8 @@ it('keeps attended Codex decisions separate from blocked delivery commands', () 
     'npm run deploy',
     'npm run db:migrate:remote',
     'npx wrangler d1 execute DATABASE --remote',
+    'npx wrangler d1 execute DATABASE --remote --file migration.sql',
+    'npm run roster:backfill -- --remote --write --operator=operator-id',
     'npx wrangler d1 export DATABASE --remote',
     'npm run secrets:put -- KEY',
     'npm run corpus:import -- --commit --wipe',
@@ -138,11 +136,14 @@ it('keeps attended Codex decisions separate from blocked delivery commands', () 
     expect(call('owner', command, 'Bash', true)).toBe('deny');
     expect(call('other', command, 'Bash', true)).toBeNull();
     expect(call('owner', command, 'PowerShell')).toBe('deny');
+    expect(call('other', command)).toBe('ask');
   }
   for (const command of [
     'git status',
     'npm run deploy:check',
-    'gh issue view 1',
+    'gh issue view 1 --json body --jq ".body | contains(\\"wrangler\\")"',
+    'rg wrangler scripts',
+    'npx cf deploy --dry-run',
     'npx wrangler whoami',
   ]) {
     expect(call('owner', command, 'Bash', true)).toBeNull();
@@ -162,7 +163,7 @@ it('denies gated calls when delivery status is unavailable', () => {
     'console.log(JSON.stringify({active:0,problem:null}))',
     'console.log(JSON.stringify({active:false,problem:"broken"}))',
     'console.log(JSON.stringify({active:false,problem:null})); process.exitCode=1',
-    'setInterval(()=>{},10000)',
+    'process.on("SIGTERM",()=>{}); setTimeout(()=>{},10000)',
   ]) {
     writeFileSync(script, source);
     expect(call('owner', 'npm run deploy', 'Bash', true)).toBe('deny');
