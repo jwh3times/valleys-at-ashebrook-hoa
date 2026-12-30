@@ -2,6 +2,16 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --experimental-strip-types \"$(git rev-parse --show-toplevel)/scripts/require-production-confirmation.ts\" --codex || exit 2",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "Bash|apply_patch",
         "hooks": [
           {

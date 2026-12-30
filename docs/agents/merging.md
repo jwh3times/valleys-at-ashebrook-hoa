@@ -8,6 +8,16 @@ How the pipeline, versioning and the changelog guard work is in
 
 ## Before merging
 
+Outside a delivery run, merge only the PR the human explicitly approves. A commit pushed
+by someone else requires fresh approval.
+
+A delivery run's grant covers the pull requests it opens.
+
+Only the owning coordinator may merge for the reviewed ticket list. Follow the installed
+`land` skill's delivery procedure, including both saved-helper grant checks and pinning the
+merge to the green head. A held PR waits for the maintainer without catch-up or merge.
+See [pilot checks and limits](./delivery.md) before any run.
+
 - **Wait on the PR's current head.** Read `headRefOid` with `gh pr view <n> --json headRefOid`, and
   wait until `gh api repos/<owner>/<repo>/commits/<head>/check-runs` shows every run `completed`.
   Run straight after `gh pr update-branch`, `gh pr checks <n> --watch` watched the old head and

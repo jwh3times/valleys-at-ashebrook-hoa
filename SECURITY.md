@@ -605,12 +605,13 @@ nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and 
 - **Confirmation-gated production mutations** — agents are authorized to operate the single
   production environment, but deployments, remote data writes, secret changes, destructive corpus
   imports, direct queries and exports of the production database, and equivalent high-impact
-  operations require explicit user confirmation. Claude Code's project hook checks the shell command
-  of every tool call, reading the PowerShell tool's as PowerShell, and turns recognized command
-  forms back into an interactive permission request even though routine `npm run` commands are
-  otherwise pre-approved. It judges what a command runs, so one that only reads or searches files
-  naming a production tool does not ask. A form it cannot read, such as an encoded PowerShell
-  command or an npm script whose name it cannot work out, asks too. Letting dependency install
+  operations require explicit user confirmation. During a [delivery run](./docs/agents/delivery.md),
+  the production hook in Claude Code and Codex denies gated shell commands. It also denies
+  them if it cannot determine delivery status. In attended work Claude Code prompts for
+  confirmation. Codex leaves it to the agent to require a current human request naming the
+  operation and target. The hook checks what a command runs. Reading files that mention a
+  production tool is safe. Encoded PowerShell commands and npm scripts whose names the hook
+  cannot determine are gated. Letting dependency install
   scripts run is gated as well, because they would execute while the production credentials are
   available. That covers approving them (`npm install-scripts approve`, `npm approve-scripts`, `npm
 pkg set allowScripts…`) and npm's `allow-scripts` and `dangerously-allow-all-scripts` settings,

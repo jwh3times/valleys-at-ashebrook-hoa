@@ -3,8 +3,10 @@
 The commands and paths `scripts/guard.mjs` stops here, on top of the rules it applies everywhere.
 Each `##` heading is one setting, defined in `.agents/skills/open-pr/settings/guard.md`. Production
 commands (deploys, remote D1 writes, queries and exports, Worker secrets, corpus and roster writes,
-Wrangler and `cf`) are confirmation-gated by `scripts/require-production-confirmation.ts`, so they
-are not repeated here.
+Wrangler and `cf`) have a [separate production hook](./workstation.md#the-production-confirmation-hook)
+in both clients. It uses the guard's `--delivery-run` session query to deny gated commands during
+delivery or when the query fails. Keep production command classification in
+`scripts/require-production-confirmation.ts`.
 
 ## Deny commands
 
