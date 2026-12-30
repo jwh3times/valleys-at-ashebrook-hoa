@@ -21,7 +21,7 @@ site code neither derives authority from it nor maintains role/link mirrors.
 The production rollout requires the coordinated migration/deploy procedure in
 [`migrations.md`](./migrations.md); code completion does not imply it has run.
 The one-time import/backfill commands are retired. Ongoing roster maintenance uses the
-Roster, Board, and Access panels. Legacy-note preservation is an operator prerequisite.
+Roster, Board service, and Access panels. Legacy-note preservation is an operator prerequisite.
 The write freeze, permission matrix, invariant checks, and ballot-privacy suites remain.
 
 ## The seam
