@@ -396,7 +396,7 @@ backfill has not been done as of this writing.
 
 ## 8. AI Document Assistant (optional)
 
-The **Assistant** panel (`/admin/assistant`) lets a board member ask natural-language questions about the
+The **Assistant** panel (`/admin/assistant`) lets a board admin ask natural-language questions about the
 document library and get a streamed, cited answer (Cloudflare AI Search + Claude). It's optional —
 the rest of the site works without it — and only useful once documents have real content indexed.
 What it costs to run is in the [README's cost note](./README.md#tech-stack).
@@ -601,7 +601,7 @@ Lot Records is a separate, default-off gate (`lotRecordsEnabled`, ADR 0024, #291
 record family — enforcement records, plus (as of ADR 0025, #295) a per-Lot dues ledger. Slice 1
 shipped the ledger's table and reads; slice 2 added the board's write path,
 `/api/admin/dues-ledger`; slice 3 added the **Dues ledger** panel (`/admin/dues-ledger`) over
-the same API route, so a board member can now post charges, payments, adjustments,
+the same API route, so a board admin can now post charges, payments, adjustments,
 reversals, and a bulk assessment across every active lot without a direct API call; slice 4 added
 the homeowner-facing render, so `/lot-records` now shows each held lot's balance and itemized
 ledger alongside its enforcement records. Ledger entries are board-entered unless online payments
