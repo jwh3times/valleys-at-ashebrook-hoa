@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.44] - 2026-12-30
+
+### Fixed
+
+- The setup guide now gives the URLs for the Assistant and Dues ledger panels in the admin area.
+
 ## [2.37.43] - 2026-12-30
 
 ### Fixed
@@ -7505,7 +7511,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.43...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.44...HEAD
+[2.37.44]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.43...v2.37.44
 [2.37.43]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.42...v2.37.43
 [2.37.42]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.41...v2.37.42
 [2.37.41]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.40...v2.37.41
