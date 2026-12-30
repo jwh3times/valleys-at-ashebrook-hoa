@@ -1,7 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempDisposableSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import {
   hookConfirmationReason,
   productionConfirmationReason,
@@ -47,25 +54,45 @@ describe('production confirmation hook', () => {
   // Vitest compiles TypeScript fully, but Claude Code runs the hook with Node's type stripping,
   // which rejects some syntax. Matched to every tool, a hook that fails to load blocks every call.
   it('loads and answers when run the way Claude Code runs it', () => {
-    const result = spawnSync(
-      process.execPath,
-      [
-        '--experimental-strip-types',
-        '--no-warnings',
-        'scripts/require-production-confirmation.ts',
-      ],
-      {
-        input: JSON.stringify({
-          tool_name: 'PowerShell',
-          tool_input: { command: 'npm run deploy' },
-        }),
-        encoding: 'utf8',
-      },
-    );
+    const temp = mkdtempDisposableSync(path.join(tmpdir(), 'confirmation-'));
+    onTestFinished(() => temp.remove());
+    const delivery = path.join(temp.path, '.git', 'deliver');
+    mkdirSync(delivery, { recursive: true });
+    // The guard locates the checkout from its own script path, even in a linked worktree.
+    mkdirSync(path.join(temp.path, 'scripts'));
+    for (const file of [
+      'scripts/require-production-confirmation.ts',
+      'scripts/guard.mjs',
+    ]) {
+      copyFileSync(file, path.join(temp.path, file));
+    }
 
-    expect(result.stderr).toBe('');
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({
+    function runHook() {
+      const result = spawnSync(
+        process.execPath,
+        [
+          '--experimental-strip-types',
+          '--no-warnings',
+          'scripts/require-production-confirmation.ts',
+        ],
+        {
+          cwd: temp.path,
+          timeout: 5000,
+          input: JSON.stringify({
+            tool_name: 'PowerShell',
+            tool_input: { command: 'npm run deploy' },
+          }),
+          encoding: 'utf8',
+        },
+      );
+
+      expect(result.error).toBeUndefined();
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+      return JSON.parse(result.stdout);
+    }
+
+    expect(runHook()).toEqual({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: 'ask',
@@ -73,7 +100,13 @@ describe('production confirmation hook', () => {
           'Explicit confirmation required: this command may deploy the application to production.',
       },
     });
-  });
+
+    writeFileSync(
+      path.join(delivery, 'run.json'),
+      JSON.stringify({ session: 'owner' }),
+    );
+    expect(runHook().hookSpecificOutput.permissionDecision).toBe('deny');
+  }, 15000);
 
   it.each([
     'npm run deploy',

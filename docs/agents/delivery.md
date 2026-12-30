@@ -29,6 +29,15 @@ Actual changes decide, including old names and directory replacements. Incomplet
 file lists hold the PR. Leave package and install policy, privileged workflows and
 operator scripts out of pilot selection pending separate review.
 
+For Stage 1, answer **no** to each proposed lift, including forecasts triggered by words
+like “pages” in a documentation ticket. If a change actually needs a held path, leave it
+held and review the selection. An unused lift still counts as a pilot exception.
+
+On Windows, check [shell selection](./workstation.md#shells) before starting. Include the
+selected shell and executable names in worker briefs. Use host access from the outset
+for authenticated GitHub calls and Git writes that require it. Record any denied command
+and follow the delivery skill's outcome rules without retrying it through another route.
+
 ## Stages and evidence
 
 1. Start with exactly three independent small ready documentation tickets outside
