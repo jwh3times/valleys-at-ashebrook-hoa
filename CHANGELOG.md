@@ -14,6 +14,13 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.49] - 2026-12-30
+
+### Fixed
+
+- Changelog audits now skip the six v0.1 tags that predate per-build sections and accept
+  the direct release link for v0.2.0.
+
 ## [2.37.48] - 2026-12-30
 
 ### Fixed
@@ -7543,7 +7550,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.48...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.49...HEAD
+[2.37.49]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.48...v2.37.49
 [2.37.48]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.47...v2.37.48
 [2.37.47]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.46...v2.37.47
 [2.37.46]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.45...v2.37.46
