@@ -431,7 +431,7 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
    in any format, and any number written in a standard phone format is pseudonymized whether or not
    it matches the roster, but bare/long numeric IDs are left alone. Document titles are
    pseudonymized the same way and sent as part of each excerpt's label. The real values are restored
-   only in the answer streamed back to the board member's browser, and citations use index labels
+   only in the answer streamed back to the board admin's browser, and citations use index labels
    resolved back to real documents server-side. This is **best-effort**, not a guarantee: it does
    not catch non-resident names, free text that doesn't match a roster value, or narrow edge cases
    such as a roster value whose closing abbreviation period is glued directly to the next word with
@@ -553,7 +553,7 @@ The public site defaults to unofficial resident mode. In this mode it presents a
 resident-run information hub, shows the disclaimer, and hides official-HOA surfaces such as dues
 navigation.
 
-If the HOA board formally adopts the site, a board member can enable official mode from `/admin` ->
+If the HOA board formally adopts the site, a board admin can enable official mode from `/admin` ->
 **Site Settings** using its own **Official mode** toggle. The toggle is a dedicated, audited
 transition (#363/ADR 0024) rather than part of the settings form's Save — it is unaffected by
 whatever else is filled in on that form — and takes effect on the next SSR page request. Every
