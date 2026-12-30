@@ -111,6 +111,7 @@ load the one your task touches.
 | [`module-map.md`](./docs/agents/module-map.md)                 | Looking for where a helper or server module lives and what it owes.              |
 | [`ci-and-release.md`](./docs/agents/ci-and-release.md)         | Debugging CI, bumping a dependency, or cutting a version.                        |
 | [`merging.md`](./docs/agents/merging.md)                       | Merging a PR — checks on the current head, the stamp commit, the release tag.    |
+| [`delivery.md`](./docs/agents/delivery.md)                     | Checking pilot prerequisites, held paths and when to stop a delivery run.        |
 | [`verification.md`](./docs/agents/verification.md)             | Proving a new test can fail, or checking a claim before reporting it.            |
 | [`workstation.md`](./docs/agents/workstation.md)               | Running Wrangler, `cf`, `gh`, servers or the confirmation hook on a dev machine. |
 | [`issue-tracker.md`](./docs/agents/issue-tracker.md)           | Reading or writing GitHub issues (`gh` CLI conventions).                         |
@@ -468,10 +469,10 @@ and `test/unit/worker.test.ts` only asserts that `src/worker.ts` delegates to it
 ## Deploy
 
 Agents are authorized production operators, but **high-impact production mutations require the
-user's explicit confirmation of the operation and target**. Claude Code always presents its
+user's explicit confirmation of the operation and target**. In attended work Claude Code presents its
 `PreToolUse` permission prompt as that final confirmation, even when the current request names the
-action. In every other agent client, a current request that clearly names the production action is
-confirmation; otherwise stop and ask before deploying, applying remote D1 migrations or writes,
+action. In other attended clients, a current request naming the operation and target is
+confirmation. Otherwise stop and ask before deploying, applying remote D1 migrations or writes,
 querying or exporting the production database directly, changing Worker secrets, clean-replacing the
 document corpus, writing the remote roster/audit state, or making a destructive Cloudflare setting
 change. Other read-only remote checks, local dry runs, PR operations, and the merge itself do not

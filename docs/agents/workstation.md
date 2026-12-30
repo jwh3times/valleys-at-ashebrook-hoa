@@ -156,6 +156,7 @@ Missing evidence, mismatched identity or skipped checks block the pilot.
 
 `.claude/settings.json` and `.codex/hooks.json` register
 `scripts/require-production-confirmation.ts` before tool calls (`AGENTS.md`, Deploy).
+Below, “asks” describes the attended Claude Code prompt for a gated command.
 
 - **Wrangler and `cf` are deny-by-default.** A `wrangler` or `cf` (or `cloudflare`) command, in any
   case, with an extension (`WRANGLER.CMD`) or a version (`npx wrangler@latest`), asks unless the
