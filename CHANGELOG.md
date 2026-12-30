@@ -14,6 +14,13 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.50] - 2026-12-30
+
+### Fixed
+
+- The data model guide now explains how a current Tenancy lets a tenant read homeowner documents
+  marked Tenant-Visible when both access settings are on.
+
 ## [2.37.49] - 2026-12-30
 
 ### Fixed
@@ -7550,7 +7557,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.49...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.50...HEAD
+[2.37.50]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.49...v2.37.50
 [2.37.49]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.48...v2.37.49
 [2.37.48]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.47...v2.37.48
 [2.37.47]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.46...v2.37.47
