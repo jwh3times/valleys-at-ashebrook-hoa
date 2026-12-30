@@ -47,8 +47,10 @@ API routes live under `src/pages/api/`:
   `getDuesSettings` in its own frontmatter (#364).
 - Site Search (#734): `GET /api/content/search?q=` returns `{ results }`, each result
   `{ kind, title, href, date, chips, snippet }`, from `runSiteSearch`, the function the `/search`
-  page calls, with the caller's `resolveAuthContext` as the reader and no guard, so a caller finds
-  only what the list pages already show them. It answers `Cache-Control: private, no-store` on
+  page calls, with the caller's `resolveAuthContext` as the reader and no guard. Site Search
+  filters each record kind by its list page's own predicate inside the query. It finds Association
+  Calendar entries only as the Community Calendar lists them to the caller (#740), so callers find
+  only what their pages already show them. The API answers `Cache-Control: private, no-store` on
   every path. A missing, blank or one-character `q` is `200` with an empty list, never a `400`, and
   spends neither a D1 read nor a rate-limit token. Over the `SEARCH_RATE_LIMITER` binding's limit
   (about 60 a minute per client IP), or when the limiter throws, it answers `429` with
