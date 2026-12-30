@@ -396,7 +396,7 @@ backfill has not been done as of this writing.
 
 ## 8. AI Document Assistant (optional)
 
-The admin panel's **Assistant** tab lets a board member ask natural-language questions about the
+The **Assistant** panel (`/admin/assistant`) lets a board admin ask natural-language questions about the
 document library and get a streamed, cited answer (Cloudflare AI Search + Claude). It's optional —
 the rest of the site works without it — and only useful once documents have real content indexed.
 What it costs to run is in the [README's cost note](./README.md#tech-stack).
@@ -431,7 +431,7 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
    in any format, and any number written in a standard phone format is pseudonymized whether or not
    it matches the roster, but bare/long numeric IDs are left alone. Document titles are
    pseudonymized the same way and sent as part of each excerpt's label. The real values are restored
-   only in the answer streamed back to the board member's browser, and citations use index labels
+   only in the answer streamed back to the board admin's browser, and citations use index labels
    resolved back to real documents server-side. This is **best-effort**, not a guarantee: it does
    not catch non-resident names, free text that doesn't match a roster value, or narrow edge cases
    such as a roster value whose closing abbreviation period is glued directly to the next word with
@@ -553,7 +553,7 @@ The public site defaults to unofficial resident mode. In this mode it presents a
 resident-run information hub, shows the disclaimer, and hides official-HOA surfaces such as dues
 navigation.
 
-If the HOA board formally adopts the site, a board member can enable official mode from `/admin` ->
+If the HOA board formally adopts the site, a board admin can enable official mode from `/admin` ->
 **Site Settings** using its own **Official mode** toggle. The toggle is a dedicated, audited
 transition (#363/ADR 0024) rather than part of the settings form's Save — it is unaffected by
 whatever else is filled in on that form — and takes effect on the next SSR page request. Every
@@ -600,8 +600,8 @@ resource, binding, or secret.
 Lot Records is a separate, default-off gate (`lotRecordsEnabled`, ADR 0024, #291) for a per-lot
 record family — enforcement records, plus (as of ADR 0025, #295) a per-Lot dues ledger. Slice 1
 shipped the ledger's table and reads; slice 2 added the board's write path,
-`/api/admin/dues-ledger`; slice 3 added the board's admin panel (the **Dues ledger** tab in
-`/admin`, over the same route), so a board member can now post charges, payments, adjustments,
+`/api/admin/dues-ledger`; slice 3 added the **Dues ledger** panel (`/admin/dues-ledger`) over
+the same API route, so a board admin can now post charges, payments, adjustments,
 reversals, and a bulk assessment across every active lot without a direct API call; slice 4 added
 the homeowner-facing render, so `/lot-records` now shows each held lot's balance and itemized
 ledger alongside its enforcement records. Ledger entries are board-entered unless online payments
