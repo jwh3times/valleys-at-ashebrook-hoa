@@ -154,7 +154,8 @@ found"` for an id that does not match any row — the update uses `.returning({ 
   with nothing changed (also when the citation races the batch, via the RESTRICT FK).
 - Site settings and feature gates, `requireBoard`-gated (#363, ADR 0024): `/api/admin/site`
   supports `PUT` and `POST`. **`PUT` no longer writes any gate.** It replaces the presentation
-  fields (name, tagline, welcome copy, disclaimer, about body, Popular searches) but the `ON CONFLICT DO UPDATE`'s
+  fields (name, tagline, welcome copy, public contact email (`contactEmail`), disclaimer, about
+  body, Popular searches) but the `ON CONFLICT DO UPDATE`'s
   `json_set` rewrites every key in `SITE_GATE_KEYS` (`officialMode`, `liveVotingEnabled`,
   `lotRecordsEnabled`, `tenantAccessEnabled`, and `onlinePaymentsEnabled`) back to whatever is currently stored on the row, regardless of what the body
   sends — a `json_type = 'true'` check re-wrapped through `json('true'|'false')` so the value stays

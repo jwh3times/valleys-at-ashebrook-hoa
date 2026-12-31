@@ -316,12 +316,16 @@ check, what it compares and what it ignores are in
   modifiers, #726), the Long text template's `long-text__*` (#721), the Form template's
   `form-page__*` and `form-aside__*` (#722), the List template's `list-page__*` (#723, with the
   filters' counts, Clear, chip and "Show" button from #733), the document library's `library__*`
-  and `library-search` (#733), Site Search's field and suggestions, `site-search__*` (#735), the Detail
+  and `library-search` (#733), the result rows on `/search`, `search-results__*` (#734),
+  Site Search's field and suggestions, `site-search__*` (#735), the Detail
   template's `detail-page__*` (#724), the Member dashboard template's `dashboard-page__*`,
   `dashboard-card__*` and `dashboard-item__*` (#725), and the Elections and Vote pages' own blocks
   (#726): `record-note`, `elections-page`, `election-card`, `candidate-row`, `turnout` and
   `election-receipt`, and `vote-page`, `vote-occasion`, `vote-card`, `vote-candidate`,
   `vote-option`, `vote-mark`, `vote-choice`, `vote-provenance`, `vote-receipt` and `vote-dialog`.
+  The `/calendar` rows use `calendar-item*` in `templates.css`. When a linked meeting has a Meet
+  link, `calendar-item--linked` wraps the meeting and its separate “Join with Google Meet” row,
+  `calendar-item__record-links` (#739).
   A meeting's previous and next links are `meeting-steps` (#730), in `templates.css` too, and so
   is the admin shell (#743): `admin-page__*`, `admin-nav__*` (the sidebar on the `--color-band`
   tokens, with its count badges, #745), `admin-top__*`, the Overview's `admin-switch*`,
@@ -367,6 +371,7 @@ check, what it compares and what it ignores are in
   (the next item on the calendar, #737), `home-next` (the phone-only Next up card for the soonest
   meeting, #739), `home-owners`, `home-resources`/`home-resource`, `home-faq` (Common questions,
   #744), `home-arrow`, and `vote-callout-band` (the voting-is-open callout's phone and wide copies, #741).
+  On phones, `home-hero__chip--beside-card` hides the chip while the Next up card shows.
   A page gets its template's classes by importing that template's layout from `src/layouts/` and
   no other; `test/unit/page-templates.test.ts` holds that rule for the pages it lists, so a page
   moved onto its template joins the list (Home, Elections and Vote have their own designs, and it
