@@ -47,7 +47,7 @@ none — `npm run dev` runs in the foreground and leaves nothing behind.
   - `npm run db:migrate:remote`, any `wrangler … --remote` write, a direct query or export of the
     production database, a deploy, a Worker secret change, or a remote roster or audit write:
     post-flip they reach live resident data, and `AGENTS.md` requires the user's confirmation for
-    each. (`npm run verify:invariants --remote` is read-only and fine when the user asks.)
+    each. (`npm run verify:invariants -- --remote` is read-only and fine when the user asks.)
 
 ## Generated-config check
 

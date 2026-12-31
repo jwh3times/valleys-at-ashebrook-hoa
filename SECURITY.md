@@ -609,8 +609,11 @@ nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and 
   the production hook in Claude Code and Codex denies gated shell commands. It also denies
   them if it cannot determine delivery status. In attended work Claude Code prompts for
   confirmation. Codex leaves it to the agent to require a current human request naming the
-  operation and target. The hook checks what a command runs. Reading files that mention a
-  production tool is safe. Encoded PowerShell commands and npm scripts whose names the hook
+  operation and target. The hook ignores mentions of production tools and operator scripts in
+  arguments to programs it recognizes as only listing, reading or searching files (`ls`, `cat`,
+  `grep`, `rg` and others). Other reads can still prompt
+  ([hook rules](./docs/agents/workstation.md#the-production-confirmation-hook)).
+  Encoded PowerShell commands and npm scripts whose names the hook
   cannot determine are gated. Letting dependency install
   scripts run is gated as well, because they would execute while the production credentials are
   available. That covers approving them (`npm install-scripts approve`, `npm approve-scripts`, `npm
