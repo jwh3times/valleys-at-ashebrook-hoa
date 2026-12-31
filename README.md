@@ -160,14 +160,24 @@ src/
   lib/                Client helpers (content.ts, admin.ts, member.ts, site.ts, format.ts,
                       types.ts, reports.ts, auth-client.ts)
   server/             Server-only code
-    ai/               Board-only document assistant + report generator: AI Search
-                       retrieval, PII pseudonymization, Anthropic client, orchestration
+    admin/            Overview, jump search, review flags, reports and compliance
+    ai/               Board-only document assistant, report generator and AI Search
     auth/             Better Auth config, Resend + Twilio senders
     authz/            getAuthContext, role/board/member API guards, Turnstile check
+    calendar/         Community calendar, Google Calendar cache and ICS fallback
+    cleanup/          Retention rules for verification data and saved report content
     content/          Visibility logic (tierAllows / visibleTiers) + read helpers
     db/               Drizzle schema, client (getDb), migrations/
-    roster/           Owner roster helpers
-    verification/     One-time code flow
+    documents/        R2 document storage and orphan cleanup
+    drive/            Google Drive file access and connection history
+    lot-records/      Access checks and reads for dues and violations
+    payments/         Checkout, payment providers, webhooks and reconciliation
+    preferences/      Day/dusk color scheme cookie
+    roster/           Ownership, tenancy, identity and access grants
+    site/             Home page hero photo processing
+    verification/     One-time codes and rate limits
+    http.ts           Shared request body helpers
+    scheduled.ts      Cron handlers for daily jobs and calendar refreshes
   styles/             Stylesheets: index.css layers the tokens.css design tokens, the base.css
                       element defaults, the components.css shared component classes, the
                       templates.css site header, footer and page templates, and per-surface
