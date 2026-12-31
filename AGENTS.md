@@ -487,8 +487,10 @@ work. Verify both hooks before pilot use ([delivery](./docs/agents/delivery.md))
 The hook in `.claude/settings.json` and `.codex/hooks.json` checks recognized wrappers and
 treats direct Wrangler and `cf` (Cloudflare CLI) commands as production-impacting unless they are
 classified read-only or local (`--local` without `--remote`); every other agent client must enforce
-the same boundary from this rule. It judges what a command runs, not what it mentions, so reading,
-searching or listing files that name a Cloudflare tool or an operator script does not ask (#910).
+the same boundary from this rule. The hook ignores mentions of Cloudflare tools and operator
+scripts in arguments to programs it recognizes as only listing, reading or searching files
+(`ls`, `cat`, `grep`, `rg` and others). Other reads, such as `git diff`, can still prompt
+([hook rules](./docs/agents/workstation.md#the-production-confirmation-hook), #910).
 Letting dependency install scripts run is confirmation-gated too, because they would execute while
 production credentials are available. That covers approving them (`npm install-scripts approve`,
 `npm approve-scripts`, `npm pkg set allowScripts…`) and npm's `allow-scripts` and
