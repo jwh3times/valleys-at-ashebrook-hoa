@@ -4,7 +4,7 @@ import { sql, eq } from 'drizzle-orm';
 import { getDb } from '../../src/server/db/client';
 import { lots } from '../../src/server/db/schema';
 import { users } from '../../src/server/db/auth-schema';
-import { associationDateIso } from '../../src/lib/format';
+import { associationDay } from './fixtures';
 import {
   parties,
   people,
@@ -39,7 +39,7 @@ beforeAll(async () => {
 // The routes compare days against the America/New_York association day, so
 // the fixture must too — a UTC date here fails every CI run between UTC
 // midnight and Eastern midnight.
-const TODAY = associationDateIso();
+const TODAY = associationDay();
 const PAST = '2026-01-10';
 
 const CLEAR = [
@@ -166,7 +166,7 @@ async function seedTerm(
       personId,
       qualifyingLotId,
       startDay: overrides.startDay ?? '2026-01-01',
-      scheduledEndDay: overrides.scheduledEndDay ?? '2027-01-01',
+      scheduledEndDay: overrides.scheduledEndDay ?? associationDay(365),
       createdAt: now,
       updatedAt: now,
     });
@@ -256,7 +256,7 @@ describe('create', () => {
         action: 'create',
         ownerPartyId: 'per-1',
         lotId: 'lot-1',
-        startDay: '2030-01-01',
+        startDay: associationDay(30),
       }),
     );
     expect(future.status).toBe(400);
@@ -476,8 +476,8 @@ describe('end, and the consequence engine', () => {
     await seedPerson('per-1');
     await seedOwnership('own-1', 'per-1', 'lot-1');
     await seedTerm('term-sched', 'per-1', 'lot-1', {
-      startDay: '2030-01-01',
-      scheduledEndDay: '2031-01-01',
+      startDay: associationDay(30),
+      scheduledEndDay: associationDay(395),
     });
 
     const res = await POST(
@@ -491,7 +491,7 @@ describe('end, and the consequence engine', () => {
       .where(eq(boardTerms.id, 'term-sched'));
     expect(term.cancelledAt).not.toBeNull();
     expect(term.actualEndDay).toBeNull();
-    expect(term.cancelledDay! < '2030-01-01').toBe(true);
+    expect(term.cancelledDay! < associationDay(30)).toBe(true);
     const kinds = await db.all<{ event_kind: string }>(
       sql`SELECT event_kind FROM audit_events`,
     );
@@ -556,7 +556,7 @@ describe('end, and the consequence engine', () => {
     await seedPerson('per-1');
     await seedOwnership('own-1', 'per-1', 'lot-1');
     const res = await POST(
-      req({ action: 'end', ownershipId: 'own-1', endDay: '2030-01-01' }),
+      req({ action: 'end', ownershipId: 'own-1', endDay: associationDay(30) }),
     );
     expect(res.status).toBe(400);
   });
