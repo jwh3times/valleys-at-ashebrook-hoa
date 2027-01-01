@@ -107,7 +107,13 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
   `gh issue create --label wayfinder:map`.
 - **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
 - **Blocking**: see **Blocking** under Conventions.
-- **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (see **Count open blockers**, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
+- **Frontier query** — replace `<map>` with the map number and run
+  `gh api --paginate repos/{owner}/{repo}/issues/<map>/sub_issues --jq '.[] | select(.state == "open" and (.assignees | length) == 0 and .issue_dependencies_summary.blocked_by == 0 and all(.labels[]; .name != "blocked")) | "#\(.number) \(.title)"'`.
+  If sub-issues are unavailable, read the map's task list and apply the same checks. Keep only
+  open, unassigned children without the `blocked` label or open blockers (see **Count open blockers**).
+  Where native dependencies are unavailable, omit the `blocked_by` condition and check that every
+  issue in the child's `Blocked by` line is closed. Check the board's **Blocking Item** for
+  blockers on the other tracker. Take the first eligible child in map order.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a
   context pointer (gist + link) to the map's Decisions-so-far.
