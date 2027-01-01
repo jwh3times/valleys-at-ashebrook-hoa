@@ -53,9 +53,13 @@ editor can resolve them.
    nothing. Put the PR's changelog entries in its own `changelog.d/<branch-slug>.md` fragment
    (`changelog.d/README.md`), never in `CHANGELOG.md`, or run the `open-pr` skill to handle the doc,
    changelog, and PR flow for you. After the merge, the Version workflow stamps the fragment into
-   the release's dated section. CI's **Changelog Version** check
-   (`.github/workflows/changelog.yml`) fails a PR that edits a released section or
-   `## [Unreleased]`, or another merge's fragment.
+   the release's dated section.
+
+   CI's **Changelog Version** check compares the version numbers in release headings in order.
+   Editing released prose alone passes. A new heading can only fill a gap for an existing tag.
+   Clearing `## [Unreleased]` passes, but changing its contents while leaving any bullets fails.
+   CI also rejects edits to or deletions of another merge's fragment and malformed new fragments.
+   See the [CI guide](docs/agents/ci-and-release.md#changelog) for details.
 
 ## Conventions to honour
 
