@@ -335,7 +335,7 @@ The public Google Calendar in the Association Google Account, where the people t
 _Avoid_: Google calendar (unqualified), the calendar, the feed
 
 **Community Calendar**:
-The schedule the site shows: the Association Calendar together with the site's own scheduled meetings and elections, each of those shown only to callers whose tier may see it. A meeting or election the Board has tied to its Association Calendar entry appears once; tying them is still planned.
+The site's schedule combines the **Association Calendar** with the scheduled meetings and elections the viewer's tier allows them to see. When the Board pairs a **Meeting** or election with its **Association Calendar** entry, the two appear as one **Calendar Entry**, even when there is no link to a page for that record.
 _Avoid_: Calendar (unqualified), events page, Google Calendar
 
 **Calendar Entry**:
