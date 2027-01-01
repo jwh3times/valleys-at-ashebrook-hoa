@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.60] - 2027-01-01
+
+### Fixed
+
+- The glossary now explains that Site Search matches elections and Calendar Entries by title alone. A word found only in a candidate statement cannot match an election.
+
 ## [2.37.59] - 2027-01-01
 
 ### Fixed
@@ -7616,7 +7622,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.59...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.60...HEAD
+[2.37.60]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.59...v2.37.60
 [2.37.59]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.58...v2.37.59
 [2.37.58]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.57...v2.37.58
 [2.37.57]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.56...v2.37.57
