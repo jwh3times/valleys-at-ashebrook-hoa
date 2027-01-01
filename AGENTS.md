@@ -502,6 +502,7 @@ approved (#586). The hook sees only shell commands, from any tool, PowerShell in
 
 ```bash
 npm run build
+npm run check:worker-config
 npm run deploy:check
 npx cf deploy --prebuilt --mode production
 ```

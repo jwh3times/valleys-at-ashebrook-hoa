@@ -146,6 +146,7 @@ npm run check
 npm test
 npm run test:server
 npm run build
+npm run check:worker-config
 npm run deploy:check
 npx playwright install --only-shell chromium
 npm run test:pages
