@@ -315,7 +315,7 @@ _Avoid_: Meeting document, linked file
 ## Finding things
 
 **Site Search**:
-A keyword search that matches documents, announcements, meetings and resolutions by title and selected text specific to each kind, and elections and **Calendar Entries** by title alone. It returns only what the searcher may already read and never searches inside document files.
+A keyword search that matches documents, **Announcements**, **Meetings** and resolutions by title and selected text specific to each kind, and elections and **Calendar Entries** by title alone. It returns only what the searcher may already read and never searches inside document files.
 _Avoid_: Search (unqualified), AI search, full-text search
 
 **Library Filter**:
