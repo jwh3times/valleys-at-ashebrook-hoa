@@ -138,9 +138,10 @@ npm run deploy     # build + deploy to Cloudflare Workers
   `tsconfig.node.json` for Node-only scripts and unit tests — and scopes TypeScript 6 only to the
   temporary `vendor/astro-check-ts6` adapter used for `.astro` diagnostics. See
   [AGENTS.md](./AGENTS.md) for why the split exists.
-- **CI:** `.github/workflows/build.yml` checks format, lint, type
-  checks, tests, build, and the built Worker's deployment on every pull request and every
-  push to `main`, and its `pages` job runs the page checks beside them. CodeQL code scanning runs via GitHub's default setup (configured in repo Settings —
+- **CI:** On every pull request and push to `main`, `.github/workflows/build.yml` checks formatting,
+  runs lint, type checks and tests, then builds the Worker. `npm run check:worker-config` compares
+  the built Worker's configuration with the expected production configuration before a dry run of
+  the deploy. The `pages` job runs in parallel. CodeQL code scanning runs via GitHub's default setup (configured in repo Settings —
   there is intentionally no CodeQL workflow file in the repo). Deploys from `main` are handled by
   Cloudflare Workers Builds, not a GitHub deploy workflow.
 

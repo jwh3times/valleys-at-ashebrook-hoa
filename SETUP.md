@@ -462,14 +462,16 @@ What it costs to run is in the [README's cost note](./README.md#tech-stack).
 
 ## 10. Deploy
 
-Production deploys from `main` are handled by Cloudflare Workers Builds. GitHub Actions is the
-verification gate for formatting, type checks, tests, build, the built Worker's configuration, and a
-dry run of its deploy.
+Cloudflare Workers Builds deploys from `main` to production. GitHub Actions checks formatting,
+runs lint, type checks and tests, then builds the Worker. Before a dry run of the deploy,
+`npm run check:worker-config` compares the built Worker's configuration with the expected
+production configuration in `EXPECTED_WORKER`.
 
 Manual deploys use:
 
 ```bash
 npm run build
+npm run check:worker-config
 npm run deploy:check
 npx cf deploy --prebuilt --mode production
 ```
