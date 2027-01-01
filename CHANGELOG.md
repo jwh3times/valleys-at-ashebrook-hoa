@@ -14,6 +14,13 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.59] - 2027-01-01
+
+### Fixed
+
+- The manual deploy and workstation setup instructions now include the same Worker configuration
+  check CI runs between the build and the deploy dry run.
+
 ## [2.37.58] - 2027-01-01
 
 ### Changed
@@ -7609,7 +7616,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.58...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.59...HEAD
+[2.37.59]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.58...v2.37.59
 [2.37.58]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.57...v2.37.58
 [2.37.57]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.56...v2.37.57
 [2.37.56]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.55...v2.37.56
