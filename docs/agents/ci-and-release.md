@@ -242,8 +242,14 @@ with no watch path configured. So a stamp commit deploys nothing. CodeQL's defau
 head commit's message, so one quoted in a branch's commit skips that PR's required checks too:
 [`merging.md`](./merging.md) says how to recognize that and recover.
 
-The Changelog Version workflow (`.github/workflows/changelog.yml`) runs on every PR, Dependabot's
-included, and **fails it when the branch adds, removes or renumbers a version section, adds entries
-to `## [Unreleased]`, edits or deletes a fragment already on `main`, or adds a fragment that does
-not parse**. Its job keeps the name the ruleset requires, `Verify changelog names the target
-version`.
+The Changelog Version workflow (`.github/workflows/changelog.yml`) runs on every PR to `main`,
+including Dependabot's. The ruleset requires the job `Verify changelog names the target version`.
+`scripts/check-changelog.mjs` compares the branch with its merge base on `main`.
+
+- **Release headings.** Existing version numbers in `## [x.y.z]` headings must appear once each
+  in the same order. Editing released prose alone passes. A new section can backfill a missing
+  entry for an existing `vx.y.z` tag. Adding an untagged version fails.
+- **Unreleased.** If the body of `## [Unreleased]` changes, the check fails if the result contains
+  any bullet starting with `-`, `*` or `+` followed by a space. Adding a bullet fails even if it
+  is the first one. Clearing the section passes.
+- **Fragments.** Editing or deleting an existing fragment fails. Each new fragment must parse.
