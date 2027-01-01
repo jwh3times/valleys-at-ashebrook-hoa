@@ -4,7 +4,6 @@ import { sql, eq } from 'drizzle-orm';
 import { getDb } from '../../src/server/db/client';
 import { lots } from '../../src/server/db/schema';
 import { users } from '../../src/server/db/auth-schema';
-import { associationDateIso } from '../../src/lib/format';
 import {
   parties,
   people,
@@ -13,7 +12,7 @@ import {
   boardOfficeAssignments,
   accessGrants,
 } from '../../src/server/db/roster-schema';
-import { pauseNextBatch } from './fixtures';
+import { associationDay, pauseNextBatch } from './fixtures';
 import { GET, POST } from '../../src/pages/api/admin/board-service';
 import type { BoardServiceDetail } from '../../src/server/roster/reads';
 
@@ -38,7 +37,7 @@ beforeAll(async () => {
 // The routes compare days against the America/New_York association day, so
 // the fixture must too — a UTC date here fails every CI run between UTC
 // midnight and Eastern midnight.
-const TODAY = associationDateIso();
+const TODAY = associationDay();
 
 const CLEAR = [
   'audit_scalar_changes',
@@ -190,20 +189,22 @@ describe('createTerm and non-overlap', () => {
   });
 
   it('allows adjacency and a current-plus-scheduled pair, refuses overlap per person', async () => {
+    const renewalDay = associationDay(30);
     await seedQualified('per-1', 'lot-1');
     expect(
-      (await createTerm('per-1', 'lot-1', '2026-01-01', '2026-12-01')).status,
+      (await createTerm('per-1', 'lot-1', '2026-01-01', renewalDay)).status,
     ).toBe(201);
     // Adjacent successor: legal — this is how renewal is recorded.
     expect(
-      (await createTerm('per-1', 'lot-1', '2026-12-01', '2027-12-01')).status,
+      (await createTerm('per-1', 'lot-1', renewalDay, associationDay(395)))
+        .status,
     ).toBe(201);
     // Overlapping third term: refused.
     const overlap = await createTerm(
       'per-1',
       'lot-1',
-      '2027-06-01',
-      '2028-06-01',
+      associationDay(60),
+      associationDay(425),
     );
     expect(overlap.status).toBe(409);
     expect(await overlap.text()).toBe(
@@ -273,7 +274,7 @@ describe('the three ending kinds', () => {
       'per-1',
       'lot-1',
       '2026-01-01',
-      '2027-01-01',
+      associationDay(365),
     );
     const termId = ((await created.json()) as { id: string }).id;
     const assigned = await POST(
@@ -340,11 +341,12 @@ describe('the three ending kinds', () => {
     expect(await refuse.text()).toBe('Term already started — end it instead');
 
     await seedQualified('per-2', 'lot-2');
+    const scheduledStart = associationDay(30);
     const scheduled = await createTerm(
       'per-2',
       'lot-2',
-      '2030-01-01',
-      '2031-01-01',
+      scheduledStart,
+      associationDay(395),
     );
     const scheduledId = ((await scheduled.json()) as { id: string }).id;
     const assigned = await POST(
@@ -352,7 +354,7 @@ describe('the three ending kinds', () => {
         action: 'assignOffice',
         termId: scheduledId,
         office: 'vice_president',
-        startDay: '2030-01-01',
+        startDay: scheduledStart,
       }),
     );
     expect(assigned.status).toBe(201);
@@ -518,9 +520,10 @@ describe('offices', () => {
   it('enforces one current holder per office and one office per person', async () => {
     await seedQualified('per-1', 'lot-1');
     await seedQualified('per-2', 'lot-2');
-    const a = await createTerm('per-1', 'lot-1', '2026-01-01', '2027-01-01');
+    const termEnd = associationDay(365);
+    const a = await createTerm('per-1', 'lot-1', '2026-01-01', termEnd);
     const termA = ((await a.json()) as { id: string }).id;
-    const b = await createTerm('per-2', 'lot-2', '2026-01-01', '2027-01-01');
+    const b = await createTerm('per-2', 'lot-2', '2026-01-01', termEnd);
     const termB = ((await b.json()) as { id: string }).id;
 
     expect(
@@ -548,7 +551,7 @@ describe('offices', () => {
         action: 'assignOffice',
         termId: termB,
         office: 'vice_president',
-        startDay: '2028-01-01',
+        startDay: termEnd,
       }),
     );
     expect(outside.status).toBe(400);
@@ -595,9 +598,14 @@ describe('GET advisories', () => {
   it('derives composition warnings live', async () => {
     await seedQualified('per-1', 'lot-1');
     await seedQualified('per-2', 'lot-2');
-    const a = await createTerm('per-1', 'lot-1', '2026-01-01', '2027-01-01');
+    const a = await createTerm(
+      'per-1',
+      'lot-1',
+      '2026-01-01',
+      associationDay(365),
+    );
     const termA = ((await a.json()) as { id: string }).id;
-    await createTerm('per-2', 'lot-2', '2026-01-01', '2027-01-01');
+    await createTerm('per-2', 'lot-2', '2026-01-01', associationDay(365));
     await POST(
       req({ action: 'assignOffice', termId: termA, office: 'president' }),
     );
@@ -618,9 +626,7 @@ describe('GET advisories', () => {
     await seedQualified('per-1', 'lot-1');
     await seedQualified('per-2', 'lot-2');
     // Expiring: a current term ending within thirty days of today.
-    const soon = new Date();
-    soon.setDate(soon.getDate() + 10);
-    const soonDay = associationDateIso(soon);
+    const soonDay = associationDay(10);
     const expiring = await createTerm('per-1', 'lot-1', '2026-01-01', soonDay);
     const expiringId = ((await expiring.json()) as { id: string }).id;
     // Lapsed: concluded by schedule with no successor recorded.

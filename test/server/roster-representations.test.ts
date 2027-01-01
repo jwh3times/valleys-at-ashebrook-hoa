@@ -4,7 +4,7 @@ import { sql, eq } from 'drizzle-orm';
 import { getDb } from '../../src/server/db/client';
 import { lots } from '../../src/server/db/schema';
 import { users } from '../../src/server/db/auth-schema';
-import { associationDateIso } from '../../src/lib/format';
+import { associationDay } from './fixtures';
 import {
   parties,
   people,
@@ -36,7 +36,7 @@ beforeAll(async () => {
 // The routes compare days against the America/New_York association day, so
 // the fixture must too — a UTC date here fails every CI run between UTC
 // midnight and Eastern midnight.
-const TODAY = associationDateIso();
+const TODAY = associationDay();
 
 const CLEAR = [
   'audit_scalar_changes',
@@ -142,15 +142,17 @@ async function seedOwnership(id: string, ownerPartyId: string, lotId: string) {
 
 async function seedTerm(id: string, personId: string, qualifyingLotId: string) {
   const now = new Date();
-  await getDb(env).insert(boardTerms).values({
-    id,
-    personId,
-    qualifyingLotId,
-    startDay: '2026-01-01',
-    scheduledEndDay: '2027-01-01',
-    createdAt: now,
-    updatedAt: now,
-  });
+  await getDb(env)
+    .insert(boardTerms)
+    .values({
+      id,
+      personId,
+      qualifyingLotId,
+      startDay: '2026-01-01',
+      scheduledEndDay: associationDay(365),
+      createdAt: now,
+      updatedAt: now,
+    });
 }
 
 function req(body: unknown): never {
@@ -187,7 +189,7 @@ describe('create', () => {
         organizationPartyId: 'org-1',
         scopeKind: 'organization',
         startDay: '2026-01-01',
-        endDay: '2030-01-01',
+        endDay: associationDay(30),
       }),
     );
     expect(res.status).toBe(201);
@@ -266,7 +268,7 @@ describe('create', () => {
         representativePersonId: 'per-1',
         organizationPartyId: 'org-1',
         scopeKind: 'organization',
-        startDay: '2030-01-01',
+        startDay: associationDay(30),
       }),
     );
     expect(future.status).toBe(400);
@@ -313,7 +315,11 @@ describe('end', () => {
     await seedTerm('term-1', 'per-1', 'lot-1');
 
     const res = await POST(
-      req({ action: 'end', representationId: 'rep-1', endDay: '2030-01-01' }),
+      req({
+        action: 'end',
+        representationId: 'rep-1',
+        endDay: associationDay(30),
+      }),
     );
     expect(res.status).toBe(204);
     const db = getDb(env);

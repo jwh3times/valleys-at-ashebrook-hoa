@@ -16,7 +16,7 @@ import {
 } from '../../src/server/db/roster-schema';
 import { GET, POST } from '../../src/pages/api/admin/roster-lots';
 import { INPUT_LIMITS } from '../../src/lib/types';
-import { pauseNextBatch } from './fixtures';
+import { associationDay, pauseNextBatch } from './fixtures';
 
 /**
  * #218's Lot retirement (#205): ownerships end as caused Roster Changes in
@@ -182,15 +182,17 @@ describe('retire', () => {
     await seedPerson('per-1');
     await seedOwnership('own-1', 'per-1', 'lot-1');
     const now = new Date();
-    await getDb(env).insert(boardTerms).values({
-      id: 'term-1',
-      personId: 'per-1',
-      qualifyingLotId: 'lot-1',
-      startDay: '2026-01-01',
-      scheduledEndDay: '2027-01-01',
-      createdAt: now,
-      updatedAt: now,
-    });
+    await getDb(env)
+      .insert(boardTerms)
+      .values({
+        id: 'term-1',
+        personId: 'per-1',
+        qualifyingLotId: 'lot-1',
+        startDay: '2026-01-01',
+        scheduledEndDay: associationDay(365),
+        createdAt: now,
+        updatedAt: now,
+      });
 
     const res = await POST(req({ action: 'retire', lotId: 'lot-1' }));
     expect(res.status).toBe(409);
@@ -235,7 +237,11 @@ describe('retire', () => {
 
     await seedLot('lot-2');
     const future = await POST(
-      req({ action: 'retire', lotId: 'lot-2', effectiveDay: '2030-01-01' }),
+      req({
+        action: 'retire',
+        lotId: 'lot-2',
+        effectiveDay: associationDay(30),
+      }),
     );
     expect(future.status).toBe(400);
   });

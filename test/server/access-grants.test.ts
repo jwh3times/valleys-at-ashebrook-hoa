@@ -12,7 +12,7 @@ import {
   accessGrants,
 } from '../../src/server/db/roster-schema';
 import type { AuthContext } from '../../src/server/authz/guards';
-import { pauseNextBatch } from './fixtures';
+import { associationDay, pauseNextBatch } from './fixtures';
 import { GET, POST } from '../../src/pages/api/admin/access-grants';
 
 /**
@@ -127,7 +127,7 @@ async function seedTerm(
       personId,
       qualifyingLotId: null,
       startDay: '2026-01-01',
-      scheduledEndDay: overrides.scheduledEndDay ?? '2027-01-01',
+      scheduledEndDay: overrides.scheduledEndDay ?? associationDay(365),
       createdAt: now,
       updatedAt: now,
     });
@@ -214,7 +214,9 @@ describe('grant', () => {
     );
     expect(noTerm.status).toBe(404);
 
-    await seedTerm('term-lapsed', 'per-1', { scheduledEndDay: '2026-02-01' });
+    await seedTerm('term-lapsed', 'per-1', {
+      scheduledEndDay: associationDay(),
+    });
     const lapsed = await POST(
       req({
         action: 'grant',
