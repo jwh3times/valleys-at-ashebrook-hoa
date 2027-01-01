@@ -62,6 +62,15 @@ If your output contradicts an existing ADR, surface it explicitly rather than si
 
 > _Contradicts ADR-0007 (event-sourced orders) — but worth reopening because…_
 
+## Keep superseded ADRs
+
+This repository overrides the deletion guidance in `/domain-modeling`'s `ADR-FORMAT.md`.
+Write a new ADR for the replacement decision. Never delete the superseded ADR. Add a
+`**Status:** Superseded by` line linking to its replacement, as in
+[ADR 0011](../adr/0011-claude-sourced-agent-assets-mirrored-for-codex.md). Keep both entries in
+the [ADR index](../adr/README.md) and name the replacement beside the old entry. For a partial
+change, say which part was superseded in both the status line and the index.
+
 ## The association is self-managed
 
 The document corpus holds a large body of material from a former management company, including an
