@@ -1361,7 +1361,7 @@ export default function MeetingsManager() {
                 </h3>
                 {people.length === 0 ? (
                   <p className="admin-manager__note">
-                    No board roster yet — add people on The Board tab.
+                    No people yet. Go to Roster → Parties → Add a person.
                   </p>
                 ) : (
                   people.map((p) => (

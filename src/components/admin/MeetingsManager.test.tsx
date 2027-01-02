@@ -685,6 +685,19 @@ describe('MeetingsManager', () => {
     expect(await screen.findByText(/meeting unapproved/i)).toBeInTheDocument();
   });
 
+  it('directs board admins to add a person in Roster when attendance has no people', async () => {
+    mocked.fetchMeetings.mockResolvedValue([meeting]);
+    mocked.fetchMeetingRosterPeople.mockResolvedValue([]);
+    render(<MeetingsManager />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: /attendance & motions/i }),
+    );
+    expect(mocked.fetchMeetingRosterPeople).toHaveBeenCalled();
+    const attendance = screen.getByRole('form', { name: 'Attendance' });
+    expect(attendance).toHaveTextContent('Roster → Parties → Add a person');
+    expect(attendance).not.toHaveTextContent(/the board tab|board service/i);
+  });
+
   it('submitting attendance sends a row for every roster person, present or not', async () => {
     mocked.fetchMeetings.mockResolvedValue([meeting]);
     mocked.fetchMeetingRosterPeople.mockResolvedValue([
@@ -700,7 +713,11 @@ describe('MeetingsManager', () => {
 
     // Check A. Reyes present; deliberately leave B. Ortiz unchecked — the
     // save must still send a row for her, present: false, not omit her.
-    const reyesCheckbox = await screen.findByLabelText('A. Reyes');
+    const attendance = screen.getByRole('form', { name: 'Attendance' });
+    const reyesCheckbox = await within(attendance).findByRole('checkbox', {
+      name: 'A. Reyes',
+    });
+    expect(attendance).not.toHaveTextContent(/add a person|the board tab/i);
     await userEvent.click(reyesCheckbox);
 
     await userEvent.click(
