@@ -115,7 +115,13 @@ and Governance menus, native popovers, open from their buttons with JavaScript o
 and on a click outside. The List template's filters (#723): on `/resolutions` at 390 px with
 JavaScript off the Filters button opens the `#list-filters` popover sheet, Esc closes it, and its
 links still go to their view; at 1280 px the same element stands in place as a column and the
-button is hidden. The Detail template's record (#724): on the seeded `/meetings/<id>`, with
+button is hidden. With JavaScript enabled at 390 px (#783), Tab and Shift+Tab move between
+controls inside the phone menu and Filters sheet. Tab past the last control closes the panel
+and leaves focus on the next visible target in the page's normal tab order. Shift+Tab from
+the first control, Escape, Close and the sheet's Show button return focus to the opener.
+Clicking the panel heading keeps the panel open. At 1280 px the keyboard still opens and
+closes Governance and follows a filter link.
+The Detail template's record (#724): on the seeded `/meetings/<id>`, with
 JavaScript off the Summary, Documents and Motions sections all render and the nav's Motions link
 jumps to its section below the fold; with it the nav is a tablist whose arrow keys move between
 tabs, wrapping, and only the chosen tab's panel shows. The Elections statements (#726): on

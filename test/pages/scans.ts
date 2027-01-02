@@ -57,6 +57,7 @@ import {
   type Browser,
   type BrowserContext,
   type BrowserContextOptions,
+  type Locator,
   type Page,
 } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -408,6 +409,120 @@ export function defineScans(pass: Pass): void {
   }
 }
 
+async function expectExposedFocus(control: Locator) {
+  await expect(control).toBeFocused();
+  await expect
+    .poll(() =>
+      control.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return el.contains(
+          document.elementFromPoint(x + width / 2, y + height / 2),
+        );
+      }),
+    )
+    .toBe(true);
+}
+
+function definePopoverKeys(pass: Pass, path: string, id: string) {
+  test(`${path} ${id} keyboard exit and dismissal`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await openContext(
+      browser,
+      baseURL!,
+      pass,
+      'visitor',
+      'day',
+      {
+        viewport: { width: 390, height: 844 },
+        reducedMotion: 'reduce',
+      },
+    );
+    const page = await context.newPage();
+    await page.goto(path);
+    const trigger = page.locator(
+      `button[popovertarget="${id}"]:not([popovertargetaction])`,
+    );
+    const panel = page.locator(`#${id}`);
+    const controls = panel.locator('button:visible, a[href]:visible');
+    const press = (key: string) => page.keyboard.press(key);
+    async function open() {
+      await expect(trigger).toBeFocused();
+      await press('Enter');
+      await expect(panel).toBeVisible();
+      await press('Tab');
+      await expect(controls.first()).toBeFocused();
+    }
+    async function expectRestored() {
+      await expect(panel).toBeHidden();
+      await expectExposedFocus(trigger);
+    }
+
+    // Learn the browser's next stop with the panel closed.
+    await trigger.focus();
+    await press('Tab');
+    const next = await page.locator(':focus').elementHandle();
+    await trigger.focus();
+    await open();
+    // Clicking a heading can blur a control with no new focus target.
+    await panel
+      .getByText(id === 'site-menu' ? 'Menu' : 'Filters', { exact: true })
+      .click();
+    await expect(panel).toBeVisible();
+    await controls.first().focus();
+    await press('Tab');
+    await expect(controls.nth(1)).toBeFocused();
+    await press('Shift+Tab');
+    await expect(controls.first()).toBeFocused();
+    await press('Escape');
+    await expectRestored();
+
+    const dismissals =
+      id === 'site-menu' ? ['Close menu'] : ['Close filters', /^Show /];
+    for (const name of dismissals) {
+      await open();
+      const button = panel.getByRole('button', { name });
+      await button.focus();
+      await press('Enter');
+      await expectRestored();
+    }
+
+    await open();
+    await press('Shift+Tab');
+    await expectRestored();
+    await open();
+    for (const control of (await controls.all()).slice(1)) {
+      await press('Tab');
+      await expect(control).toBeFocused();
+      await expect(panel).toBeVisible();
+    }
+    await press('Tab');
+    await expect(panel).toBeHidden();
+    expect(await next.evaluate((el) => el === document.activeElement)).toBe(
+      true,
+    );
+    await expectExposedFocus(page.locator(':focus'));
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    if (id === 'site-menu') {
+      const governance = page.getByRole('button', { name: 'Governance' });
+      await governance.press('Enter');
+      await press('Tab');
+      await expectExposedFocus(page.locator('#governance-menu a').first());
+      await press('Escape');
+      await expect(page.locator('#governance-menu')).toBeHidden();
+      await expectExposedFocus(governance);
+    } else {
+      await panel
+        .getByRole('link', { name: 'All, with superseded and repealed' })
+        .press('Enter');
+      await expect(page).toHaveURL(/\/resolutions\?status=all$/);
+    }
+    await context.close();
+  });
+}
+
 /**
  * The header's menus with JavaScript off (#719). They are native popovers, so
  * the browser opens them from their buttons and closes them on Esc and on a
@@ -415,6 +530,7 @@ export function defineScans(pass: Pass): void {
  * browser can show a popover working with no script.
  */
 export function defineHeaderMenusCheck(pass: Pass): void {
+  definePopoverKeys(pass, '/', 'site-menu');
   test('/ header menus without JavaScript', async ({ browser, baseURL }) => {
     for (const menu of HEADER_MENUS) {
       const context = await openContext(
@@ -518,6 +634,7 @@ export function defineBandColourCheck(pass: Pass): void {
  * same element stands in place as a column and the button is gone.
  */
 export function defineListFiltersCheck(pass: Pass): void {
+  definePopoverKeys(pass, '/resolutions', 'list-filters');
   test('/resolutions filters without JavaScript', async ({
     browser,
     baseURL,
