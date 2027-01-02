@@ -82,6 +82,24 @@ const scheme = colorSchemeFromCookies(Astro.cookies);
         <Footer>
           <SchemeReset slot="scheme" scheme={scheme} />
         </Footer>
+        <script>
+          // Tab can leave a native popover open over its next focus target.
+          // Let the browser choose that target and handle Escape and Close.
+          for (const panel of document.querySelectorAll<HTMLElement>(
+            '#site-menu, #list-filters',
+          )) {
+            panel.addEventListener('focusout', ({ relatedTarget }) => {
+              // A click on text inside the panel can blur a control without
+              // focusing another. Leave those clicks to native dismissal.
+              if (
+                relatedTarget instanceof Node &&
+                !panel.contains(relatedTarget)
+              ) {
+                panel.hidePopover?.();
+              }
+            });
+          }
+        </script>
       </div>
     )}
   </body>
