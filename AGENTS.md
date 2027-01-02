@@ -423,7 +423,8 @@ intentionally static.
 - **`npm run test:pages`** is the required `pages` CI job: Playwright and axe against the built
   Worker, served locally (`scripts/serve-build.ts`), for the redesign's quality bar, never behaviour, but for eight
   checks: the header menus (#719) and the List template's filters sheet (#723) open and close
-  without JavaScript, the Detail template's record (#724) jumps between sections without it
+  without JavaScript and their phone panels close when keyboard focus leaves with JavaScript
+  enabled (#783), the Detail template's record (#724) jumps between sections without JavaScript
   and works as keyboard tabs with it, a candidate's statement on `/elections` (#726) opens
   without it and from the keyboard, home's announcement category tabs (#728) are links
   without it and swap the list in place with it, the document library's search, filters,
