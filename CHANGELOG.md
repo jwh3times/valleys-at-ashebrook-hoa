@@ -14,6 +14,12 @@ release gets its own section below. Branches never edit this file: each writes i
 
 No unreleased changes.
 
+## [2.37.63] - 2027-01-01
+
+### Fixed
+
+- The glossary now explains that a meeting or election paired with an Association Calendar entry appears once on the Community Calendar, even without a link to a separate page.
+
 ## [2.37.62] - 2027-01-01
 
 ### Fixed
@@ -7636,7 +7642,8 @@ j***@gmail.com`) so a recipient can tell a real request from an attacker probing
   negative value previously dropped items off the end), and the members "approve" action refuses a
   `propertyId` that doesn't exist (`404`) or is inactive (`409`).
 
-[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.62...HEAD
+[Unreleased]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.63...HEAD
+[2.37.63]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.62...v2.37.63
 [2.37.62]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.61...v2.37.62
 [2.37.61]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.60...v2.37.61
 [2.37.60]: https://github.com/jwh3times/valleys-at-ashebrook-hoa/compare/v2.37.59...v2.37.60
